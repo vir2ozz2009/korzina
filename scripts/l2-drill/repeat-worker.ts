@@ -3,11 +3,29 @@ import { exports } from "cloudflare:workers";
 import { RestoreShop } from "../../server/backup/RestoreShop";
 import { createBackup, verifyRestore } from "../../server/backup/service";
 import { Shop as BaseShop } from "../../server/shop/Shop";
+import { preservedEvidence } from "./evidence";
 import { assertTrainingIdentity } from "./identity";
 import { configureTrainingShop, createTrainingOrder } from "./order";
 
 export { RestoreShop };
 export class Shop extends BaseShop {
+  private assertDrillCoordinator() {
+    if (
+      String(this.env.APP_ENV) !== "l2-drill" ||
+      !this.ctx.exports.Shop.idFromName("l2-drill-coordinator").equals(this.ctx.id)
+    )
+      throw new Error("Wrong training coordinator");
+  }
+  startDrillLock(id: string) {
+    this.assertDrillCoordinator();
+    if (!id) throw new Error("Missing lock owner");
+    return this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS l2_drill_lock (id TEXT NOT NULL)");
+      if (this.ctx.storage.sql.exec("SELECT id FROM l2_drill_lock LIMIT 1").toArray().length) return false;
+      this.ctx.storage.sql.exec("INSERT INTO l2_drill_lock (id) VALUES (?)", id);
+      return true;
+    });
+  }
   async configureTraining(id: string) {
     if (
       String(this.env.APP_ENV) !== "l2-drill" ||
@@ -28,32 +46,11 @@ type DrillEnv = Env & {
 };
 const ids = ["l2-training-a", "l2-training-b"];
 
-const preservedEvidence = [
-  { key: "l2-drill-final.json", etag: "89307e6b627ebf283898492ae8368f67" },
-  { key: "korzina-prod/v1/runs/2026-11-28T10:11:03.590Z.json", etag: "db423e908be9d8ca74ab01e07a402237" },
-  { key: "korzina-prod/v1/reports/2026-11-28T10:11:03.590Z.json", etag: "c7d991fde9ea6c23453a777a5c1001a4" },
-  {
-    key: "korzina-prod/v1/snapshots/33bd113f2d9e0434e9d33f24fb4c728e5fea947891f77e6ac13d690765a56506.json",
-    etag: "0dcc5dbd7b2de9bc791e0c27f70356a7",
-  },
-  {
-    key: "korzina-prod/v1/snapshots/e80e6c6c33e43f1d9bb70c0eb02bf259d6f60a8cb3680a3cbf38a3093fbf0aa2.json",
-    etag: "809aa172dfe9492ab1f4962014077d76",
-  },
-  {
-    key: "korzina-prod/v1/blobs/private/l2-training-a%2Freceipt/16ba23fefec09c29f7f4b7950891535a",
-    etag: "16ba23fefec09c29f7f4b7950891535a",
-  },
-  {
-    key: "korzina-prod/v1/blobs/public/l2-training-a%2Fphoto/095368112b2c78197056d94453ebd55c",
-    etag: "095368112b2c78197056d94453ebd55c",
-  },
-];
-
 export function createRepeatWorker(preserved: { key: string; etag: string }[]) {
   return {
     async fetch(request: Request, env: DrillEnv) {
-      if (String(env.APP_ENV) !== "l2-drill" || request.method !== "POST" || !env.DRILL_TOKEN)
+      const probe = request.method === "GET" && new URL(request.url).pathname === "/__drill/auth-check";
+      if (String(env.APP_ENV) !== "l2-drill" || (!probe && request.method !== "POST") || !env.DRILL_TOKEN)
         return new Response(null, { status: 404 });
       const actual = new TextEncoder().encode(request.headers.get("Authorization") ?? "");
       const expected = new TextEncoder().encode(`Bearer ${env.DRILL_TOKEN}`);
@@ -66,6 +63,8 @@ export function createRepeatWorker(preserved: { key: string; etag: string }[]) {
       let difference = 0;
       for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i];
       if (difference !== 0) return new Response(null, { status: 404 });
+      if (probe)
+        return Response.json({ ok: true, kind: "l2-auth-check" }, { headers: { "Cache-Control": "no-store" } });
       const marker = ".l2-drill-identity";
       const buckets = [
         [env.MEDIA, "korzina-l2-drill-b-private"],
@@ -158,6 +157,27 @@ export function createRepeatWorker(preserved: { key: string; etag: string }[]) {
       )
         throw new Error("Training run already exists");
       const trainingShop = trainingNamespace.get(trainingNamespace.idFromName(ids[0]));
+      const coordinator = trainingNamespace.get(trainingNamespace.idFromName("l2-drill-coordinator"));
+      const lockOwner = crypto.randomUUID();
+      if (!(await coordinator.startDrillLock(lockOwner))) return new Response(null, { status: 409 });
+      // A second request may have passed preflight before another run removed its markers.
+      // Fail closed under the lock rather than executing with stale preflight results.
+      for (const [bucket, name] of buckets) {
+        if ((await (await bucket.get(marker))?.text()) !== name) throw new Error("Training marker changed after lock");
+      }
+      for (const [db, identity] of databases) {
+        const rows = await db.prepare("SELECT identity FROM l2_drill_identity").all<{ identity: string }>();
+        if (rows.results.length !== 1 || rows.results[0].identity !== identity)
+          throw new Error("Training identity changed after lock");
+      }
+      assertTrainingIdentity({
+        databaseIds: databases.map(([, identity]) => identity),
+        databaseMarkers,
+        bucketNames: buckets.map(([, identity]) => identity),
+        bucketMarkers,
+        backupBefore: preserved,
+        backupNow: await checkPreserved(),
+      });
       for (const [bucket] of buckets) await bucket.delete(marker);
       for (const id of ids) await exports.Shop.get(exports.Shop.idFromName(id)).seedDemoCatalog(id);
       await env.MEDIA.put("l2-training-a/receipt", "training-private");

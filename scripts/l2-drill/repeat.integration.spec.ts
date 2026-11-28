@@ -48,6 +48,34 @@ it("repeats the full drill while preserving the old backup and isolating the sou
     throw new Error("unexpected outbound request");
   });
   await mark();
+  const coordinator = exports.Shop.get(
+    exports.Shop.idFromName("l2-drill-coordinator"),
+  ) as unknown as DurableObjectStub<Shop>;
+  // Test-only reset simulates an independently reviewed recovery; no production reset is provided.
+  const resetForTest = () =>
+    runInDurableObject(coordinator, async (_instance, state) => {
+      state.storage.sql.exec("DELETE FROM l2_drill_lock");
+    });
+  expect(await coordinator.startDrillLock("other-run")).toBe(true);
+  expect((await repeat.fetch(request(), training)).status).toBe(409);
+  expect(await env.MEDIA.get(".l2-drill-identity")).not.toBeNull();
+  await resetForTest();
+  const failingMedia = new Proxy(env.MEDIA, {
+    get(target, key) {
+      if (key === "delete")
+        return () => {
+          throw new Error("injected post-lock failure");
+        };
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  await expect(repeat.fetch(request(), { ...training, MEDIA: failingMedia })).rejects.toThrow(
+    "injected post-lock failure",
+  );
+  expect((await repeat.fetch(request(), training)).status).toBe(409);
+  expect(await env.MEDIA.get(".l2-drill-identity")).not.toBeNull();
+  await resetForTest();
   const result = await repeat.fetch(request(), training);
   expect(result.status).toBe(200);
   expect((await env.BACKUPS.head("old-proof"))?.etag).toBe(old.etag);
@@ -62,6 +90,10 @@ it("repeats the full drill while preserving the old backup and isolating the sou
   });
   await mark();
   expect(await source.backupSnapshot()).toEqual(firstSource);
+  // A delayed request cannot reuse markers even after they are restored by another actor.
+  expect((await repeat.fetch(request(), training)).status).toBe(409);
+  expect(await source.backupSnapshot()).toEqual(firstSource);
+  await resetForTest();
   expect((await repeat.fetch(request(), training)).status).toBe(200);
   expect((await env.BACKUPS.head("old-proof"))?.etag).toBe(old.etag);
   const sourceAfter = await source.backupSnapshot();
@@ -114,4 +146,61 @@ it("repeats the full drill while preserving the old backup and isolating the sou
   });
   expect(outbound).toHaveBeenCalledTimes(1);
   outbound.mockRestore();
+});
+
+it("rejects diagnostic GET and invalid token before reading any training bindings", async () => {
+  const guarded = new Proxy(
+    { APP_ENV: "l2-drill", DRILL_TOKEN: "0123456789abcdef" },
+    {
+      get(target, key) {
+        if (key === "APP_ENV" || key === "DRILL_TOKEN") return Reflect.get(target, key);
+        throw new Error(`Unexpected binding access: ${String(key)}`);
+      },
+    },
+  );
+  const worker = createRepeatWorker([]);
+  const get = await worker.fetch(
+    new Request("https://training.invalid/"),
+    guarded as unknown as Parameters<typeof worker.fetch>[1],
+  );
+  expect(get.status).toBe(404);
+  const invalid = await worker.fetch(
+    new Request("https://training.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer diagnostic-invalid-token" },
+    }),
+    guarded as unknown as Parameters<typeof worker.fetch>[1],
+  );
+  expect(invalid.status).toBe(404);
+});
+
+it("authenticates read-only probe without accessing training bindings", async () => {
+  const guarded = new Proxy(
+    { APP_ENV: "l2-drill", DRILL_TOKEN: "expected-test-token" },
+    {
+      get(target, key) {
+        if (key === "APP_ENV" || key === "DRILL_TOKEN") return Reflect.get(target, key);
+        throw new Error(`Unexpected binding access: ${String(key)}`);
+      },
+    },
+  );
+  const worker = createRepeatWorker([]);
+  const env = guarded as unknown as Parameters<typeof worker.fetch>[1];
+  const probe = (token: string) =>
+    new Request("https://training.invalid/__drill/auth-check", { headers: { Authorization: `Bearer ${token}` } });
+  expect((await worker.fetch(probe("wrong"), env)).status).toBe(404);
+  const response = await worker.fetch(probe("expected-test-token"), env);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true, kind: "l2-auth-check" });
+});
+
+it("keeps a durable exclusive lock through concurrent attempts and failure", async () => {
+  const lock = exports.Shop.get(exports.Shop.idFromName("l2-drill-coordinator")) as unknown as DurableObjectStub<Shop>;
+  await runInDurableObject(lock, async (_instance, state) => {
+    state.storage.sql.exec("DELETE FROM l2_drill_lock");
+  });
+  const outcomes = await Promise.all([lock.startDrillLock("one"), lock.startDrillLock("two")]);
+  expect(outcomes.filter(Boolean)).toHaveLength(1);
+  expect(await lock.startDrillLock("later")).toBe(false);
+  expect(await lock.startDrillLock("next")).toBe(false);
 });
