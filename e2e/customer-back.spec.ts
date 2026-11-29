@@ -85,6 +85,11 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   await page.goto("/seller/orders/123?store=test2");
   await page.getByRole("button", { name: "Учебный покупатель" }).click();
   await expect(page).toHaveURL(/\/seller\/customers\/ref\?/u);
+  await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.screenshot({ path: `test-results/customer-card-${width}.png`, animations: "disabled" });
+  }
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page).toHaveURL(/\/seller\/orders\/123\?/u);
 });
@@ -183,7 +188,7 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
       })
       .toBeLessThanOrEqual(844);
     const path = `test-results/personal-offer-${width}.png`;
-    await page.screenshot({ path });
+    await page.screenshot({ path, animations: "disabled" });
     await testInfo.attach(`personal-offer-${width}.png`, { path, contentType: "image/png" });
   }
   await page.getByRole("button", { name: "Выдать скидку" }).click();
