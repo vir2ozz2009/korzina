@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
+import { useToast } from "../../../../app/shell/ToastProvider";
 import { defaultShopTimeZone, formatShopDate, formatShopTimestamp } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Avatar } from "../../../../ui/Avatar";
@@ -22,6 +23,7 @@ export function CustomerScreen() {
 }
 function CustomerCard({ store, id, timeZone }: { store: string; id: string; timeZone?: string }) {
   const customer = useCustomer(store, id);
+  const toast = useToast();
   const orders = useCustomerOrders(store, id);
   const shop = useCabinet(store).data?.current;
   const navigate = useNavigate();
@@ -53,7 +55,19 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
               <span>{person.phone ?? "Телефон не указан"}</span>
             </div>
             {person.phone && (
-              <Button variant="soft" onClick={() => void navigator.clipboard.writeText(person.phone ?? "")}>
+              <Button
+                variant="soft"
+                onClick={() => {
+                  if (!navigator.clipboard) {
+                    toast("Не удалось скопировать телефон");
+                    return;
+                  }
+                  void navigator.clipboard.writeText(person.phone ?? "").then(
+                    () => toast("Телефон скопирован"),
+                    () => toast("Не удалось скопировать телефон"),
+                  );
+                }}
+              >
                 Скопировать телефон
               </Button>
             )}

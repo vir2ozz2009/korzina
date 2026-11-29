@@ -76,7 +76,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
           customer: {
             id: "ref",
             displayName: "Учебный покупатель",
-            phone: null,
+            phone: "+79990000000",
             telegramUsername: "test_buyer",
             confirmed: true,
             lastOrderAt: "2026-11-29T04:00:00.000Z",
@@ -105,11 +105,18 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   });
   await page.goto("/seller/orders/123?store=test2");
   await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
-  await page.getByRole("button", { name: "Учебный покупатель" }).click();
+  await expect(page.getByRole("button", { name: "Учебный покупатель" }).getByRole("img")).toBeVisible();
+  await page.getByRole("button", { name: "Учебный покупатель" }).getByRole("img").click();
   await expect(page).toHaveURL(/\/seller\/customers\/ref\?/u);
   await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Учебный покупатель" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Покупки", exact: true })).toBeVisible();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } }),
+  );
+  await page.getByRole("button", { name: "Скопировать телефон" }).click();
+  await expect(page.getByText("Телефон скопирован")).toBeVisible();
+  await expect(page.getByText("Телефон скопирован")).toBeHidden();
   await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
