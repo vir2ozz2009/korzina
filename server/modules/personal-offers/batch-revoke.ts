@@ -62,3 +62,16 @@ export function processBatchRevocation(storage: DurableObjectStorage, id: string
     .toArray();
   return { id, revoked: count("revoked"), failed: count("failed"), pending: count("pending"), errors };
 }
+export function batchRevocationItems(storage: DurableObjectStorage, id: string, after?: string) {
+  if (!storage.sql.exec("SELECT 1 FROM personal_batch_revocations WHERE id=?", id).toArray().length)
+    throw new ApiError("NOT_FOUND", "Отзыв не найден");
+  const rows = storage.sql
+    .exec<{ offerId: string; state: string; error: string | null }>(
+      "SELECT offer_id AS offerId,state,error FROM personal_batch_revoke_items WHERE revocation_id=? AND (? IS NULL OR offer_id>?) ORDER BY offer_id LIMIT 51",
+      id,
+      after ?? null,
+      after ?? null,
+    )
+    .toArray();
+  return { items: rows.slice(0, 50), nextCursor: rows.length > 50 ? rows[49].offerId : null };
+}

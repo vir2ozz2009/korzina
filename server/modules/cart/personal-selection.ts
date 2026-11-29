@@ -4,7 +4,7 @@ import { assess } from "../promo/calculate";
 import { type PromoSelection, promoContext } from "../promo/cart";
 import type { CartSource } from "./quote";
 
-export function validatePersonalSelection(
+function validatePersonalSelection(
   storage: DurableObjectStorage,
   customer: string,
   source: CartSource,

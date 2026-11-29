@@ -99,6 +99,7 @@ export const personalIssueBatchItems = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.batchId, t.recipientId] }),
     index("personal_batch_pending").on(t.batchId, t.state, t.recipientId),
+    index("personal_batch_offer").on(t.offerId),
   ],
 );
 

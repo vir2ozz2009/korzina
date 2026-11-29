@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { Cart } from "../../../src/shared/contracts/cart";
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
 import { ApiError } from "../../../src/shared/errors";
+import { assess } from "../promo/calculate";
 
 const cursorInput = z.object({
   scope: z.string(),
@@ -16,6 +18,7 @@ export function buyerPersonalOffers(
   scope: string,
   cursor?: string,
   now = Date.now(),
+  cart?: Cart,
 ) {
   const revision = storage.sql
     .exec<{ rev: string }>(
@@ -69,6 +72,21 @@ export function buyerPersonalOffers(
   return {
     items: rows.slice(0, 10).map((row) => {
       const terms = JSON.parse(row.terms) as PromoTerms;
+      const eligibility =
+        cart &&
+        assess(
+          {
+            id: row.id,
+            revision: 0,
+            terms,
+            status: "active",
+            used: 0,
+            personalUsed: 0,
+            personal: { goal: row.goal, issuedAt: row.issued, expiresAt: row.ends },
+          },
+          cart.lines.filter((line) => line.available && line.quantity > 0),
+          { confirmed: true, completed: 0, exactUsed: false },
+        );
       return {
         id: row.id,
         goal: row.goal,
@@ -78,6 +96,8 @@ export function buyerPersonalOffers(
         scope: terms.scope,
         minimumMinor: terms.minimumMinor ?? 0,
         expiresAt: row.ends,
+        reason: eligibility && "reason" in eligibility ? eligibility.reason : null,
+        missingMinor: eligibility && "missingMinor" in eligibility ? eligibility.missingMinor : undefined,
       };
     }),
     nextCursor:

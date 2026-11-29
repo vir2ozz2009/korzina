@@ -44,4 +44,13 @@ it("paginates personal offers rather than dropping results after ten", async () 
     await getAuth(`/api/seller/personal-offers?store=test2&cursor=${encodeURIComponent(all.nextCursor)}`, owner.headers)
   ).json<{ items: { id: string }[] }>();
   expect(new Set([...all.items, ...next.items].map((x) => x.id)).size).toBeGreaterThan(10);
+  const general = await (await getAuth("/api/seller/promotions?store=test2", owner.headers)).json<{
+    offers: { id: string }[];
+  }>();
+  expect(general.offers.some(({ id }) => id.startsWith("personal-page-"))).toBe(false);
+  const search = await getAuth(
+    `/api/seller/personal-offers?store=test2&query=${encodeURIComponent("неизвестный")}`,
+    owner.headers,
+  );
+  expect(await search.json()).toMatchObject({ items: [] });
 });

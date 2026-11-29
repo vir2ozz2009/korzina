@@ -130,6 +130,7 @@ export type PublicPromo = Pick<
   id: string;
   scopeNames: string[];
   applicable: boolean;
+  reason?: PromoReason;
   missingMinor?: number;
   missingQuantity?: number;
 };

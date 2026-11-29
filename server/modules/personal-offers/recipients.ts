@@ -40,9 +40,12 @@ export function recipients(storage: DurableObjectStorage, query: string, cursor?
     .toArray();
   const last = rows[9];
   return {
-    items: rows
-      .slice(0, 10)
-      .map((row) => ({ id: row.id, displayName: row.name ?? "Покупатель без имени", phone: row.phone })),
+    items: rows.slice(0, 10).map((row) => ({
+      id: row.id,
+      displayName: row.name ?? "Покупатель без имени",
+      phone: row.phone,
+      lastOrderAt: row.last,
+    })),
     nextCursor: rows.length > 10 && last ? JSON.stringify({ revision, query: q, last: last.last, id: last.id }) : null,
     revision,
   };

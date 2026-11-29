@@ -106,6 +106,12 @@ const profile = createRoute({
   staticData: { template: "form", transition: "push", title: "Профиль" },
   component: lazyRouteComponent(() => import("../features/profile/ui/ProfileScreen"), "ProfileScreen"),
 });
+const profileOffers = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/profile/offers",
+  staticData: { template: "list", transition: "push", title: "Ваши доступные предложения" },
+  component: lazyRouteComponent(() => import("../features/profile/ui/OffersScreen"), "OffersScreen"),
+});
 const personalData = createRoute({
   getParentRoute: () => rootRoute,
   path: "/profile/data",
@@ -133,6 +139,7 @@ export const shopRoutes = [
   buyerChat,
   favorites,
   profile,
+  profileOffers,
   personalData,
   addresses,
   ...catalogRoutes,

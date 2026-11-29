@@ -41,6 +41,19 @@ it("lists only active personal offers for the signed-in buyer", async () => {
   const body = await response.json<{ items: { id: string; code: string }[] }>();
   expect(body.items).toEqual([expect.objectContaining({ id: "buyer-offer", code: "PERSONAL" })]);
   expect(JSON.stringify(body)).not.toContain("telegram:buyer");
+  const publicTerms = { ...terms, name: "Общая акция", code: "PUBLIC", publicInCart: true, confirmed: false };
+  await shopCatalogSql(
+    "INSERT INTO promo_offers(id,revision,state,kind,code,terms,actor,updated_at) VALUES('public-offer',1,'published','code','PUBLIC',?,'test',1)",
+    [JSON.stringify(publicTerms)],
+    shop,
+  );
+  const publicResponse = await getAuth("/api/profile/public-offers?shop=test2", { Authorization: `Bearer ${token}` });
+  expect(publicResponse.status).toBe(200);
+  const publicOffers = await publicResponse.json<{ items: { id: string; applicable: boolean }[] }>();
+  expect(publicOffers.items).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: "public-offer", applicable: false })]),
+  );
+  expect(publicOffers.items.some(({ id }) => id === "buyer-offer")).toBe(false);
 });
 
 it("paginates all available offers for the same buyer", async () => {

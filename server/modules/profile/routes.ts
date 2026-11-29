@@ -13,7 +13,9 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { contactRegion } from "../auth/contact";
 import { readCustomer } from "../auth/service";
+import { readCartState } from "../cart/cart-state";
 import { buyerPersonalOffers } from "../personal-offers/buyer";
+import { profilePublicOffers } from "../personal-offers/public";
 import { editableProfile, editProfile, profileAddresses, updateProfileAddress } from "./service";
 
 async function actor(env: ShopEnv["Bindings"], request: Request) {
@@ -38,8 +40,35 @@ export const profileRoutes = new Hono<ShopEnv>()
   .get("/offers", async (c) => {
     const session = await actor(c.env, c.req.raw);
     if (session.kind !== "telegram" || !c.env.features.promotions) return c.json({ items: [] });
+    const now = Date.now();
+    const { cart } = readCartState(c.env.storage, session.subject, {
+      id: c.env.shop.id,
+      mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
+      promotions: true,
+      now,
+    });
     return c.json(
-      buyerPersonalOffers(c.env.storage, session.subject, await digest(session.sessionId), c.req.query("cursor")),
+      buyerPersonalOffers(
+        c.env.storage,
+        session.subject,
+        await digest(session.sessionId),
+        c.req.query("cursor"),
+        now,
+        cart,
+      ),
+    );
+  })
+  .get("/public-offers", async (c) => {
+    const session = await actor(c.env, c.req.raw);
+    if (!c.env.features.promotions) return c.json({ items: [], nextCursor: null });
+    return c.json(
+      profilePublicOffers(
+        c.env,
+        session.subject,
+        session.kind === "telegram",
+        await digest(session.sessionId),
+        c.req.query("cursor"),
+      ),
     );
   })
   .post("/admin", authBodyLimit, authCommand, zValidator("json", emptyInput, validationFailure), async (c) => {

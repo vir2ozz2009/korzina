@@ -10,6 +10,7 @@ export function personalCartOffers(storage: DurableObjectStorage, subject: strin
   return candidates.flatMap((candidate) => {
     if (!candidate.personal || candidate.terms.kind !== "automatic" || candidate.status !== "active") return [];
     const result = assess(candidate, lines, buyer);
+    if ("reason" in result && ["limit", "personal_limit"].includes(result.reason ?? "")) return [];
     return [
       {
         id: candidate.id,

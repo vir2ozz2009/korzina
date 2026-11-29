@@ -25,6 +25,15 @@ it("previews a personal offer without creating an order or reserving it", async 
   const list = await (
     await getAuth(`/api/seller/customers?store=test2&query=${encodeURIComponent("пример")}`, seller.headers)
   ).json<{ items: { id: string }[] }>();
+  const sourceUrl = `/api/seller/personal-offers/example-source?store=test2&recipientId=${list.items[0].id}`;
+  expect(await (await getAuth(sourceUrl, seller.headers)).json()).toMatchObject({
+    lines: [{ variantId: "sku-01", quantity: 1 }],
+  });
+  const manager = await sellerFixture(shop, "employee", []);
+  await env.PLATFORM.prepare("UPDATE memberships SET team_role='manager' WHERE shop_id=? AND account_id=?")
+    .bind(shop, manager.accountId)
+    .run();
+  expect(await (await getAuth(sourceUrl, manager.headers)).json()).toEqual({ lines: [] });
   const draft = {
     recipientId: list.items[0].id,
     goal: "next",

@@ -48,7 +48,13 @@ export function useEnterCabinet() {
         embeddedSession = token;
       }
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: cabinetKey }),
+    onSuccess: async () => {
+      for (const root of ["seller-customers", "seller-personal-offers"]) {
+        await client.cancelQueries({ queryKey: [root] });
+        client.removeQueries({ queryKey: [root] });
+      }
+      await client.invalidateQueries({ queryKey: cabinetKey });
+    },
   });
 }
 
@@ -73,6 +79,10 @@ export function useSellerLogout() {
       client.removeQueries({ queryKey: cabinetKey });
       await client.cancelQueries({ queryKey: ["seller-promotions"] });
       client.removeQueries({ queryKey: ["seller-promotions"] });
+      await client.cancelQueries({ queryKey: ["seller-personal-offers"] });
+      client.removeQueries({ queryKey: ["seller-personal-offers"] });
+      await client.cancelQueries({ queryKey: ["seller-customers"] });
+      client.removeQueries({ queryKey: ["seller-customers"] });
       await client.cancelQueries({ queryKey: ["seller-sales"] });
       client.removeQueries({ queryKey: ["seller-sales"] });
       await client.cancelQueries({ queryKey: ["seller-orders"] });

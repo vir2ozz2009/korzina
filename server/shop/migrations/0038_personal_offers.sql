@@ -48,6 +48,8 @@ CREATE TABLE personal_issue_batch_items (
 --> statement-breakpoint
 CREATE INDEX personal_batch_pending ON personal_issue_batch_items(batch_id,state,recipient_id);
 --> statement-breakpoint
+CREATE INDEX personal_batch_offer ON personal_issue_batch_items(offer_id);
+--> statement-breakpoint
 CREATE TABLE personal_batch_revocations (
   id TEXT PRIMARY KEY NOT NULL,
   batch_id TEXT NOT NULL REFERENCES personal_issue_batches(id),

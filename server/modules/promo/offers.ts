@@ -66,7 +66,7 @@ export function listOffers(storage: DurableObjectStorage, input: z.infer<typeof 
     WHEN ends_at<=? THEN 'ended' WHEN starts_at>? THEN 'scheduled' ELSE 'active' END`;
   const rows = storage.sql
     .exec<OfferRow>(
-      `WITH filtered AS (SELECT *, ${status} AS status FROM promo_offers)
+      `WITH filtered AS (SELECT *, ${status} AS status FROM promo_offers WHERE NOT EXISTS (SELECT 1 FROM personal_offer_links l WHERE l.offer_id=promo_offers.id))
      SELECT p.*, ${summary} FROM filtered p
      WHERE (? IS NULL OR status=?) AND (? IS NULL OR kind=?)
      ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'scheduled' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,

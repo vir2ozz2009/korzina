@@ -217,7 +217,7 @@ function calculateStandard(
       kind: "promotion",
       sourceId: offer.id,
       sourceRevision: offer.revision,
-      label: label(offer.terms),
+      label: offer.personal ? "Личная скидка" : label(offer.terms),
       amount: -amount,
       code: offer.terms.code,
       purchase: offer.terms.purchase,

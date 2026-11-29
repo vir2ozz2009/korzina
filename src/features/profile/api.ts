@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Cart } from "../../shared/contracts/cart";
 import type { AddressCommand } from "../../shared/contracts/profile";
 import { checkResponse, errorKind } from "../../shared/http-error";
@@ -11,6 +11,39 @@ import type { ReceivingState } from "../receiving";
 const profileKey = ["shop", shopKey, "profile"] as const;
 const addressKey = [...profileKey, "addresses"] as const;
 const retryCommand = (tries: number, error: Error) => tries < 1 && errorKind(error) === "retry";
+
+export function usePersonalOffers(enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...profileKey, "offers"],
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) => {
+      const response = await shopApi.api.profile.offers.$get({ query: { cursor: pageParam } }, { init: { signal } });
+      await checkResponse(response);
+      return response.json();
+    },
+    getNextPageParam: (page) => ("nextCursor" in page ? (page.nextCursor ?? undefined) : undefined),
+    retry: false,
+  });
+}
+export function useProfilePublicOffers(enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...profileKey, "public-offers"],
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: "always",
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) => {
+      const response = await shopApi.api.profile["public-offers"].$get(
+        { query: { cursor: pageParam } },
+        { init: { signal } },
+      );
+      await checkResponse(response);
+      return response.json();
+    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
 
 export function useProfile(enabled = true) {
   return useQuery({

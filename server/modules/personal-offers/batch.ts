@@ -15,6 +15,8 @@ const selectionInput = z.discriminatedUnion("type", [
     type: z.literal("all"),
     inactiveDays: z.number().int().positive().nullable(),
     query: z.string().trim().max(120).optional(),
+    revision: z.string().optional(),
+    filterDate: z.iso.date().optional(),
   }),
 ]);
 export const batchInput = z
@@ -27,6 +29,13 @@ export const batchInput = z
 export type BatchInput = z.infer<typeof batchInput>;
 
 export function createBatch(storage: DurableObjectStorage, actor: string, input: BatchInput, cutoff: number | null) {
+  if (input.selection.type === "all" && input.selection.revision !== undefined) {
+    const revision = storage.sql
+      .exec<{ value: string }>("SELECT value FROM settings WHERE key='seller_orders_revision'")
+      .one().value;
+    if (revision !== input.selection.revision)
+      throw new ApiError("VERSION_CONFLICT", "Список покупателей изменился. Обновите выбор.");
+  }
   const id = crypto.randomUUID();
   storage.sql.exec(
     "INSERT INTO personal_issue_batches(id,actor,terms,created_at) VALUES(?,?,?,?)",
@@ -131,4 +140,17 @@ export function batchResult(storage: DurableObjectStorage, id: string) {
     total: count("issued") + count("failed") + count("pending"),
     errors: failed,
   };
+}
+export function batchItems(storage: DurableObjectStorage, id: string, after?: string) {
+  if (!storage.sql.exec("SELECT 1 FROM personal_issue_batches WHERE id=?", id).toArray().length)
+    throw new ApiError("NOT_FOUND", "Партия не найдена");
+  const rows = storage.sql
+    .exec<{ recipientId: string; state: string; offerId: string | null; error: string | null }>(
+      "SELECT recipient_id AS recipientId,state,offer_id AS offerId,error FROM personal_issue_batch_items WHERE batch_id=? AND (? IS NULL OR recipient_id>?) ORDER BY recipient_id LIMIT 51",
+      id,
+      after ?? null,
+      after ?? null,
+    )
+    .toArray();
+  return { items: rows.slice(0, 50), nextCursor: rows.length > 50 ? rows[49].recipientId : null };
 }

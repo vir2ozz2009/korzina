@@ -55,5 +55,8 @@ export function personalExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
     now,
     { ...context, goal: input.draft.goal, replaceId: input.draft.replaceId },
   );
-  return { before: result.before, after: result, exampleProblem: result.exampleProblem };
+  const excluded = input.lines.filter(
+    (line) => !result.lines.some((item) => item.variantId === line.variantId && item.available),
+  );
+  return { before: result.before, after: result, excluded, exampleProblem: result.exampleProblem };
 }

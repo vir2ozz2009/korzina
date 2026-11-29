@@ -141,16 +141,18 @@ export function PublicPromoTriggers({
   currency,
   open,
   currentCode,
+  hasPersonal,
 }: {
   publicOffers?: PublicOffers;
   hint?: NonNullable<Cart["promo"]>["hint"];
   currency: string;
   open: (id?: string) => void;
   currentCode?: string;
+  hasPersonal?: boolean;
 }) {
   return (
     <>
-      {publicOffers && publicOffers.offers.length > 0 && (
+      {(hasPersonal || (publicOffers && publicOffers.offers.length > 0)) && (
         <ListItem
           variant="compact"
           title="Доступные акции"

@@ -4,6 +4,7 @@ import { defaultShopTimeZone } from "../../../../shared/datetime";
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
+import { ListItem } from "../../../../ui/ListItem";
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 import { useCatalogNav } from "../catalog/navigation";
@@ -36,6 +37,9 @@ export function PromoScreen() {
     return (
       <Screen template="list" header={<Header title="Продвижение" />}>
         <Card>Акции недоступны для этого магазина или вашей роли.</Card>
+        {(current.role === "owner" || current.teamRole === "manager") && (
+          <ListItem title="Личные предложения" onClick={() => nav.open("/seller/personal-offers")} />
+        )}
       </Screen>
     );
   return (

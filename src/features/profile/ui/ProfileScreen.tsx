@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, Heart, LogOut, MapPin, Package, Send, ShieldCheck, User } from "lucide-react";
+import { BriefcaseBusiness, Heart, LogOut, MapPin, Package, Send, ShieldCheck, Ticket, User } from "lucide-react";
 import { useState } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import { Header } from "../../../app/shell/Header";
@@ -15,12 +15,14 @@ import { Sheet } from "../../../ui/Sheet";
 import { useOpenAdmin } from "../../admin";
 import { ContactSheet, useContact } from "../../contact";
 import { useEnterCabinet } from "../../seller";
-import { useLogout, useProfile } from "../api";
+import { useLogout, usePersonalOffers, useProfile, useProfilePublicOffers } from "../api";
 
 export function ProfileScreen() {
   const contact = useContact();
   const active = Boolean(contact.data?.phone || contact.data?.telegramLinked);
   const profile = useProfile(active);
+  const offers = usePersonalOffers(active);
+  const publicOffers = useProfilePublicOffers(active);
   const logout = useLogout();
   const seller = useEnterCabinet();
   const admin = useOpenAdmin();
@@ -55,6 +57,16 @@ export function ProfileScreen() {
                     icon={<Heart size={22} />}
                     onClick={() => void navigate({ to: "/favorites" })}
                   />
+                  {(offers.isError ||
+                    publicOffers.isError ||
+                    offers.data?.pages.some((page) => page.items.length > 0) ||
+                    !!publicOffers.data?.pages.some((page) => page.items.length > 0)) && (
+                    <ListItem
+                      title="Ваши доступные предложения"
+                      icon={<Ticket size={22} />}
+                      onClick={() => void navigate({ to: "/profile/offers" })}
+                    />
+                  )}
                   <ListItem
                     title="Мои данные"
                     icon={<User size={22} />}

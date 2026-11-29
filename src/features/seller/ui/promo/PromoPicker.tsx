@@ -19,12 +19,14 @@ export function PromoPicker({
   catalog,
   create,
   openProduct,
+  openCustomers,
 }: {
   step?: Step;
   setStep: (value?: Step) => void;
   catalog?: PromoCatalog;
   create: (kind: PromoTerms["kind"], base?: Partial<PromoTerms>) => void;
   openProduct: (id: string) => void;
+  openCustomers: () => void;
 }) {
   return (
     <Sheet
@@ -123,6 +125,12 @@ export function PromoPicker({
       )}
       {step === "return" && (
         <>
+          <ListItem
+            title="Вернуть покупателей"
+            subtitle="Выберите покупателей по давности покупки"
+            icon={<RotateCcw size={20} />}
+            onClick={openCustomers}
+          />
           <ListItem
             title="Скидка на второй или третий заказ"
             subtitle="Предложите скидку после первой удачной покупки"

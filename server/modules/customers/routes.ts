@@ -73,6 +73,7 @@ export const customerRoutes = new Hono<ShopEnv>()
         confirmed: number;
         inProgress: number;
         totalCount: number;
+        eligibleCount: number;
       }>(
         `WITH customers AS (SELECT r.id,
         (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS name,
@@ -82,7 +83,7 @@ export const customerRoutes = new Hono<ShopEnv>()
         (SELECT COUNT(*) FROM orders o WHERE o.customer=r.subject AND o.status IN ('placed','accepted','ready','handed')) AS inProgress,
         r.subject LIKE 'telegram:%' AS confirmed,
         (SELECT MAX(s.completed_at) FROM orders o JOIN sales_orders s ON s.number=o.number WHERE o.customer=r.subject AND o.status='completed') AS lastPurchase FROM customer_refs r)
-        , filtered AS (SELECT id,name,phone,last,confirmed,inProgress,COUNT(*) OVER() AS totalCount FROM customers
+        , filtered AS (SELECT id,name,phone,last,confirmed,inProgress,COUNT(*) OVER() AS totalCount,SUM(confirmed) OVER() AS eligibleCount FROM customers
         WHERE last IS NOT NULL AND (? IS NULL OR (confirmed=1 AND lastPurchase IS NOT NULL AND lastPurchase<?)) AND (?='' OR (CASE WHEN ?<>'' THEN instr(replace(replace(replace(replace(replace(coalesce(phone,''),'+',''),' ',''),'-',''),'(',''),')',''),?)>0 ELSE instr(coalesce(name_key,''),?)>0 END)))
         SELECT * FROM filtered WHERE (? IS NULL OR last<? OR (last=? AND id>?)) ORDER BY last DESC,id ASC LIMIT 11`,
         cutoff,
@@ -100,6 +101,7 @@ export const customerRoutes = new Hono<ShopEnv>()
     const last = rows[9];
     return c.json({
       totalCount: rows[0]?.totalCount ?? 0,
+      eligibleCount: rows[0]?.eligibleCount ?? 0,
       items: rows.slice(0, 10).map((row) => ({
         id: row.id,
         displayName: row.name ?? "Покупатель без имени",
@@ -115,6 +117,7 @@ export const customerRoutes = new Hono<ShopEnv>()
           : null,
       revision,
       asOf: new Date().toISOString(),
+      filterDate: today,
     });
   })
   .get("/:id", async (c) => {

@@ -7,8 +7,9 @@ import { Divider } from "../../../ui/Divider";
 import { Input } from "../../../ui/Input";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
-import type { PromoCartInput } from "../api";
+import { type PromoCartInput, usePersonalCartOffers } from "../api";
 import { ComparePromoCodes } from "./ComparePromoCodes";
+import { PersonalCartOffers } from "./PersonalCartOffers";
 import { PublicCartPromos, type PublicOffers, PublicPromoTriggers } from "./PublicCartPromos";
 import { promoMessage } from "./promo-message";
 
@@ -38,6 +39,7 @@ export function CartPromotion({
   const trigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLFormElement>(null);
   const { promo } = cart;
+  const personalOffers = usePersonalCartOffers(cart.revision);
   const alternative = candidate ?? promo?.alternative;
   const canSubmit = !!input.trim() && input.trim().toUpperCase() !== rejectedCode && !mutation.isPending;
   const close = () => {
@@ -131,6 +133,9 @@ export function CartPromotion({
         }}
       />
       {promo?.alternative && <p className="text-caption">Выберите код для объединённой корзины</p>}
+      {promo?.personalSelectionUnavailable && (
+        <p role="status">Выбранная скидка недоступна. Выбрана наиболее выгодная.</p>
+      )}
       {promoMessage(promo, currency) && (
         <p className="text-caption text-muted-foreground">{promoMessage(promo, currency)}</p>
       )}
@@ -139,6 +144,7 @@ export function CartPromotion({
       )}
       <PublicPromoTriggers
         {...{ publicOffers, currency }}
+        hasPersonal={!!personalOffers.data?.length}
         hint={promo?.hint}
         currentCode={promo?.code}
         open={openOffers}
@@ -156,6 +162,7 @@ export function CartPromotion({
         form
       >
         <div className="space-y-3">
+          {mode === "public" && !selected && <PersonalCartOffers cart={cart} currency={currency} />}
           {mode === "public" && publicOffers && (
             <PublicCartPromos
               offers={publicOffers.offers}

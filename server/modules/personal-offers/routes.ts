@@ -9,8 +9,8 @@ import { readSeller } from "../../auth/roles";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { ensureSalesProjection } from "../seller-sales/projection";
-import { batchInput, batchResult, createBatch, processBatch } from "./batch";
-import { createBatchRevocation, processBatchRevocation } from "./batch-revoke";
+import { batchInput, batchItems, batchResult, createBatch, processBatch } from "./batch";
+import { batchRevocationItems, createBatchRevocation, processBatchRevocation } from "./batch-revoke";
 import { personalOfferDetail, personalOfferEvents } from "./details";
 import { personalExample, personalExampleInput } from "./example";
 import { issuePersonalOffer } from "./issue";
@@ -28,7 +28,13 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
   .get("/recipients", (c) => c.json(recipients(c.env.storage, c.req.query("query") ?? "", c.req.query("cursor"))))
   .get("/", (c) =>
     c.json(
-      sellerPersonalOffers(c.env.storage, c.req.query("recipientId"), c.req.query("filter"), c.req.query("cursor")),
+      sellerPersonalOffers(
+        c.env.storage,
+        c.req.query("recipientId"),
+        c.req.query("filter"),
+        c.req.query("cursor"),
+        c.req.query("query"),
+      ),
     ),
   )
   .post("/batches", authBodyLimit, authCommand, zValidator("json", batchInput, validationFailure), async (c) => {
@@ -55,11 +61,23 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
       c.env.db,
       `personal-batch:${seller.accountId}`,
       c.get("command"),
-      () => ({ status: 200, body: { id: createBatch(c.env.storage, seller.accountId, input, cutoff) } }),
+      () => {
+        if (
+          input.selection.type === "all" &&
+          input.selection.filterDate &&
+          input.selection.filterDate !== shopDateTime(Date.now(), c.env.timeZone ?? defaultShopTimeZone).date
+        )
+          throw new ApiError("VERSION_CONFLICT", "Дата магазина изменилась. Обновите выбор.");
+        return { status: 200, body: { id: createBatch(c.env.storage, seller.accountId, input, cutoff) } };
+      },
     );
     return c.json(processBatch(c.env.storage, result.body.id, seller.accountId, c.env.timeZone));
   })
   .get("/batches/:id", (c) => c.json(batchResult(c.env.storage, c.req.param("id"))))
+  .get("/batches/:id/items", (c) => c.json(batchItems(c.env.storage, c.req.param("id"), c.req.query("cursor"))))
+  .get("/batch-revocations/:id/items", (c) =>
+    c.json(batchRevocationItems(c.env.storage, c.req.param("id"), c.req.query("cursor"))),
+  )
   .post("/batches/:id/run", authBodyLimit, authCommand, async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     if (!c.env.features.promotions) throw new ApiError("FEATURE_DISABLED", "Акции выключены");
@@ -118,6 +136,25 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
   .post("/example", authBodyLimit, zValidator("json", personalExampleInput, validationFailure), (c) =>
     c.json(personalExample(c.env, c.req.valid("json"))),
   )
+  .get("/example-source", async (c) => {
+    const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
+    if (seller.role !== "owner" && !seller.permissions.includes("orders")) return c.json({ lines: [] });
+    const recipient = c.req.query("recipientId") ?? "";
+    const row = c.env.storage.sql
+      .exec<{ snapshot: string }>(
+        "SELECT o.snapshot FROM orders o JOIN customer_refs r ON r.subject=o.customer WHERE r.id=? ORDER BY o.created_at DESC,o.number DESC LIMIT 1",
+        recipient,
+      )
+      .toArray()[0];
+    const snapshot = row
+      ? (JSON.parse(row.snapshot) as { lines?: { variantId: string; quantity: number; priceMinor: number }[] })
+      : undefined;
+    return c.json({
+      lines: (snapshot?.lines ?? [])
+        .slice(0, 50)
+        .map(({ variantId, quantity, priceMinor }) => ({ variantId, quantity, priceMinor })),
+    });
+  })
   .post("/", authBodyLimit, authCommand, zValidator("json", personalOfferInput, validationFailure), async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     const input = c.req.valid("json");

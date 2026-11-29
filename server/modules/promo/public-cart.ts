@@ -22,9 +22,17 @@ export function publicCartPromos(
   return assessPublicCandidates(candidates, cart, buyer);
 }
 
-export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buyer: Buyer) {
+export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buyer: Buyer, includeIneligible = false) {
   const lines = cart.lines.filter((line) => line.available && line.quantity > 0);
   return candidates.flatMap((offer) => {
+    if (
+      includeIneligible &&
+      (offer.status !== "active" ||
+        (offer.terms.totalLimit && offer.used >= offer.terms.totalLimit) ||
+        (offer.terms.personalLimit && offer.personalUsed >= offer.terms.personalLimit) ||
+        (!buyer.confirmed && (offer.terms.confirmed || offer.terms.purchase || offer.terms.personalLimit)))
+    )
+      return [];
     const group = offer.terms.group;
     const base = assess(offer, lines, buyer);
     const missingQuantity =
@@ -36,7 +44,13 @@ export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buye
           )
         : 0;
     const result = !base.reason && missingQuantity ? { reason: "quantity" as const, missingQuantity } : base;
-    if (result.reason && result.reason !== "minimum" && result.reason !== "quantity") return [];
+    if (
+      result.reason &&
+      (includeIneligible
+        ? ["limit", "personal_limit", "purchase_used", "purchase_passed"].includes(result.reason)
+        : result.reason !== "minimum" && result.reason !== "quantity")
+    )
+      return [];
     return [{ offer, result }];
   });
 }
@@ -124,6 +138,7 @@ export function describePublicPromos(
       fromDate,
       throughDate,
       applicable: !result.reason,
+      reason: result.reason,
       missingMinor: result.missingMinor,
       missingQuantity: result.missingQuantity,
     };

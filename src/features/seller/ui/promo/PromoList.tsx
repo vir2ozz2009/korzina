@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { promoStatuses } from "../../../../shared/contracts/promo";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { ListItem } from "../../../../ui/ListItem";
 import { SelectField } from "../../../../ui/SelectField";
 import type { PromoList as ListData } from "./api";
 import { OfferTile, PromoPriceTile, statusTitle } from "./PromoPresentation";
@@ -18,6 +19,7 @@ export function PromoList({
   create,
   open,
   openProduct,
+  openPersonal,
 }: {
   data?: ListData;
   kind: string;
@@ -30,9 +32,11 @@ export function PromoList({
   create: () => void;
   open: (id: string) => void;
   openProduct: (id: string, variant?: string) => void;
+  openPersonal: () => void;
 }) {
   return (
     <>
+      <ListItem title="Личные предложения" onClick={openPersonal} />
       <Button full size="lg" icon={<Plus size={18} aria-hidden="true" />} onClick={create}>
         Создать акцию
       </Button>

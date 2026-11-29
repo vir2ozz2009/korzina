@@ -7,6 +7,7 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
     .exec<{
       id: string;
       recipientId: string;
+      recipientName: string | null;
       revision: number;
       terms: string;
       goal: "next" | "permanent";
@@ -14,9 +15,12 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
       ends: number | null;
       issued: number;
       used: number;
+      batchId: string | null;
     }>(
       `SELECT p.id,r.id AS recipientId,p.revision,p.terms,l.goal,p.state,p.ends_at AS ends,l.issued_at AS issued,
-    (SELECT COUNT(*) FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL) AS used
+    (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName,
+    (SELECT COUNT(*) FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL) AS used,
+    (SELECT batch_id FROM personal_issue_batch_items b WHERE b.offer_id=p.id LIMIT 1) AS batchId
     FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id JOIN customer_refs r ON r.subject=l.customer WHERE p.id=?`,
       id,
     )
@@ -33,6 +37,7 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
   return {
     id: row.id,
     recipientId: row.recipientId,
+    recipientName: row.recipientName ?? "Покупатель без имени",
     revision: row.revision,
     terms: JSON.parse(row.terms) as PromoTerms,
     goal: row.goal,
@@ -40,6 +45,7 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
     usedCount: row.used,
     issuedAt: row.issued,
     expiresAt: row.ends,
+    batchId: row.batchId,
     allowedActions: { revoke: status === "active" },
   };
 }
