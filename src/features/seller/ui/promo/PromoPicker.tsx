@@ -20,6 +20,7 @@ export function PromoPicker({
   create,
   openProduct,
   openCustomers,
+  openPersonal,
 }: {
   step?: Step;
   setStep: (value?: Step) => void;
@@ -27,6 +28,7 @@ export function PromoPicker({
   create: (kind: PromoTerms["kind"], base?: Partial<PromoTerms>) => void;
   openProduct: (id: string) => void;
   openCustomers: () => void;
+  openPersonal: () => void;
 }) {
   return (
     <Sheet
@@ -39,6 +41,7 @@ export function PromoPicker({
     >
       {step === "goals" && (
         <>
+          <ListItem title="Личное предложение" icon={<UserPlus size={20} aria-hidden />} onClick={openPersonal} />
           <ListItem title={titles.first} icon={<UserPlus size={20} aria-hidden />} onClick={() => setStep("first")} />
           <ListItem
             title={titles.larger}

@@ -1,11 +1,5 @@
 import type { z } from "zod";
-import type {
-  PromoOffer,
-  PromoStatus,
-  PromoTerms,
-  promoCommand,
-  promoListInput,
-} from "../../../src/shared/contracts/promo";
+import type { PromoOffer, PromoStatus, PromoTerms, promoCommand } from "../../../src/shared/contracts/promo";
 import { calendarDate, defaultShopTimeZone, shopDayStart } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 
@@ -20,7 +14,15 @@ type StoredOffer = {
   ends_at: number | null;
   terms: string;
 };
-export type OfferRow = StoredOffer & { used: number; personal_used: number; orders: number; savings: number };
+export type OfferRow = StoredOffer & {
+  used: number;
+  personal_used: number;
+  orders: number;
+  savings: number;
+  recipient_id?: string | null;
+  recipient_name?: string | null;
+  personal_goal?: "next" | "permanent" | null;
+};
 const summary = `(SELECT COUNT(*) FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL) used,
   (SELECT COUNT(*) FROM promo_uses u JOIN orders o ON o.number=u.order_number WHERE u.offer_id=p.id AND o.status='completed' AND u.amount_minor>0) orders,
   COALESCE((SELECT SUM(${netSavings}) FROM promo_uses u JOIN orders o ON o.number=u.order_number WHERE u.offer_id=p.id AND o.status='completed' AND u.amount_minor>0),0) savings`;
@@ -37,10 +39,27 @@ export function offerOf(row: OfferRow, now: number): PromoOffer {
     id: row.id,
     revision: row.revision,
     terms: JSON.parse(row.terms),
-    status: statusOf(row, now),
+    status: row.personal_goal === "next" && row.used && row.state === "published" ? "ended" : statusOf(row, now),
     used: row.used,
     orders: row.orders,
     savingsMinor: row.savings,
+    ...(row.recipient_id && row.personal_goal
+      ? {
+          personalListing: {
+            recipientId: row.recipient_id,
+            recipientName: row.recipient_name ?? "Покупатель без имени",
+            goal: row.personal_goal,
+            status:
+              row.state === "disabled"
+                ? ("revoked" as const)
+                : row.ends_at !== null && row.ends_at <= now
+                  ? ("expired" as const)
+                  : row.personal_goal === "next" && row.used
+                    ? ("used" as const)
+                    : ("active" as const),
+          },
+        }
+      : {}),
   };
 }
 
@@ -61,35 +80,6 @@ function offerRow(storage: DurableObjectStorage, id: string) {
 export function readOffer(storage: DurableObjectStorage, id: string, now = Date.now()) {
   return offerOf(offerRow(storage, id), now);
 }
-export function listOffers(storage: DurableObjectStorage, input: z.infer<typeof promoListInput>, now = Date.now()) {
-  const status = `CASE WHEN state='disabled' THEN 'disabled' WHEN state='draft' THEN 'draft'
-    WHEN ends_at<=? THEN 'ended' WHEN starts_at>? THEN 'scheduled' ELSE 'active' END`;
-  const rows = storage.sql
-    .exec<OfferRow>(
-      `WITH filtered AS (SELECT *, ${status} AS status FROM promo_offers WHERE NOT EXISTS (SELECT 1 FROM personal_offer_links l WHERE l.offer_id=promo_offers.id))
-     SELECT p.*, ${summary} FROM filtered p
-     WHERE (? IS NULL OR status=?) AND (? IS NULL OR kind=?)
-     ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'scheduled' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,
-     CASE WHEN status='scheduled' THEN starts_at END, updated_at DESC,id LIMIT 31 OFFSET ?`,
-      now,
-      now,
-      input.status ?? null,
-      input.status ?? null,
-      input.kind ?? null,
-      input.kind ?? null,
-      input.offset,
-    )
-    .toArray();
-  const currency = storage.sql
-    .exec<{ currency: string }>("SELECT currency FROM catalog_state WHERE id=1")
-    .one().currency;
-  return {
-    offers: rows.slice(0, 30).map((row) => offerOf(row, now)),
-    currency,
-    nextOffset: rows.length > 30 ? input.offset + 30 : null,
-  };
-}
-
 export function validateTerms(storage: DurableObjectStorage, terms: PromoTerms, publishing: boolean, preview = false) {
   if (
     publishing &&

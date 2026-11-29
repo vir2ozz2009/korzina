@@ -16,6 +16,7 @@ type Offer = {
   recipientId: string;
   recipientName: string;
   recipientPhone: string | null;
+  usedCount: number;
 };
 export function sellerCustomerUrl(store: string, path: string) {
   const result = new URL(`/api/seller/${path}`, location.origin);

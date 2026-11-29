@@ -14,6 +14,7 @@ import { PersonalConditions } from "./PersonalConditions";
 import { PersonalExample } from "./PersonalExample";
 import { PersonalGoal } from "./PersonalGoal";
 import { PersonalIssueButton } from "./PersonalIssueButton";
+import { PersonalMethod } from "./PersonalMethod";
 import { PersonalPeriod } from "./PersonalPeriod";
 import { PersonalSummary } from "./PersonalSummary";
 
@@ -173,24 +174,7 @@ export function PersonalOfferForm({
           }}
         >
           <p>Получатель: {batch ? `${batch.total} покупателей` : (recipientName ?? "Покупатель")}</p>
-          <label className="block">
-            Способ{" "}
-            <select
-              className="w-full min-h-11"
-              value={kind}
-              onChange={(event) => {
-                const next = event.target.value as typeof kind;
-                setKind(next);
-                if (next === "code" && goal === "permanent") {
-                  setGoal("next");
-                  setPeriod("7");
-                }
-              }}
-            >
-              <option value="automatic">Автоматически</option>
-              {!batch && <option value="code">Промокод</option>}
-            </select>
-          </label>
+          <PersonalMethod {...{ kind, setKind, goal, setGoal, setPeriod }} batch={!!batch} />
           <PersonalGoal
             {...{ goal, setGoal, setKind, setPeriod, setDiscountType, discountType, setValue }}
             kind={kind}

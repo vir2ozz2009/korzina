@@ -59,6 +59,37 @@ it("issues a personal code, applies it to its buyer and reprices the cart after 
   expect(issuedResponse.status).toBe(200);
   const issued = await issuedResponse.json<{ id: string; revision: number; terms: { code: string } }>();
   expect(issued.terms.code).toBeTruthy();
+  const general = await (await getAuth("/api/seller/promotions?store=test2", owner.headers)).json<{
+    offers: { id: string; personalListing?: { recipientName: string } }[];
+  }>();
+  expect(general.offers.find((offer) => offer.id === issued.id)?.personalListing?.recipientName).toBe("Кодтест");
+  const personal = await (await getAuth("/api/seller/promotions?store=test2&kind=personal", owner.headers)).json<{
+    offers: { id: string; personalListing?: { recipientName: string } }[];
+  }>();
+  expect(personal.offers.some((offer) => offer.id === issued.id)).toBe(true);
+  expect(personal.offers.every((offer) => !!offer.personalListing)).toBe(true);
+  const filtered = await (
+    await getAuth(`/api/seller/promotions?store=test2&kind=personal&customerId=${customers.items[0].id}`, owner.headers)
+  ).json<{ offers: { id: string }[] }>();
+  expect(filtered.offers.map((offer) => offer.id)).toContain(issued.id);
+  const different = await (
+    await getAuth("/api/seller/promotions?store=test2&kind=personal&customerId=missing", owner.headers)
+  ).json<{ offers: { id: string }[] }>();
+  expect(different.offers).toHaveLength(0);
+  const searched = await (
+    await getAuth(
+      `/api/seller/promotions?store=test2&kind=personal&customerQuery=${encodeURIComponent("кодтест")}`,
+      owner.headers,
+    )
+  ).json<{ offers: { id: string }[] }>();
+  expect(searched.offers.map((offer) => offer.id)).toContain(issued.id);
+  const missing = await (
+    await getAuth(
+      `/api/seller/promotions?store=test2&kind=personal&customerQuery=${encodeURIComponent("другой")}`,
+      owner.headers,
+    )
+  ).json<{ offers: { id: string }[] }>();
+  expect(missing.offers).toHaveLength(0);
   const send = (body: object) =>
     postAuth("/api/cart?shop=test2", body, { ...buyer, "Idempotency-Key": crypto.randomUUID() });
   const added = await (await send({ variantId: "sku-01", quantity: 1, expectedRevision: 0 })).json<Cart>();

@@ -9,6 +9,7 @@ import { useCabinet } from "../../api";
 import { useCustomers } from "../../customer-api";
 import type { BatchSelection } from "../../personal-batch-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
+import { CustomerListError } from "./CustomerListError";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 import { TelegramContact } from "./TelegramContact";
 
@@ -113,14 +114,7 @@ function CustomersList({ store }: { store: string }) {
         </form>
       )}
       {list.isPending && <p role="status">Загружаем покупателей…</p>}
-      {list.isError && (
-        <p role="alert">
-          Не удалось загрузить покупателей. {list.error.message}
-          <Button variant="secondary" onClick={() => void list.refetch()}>
-            Повторить
-          </Button>
-        </p>
-      )}
+      {list.isError && <CustomerListError message={list.error.message} retry={() => void list.refetch()} />}
       {list.data && <p>Покупателей: {list.data.pages[0].totalCount}</p>}
       {canIssue && !selecting && (
         <>

@@ -1,7 +1,10 @@
 import { Plus } from "lucide-react";
+import { useState } from "react";
 import { promoStatuses } from "../../../../shared/contracts/promo";
+import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
 import { SelectField } from "../../../../ui/SelectField";
 import type { PromoList as ListData } from "./api";
@@ -20,6 +23,11 @@ export function PromoList({
   open,
   openProduct,
   openPersonal,
+  openPersonalOffer,
+  customerQuery,
+  searchCustomer,
+  customerFiltered,
+  clearCustomer,
 }: {
   data?: ListData;
   kind: string;
@@ -33,7 +41,26 @@ export function PromoList({
   open: (id: string) => void;
   openProduct: (id: string, variant?: string) => void;
   openPersonal: () => void;
+  openPersonalOffer: (id: string) => void;
+  customerQuery: string;
+  searchCustomer: (value: string) => void;
+  customerFiltered: boolean;
+  clearCustomer: () => void;
 }) {
+  const [draft, setDraft] = useState(customerQuery);
+  const personalStatus = { active: "Действует", used: "Использовано", expired: "Истекло", revoked: "Отозвано" };
+  function offerTile(offer: NonNullable<ListData>["offers"][number]) {
+    if (!offer.personalListing)
+      return <OfferTile key={offer.id} offer={offer} currency={currency} onClick={() => open(offer.id)} />;
+    return (
+      <ListItem
+        key={offer.id}
+        title={`Личное · ${offer.personalListing.recipientName}`}
+        subtitle={`${offer.terms.discount.type === "percent" ? `${fromBasisPoints(offer.terms.discount.value)}%` : "Скидка"} · ${personalStatus[offer.personalListing.status]}`}
+        onClick={() => openPersonalOffer(offer.id)}
+      />
+    );
+  }
   return (
     <>
       <ListItem title="Личные предложения" onClick={openPersonal} />
@@ -54,6 +81,7 @@ export function PromoList({
           <option value="automatic">Скидки</option>
           <option value="code">Промокоды</option>
           <option value="price">Цены по акции</option>
+          <option value="personal">Личные предложения</option>
         </SelectField>
         <SelectField
           aria-label="Статус акции"
@@ -72,11 +100,25 @@ export function PromoList({
           ))}
         </SelectField>
       </div>
-      {data?.offers
-        .filter((offer) => offer.status === "active")
-        .map((offer) => (
-          <OfferTile key={offer.id} offer={offer} currency={currency} onClick={() => open(offer.id)} />
-        ))}
+      {kind === "personal" && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            searchCustomer(draft.trim());
+          }}
+        >
+          <Input label="Поиск покупателя" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Button type="submit" variant="secondary">
+            Найти
+          </Button>
+        </form>
+      )}
+      {customerFiltered && (
+        <Button variant="secondary" onClick={clearCustomer}>
+          Все покупатели
+        </Button>
+      )}
+      {data?.offers.filter((offer) => offer.status === "active").map(offerTile)}
       {data?.prices
         ?.filter((price) => price.status === "active")
         .map((price) => (
@@ -87,11 +129,7 @@ export function PromoList({
             onClick={() => openProduct(price.productId, price.variantId)}
           />
         ))}
-      {data?.offers
-        .filter((offer) => offer.status === "scheduled")
-        .map((offer) => (
-          <OfferTile key={offer.id} offer={offer} currency={currency} onClick={() => open(offer.id)} />
-        ))}
+      {data?.offers.filter((offer) => offer.status === "scheduled").map(offerTile)}
       {data?.prices
         ?.filter((price) => price.status === "scheduled")
         .map((price) => (
@@ -102,11 +140,7 @@ export function PromoList({
             onClick={() => openProduct(price.productId, price.variantId)}
           />
         ))}
-      {data?.offers
-        .filter((offer) => offer.status !== "active" && offer.status !== "scheduled")
-        .map((offer) => (
-          <OfferTile key={offer.id} offer={offer} currency={currency} onClick={() => open(offer.id)} />
-        ))}
+      {data?.offers.filter((offer) => offer.status !== "active" && offer.status !== "scheduled").map(offerTile)}
       {!data?.offers.length &&
         !data?.prices?.length &&
         (kind || status ? (

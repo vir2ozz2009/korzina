@@ -10,9 +10,10 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { catalogImage } from "../catalog/images";
 import { exampleCart } from "./example-cart";
-import { listOffers, readOffer, writeOffer } from "./offers";
+import { readOffer, writeOffer } from "./offers";
 import { listPromoPrices } from "./prices";
 import { reportInput, reportOffer } from "./report";
+import { listOffers } from "./seller-list";
 
 type PromoEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { actor: string } };
 const id = zValidator("param", z.object({ id: z.string().min(1).max(120) }), validationFailure);

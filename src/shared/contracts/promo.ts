@@ -54,7 +54,9 @@ export const promoCommand = z.object({
 });
 export const promoListInput = z.object({
   status: z.enum(promoStatuses).optional(),
-  kind: z.enum([...promoKinds, "price"]).optional(),
+  kind: z.enum([...promoKinds, "price", "personal"]).optional(),
+  customerId: z.string().min(1).max(120).optional(),
+  customerQuery: z.string().max(120).optional(),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
 });
 export const promoExampleInput = z.object({
@@ -97,6 +99,12 @@ export type PromoOffer = {
   used: number;
   orders: number;
   savingsMinor: number;
+  personalListing?: {
+    recipientId: string;
+    recipientName: string;
+    goal: "next" | "permanent";
+    status: "active" | "used" | "expired" | "revoked";
+  };
 };
 
 export type PromoPrice = {

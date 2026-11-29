@@ -127,7 +127,7 @@ function Registry({ store, timeZone }: { store: string; timeZone?: string }) {
     </>
   );
 }
-function RegistryForm({
+export function RegistryForm({
   store,
   id,
   name,
@@ -171,7 +171,7 @@ function RegistryForm({
     />
   );
 }
-function RecipientPicker({
+export function RecipientPicker({
   store,
   timeZone,
   close,
