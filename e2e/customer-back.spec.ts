@@ -125,6 +125,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page).toHaveURL(/\/seller\/orders\/123\?/u);
   await page.goto("/seller/customers?store=test2");
+  await expect(page.getByPlaceholder("Имя или телефон")).toBeVisible();
   await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
