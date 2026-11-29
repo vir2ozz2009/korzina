@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { clearCustomerSources } from "../../app/shell/customer-navigation";
 import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
@@ -49,6 +50,7 @@ export function useEnterCabinet() {
       }
     },
     onSuccess: async () => {
+      clearCustomerSources();
       for (const root of ["seller-customers", "seller-personal-offers"]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
@@ -69,6 +71,7 @@ export function useSellerLogout() {
       await checkResponse(response);
     },
     onSuccess: async () => {
+      clearCustomerSources();
       embeddedSession = undefined;
       sellerOrderSearch.clear();
       clearChatDrafts();

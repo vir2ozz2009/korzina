@@ -1,6 +1,8 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { useToast } from "../../../../app/shell/ToastProvider";
+import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
 import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Input } from "../../../../ui/Input";
@@ -21,6 +23,7 @@ export function PersonalRegistryScreen() {
 }
 function Registry({ store, timeZone }: { store: string; timeZone?: string }) {
   const search = useRouterState({ select: (state) => state.location.search });
+  const currentHref = useRouterState({ select: (state) => state.location.href });
   const filter = search.filter === "history" ? "history" : "active";
   const query = typeof search.query === "string" ? search.query : "";
   const [draft, setDraft] = useState(query);
@@ -84,9 +87,10 @@ function Registry({ store, timeZone }: { store: string; timeZone?: string }) {
             ]
               .filter(Boolean)
               .join(" · ")}
-            onClick={() =>
-              void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } })
-            }
+            onClick={() => {
+              rememberCustomerSource(`/seller/personal-offers/${encodeURIComponent(offer.id)}`, currentHref);
+              void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } });
+            }}
           />
         ))}
       {registry.hasNextPage && (
@@ -102,6 +106,7 @@ function Registry({ store, timeZone }: { store: string; timeZone?: string }) {
       {chooser && (
         <RecipientPicker
           store={store}
+          timeZone={timeZone}
           close={() => setChooser(false)}
           choose={(person) => {
             setChooser(false);
@@ -168,10 +173,12 @@ function RegistryForm({
 }
 function RecipientPicker({
   store,
+  timeZone,
   close,
   choose,
 }: {
   store: string;
+  timeZone?: string;
   close: () => void;
   choose: (person: { id: string; name: string }) => void;
 }) {
@@ -204,7 +211,11 @@ function RecipientPicker({
           <ListItem
             key={item.id}
             title={item.displayName}
-            subtitle={[item.phone, new Date(item.lastOrderAt).toLocaleString("ru-RU"), item.id.slice(0, 6)]
+            subtitle={[
+              item.phone,
+              formatShopTimestamp(item.lastOrderAt, timeZone ?? defaultShopTimeZone),
+              item.id.slice(0, 6),
+            ]
               .filter(Boolean)
               .join(" · ")}
             onClick={() => choose({ id: item.id, name: item.displayName })}

@@ -1,5 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
+import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
 import { Button } from "../../../../ui/Button";
 import { Chip } from "../../../../ui/Chip";
 import { Input } from "../../../../ui/Input";
@@ -15,6 +17,7 @@ export function CustomersScreen() {
 }
 function CustomersList({ store }: { store: string }) {
   const filters = useRouterState({ select: (state) => state.location.search });
+  const currentHref = useRouterState({ select: (state) => state.location.href });
   const query = typeof filters.query === "string" ? filters.query : "";
   const inactiveDays = typeof filters.inactiveDays === "string" ? filters.inactiveDays : "";
   const [draft, setDraft] = useState(query);
@@ -174,12 +177,15 @@ function CustomersList({ store }: { store: string }) {
               subtitle={[
                 item.phone,
                 item.confirmed ? "Telegram" : "Гость",
-                new Date(item.lastOrderAt).toLocaleString("ru-RU"),
+                formatShopTimestamp(Date.parse(item.lastOrderAt), shop?.timeZone ?? defaultShopTimeZone),
                 item.id.slice(0, 6),
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              onClick={() => void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } })}
+              onClick={() => {
+                rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, currentHref);
+                void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
+              }}
             />
           ),
         )}

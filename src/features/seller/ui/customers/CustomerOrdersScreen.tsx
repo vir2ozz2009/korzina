@@ -1,4 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
+import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { ListItem } from "../../../../ui/ListItem";
@@ -25,7 +27,9 @@ export function CustomerOrdersScreen() {
       : "all";
   return (
     <SellerOrdersShell title="Заказы покупателя">
-      {(store) => <History store={store} id={id} filter={filter} chat={location.search.mode === "chat"} />}
+      {(store, _money, _account, timeZone) => (
+        <History store={store} id={id} filter={filter} chat={location.search.mode === "chat"} timeZone={timeZone} />
+      )}
     </SellerOrdersShell>
   );
 }
@@ -34,13 +38,16 @@ function History({
   id,
   filter,
   chat,
+  timeZone,
 }: {
   store: string;
   id: string;
   filter: "all" | "active" | "completed" | "cancelled";
   chat: boolean;
+  timeZone?: string;
 }) {
   const orders = useCustomerOrders(store, id, filter);
+  const currentHref = useRouterState({ select: (state) => state.location.href });
   const navigate = useNavigate();
   return (
     <>
@@ -81,19 +88,20 @@ function History({
             key={order.number}
             title={`Заказ №${order.number}`}
             subtitle={[
-              new Date(order.createdAt).toLocaleString("ru-RU"),
+              formatShopTimestamp(order.createdAt, timeZone ?? defaultShopTimeZone),
               stageLabels[order.stage] ?? order.stage,
               order.totalMinor !== undefined && order.currency ? formatMinor(order.totalMinor, order.currency) : "",
             ]
               .filter(Boolean)
               .join(" · ")}
-            onClick={() =>
+            onClick={() => {
+              rememberCustomerSource(`/seller/orders/${order.number}${chat ? "/chat" : ""}`, currentHref);
               void navigate({
                 to: chat ? "/seller/orders/$number/chat" : "/seller/orders/$number",
                 params: { number: String(order.number) },
                 search: { store },
-              })
-            }
+              });
+            }}
           />
         ))}
       {orders.isSuccess && !orders.data.pages[0].items.length && <p>Заказов нет</p>}

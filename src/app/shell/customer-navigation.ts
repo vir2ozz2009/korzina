@@ -9,3 +9,6 @@ export function takeCustomerSource(path: string) {
   sources.delete(path);
   return source;
 }
+export function clearCustomerSources() {
+  sources.clear();
+}

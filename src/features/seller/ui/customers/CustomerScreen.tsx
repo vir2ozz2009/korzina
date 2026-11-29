@@ -1,7 +1,9 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { useToast } from "../../../../app/shell/ToastProvider";
+import { defaultShopTimeZone, formatShopDate, formatShopTimestamp } from "../../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
@@ -26,6 +28,7 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
   const toast = useToast();
   const orders = useCustomerOrders(store, id);
   const navigate = useNavigate();
+  const currentHref = useRouterState({ select: (state) => state.location.href });
   const cabinet = useCabinet(store);
   const shop = cabinet.data?.current;
   const canManage = shop?.role === "owner" || shop?.teamRole === "manager";
@@ -57,36 +60,39 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
               <ListItem
                 key={order.number}
                 title={`Заказ №${order.number}`}
-                subtitle={new Date(order.createdAt).toLocaleString("ru-RU")}
-                onClick={() =>
+                subtitle={formatShopTimestamp(order.createdAt, timeZone ?? defaultShopTimeZone)}
+                onClick={() => {
+                  rememberCustomerSource(`/seller/orders/${order.number}`, currentHref);
                   void navigate({
                     to: "/seller/orders/$number",
                     params: { number: String(order.number) },
                     search: { store },
-                  })
-                }
+                  });
+                }}
               />
             ))}
             {orders.isError && <p role="alert">Не удалось загрузить заказы</p>}
             <Button
               full
               variant="secondary"
-              onClick={() =>
-                void navigate({ to: "/seller/customers/$id/orders", params: { id }, search: { store, filter: "all" } })
-              }
+              onClick={() => {
+                rememberCustomerSource(`/seller/customers/${encodeURIComponent(id)}/orders`, currentHref);
+                void navigate({ to: "/seller/customers/$id/orders", params: { id }, search: { store, filter: "all" } });
+              }}
             >
               Все заказы
             </Button>
             <Button
               full
               variant="secondary"
-              onClick={() =>
+              onClick={() => {
+                rememberCustomerSource(`/seller/customers/${encodeURIComponent(id)}/orders`, currentHref);
                 void navigate({
                   to: "/seller/customers/$id/orders",
                   params: { id },
                   search: { store, filter: "active" },
-                })
-              }
+                });
+              }}
             >
               В работе
             </Button>
@@ -96,6 +102,12 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
                 variant="secondary"
                 onClick={() => {
                   const first = orders.data?.pages[0].items[0];
+                  rememberCustomerSource(
+                    summary.totalOrders === 1 && first
+                      ? `/seller/orders/${first.number}/chat`
+                      : `/seller/customers/${encodeURIComponent(id)}/orders`,
+                    currentHref,
+                  );
                   if (summary.totalOrders === 1 && first)
                     void navigate({
                       to: "/seller/orders/$number/chat",
@@ -133,7 +145,7 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
             <p>
               Последняя покупка:{" "}
               {summary.lastCompletedAt
-                ? new Date(summary.lastCompletedAt).toLocaleDateString("ru-RU")
+                ? formatShopDate(Date.parse(summary.lastCompletedAt), timeZone ?? defaultShopTimeZone)
                 : "Ещё не покупал"}
             </p>
             {!summary.historyComplete && <p>История покупок неполная</p>}
@@ -150,9 +162,10 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
                         : "Скидка"
                     }
                     subtitle={offer.goal === "next" ? "Один раз" : "На каждый заказ"}
-                    onClick={() =>
-                      void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } })
-                    }
+                    onClick={() => {
+                      rememberCustomerSource(`/seller/personal-offers/${encodeURIComponent(offer.id)}`, currentHref);
+                      void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } });
+                    }}
                   />
                   <Button
                     variant="secondary"

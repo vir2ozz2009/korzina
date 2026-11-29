@@ -38,7 +38,7 @@ export function PromoScreen() {
       <Screen template="list" header={<Header title="Продвижение" />}>
         <Card>Акции недоступны для этого магазина или вашей роли.</Card>
         {(current.role === "owner" || current.teamRole === "manager") && (
-          <ListItem title="Личные предложения" onClick={() => nav.open("/seller/personal-offers")} />
+          <ListItem title="Личные предложения" onClick={() => nav.openCustomer("/seller/personal-offers")} />
         )}
       </Screen>
     );

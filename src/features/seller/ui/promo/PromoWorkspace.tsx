@@ -192,7 +192,7 @@ export function PromoWorkspace({
           data={list.data}
           {...{ kind, status, offset, currency, setKind, setStatus, setOffset }}
           create={() => setChooser("goals")}
-          openPersonal={() => nav.open("/seller/personal-offers")}
+          openPersonal={() => nav.openCustomer("/seller/personal-offers")}
           open={(id) => nav.open(`/seller/promotions/${id}`, { back: nav.location.href })}
           openProduct={openProduct}
         />
@@ -229,7 +229,7 @@ export function PromoWorkspace({
         catalog={catalog.data}
         create={start}
         openProduct={openProduct}
-        openCustomers={() => nav.open("/seller/customers")}
+        openCustomers={() => nav.openCustomer("/seller/customers")}
       />
       <PromoPanel
         {...{ panel, setPanel, terms, setTerms, current, currency, zone: storeZone, save, review, close, error }}

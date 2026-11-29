@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
-import { defaultShopTimeZone, formatShopDate } from "../../../../shared/datetime";
+import { defaultShopTimeZone, formatShopDate, formatShopTimestamp } from "../../../../shared/datetime";
 import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
@@ -90,7 +90,7 @@ function Details({ store, id, timeZone }: { store: string; id: string; timeZone?
               .map((event) => (
                 <p key={event.id}>
                   {labels[event.type] ?? event.type} · {event.actorLabel} ·{" "}
-                  {new Date(event.occurredAt).toLocaleString("ru-RU")}
+                  {formatShopTimestamp(event.occurredAt, timeZone ?? defaultShopTimeZone)}
                   {event.orderRef ? ` · заказ №${event.orderRef}` : ""}
                 </p>
               ))}
