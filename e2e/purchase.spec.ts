@@ -173,6 +173,9 @@ test("B10: товар, доставка и заказ наличными", async
   const order: { number: number } = await response.json();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await expect(page.getByText(/Оплатите.*при получении/)).toBeVisible();
+  // The purchase is complete. Renew the demo rate window before reload/order-list
+  // regression checks: these requests already exceed the first 120-request window.
+  if (demoRateWindowEnds !== undefined) await delay(Math.max(0, demoRateWindowEnds - Date.now()));
   await page.reload();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await page.screenshot({ path: "test-results/purchase-done-390.png", animations: "disabled" });
@@ -184,8 +187,6 @@ test("B10: товар, доставка и заказ наличными", async
   }
   await page.getByRole("button", { name: "К покупкам" }).click();
   await expect(page).toHaveURL(/\/\?shop=test2$/);
-  // Demo allows 120 API requests per minute. Start the second part in a fresh window.
-  if (demoRateWindowEnds !== undefined) await delay(Math.max(0, demoRateWindowEnds - Date.now()));
   await verifyOrderCancellation(page, order.number);
   await verifyFavoriteCart(page);
   await test.step("BL-1: сохранённый адрес сразу подставляется в корзину", () => verifySavedAddress(page, onMap));
