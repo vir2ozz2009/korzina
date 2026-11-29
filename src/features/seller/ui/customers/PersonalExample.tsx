@@ -107,7 +107,7 @@ export function PersonalExample({
                 quantity={line.quantity}
                 max={line.stock ?? 999}
                 currency={catalog.currency}
-                amountMinor={line.totalMinor ?? line.priceMinor * line.quantity}
+                amountMinor={line.priceMinor * line.quantity}
                 unavailable={!line.available}
                 note={previous && previous.priceMinor !== line.priceMinor ? "Цена изменилась" : undefined}
                 onChange={(quantity) => change(line.variantId, quantity)}

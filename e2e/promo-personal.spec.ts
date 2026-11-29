@@ -175,6 +175,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
   await page.getByRole("button", { name: "Рассчитать" }).click();
   await expect(page.getByText("Применено: Личная скидка 20%")).toBeVisible();
+  await expect(page.getByText(/100\s*000/u)).toBeVisible();
   await expect
     .poll(() => page.getByRole("img", { name: "Молоко" }).evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
