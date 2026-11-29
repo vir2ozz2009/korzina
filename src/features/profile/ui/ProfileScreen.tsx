@@ -57,16 +57,17 @@ export function ProfileScreen() {
                     icon={<Heart size={22} />}
                     onClick={() => void navigate({ to: "/favorites" })}
                   />
-                  {(offers.isError ||
-                    publicOffers.isError ||
-                    offers.data?.pages.some((page) => page.items.length > 0) ||
-                    !!publicOffers.data?.pages.some((page) => page.items.length > 0)) && (
-                    <ListItem
-                      title="Ваши доступные предложения"
-                      icon={<Ticket size={22} />}
-                      onClick={() => void navigate({ to: "/profile/offers" })}
-                    />
-                  )}
+                  {bootstrap?.features.promotions &&
+                    (!offers.isSuccess ||
+                      !publicOffers.isSuccess ||
+                      offers.data?.pages.some((page) => page.items.length > 0) ||
+                      !!publicOffers.data?.pages.some((page) => page.items.length > 0)) && (
+                      <ListItem
+                        title="Ваши доступные предложения"
+                        icon={<Ticket size={22} />}
+                        onClick={() => void navigate({ to: "/profile/offers" })}
+                      />
+                    )}
                   <ListItem
                     title="Мои данные"
                     icon={<User size={22} />}

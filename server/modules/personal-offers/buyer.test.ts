@@ -101,3 +101,42 @@ it("paginates all available offers for the same buyer", async () => {
   expect(next.items).toHaveLength(1);
   expect(new Set([...first.items, ...next.items].map((x) => x.id)).size).toBe(11);
 });
+
+it("pages public offers without including personal offers or accepting a cursor for another identity", async () => {
+  const shop = "korzina-demo-test2";
+  await env.PLATFORM.prepare("INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES(?,'promotions',1)")
+    .bind(shop)
+    .run();
+  const tokens = [newToken(), newToken()];
+  for (let i = 0; i < tokens.length; i++)
+    await shopCatalogSql(
+      "INSERT INTO sessions(token_hash,subject,kind,expires_at) VALUES(?,?,'telegram',?)",
+      [await tokenHash(tokens[i]), `telegram:public-page-${i}`, Date.now() + 60000],
+      shop,
+    );
+  for (let i = 0; i < 11; i++) {
+    const terms = JSON.stringify({
+      name: `Общая ${i}`,
+      kind: "automatic",
+      discount: { type: "percent", value: 500 },
+      scope: { type: "all" },
+      confirmed: false,
+      publicInCart: true,
+    });
+    await shopCatalogSql(
+      "INSERT INTO promo_offers(id,revision,state,kind,terms,actor,updated_at) VALUES(?,1,'published','automatic',?,'test',?)",
+      [`public-page-${i}`, terms, i],
+      shop,
+    );
+  }
+  const headers = { Authorization: `Bearer ${tokens[0]}` };
+  const first = await (await getAuth("/api/profile/public-offers?shop=test2", headers)).json<{
+    items: { id: string }[];
+    nextCursor: string;
+  }>();
+  expect(first.items).toHaveLength(10);
+  const url = `/api/profile/public-offers?shop=test2&cursor=${encodeURIComponent(first.nextCursor)}`;
+  const second = await (await getAuth(url, headers)).json<{ items: { id: string }[] }>();
+  expect(new Set([...first.items, ...second.items].map((item) => item.id)).size).toBeGreaterThan(10);
+  expect((await getAuth(url, { Authorization: `Bearer ${tokens[1]}` })).status).toBe(409);
+});

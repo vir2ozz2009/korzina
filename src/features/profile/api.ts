@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { Cart } from "../../shared/contracts/cart";
 import type { AddressCommand } from "../../shared/contracts/profile";
 import { checkResponse, errorKind } from "../../shared/http-error";
@@ -13,10 +14,13 @@ const addressKey = [...profileKey, "addresses"] as const;
 const retryCommand = (tries: number, error: Error) => tries < 1 && errorKind(error) === "retry";
 
 export function usePersonalOffers(enabled = true) {
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: [...profileKey, "offers"],
     enabled,
+    staleTime: 0,
+    refetchOnMount: "always",
     initialPageParam: undefined as string | undefined,
+    refetchOnWindowFocus: "always",
     queryFn: async ({ signal, pageParam }) => {
       const response = await shopApi.api.profile.offers.$get({ query: { cursor: pageParam } }, { init: { signal } });
       await checkResponse(response);
@@ -25,11 +29,25 @@ export function usePersonalOffers(enabled = true) {
     getNextPageParam: (page) => ("nextCursor" in page ? (page.nextCursor ?? undefined) : undefined),
     retry: false,
   });
+  const expiry = query.data?.pages
+    .flatMap((page) => page.items)
+    .map((item) => item.expiresAt)
+    .filter((at): at is number => typeof at === "number" && at > Date.now())
+    .sort((a, b) => a - b)[0];
+  const refetch = query.refetch;
+  useEffect(() => {
+    if (!enabled || !expiry) return;
+    const timer = setTimeout(() => void refetch(), Math.max(250, Math.min(2 ** 31 - 1, expiry - Date.now() + 100)));
+    return () => clearTimeout(timer);
+  }, [enabled, expiry, refetch]);
+  return query;
 }
 export function useProfilePublicOffers(enabled = true) {
   return useInfiniteQuery({
     queryKey: [...profileKey, "public-offers"],
     enabled,
+    staleTime: 0,
+    refetchOnMount: "always",
     retry: false,
     refetchOnWindowFocus: "always",
     initialPageParam: undefined as string | undefined,

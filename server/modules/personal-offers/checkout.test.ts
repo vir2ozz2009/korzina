@@ -122,4 +122,18 @@ it("consumes only the winning one-time offer with the order, replaying without a
   expect(buyer.status).toBe(200);
   const remaining = await buyer.json<{ items: { id: string }[] }>();
   expect(remaining.items.map((x) => x.id)).toEqual(["offer5"]);
+  const cancelKey = crypto.randomUUID();
+  const cancel = () => post(`orders/${snapshotOrder.number}/cancel`, { expectedVersion: 0 }, cancelKey);
+  const cancelled = await cancel();
+  expect(cancelled.status).toBe(200);
+  expect(await (await cancel()).json()).toEqual(await cancelled.json());
+  const restored = await (await getAuth("/api/profile/offers?shop=test2", headers)).json<{ items: { id: string }[] }>();
+  expect(restored.items.map(({ id }) => id).sort()).toEqual(["offer10", "offer5"]);
+  const events = await shopCatalogSql(
+    "SELECT event FROM personal_offer_history WHERE offer_id='offer10' ORDER BY created_at,event",
+    [],
+    shop,
+  );
+  expect(events).toHaveLength(2);
+  expect(events).toEqual(expect.arrayContaining([{ event: "used" }, { event: "restored" }]));
 });
