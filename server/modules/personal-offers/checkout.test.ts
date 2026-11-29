@@ -81,8 +81,8 @@ it("consumes only the winning one-time offer with the order, replaying without a
   const quoted = await post("quote", {});
   expect(quoted.status).toBe(200);
   const quote = await quoted.json<QuoteResponse>();
-  const key = crypto.randomUUID();
-  const place = () =>
+  const keys = [crypto.randomUUID(), crypto.randomUUID()];
+  const place = (key: string) =>
     catalogStub(shop).fetch(
       new Request("https://demo.korzina.app/api/checkout", {
         method: "POST",
@@ -105,8 +105,16 @@ it("consumes only the winning one-time offer with the order, replaying without a
         body: JSON.stringify({ quoteRevision: quote.quoteRevision, payment: "cash" }),
       }),
     );
-  const order = await place();
-  expect(order.status).toBe(201);
+  const results = await Promise.all(keys.map(place));
+  expect(results.map((response) => response.status).sort()).toEqual([201, 400]);
+  expect(
+    await results
+      .find((response) => response.status === 400)
+      ?.clone()
+      .json(),
+  ).toMatchObject({ error: { code: "VALIDATION", message: "Корзина пуста" } });
+  const winner = results.findIndex((response) => response.status === 201);
+  const order = results[winner];
   assertSqlBudget(JSON.parse(order.headers.get("x-korzina-sql") ?? "null") as SqlMetrics, {
     sql: 15,
     rowsRead: 38,
@@ -114,7 +122,7 @@ it("consumes only the winning one-time offer with the order, replaying without a
   });
   const snapshotOrder = await order.json<{ number: number; totalMinor: number }>();
   expect(snapshotOrder.totalMinor).toBe(90000);
-  expect(await (await place()).json()).toEqual(snapshotOrder);
+  expect(await (await place(keys[winner])).json()).toEqual(snapshotOrder);
   expect(
     await shopCatalogSql("SELECT offer_id AS id FROM promo_uses WHERE released_at IS NULL ORDER BY offer_id", [], shop),
   ).toEqual([{ id: "offer10" }]);
