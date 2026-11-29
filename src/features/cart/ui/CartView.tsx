@@ -33,6 +33,7 @@ type Props = {
   total?: { deliveryMinor: number | null; totalMinor: number };
   promotion: ComponentProps<typeof CartPromotion>["mutation"];
   publicOffers?: PublicOffers;
+  personalOffersEnabled?: boolean;
   before?: ReactNode;
   after?: ReactNode;
   footer?: ReactNode;
@@ -54,6 +55,7 @@ export function CartView({
   total,
   promotion,
   publicOffers,
+  personalOffersEnabled,
   before,
   after,
   footer,
@@ -184,6 +186,7 @@ export function CartView({
                 disabled={checking || query.isError || !!pendingProducts?.size}
                 mutation={promotion}
                 publicOffers={publicOffers}
+                personalOffersEnabled={personalOffersEnabled}
                 deliveryMinor={total?.deliveryMinor ?? undefined}
               />
             )}

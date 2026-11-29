@@ -20,6 +20,7 @@ export function CartPromotion({
   deliveryMinor = 0,
   mutation,
   publicOffers,
+  personalOffersEnabled = true,
 }: {
   cart: Cart;
   currency: string;
@@ -27,6 +28,7 @@ export function CartPromotion({
   deliveryMinor?: number;
   mutation: { isPending: boolean; mutateAsync: (value: { input: PromoCartInput; key: string }) => Promise<Cart> };
   publicOffers?: PublicOffers;
+  personalOffersEnabled?: boolean;
 }) {
   const [mode, setMode] = useState<"actions" | "edit" | "compare" | "public">();
   const [selected, setSelected] = useState<string>();
@@ -39,7 +41,7 @@ export function CartPromotion({
   const trigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLFormElement>(null);
   const { promo } = cart;
-  const personalOffers = usePersonalCartOffers(cart.revision);
+  const personalOffers = usePersonalCartOffers(personalOffersEnabled ? cart.revision : undefined);
   const alternative = candidate ?? promo?.alternative;
   const canSubmit = !!input.trim() && input.trim().toUpperCase() !== rejectedCode && !mutation.isPending;
   const close = () => {
@@ -144,7 +146,7 @@ export function CartPromotion({
       )}
       <PublicPromoTriggers
         {...{ publicOffers, currency }}
-        hasPersonal={!!personalOffers.data?.length}
+        hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
         hint={promo?.hint}
         currentCode={promo?.code}
         open={openOffers}
@@ -162,7 +164,9 @@ export function CartPromotion({
         form
       >
         <div className="space-y-3">
-          {mode === "public" && !selected && <PersonalCartOffers cart={cart} currency={currency} />}
+          {personalOffersEnabled && mode === "public" && !selected && (
+            <PersonalCartOffers cart={cart} currency={currency} />
+          )}
           {mode === "public" && publicOffers && (
             <PublicCartPromos
               offers={publicOffers.offers}
