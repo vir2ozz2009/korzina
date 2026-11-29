@@ -1,6 +1,6 @@
 import { ApiError } from "../../../src/shared/errors";
 import { digest } from "../../auth/tokens";
-import { hasTelegramProfile, initTelegramProfile } from "../profile/service";
+import { hasTelegramProfile, initTelegramProfile, saveTelegramUsername } from "../profile/service";
 
 const lifetime = 5 * 60 * 1000;
 
@@ -46,12 +46,15 @@ export async function confirmBrowserBuyer(
   exchange: string,
   telegramId: string,
   name: string,
+  username?: string,
 ) {
   const id = await digest(exchange);
   const subject = `telegram:${telegramId}`;
   return storage.transactionSync(() => {
-    if (confirmExchange(storage, id, subject, hasTelegramProfile(storage, subject)))
+    if (confirmExchange(storage, id, subject, hasTelegramProfile(storage, subject))) {
       initTelegramProfile(storage, subject, name);
+      saveTelegramUsername(storage, subject, username);
+    }
     return storage.sql
       .exec<{ return_url: string | null }>(
         "SELECT return_url FROM customer_telegram_exchanges WHERE id=? AND telegram_subject=? AND expires_at>?",

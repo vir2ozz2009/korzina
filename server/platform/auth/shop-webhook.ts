@@ -24,6 +24,7 @@ const telegramMessage = z.object({
       is_bot: z.literal(false).optional(),
       first_name: z.string().max(128).optional(),
       last_name: z.string().max(128).optional(),
+      username: z.string().max(128).optional(),
     }),
   }),
 });
@@ -77,7 +78,7 @@ export const shopWebhook = new Hono<{ Bindings: Env & AuthSecrets }>().post(
     } else if (shopBuyerExchange.test(start)) {
       const shop = exports.Shop.get(exports.Shop.idFromName(shopId));
       const name = [from.first_name, from.last_name].filter(Boolean).join(" ").slice(0, 100);
-      const accepted = await shop.confirmBuyerTelegram(shopId, start, String(from.id), name);
+      const accepted = await shop.confirmBuyerTelegram(shopId, start, String(from.id), name, from.username);
       await answerBrowserLogin(token, chat.id, accepted && (accepted.return_url ?? miniAppAddress(origin, shopId)));
     } else if (text === "/start") {
       const seller = await canEnterCabinet(c.env.PLATFORM, String(from.id), shopId);

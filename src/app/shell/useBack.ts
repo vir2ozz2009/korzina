@@ -1,4 +1,5 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
+import { takeCustomerSource } from "./customer-navigation";
 import { canGoBack } from "./navigation";
 
 export function useBack(fallback = "/") {
@@ -7,6 +8,13 @@ export function useBack(fallback = "/") {
   return () => {
     const href = router.state.location.href;
     if (href.startsWith("/seller")) {
+      const source = takeCustomerSource(router.state.location.pathname);
+      if (source) {
+        void router
+          .navigate({ href: source.href, replace: true, resetScroll: false })
+          .then(() => requestAnimationFrame(() => window.scrollTo({ top: source.top, behavior: "instant" })));
+        return;
+      }
       void import("./tab-history").then(async ({ sellerHistory, sellerTab }) => {
         const explicit = router.state.location.search.back;
         const targetHref = typeof explicit === "string" ? explicit : undefined;

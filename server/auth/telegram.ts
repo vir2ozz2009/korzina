@@ -6,6 +6,7 @@ const userSchema = z.object({
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   first_name: z.string().optional(),
   last_name: z.string().optional(),
+  username: z.string().optional(),
 });
 const invalid = () => new ApiError("UNAUTHORIZED", "Данные Telegram недействительны или устарели");
 async function hmac(key: Uint8Array<ArrayBuffer>, value: string) {
@@ -18,7 +19,7 @@ export async function verifyInitData(
   botToken: string,
   now = Date.now(),
   profile = false,
-): Promise<{ telegramId: string; authDate: number; startParam?: string; name?: string }> {
+): Promise<{ telegramId: string; authDate: number; startParam?: string; name?: string; username?: string }> {
   if (initData.length > 8192) throw invalid();
   const params = new URLSearchParams(initData);
   const keys = [...params.keys()];
@@ -47,7 +48,15 @@ export async function verifyInitData(
     const user = userSchema.parse(JSON.parse(params.get("user") ?? "null"));
     const startParam = params.get("start_param");
     const name = profile ? [user.first_name, user.last_name].filter(Boolean).join(" ").trim().slice(0, 50) : "";
-    return { telegramId: String(user.id), authDate, ...(startParam && { startParam }), ...(name && { name }) };
+    const username =
+      profile && user.username && /^[A-Za-z][A-Za-z0-9_]{4,31}$/u.test(user.username) ? user.username : undefined;
+    return {
+      telegramId: String(user.id),
+      authDate,
+      ...(startParam && { startParam }),
+      ...(name && { name }),
+      ...(username && { username }),
+    };
   } catch {
     throw invalid();
   }

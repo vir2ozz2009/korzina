@@ -153,14 +153,14 @@ export class Shop extends DurableObject<Env> {
     }
   }
 
-  async confirmBuyerTelegram(shopId: string, exchange: string, telegramId: string, name: string) {
+  async confirmBuyerTelegram(shopId: string, exchange: string, telegramId: string, name: string, username?: string) {
     if (
       !this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id) ||
       !shopBuyerExchange.test(exchange) ||
       !/^[1-9][0-9]{0,15}$/.test(telegramId)
     )
       return undefined;
-    return confirmBrowserBuyer(this.ctx.storage, exchange, telegramId, name);
+    return confirmBrowserBuyer(this.ctx.storage, exchange, telegramId, name, username);
   }
 
   adminShopStats() {

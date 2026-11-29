@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { clearCustomerSources } from "../../app/shell/customer-navigation";
 import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
@@ -48,7 +49,14 @@ export function useEnterCabinet() {
         embeddedSession = token;
       }
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: cabinetKey }),
+    onSuccess: async () => {
+      clearCustomerSources();
+      for (const root of ["seller-customers"]) {
+        await client.cancelQueries({ queryKey: [root] });
+        client.removeQueries({ queryKey: [root] });
+      }
+      await client.invalidateQueries({ queryKey: cabinetKey });
+    },
   });
 }
 
@@ -63,6 +71,7 @@ export function useSellerLogout() {
       await checkResponse(response);
     },
     onSuccess: async () => {
+      clearCustomerSources();
       embeddedSession = undefined;
       sellerOrderSearch.clear();
       clearChatDrafts();
@@ -73,6 +82,8 @@ export function useSellerLogout() {
       client.removeQueries({ queryKey: cabinetKey });
       await client.cancelQueries({ queryKey: ["seller-promotions"] });
       client.removeQueries({ queryKey: ["seller-promotions"] });
+      await client.cancelQueries({ queryKey: ["seller-customers"] });
+      client.removeQueries({ queryKey: ["seller-customers"] });
       await client.cancelQueries({ queryKey: ["seller-sales"] });
       client.removeQueries({ queryKey: ["seller-sales"] });
       await client.cancelQueries({ queryKey: ["seller-orders"] });

@@ -131,7 +131,10 @@ function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, 
 export const buyerMergeSteps = [
   { tables: ["carts"], run: mergeCart },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },
-  { tables: ["orders", "media", "order_receipt_history", "promo_uses"], run: transferOrdersAndReceipts },
+  {
+    tables: ["orders", "media", "order_receipt_history", "promo_uses"],
+    run: transferOrdersAndReceipts,
+  },
 ] as const;
 
 // The caller also revokes the guest session and completes sign-in in the same transaction.

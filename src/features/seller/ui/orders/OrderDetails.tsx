@@ -1,10 +1,14 @@
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Copy, Phone } from "lucide-react";
 import type { ReactNode } from "react";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import type { SellerOrder } from "../../../../shared/contracts/seller-order";
 import { deliveryBenefitLabel } from "../../../../shared/delivery-benefit";
 import { formatMinor } from "../../../../shared/money";
+import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
 import { paymentLabel } from "./OrderPaymentSheet";
 import type { OrderAction } from "./order-actions";
@@ -24,6 +28,8 @@ export function OrderDetails({
   composition: ReactNode;
 }) {
   const { receiving, fulfillment, balance } = order;
+  const navigate = useNavigate();
+  const currentHref = useRouterState({ select: (state) => state.location.href });
   const amount = (value: number) => formatMinor(value, order.currency);
   const canPay = order.permissions.payments;
   const delivery = receiving.mode === "delivery";
@@ -56,7 +62,30 @@ export function OrderDetails({
       </Card>
       <Card>
         <h2 className="text-title-3">Покупатель</h2>
-        <p>{order.customerName ?? "Имя не указано"}</p>
+        {order.customerId ? (
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-3 text-left text-primary-text"
+            aria-label={order.customerName ?? "Имя не указано"}
+            onClick={() => {
+              rememberCustomerSource(
+                `/seller/customers/${encodeURIComponent(order.customerId as string)}`,
+                currentHref,
+              );
+              void navigate({
+                to: "/seller/customers/$id",
+                params: { id: order.customerId as string },
+                search: { store },
+              });
+            }}
+          >
+            <Avatar name={order.customerName ?? "Покупатель"} />
+            {order.customerName ?? "Имя не указано"}
+          </button>
+        ) : (
+          <p>{order.customerName ?? "Имя не указано"}</p>
+        )}
+        <TelegramContact username={order.telegramUsername} />
         {order.phone && (
           <a href={`tel:${order.phone}`} className="inline-flex min-h-11 items-center gap-2 text-primary-text">
             <Phone aria-hidden="true" size={18} />

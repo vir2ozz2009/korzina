@@ -41,6 +41,7 @@ export async function checkOrderPagination(page: Page) {
     });
   });
   const detail: SellerOrder = {
+    customerId: "fixture-customer",
     number: 54,
     stage: "placed",
     revision: 0,

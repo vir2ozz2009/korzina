@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useSellerOrderBadge } from "../../features/seller/orders-api";
 import type { Permission } from "../../shared/contracts/auth";
+import { clearCustomerSources } from "./customer-navigation";
 import { sellerHistory, sellerTab } from "./tab-history";
 
 const tabs = [
@@ -49,6 +50,7 @@ export function SellerTabs({
             aria-current={active === path ? "page" : undefined}
             className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-micro ${active === path ? "text-primary-text" : "text-muted-foreground"}`}
             onClick={async () => {
+              clearCustomerSources();
               sellerHistory.savePosition(location.href, window.scrollY);
               const { href, top } = sellerHistory.destination(path, active);
               const url = new URL(href, window.location.origin);
