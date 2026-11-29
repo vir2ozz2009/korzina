@@ -62,6 +62,17 @@ export default defineConfig({
         ],
         test: { name: "l2-drill", include: ["scripts/l2-drill/repeat.integration.spec.ts"], testTimeout: 30_000 },
       },
+      {
+        plugins: [
+          cloudflareTest({
+            config: true,
+            main: "./scripts/l1-drill/worker.ts",
+            remoteBindings: false,
+            miniflare: { bindings: { APP_ENV: "l1-drill", DRILL_TOKEN: "local-l1-token" } },
+          }),
+        ],
+        test: { name: "l1-drill", include: ["scripts/l1-drill/worker.integration.spec.ts"], testTimeout: 30_000 },
+      },
     ],
   },
 });
