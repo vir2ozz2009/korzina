@@ -168,11 +168,10 @@ export function CartPromotion({
           )}
           {mode === "public" && publicOffers && (
             <PublicCartPromos
-              offers={publicOffers.offers}
+              {...publicOffers}
               hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
               selected={selected}
               currency={currency}
-              zone={publicOffers.zone}
               open={(id) => {
                 setSelected(id);
                 publicOffers.refresh();
