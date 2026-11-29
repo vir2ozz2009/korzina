@@ -34,9 +34,10 @@ it("lists separate customer identities from current shop orders, without disclos
   const body = await response.json<{ items: Array<{ id: string; phone: string; inProgress: number }> }>();
   expect(body.items).toHaveLength(2);
   expect(body.items.map((item) => item.inProgress)).toEqual([1, 1]);
-  expect(body.items[0].id).not.toContain("8181");
+  expect(body.items.every((item) => /^[0-9a-f]{32}$/u.test(item.id))).toBe(true);
   expect(new Set(body.items.map((item) => item.id)).size).toBe(2);
   expect(JSON.stringify(body)).not.toContain("guest:identity-one");
+  expect(JSON.stringify(body)).not.toContain("telegram:8181");
 });
 
 it("paginates the whole matching set and rejects a cursor after orders change", async () => {
