@@ -1,4 +1,7 @@
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
+import type { PromoTerms } from "../../../../shared/contracts/promo";
+import { Button } from "../../../../ui/Button";
+import { Chip } from "../../../../ui/Chip";
 
 type Scope = "all" | "products" | "variants" | "categories";
 type Catalog = {
@@ -18,6 +21,7 @@ export function PersonalScope({
   setIds: Dispatch<SetStateAction<string[]>>;
   catalog?: Catalog;
 }) {
+  const [pending, setPending] = useState<Scope>();
   const choices =
     scope === "categories"
       ? catalog?.categories
@@ -26,22 +30,51 @@ export function PersonalScope({
         : catalog?.variants.map((v) => ({ id: v.id, name: [v.productName, v.name].filter(Boolean).join(" · ") }));
   return (
     <>
-      <label className="block">
-        Товары{" "}
-        <select
-          className="w-full min-h-11"
-          value={scope}
-          onChange={(event) => {
-            setScope(event.target.value as Scope);
-            setIds([]);
-          }}
-        >
-          <option value="all">Все товары без скидки</option>
-          <option value="products">Товары</option>
-          <option value="variants">Фасовки</option>
-          <option value="categories">Категории</option>
-        </select>
-      </label>
+      <div className="space-y-2">
+        <h2 className="text-title-3">Товары</h2>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["all", "Все"],
+              ["products", "Выбранные товары"],
+              ["variants", "Фасовки"],
+              ["categories", "Категории"],
+            ] as const
+          ).map(([key, label]) => (
+            <Chip
+              key={key}
+              selected={scope === key}
+              onClick={() => {
+                if (key === scope) return;
+                if (ids.length) setPending(key);
+                else {
+                  setScope(key);
+                  setIds([]);
+                }
+              }}
+            >
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      {pending && (
+        <div>
+          <p>Сбросить выбранные товары?</p>
+          <Button variant="secondary" onClick={() => setPending(undefined)}>
+            Отмена
+          </Button>
+          <Button
+            onClick={() => {
+              setScope(pending);
+              setIds([]);
+              setPending(undefined);
+            }}
+          >
+            Сбросить
+          </Button>
+        </div>
+      )}
       {scope !== "all" && (
         <fieldset className="space-y-2">
           <legend>Выберите до 50</legend>
@@ -63,4 +96,12 @@ export function PersonalScope({
       )}
     </>
   );
+}
+
+export function useOfferScope(initial?: { terms: PromoTerms }) {
+  const [scope, setScope] = useState<Scope>(initial?.terms.scope.type ?? "all");
+  const [ids, setIds] = useState<string[]>(() =>
+    initial && initial.terms.scope.type !== "all" ? initial.terms.scope.ids : [],
+  );
+  return { scope, setScope, ids, setIds };
 }

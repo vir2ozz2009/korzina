@@ -107,7 +107,7 @@ export function exampleCart(
         personal.candidates,
         buyer,
         (value) => promoLabel(value, (amount) => formatMinor(amount, currency)),
-        undefined,
+        enteredCode ?? undefined,
         bundleComponents(env.storage, personal.candidates, now),
         deliveryContext,
       ),

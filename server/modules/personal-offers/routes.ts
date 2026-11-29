@@ -9,10 +9,12 @@ import { readSeller } from "../../auth/roles";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { ensureSalesProjection } from "../seller-sales/projection";
+import { audience } from "./audience";
 import { batchInput, batchItems, batchResult, createBatch, processBatch } from "./batch";
 import { batchRevocationItems, createBatchRevocation, processBatchRevocation } from "./batch-revoke";
 import { personalOfferDetail, personalOfferEvents } from "./details";
 import { personalExample, personalExampleInput } from "./example";
+import { exampleRecipient, exampleRecipientInput } from "./example-recipient";
 import { issuePersonalOffer } from "./issue";
 import { recipients } from "./recipients";
 import { revokePersonalOffer } from "./revoke";
@@ -25,6 +27,7 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
     if (seller.role !== "owner" && seller.teamRole !== "manager") throw new ApiError("FORBIDDEN", "Нет доступа");
     await next();
   })
+  .get("/audience", (c) => c.json(audience(c.env, (key) => c.req.query(key))))
   .get("/recipients", (c) => c.json(recipients(c.env.storage, c.req.query("query") ?? "", c.req.query("cursor"))))
   .get("/", (c) =>
     c.json(
@@ -133,6 +136,9 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
     );
     return c.json(processBatchRevocation(c.env.storage, id, seller.accountId, c.env.timeZone));
   })
+  .post("/example-recipient", authBodyLimit, zValidator("json", exampleRecipientInput, validationFailure), (c) =>
+    c.json(exampleRecipient(c.env, c.req.valid("json").selection)),
+  )
   .post("/example", authBodyLimit, zValidator("json", personalExampleInput, validationFailure), (c) =>
     c.json(personalExample(c.env, c.req.valid("json"))),
   )

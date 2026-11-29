@@ -18,9 +18,9 @@ export function useCatalogNav(store?: string) {
     sellerHistory.savePosition(location.href, window.scrollY);
     void router.navigate({ href: href(path, query), replace, ignoreBlocker });
   }
-  function openCustomer(path: string) {
+  function openCustomer(path: string, query?: Record<string, string | undefined>) {
     rememberCustomerSource(path, location.href);
-    open(path);
+    open(path, query);
   }
   function leave(fallback: string, ignoreBlocker = false) {
     const destination = location.search.back ?? sellerHistory.back(location.href);

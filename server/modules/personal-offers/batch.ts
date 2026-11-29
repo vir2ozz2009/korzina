@@ -3,7 +3,7 @@ import { personalOfferInput } from "../../../src/shared/contracts/personal-offer
 import { ApiError } from "../../../src/shared/errors";
 import { issuePersonalOffer } from "./issue";
 
-const selectionInput = z.discriminatedUnion("type", [
+export const selectionInput = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("ids"),
     ids: z
@@ -117,8 +117,13 @@ export function processBatch(storage: DurableObjectStorage, id: string, actor: s
 }
 
 export function batchResult(storage: DurableObjectStorage, id: string) {
-  if (!storage.sql.exec("SELECT 1 FROM personal_issue_batches WHERE id=?", id).toArray().length)
-    throw new ApiError("NOT_FOUND", "Партия не найдена");
+  const batch = storage.sql
+    .exec<{ terms: string; currency: string }>(
+      "SELECT terms,(SELECT currency FROM catalog_state WHERE id=1) AS currency FROM personal_issue_batches WHERE id=?",
+      id,
+    )
+    .toArray()[0];
+  if (!batch) throw new ApiError("NOT_FOUND", "Партия не найдена");
   const counts = storage.sql
     .exec<{ state: string; count: number }>(
       "SELECT state,COUNT(*) AS count FROM personal_issue_batch_items WHERE batch_id=? GROUP BY state",
@@ -134,6 +139,8 @@ export function batchResult(storage: DurableObjectStorage, id: string) {
     .toArray();
   return {
     id,
+    offer: JSON.parse(batch.terms),
+    currency: batch.currency,
     issued: count("issued"),
     failed: count("failed"),
     pending: count("pending"),
@@ -145,8 +152,17 @@ export function batchItems(storage: DurableObjectStorage, id: string, after?: st
   if (!storage.sql.exec("SELECT 1 FROM personal_issue_batches WHERE id=?", id).toArray().length)
     throw new ApiError("NOT_FOUND", "Партия не найдена");
   const rows = storage.sql
-    .exec<{ recipientId: string; state: string; offerId: string | null; error: string | null }>(
-      "SELECT recipient_id AS recipientId,state,offer_id AS offerId,error FROM personal_issue_batch_items WHERE batch_id=? AND (? IS NULL OR recipient_id>?) ORDER BY recipient_id LIMIT 51",
+    .exec<{
+      recipientId: string;
+      recipientName: string | null;
+      state: string;
+      offerId: string | null;
+      error: string | null;
+    }>(
+      `SELECT b.recipient_id AS recipientId,b.state,b.offer_id AS offerId,b.error,
+        (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName
+       FROM personal_issue_batch_items b LEFT JOIN customer_refs r ON r.id=b.recipient_id
+       WHERE b.batch_id=? AND (? IS NULL OR b.recipient_id>?) ORDER BY b.recipient_id LIMIT 51`,
       id,
       after ?? null,
       after ?? null,

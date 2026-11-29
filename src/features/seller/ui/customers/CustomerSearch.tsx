@@ -1,32 +1,11 @@
-import { Button } from "../../../../ui/Button";
-import { Input } from "../../../../ui/Input";
+import { SearchField } from "../../../../ui/SearchField";
 
-export function CustomerSearch({
-  value,
-  change,
-  submit,
-}: {
-  value: string;
-  change: (value: string) => void;
-  submit: () => void;
-}) {
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
-      <Input
-        label="Поиск по имени или телефону"
-        placeholder="Имя или телефон"
-        value={value}
-        onChange={(event) => change(event.target.value)}
-      />
-      <Button type="submit" variant="secondary" full>
-        Найти
-      </Button>
-    </form>
-  );
+export function CustomerSearch({ value, change }: { value: string; change: (value: string) => void }) {
+  return <SearchField value={value} onChange={change} label="Имя или телефон" />;
+}
+
+export function searchIsShort(query: string) {
+  const trimmed = query.trim();
+  const digits = /^[+\d\s()-]+$/u.test(trimmed) ? trimmed.replace(/\D/gu, "") : "";
+  return !!trimmed && (digits ? digits.length < 4 : trimmed.length < 2);
 }

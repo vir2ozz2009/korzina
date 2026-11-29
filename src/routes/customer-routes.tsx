@@ -30,9 +30,10 @@ export const customerRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/customers",
-    validateSearch: (input): { store?: string; query?: string; inactiveDays?: string } => ({
+    validateSearch: (input): { store?: string; query?: string; inactiveDays?: string; source?: "winback" } => ({
       ...search(input),
       query: typeof input.query === "string" ? input.query.slice(0, 120) : undefined,
+      source: input.source === "winback" ? "winback" : undefined,
       inactiveDays:
         typeof input.inactiveDays === "string" &&
         /^[1-9]\d*$/u.test(input.inactiveDays) &&

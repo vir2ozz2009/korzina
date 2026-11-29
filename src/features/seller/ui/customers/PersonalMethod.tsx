@@ -1,3 +1,4 @@
+import { Chip } from "../../../../ui/Chip";
 export function PersonalMethod({
   kind,
   setKind,
@@ -14,23 +15,27 @@ export function PersonalMethod({
   batch: boolean;
 }) {
   return (
-    <label className="block">
-      Способ{" "}
-      <select
-        className="w-full min-h-11"
-        value={kind}
-        onChange={(event) => {
-          const next = event.target.value as typeof kind;
-          setKind(next);
-          if (next === "code" && goal === "permanent") {
-            setGoal("next");
-            setPeriod("7");
-          }
-        }}
-      >
-        <option value="automatic">Автоматически</option>
-        {!batch && <option value="code">Промокод</option>}
-      </select>
-    </label>
+    <div className="space-y-2">
+      <h2 className="text-title-3">Как применяется</h2>
+      <div className="flex flex-wrap gap-2">
+        <Chip selected={kind === "automatic"} onClick={() => setKind("automatic")}>
+          Автоматически
+        </Chip>
+        {!batch && (
+          <Chip
+            selected={kind === "code"}
+            onClick={() => {
+              setKind("code");
+              if (goal === "permanent") {
+                setGoal("next");
+                setPeriod("7");
+              }
+            }}
+          >
+            Промокод
+          </Chip>
+        )}
+      </div>
+    </div>
   );
 }

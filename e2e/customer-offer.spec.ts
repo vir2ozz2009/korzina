@@ -102,7 +102,7 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
     await scroller.evaluate((element) => {
       element.scrollTop = element.scrollHeight;
     });
-    await expect(page.getByText("Как применяется")).toBeVisible();
+    await expect(page.locator("dt").filter({ hasText: "Как применяется" })).toBeVisible();
     await page.screenshot({ path: `test-results/personal-offer-summary-${width}.png`, animations: "disabled" });
     await scroller.evaluate((element) => {
       element.scrollTop = 0;

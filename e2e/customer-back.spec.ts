@@ -67,6 +67,9 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
             },
           ],
           totalCount: 1,
+          eligibleCount: 1,
+          revision: "1",
+          filterDate: "2026-11-29",
           nextCursor: null,
         },
       });
@@ -131,7 +134,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     await page.setViewportSize({ width, height: 844 });
     await page.screenshot({ path: `test-results/customers-${width}.png`, animations: "disabled" });
   }
-  await page.getByRole("button", { name: "Выбрать покупателей" }).click();
+  await page.getByRole("button", { name: "Выдать скидку нескольким покупателям" }).click();
   const checkbox = page.getByRole("checkbox");
   await page
     .getByRole("link", { name: "@test_buyer" })
@@ -139,5 +142,9 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   await page.getByRole("link", { name: "@test_buyer" }).click();
   await expect(checkbox).not.toBeChecked();
   await checkbox.check();
+  await expect(page.getByText("Выбрано 1")).toBeVisible();
+  await page.getByPlaceholder("Имя или телефон").fill("Учебный");
+  await expect(page.getByText("Выбор сброшен: изменён поиск")).toBeVisible();
+  await expect(checkbox).not.toBeChecked();
   await expect(page).toHaveURL(/\/seller\/customers\?/u);
 });

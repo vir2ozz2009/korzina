@@ -1,21 +1,26 @@
 import { useRef, useState } from "react";
 import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
 import type { PromoTerms } from "../../../../shared/contracts/promo";
-import { calendarDate, defaultShopTimeZone, shopDateTime } from "../../../../shared/datetime";
-import { currencyUnit, fromBasisPoints, minorInput, parseMinorInput, toBasisPoints } from "../../../../shared/money";
+import { errorKind } from "../../../../shared/http-error";
+import { currencyUnit, minorInput, parseMinorInput, toBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
+import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { Sheet } from "../../../../ui/Sheet";
 import { useIssuePersonalOffer, usePersonalOfferCatalog } from "../../customer-api";
-import { type BatchSelection, useIssuePersonalBatch, useRetryPersonalBatch } from "../../personal-batch-api";
-import { BatchResultView } from "./BatchResultView";
+import { type BatchSelection, useIssuePersonalBatch } from "../../personal-batch-api";
 import { DiscardOffer } from "./DiscardOffer";
+import { GroupConfirm } from "./GroupConfirm";
+import { OfferExample } from "./GroupPersonalExample";
+import { OfferBatchResult } from "./OfferBatchResult";
+import { OfferFields, offerSheet } from "./OfferFields";
+import { offerValidity } from "./offerValidity";
 import { PersonalConditions } from "./PersonalConditions";
-import { PersonalExample } from "./PersonalExample";
-import { PersonalGoal } from "./PersonalGoal";
-import { PersonalIssueButton } from "./PersonalIssueButton";
+import { PersonalGoal, useOfferBasics } from "./PersonalGoal";
+import { PersonalFormActions } from "./PersonalIssueButton";
 import { PersonalMethod } from "./PersonalMethod";
-import { PersonalPeriod } from "./PersonalPeriod";
+import { PersonalPeriod, useOfferPeriod } from "./PersonalPeriod";
+import { useOfferScope } from "./PersonalScope";
 import { PersonalSummary } from "./PersonalSummary";
 
 export function PersonalOfferForm({
@@ -45,19 +50,12 @@ export function PersonalOfferForm({
 }) {
   const issue = useIssuePersonalOffer(store);
   const group = useIssuePersonalBatch(store);
-  const retry = useRetryPersonalBatch(store);
   const catalog = usePersonalOfferCatalog(store);
-  const [value, setValue] = useState(() =>
-    initial
-      ? initial.terms.discount.type === "percent"
-        ? String(fromBasisPoints(initial.terms.discount.value))
-        : minorInput(initial.terms.discount.value, initial.currency)
-      : "",
+  const { value, setValue, goal, setGoal, kind, setKind } = useOfferBasics(initial);
+  const { period, setPeriod, date, setDate, today, throughDate } = useOfferPeriod(
+    timeZone,
+    initial?.goal === "permanent",
   );
-  const [goal, setGoal] = useState<"next" | "permanent">(initial?.goal ?? "next");
-  const [kind, setKind] = useState<"automatic" | "code">(initial?.terms.kind ?? "automatic");
-  const [period, setPeriod] = useState(initial?.goal === "permanent" ? "none" : "7");
-  const [date, setDate] = useState("");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">(initial?.terms.discount.type ?? "percent");
   const [minimum, setMinimum] = useState(() =>
     initial?.terms.minimumMinor ? minorInput(initial.terms.minimumMinor, initial.currency) : "",
@@ -67,39 +65,35 @@ export function PersonalOfferForm({
       ? minorInput(initial.terms.discount.capMinor, initial.currency)
       : "",
   );
-  const [scope, setScope] = useState<"all" | "products" | "variants" | "categories">(
-    initial?.terms.scope.type ?? "all",
-  );
-  const [ids, setIds] = useState<string[]>(() =>
-    initial && initial.terms.scope.type !== "all" ? initial.terms.scope.ids : [],
-  );
+  const { scope, setScope, ids, setIds } = useOfferScope(initial);
   const [confirmReplace, setConfirmReplace] = useState(false);
+  const [confirmGroup, setConfirmGroup] = useState(false);
+  const [retryBusy, setRetryBusy] = useState(false);
   const [showExample, setShowExample] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [discard, setDiscard] = useState(false);
   const attempt = useRef<{ value: string; key: string }>(undefined);
-  const retryKey = useRef(crypto.randomUUID());
-  function resetRetryKey() {
-    retryKey.current = crypto.randomUUID();
-  }
-  const batchResult = retry.data ?? group.data;
-  const today = shopDateTime(Date.now(), timeZone ?? defaultShopTimeZone).date;
-  const throughDate = period === "none" ? null : period === "custom" ? date : calendarDate(today, Number(period) - 1);
+  const batchResult = group.data;
+  const unknownGroupResult = !!group.error && errorKind(group.error) === "retry";
   const percent = toBasisPoints(value);
   const currency = catalog.data?.currency;
   const fixed = currency ? parseMinorInput(value, currency) : undefined;
   const minimumMinor = minimum && currency ? parseMinorInput(minimum, currency) : 0;
   const capMinor = cap && currency ? parseMinorInput(cap, currency) : undefined;
-  const valid =
-    !!currency &&
-    (discountType === "percent"
-      ? /^\d+(?:[.,]\d{1,2})?$/u.test(value) && percent > 0 && percent <= 10_000
-      : !!fixed && fixed <= 1_000_000_000) &&
-    minimumMinor !== undefined &&
-    minimumMinor <= 1_000_000_000 &&
-    (discountType !== "percent" || !cap || (!!capMinor && capMinor <= 1_000_000_000)) &&
-    (scope === "all" || (ids.length > 0 && ids.length <= 50)) &&
-    (throughDate === null || throughDate >= today);
+  const valid = offerValidity({
+    currency,
+    discountType,
+    value,
+    percent,
+    fixed,
+    minimum: minimumMinor,
+    cap,
+    capMinor,
+    scope,
+    ids,
+    throughDate,
+    today,
+  });
   function draft(): PersonalOfferInput {
     return {
       recipientId: id,
@@ -116,7 +110,7 @@ export function PersonalOfferForm({
     };
   }
   function submit() {
-    if (!valid || issue.isPending || group.isPending || retry.isPending) return;
+    if (!valid || issue.isPending || group.isPending) return;
     const input = draft();
     const serialized = JSON.stringify(input);
     if (attempt.current?.value !== serialized) attempt.current = { value: serialized, key: crypto.randomUUID() };
@@ -135,14 +129,28 @@ export function PersonalOfferForm({
         },
       );
   }
+  const cancelGroup = () => {
+    group.reset();
+    setConfirmGroup(false);
+  };
+  const { title, sheetBack } = offerSheet({
+    discard,
+    showExample,
+    confirmGroup,
+    hasResult: !!batchResult,
+    unknown: unknownGroupResult,
+    onBack,
+    closeExample: () => setShowExample(false),
+    cancelGroup,
+  });
   return (
     <Sheet
       open={visible}
-      title={discard ? "Закрыть без выдачи?" : showExample ? "Пример скидки" : "Дать скидку"}
+      title={title}
       form
-      onBack={showExample ? () => setShowExample(false) : onBack}
+      onBack={sheetBack}
       onOpenChange={(open) => {
-        if (!open && !issue.isPending && !group.isPending && !retry.isPending) {
+        if (!open && !issue.isPending && !group.isPending && !retryBusy && !unknownGroupResult) {
           if (dirty && !batchResult) setDiscard(true);
           else close();
         }
@@ -151,47 +159,53 @@ export function PersonalOfferForm({
       {discard ? (
         <DiscardOffer close={close} back={() => setDiscard(false)} />
       ) : showExample && catalog.data ? (
-        <PersonalExample store={store} draft={draft()} catalog={catalog.data} back={() => setShowExample(false)} />
-      ) : batch && batchResult ? (
-        <BatchResultView
+        <OfferExample
           store={store}
-          result={batchResult}
-          retrying={retry.isPending}
-          error={retry.error?.message}
-          retry={() =>
-            retry.mutate(
-              { id: batchResult.id, key: retryKey.current },
-              {
-                onSuccess: resetRetryKey,
-              },
-            )
-          }
-          close={close}
+          draft={draft()}
+          selection={batch?.selection}
+          catalog={catalog.data}
+          back={() => setShowExample(false)}
+        />
+      ) : batch && batchResult ? (
+        <OfferBatchResult store={store} result={batchResult} close={close} busyChanged={setRetryBusy} />
+      ) : batch && confirmGroup ? (
+        <GroupConfirm
+          total={batch.total}
+          eligible={batch.eligible}
+          value={value}
+          unit={discountType === "percent" ? "%" : currency ? currencyUnit(currency) : ""}
+          throughDate={throughDate}
+          busy={group.isPending}
+          error={group.error?.message}
+          unknown={unknownGroupResult}
+          confirm={submit}
+          back={cancelGroup}
         />
       ) : (
-        <fieldset
-          className="space-y-4"
+        <OfferFields
           disabled={issue.isPending || group.isPending}
-          onChange={() => {
+          changed={() => {
             setConfirmReplace(false);
             setDirty(true);
           }}
         >
-          <p>Получатель: {batch ? `${batch.total} покупателей` : (recipientName ?? "Покупатель")}</p>
+          <Card>
+            <p className="text-small text-muted-foreground">Получатель</p>
+            <p className="font-medium">{batch ? `${batch.total} покупателей` : (recipientName ?? "Покупатель")}</p>
+          </Card>
           <PersonalMethod {...{ kind, setKind, goal, setGoal, setPeriod }} batch={!!batch} />
           <PersonalGoal
-            {...{ goal, setGoal, setKind, setPeriod, setDiscountType, discountType, setValue }}
+            {...{ goal, setGoal, setKind, setPeriod, setDiscountType, discountType, setValue, setCap, currency }}
             kind={kind}
             batch={!!batch}
           />
           <Input
             label="Размер скидки"
             inputMode="decimal"
-            unit={discountType === "percent" ? "%" : currency ? currencyUnit(currency) : ""}
             value={value}
             onChange={(event) => setValue(event.target.value)}
           />
-          <PersonalPeriod {...{ period, setPeriod, today, date, setDate, throughDate }} />
+          <PersonalPeriod {...{ period, setPeriod, today, date, setDate, throughDate, timeZone }} />
           <PersonalConditions
             {...{ currency, minimum, setMinimum, cap, setCap, discountType, scope, setScope, ids, setIds }}
             catalog={catalog.data}
@@ -210,30 +224,25 @@ export function PersonalOfferForm({
                 ? `${batch.total} покупателей; получат предложение ${batch.eligible}`
                 : (recipientName ?? "Покупатель")
             }
-            {...{ goal, kind, value, discountType, currency, scope, minimum, cap, throughDate }}
+            {...{ goal, kind, value, discountType, currency, scope, minimum, cap, throughDate, timeZone, ids }}
+            catalog={catalog.data}
           />
-          {issue.error && <p role="alert">{issue.error.message}</p>}
-          {group.error && <p role="alert">Результат не подтверждён. {group.error.message} Повторите запрос.</p>}
-          {!batch && (
-            <Button full variant="secondary" disabled={!valid} onClick={() => setShowExample(true)}>
-              Посмотреть в корзине
-            </Button>
-          )}
-          {goal === "permanent" && permanent && <p>Действующая скидка: {permanent.label}. Новая скидка заменит её.</p>}
-          {confirmReplace && (
-            <p>Подтвердите замену действующей скидки на {value}%. Прежняя скидка будет отозвана при выдаче новой.</p>
-          )}
-          <PersonalIssueButton
-            busy={issue.isPending || group.isPending}
+          <PersonalFormActions
+            issueError={issue.error?.message}
+            groupError={group.error?.message}
+            groupEligible={batch?.eligible}
             valid={valid}
-            replacing={goal === "permanent" && !!permanent}
-            confirmed={confirmReplace}
-            submit={() => {
-              if (goal === "permanent" && permanent && !confirmReplace) setConfirmReplace(true);
+            busy={issue.isPending || group.isPending}
+            permanentLabel={goal === "permanent" ? permanent?.label : undefined}
+            {...{ confirmReplace, value }}
+            showExample={() => setShowExample(true)}
+            issue={() => {
+              if (batch) setConfirmGroup(true);
+              else if (goal === "permanent" && permanent && !confirmReplace) setConfirmReplace(true);
               else submit();
             }}
           />
-        </fieldset>
+        </OfferFields>
       )}
     </Sheet>
   );
