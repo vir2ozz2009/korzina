@@ -1,0 +1,17 @@
+{
+  "private": { "l2-training-a/receipt": "16ba23fefec09c29f7f4b7950891535a" },
+  "public": { "l2-training-a/photo": "095368112b2c78197056d94453ebd55c" },
+  "restore": {
+    "private/l2-training-a/receipt": "16ba23fefec09c29f7f4b7950891535a",
+    "public/l2-training-a/photo": "095368112b2c78197056d94453ebd55c"
+  },
+  "backups": {
+    "l2-drill-final.json": "89307e6b627ebf283898492ae8368f67",
+    "korzina-prod/v1/runs/2026-11-28T10:11:03.590Z.json": "db423e908be9d8ca74ab01e07a402237",
+    "korzina-prod/v1/reports/2026-11-28T10:11:03.590Z.json": "c7d991fde9ea6c23453a777a5c1001a4",
+    "korzina-prod/v1/snapshots/33bd113f2d9e0434e9d33f24fb4c728e5fea947891f77e6ac13d690765a56506.json": "0dcc5dbd7b2de9bc791e0c27f70356a7",
+    "korzina-prod/v1/snapshots/e80e6c6c33e43f1d9bb70c0eb02bf259d6f60a8cb3680a3cbf38a3093fbf0aa2.json": "809aa172dfe9492ab1f4962014077d76",
+    "korzina-prod/v1/blobs/private/l2-training-a%2Freceipt/16ba23fefec09c29f7f4b7950891535a": "16ba23fefec09c29f7f4b7950891535a",
+    "korzina-prod/v1/blobs/public/l2-training-a%2Fphoto/095368112b2c78197056d94453ebd55c": "095368112b2c78197056d94453ebd55c"
+  }
+}
