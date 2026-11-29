@@ -1,6 +1,24 @@
+import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import type { ShopContext } from "../src/shared/contracts/shop-context";
-import { themedHtml } from "./html";
+import { serveHtml, themedHtml } from "./html";
+
+it("production platform exposes login and admin shell without an existing shop", async () => {
+  const assets = {
+    fetch: async () =>
+      new Response("<html><body>admin shell</body></html>", { headers: { "Content-Type": "text/html" } }),
+    connect: () => {
+      throw new Error("connect is not used by this test");
+    },
+  };
+  const bindings = { ...env, APP_ENV: "production" as const, ASSETS: assets };
+  const root = await serveHtml(new Request("https://prod.korzina.app/"), bindings);
+  expect(root.status).toBe(200);
+  expect(await root.text()).toContain("Войти через Telegram");
+  const admin = await serveHtml(new Request("https://prod.korzina.app/admin"), bindings);
+  expect(admin.status).toBe(200);
+  expect(await admin.text()).toContain("admin shell");
+});
 
 it("HTML изолирует тему витрины от кабинета, не кеширует bootstrap и экранирует данные магазина", async () => {
   const context: ShopContext = {
