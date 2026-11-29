@@ -46,7 +46,7 @@ export function inspectSource({ path, content }: SourceFile) {
   }
 
   if (path.startsWith("src/routes/") && /\b(?:fetch\s*\(|api\s*(?:\?\.)?\.)/.test(content)) {
-    report("маршрут обращается к API напрямую");
+    report("маршрут обращается к API напрямую; вынесите запрос в features/<feature>/api.ts");
   }
   if (path.startsWith("src/features/") && /(?:\*\s*100\b|\/\s*100\b|\b100\s*\*|\.\s*toFixed\s*\()/.test(content)) {
     report("арифметика денег разрешена только в src/shared/money.ts");
