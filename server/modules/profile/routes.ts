@@ -5,6 +5,7 @@ import { addressCommand, profileInput } from "../../../src/shared/contracts/prof
 import { ApiError } from "../../../src/shared/errors";
 import { sellerCookie, sessionCookie } from "../../auth/cookies";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
+import { digest } from "../../auth/tokens";
 import { adminCookie, isPlatformAdmin, openAdminSession } from "../../platform/admin/access";
 import { canEnterCabinet, customerTelegramId, enterCabinet } from "../../platform/auth/cabinet";
 import { sellerTtl } from "../../platform/auth/sessions";
@@ -12,6 +13,9 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { contactRegion } from "../auth/contact";
 import { readCustomer } from "../auth/service";
+import { readCartState } from "../cart/cart-state";
+import { buyerPersonalOffers } from "../personal-offers/buyer";
+import { profilePublicOffers } from "../personal-offers/public";
 import { editableProfile, editProfile, profileAddresses, updateProfileAddress } from "./service";
 
 async function actor(env: ShopEnv["Bindings"], request: Request) {
@@ -32,6 +36,40 @@ export const profileRoutes = new Hono<ShopEnv>()
     const sellerCabinet = await canEnterCabinet(c.env.platform, telegramId, c.env.shop.id);
     const platformAdmin = isPlatformAdmin(telegramId, c.env.secrets.PLATFORM_ADMIN_TELEGRAM_IDS);
     return c.json({ ...profile, region: contactRegion(c.env.storage), sellerCabinet, platformAdmin });
+  })
+  .get("/offers", async (c) => {
+    const session = await actor(c.env, c.req.raw);
+    if (session.kind !== "telegram" || !c.env.features.promotions) return c.json({ items: [] });
+    const now = Date.now();
+    const { cart } = readCartState(c.env.storage, session.subject, {
+      id: c.env.shop.id,
+      mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
+      promotions: true,
+      now,
+    });
+    return c.json(
+      buyerPersonalOffers(
+        c.env.storage,
+        session.subject,
+        await digest(session.sessionId),
+        c.req.query("cursor"),
+        now,
+        cart,
+      ),
+    );
+  })
+  .get("/public-offers", async (c) => {
+    const session = await actor(c.env, c.req.raw);
+    if (!c.env.features.promotions) return c.json({ items: [], nextCursor: null });
+    return c.json(
+      profilePublicOffers(
+        c.env,
+        session.subject,
+        session.kind === "telegram",
+        await digest(session.sessionId),
+        c.req.query("cursor"),
+      ),
+    );
   })
   .post("/admin", authBodyLimit, authCommand, zValidator("json", emptyInput, validationFailure), async (c) => {
     const session = await actor(c.env, c.req.raw);

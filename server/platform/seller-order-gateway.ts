@@ -10,7 +10,7 @@ export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) 
   const origin = new URL("http://localhost/");
   origin.searchParams.set("shop", store);
   const shop = await shopContexts.read(new Request(origin), c.env);
-  if (c.req.path.startsWith("/api/seller/promotions")) {
+  if (c.req.path.startsWith("/api/seller/promotions") || c.req.path.startsWith("/api/seller/personal-offers")) {
     return forwardToShop(c, { ...shop, features: await readFeatures(c.env.PLATFORM, shop.id) });
   }
   return forwardToShop(c, shop);

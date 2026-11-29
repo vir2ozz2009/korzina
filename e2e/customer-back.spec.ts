@@ -131,4 +131,13 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     await page.setViewportSize({ width, height: 844 });
     await page.screenshot({ path: `test-results/customers-${width}.png`, animations: "disabled" });
   }
+  await page.getByRole("button", { name: "Выбрать покупателей" }).click();
+  const checkbox = page.getByRole("checkbox");
+  await page
+    .getByRole("link", { name: "@test_buyer" })
+    .evaluate((link) => link.addEventListener("click", (e) => e.preventDefault()));
+  await page.getByRole("link", { name: "@test_buyer" }).click();
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.check();
+  await expect(page).toHaveURL(/\/seller\/customers\?/u);
 });

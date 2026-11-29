@@ -1,0 +1,80 @@
+import { expect, test } from "@playwright/test";
+
+test("13.1: personal offers appear in the common promotions list and filter", async ({ page }) => {
+  const shop = {
+    id: "fixture",
+    slug: "test2",
+    name: "Учебный магазин",
+    status: "active",
+    role: "owner",
+    promotions: true,
+    permissions: ["orders", "payments", "chat"],
+    timeZone: "Asia/Ho_Chi_Minh",
+  };
+  await page.route(/\/api\/seller\//u, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/seller/cabinet")
+      return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
+    if (url.pathname === "/api/seller/promotions")
+      return route.fulfill({
+        json: {
+          currency: "VND",
+          prices: [],
+          nextOffset: null,
+          offers: [
+            {
+              id: "personal",
+              revision: 1,
+              status: "active",
+              used: 0,
+              orders: 0,
+              savingsMinor: 0,
+              terms: {
+                name: "Скидка",
+                kind: "automatic",
+                discount: { type: "percent", value: 1000 },
+                scope: { type: "all" },
+                confirmed: true,
+              },
+              personalListing: {
+                recipientId: "ref",
+                recipientName: "Учебный покупатель",
+                goal: "next",
+                status: "active",
+              },
+            },
+          ],
+        },
+      });
+    if (url.pathname === "/api/seller/promotions/catalog")
+      return route.fulfill({ json: { variants: [], categories: [] } });
+    if (url.pathname === "/api/seller/personal-offers/recipients")
+      return route.fulfill({
+        json: {
+          items: [{ id: "ref", displayName: "Учебный покупатель", phone: null, lastOrderAt: 1795924800000 }],
+          nextCursor: null,
+        },
+      });
+    if (url.pathname === "/api/seller/personal-offers")
+      return route.fulfill({ json: { items: [], permanent: null, nextCursor: null } });
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/seller/promotions?store=test2");
+  await expect(page.getByRole("button", { name: /Личное · Учебный покупатель/u })).toBeVisible();
+  await page.getByLabel("Вид акции").selectOption("personal");
+  await expect(page.getByLabel("Поиск покупателя")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.location.pathname)).toBe("/seller/promotions");
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.screenshot({ path: `test-results/personal-promotions-${width}.png`, animations: "disabled" });
+  }
+  await page.getByRole("button", { name: "Создать акцию" }).click();
+  await expect(page.getByRole("button", { name: "Личное предложение", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Личное предложение", exact: true }).click();
+  await page.getByRole("button", { name: /Учебный покупатель/u }).click();
+  await expect(page.getByLabel("Размер скидки")).toBeVisible();
+  await page.getByLabel("Размер скидки").fill("10");
+  await page.getByRole("dialog").getByRole("button", { name: "Назад" }).click();
+  await page.getByRole("button", { name: /Учебный покупатель/u }).click();
+  await expect(page.getByLabel("Размер скидки")).toHaveValue("10");
+});

@@ -1,18 +1,13 @@
 import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import type { PromoReason, PromoStatus, PromoTerms } from "../../../src/shared/contracts/promo";
-import {
-  addMinor,
-  allocateMinor,
-  currencyDigits,
-  multiplyMinor,
-  percentageMinor,
-  roundMinor,
-} from "../../../src/shared/money";
+import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
 import { priceDelivery } from "./delivery-calculation";
+import { discountAmount } from "./discount-amount";
 import type { BundleComponent } from "./group-catalog";
 import { type PriceScorer, priceGroups } from "./group-pricing";
 import { inScope } from "./group-terms";
+import { tieBreak } from "./personal-tie";
 
 export type Candidate = {
   id: string;
@@ -21,9 +16,9 @@ export type Candidate = {
   status: PromoStatus;
   used: number;
   personalUsed: number;
+  personal?: { goal: "next" | "permanent"; issuedAt: number; expiresAt: number | null };
 };
 export type Buyer = { confirmed: boolean; completed: number; exactUsed: boolean };
-
 export function calculatePromo(
   cart: Cart,
   candidates: Candidate[],
@@ -32,7 +27,28 @@ export function calculatePromo(
   code?: string,
   components?: ReadonlyMap<string, BundleComponent>,
   delivery?: { feeMinor: number | null; applicable: boolean },
+  selectedPersonalId?: string,
 ): Cart {
+  const selected = candidates.find(
+    (offer) => offer.id === selectedPersonalId && offer.personal && offer.terms.kind === "automatic",
+  );
+  if (selected && cart.currency) {
+    const result = assess(
+      selected,
+      cart.lines.filter((line) => line.available && line.quantity > 0),
+      buyer,
+    );
+    if (
+      "base" in result &&
+      result.base !== undefined &&
+      result.base > 0 &&
+      discountAmount(selected.terms, result.base, cart.currency) > 0
+    ) {
+      candidates = candidates.filter(
+        (offer) => !offer.personal || offer.terms.kind !== "automatic" || offer.id === selected.id,
+      );
+    }
+  }
   const goods = candidates.filter(({ terms }) => !terms.delivery);
   const score: PriceScorer | undefined =
     delivery?.applicable &&
@@ -65,18 +81,6 @@ export function calculatePromo(
     assess,
   );
 }
-
-function discountAmount(terms: PromoTerms, base: number, currency: string) {
-  const unit = 10 ** currencyDigits(currency);
-  const discount = terms.discount;
-  return Math.min(
-    base,
-    discount.type === "percent"
-      ? Math.min(discount.capMinor ?? base, percentageMinor(base, discount.value, unit, "ceil"))
-      : roundMinor(discount.value, unit, "ceil"),
-  );
-}
-
 export function promoLabel(terms: PromoTerms, money: (amount: number) => string) {
   if (terms.delivery)
     return terms.kind === "code" ? `Бесплатная доставка по коду ${terms.code}` : "Бесплатная доставка от суммы";
@@ -105,10 +109,10 @@ export function assess(candidate: Candidate, lines: CartLine[], buyer: Buyer, ba
   if (terms.totalLimit && used >= terms.totalLimit) return { reason: "limit" } as const;
   const scoped = lines.filter((line) => inScope(terms, line));
   const eligibleLines = scoped.filter(
-    (line) => terms.delivery || terms.group || terms.kind !== "code" || !line.oldPriceMinor,
+    (line) => terms.delivery || terms.group || (!candidate.personal && terms.kind !== "code") || !line.oldPriceMinor,
   );
   if (!eligibleLines.length) return { reason: scoped.length ? "regular_price" : "scope" } as const;
-  if (!buyer.confirmed && (terms.confirmed || terms.purchase || terms.personalLimit))
+  if (!buyer.confirmed && (candidate.personal || terms.confirmed || terms.purchase || terms.personalLimit))
     return { reason: "telegram" } as const;
   if (terms.personalLimit && personalUsed >= terms.personalLimit) return { reason: "personal_limit" } as const;
   if (terms.purchase) {
@@ -180,12 +184,7 @@ function calculateStandard(
         });
     }
   }
-  const winner = ranked.sort(
-    (a, b) =>
-      b.amount - a.amount ||
-      Number(a.offer.terms.kind === "code") - Number(b.offer.terms.kind === "code") ||
-      a.offer.id.localeCompare(b.offer.id),
-  )[0];
+  const winner = ranked.sort((a, b) => b.amount - a.amount || tieBreak(a.offer, b.offer))[0];
   if (ranked.some(({ offer }) => offer.terms.kind === "code"))
     promo.reason = winner.offer.terms.kind === "code" ? "applied" : "better_automatic";
   const entered = candidates.find(({ terms }) => terms.kind === "code" && terms.code === code);
@@ -218,7 +217,7 @@ function calculateStandard(
       kind: "promotion",
       sourceId: offer.id,
       sourceRevision: offer.revision,
-      label: label(offer.terms),
+      label: offer.personal ? "Личная скидка" : label(offer.terms),
       amount: -amount,
       code: offer.terms.code,
       purchase: offer.terms.purchase,

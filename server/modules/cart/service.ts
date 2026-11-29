@@ -7,6 +7,7 @@ import { parseSelection, rememberOrderedAddress } from "../fulfillment/service";
 import { pricePromoCart } from "../promo/cart";
 import { publicCartPromos } from "../promo/public-cart";
 import { readCartState } from "./cart-state";
+import { changePersonalSelection } from "./personal-selection";
 import { type CartSource, savedQuote } from "./quote";
 
 export { readCartState } from "./cart-state";
@@ -65,7 +66,7 @@ export function removeOrderedLines(
   next.receivingUpdatedAt = 0;
   const extras = cartTotals(cart.lines.filter((line) => !line.available));
   storage.sql.exec(
-    "UPDATE carts SET revision=?,lines=?,quote=?,receiving=?,updated_at=?,promo_code=NULL,promo_alternative=NULL WHERE customer=?",
+    "UPDATE carts SET revision=?,lines=?,quote=?,receiving=?,updated_at=?,promo_code=NULL,promo_alternative=NULL,selected_personal_offer=NULL WHERE customer=?",
     cart.revision + 1,
     JSON.stringify(extras.lines.map(({ variantId, quantity }) => ({ variantId, quantity }))),
     JSON.stringify(savedQuote({ ...cart, ...extras, review: undefined })),
@@ -120,7 +121,9 @@ export function changeCart(
       return new ApiError("VERSION_CONFLICT", "Корзина изменилась. Попробуйте ещё раз.", { cart: reprice(cart) });
     }
     let next = cart;
-    if ("promoAction" in input) {
+    if ("personalOfferId" in input) {
+      next = changePersonalSelection(storage, customer, source, cart, codes, input.personalOfferId, persistCart);
+    } else if ("promoAction" in input) {
       if (!source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
       const prior = reprice(cart);
       if ("code" in input) {
@@ -140,7 +143,7 @@ export function changeCart(
           customer,
           customer.startsWith("telegram:"),
           cart,
-          { code: input.code, alternative: codes.code },
+          { code: input.code, alternative: codes.code, selectedPersonalId: codes.selectedPersonalId },
           source.now,
           current.hasAutomatic,
           source,
@@ -228,7 +231,8 @@ export function changeCart(
         next = { ...cart, revision: cart.revision + 1, ...totals, review };
       }
     }
-    if (!("promoAction" in input) && (next !== cart || initial)) persistCart(storage, customer, next);
+    if (!("promoAction" in input) && !("personalOfferId" in input) && (next !== cart || initial))
+      persistCart(storage, customer, next);
     next = reprice(next);
     storage.sql.exec(
       "INSERT INTO idempotency(scope,key,fingerprint,response,created_at) VALUES(?,?,?,?,?)",

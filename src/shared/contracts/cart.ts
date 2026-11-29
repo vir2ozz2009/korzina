@@ -9,6 +9,7 @@ const cartChangeInput = z.object({
   expectedRevision,
 });
 export const cartCommandInput = z.union([
+  z.object({ personalOfferId: z.string().min(1).max(120).nullable(), expectedRevision }),
   cartChangeInput,
   z.object({
     addItems: z
@@ -95,6 +96,8 @@ const cartAdjustment = z.object({
     .optional(),
 });
 const promoResult = z.object({
+  personalSelectionUnavailable: z.boolean().optional(),
+  selectedPersonalId: z.string().nullable().optional(),
   offerType: z.enum(["discount", "gift", "bundle", "delivery"]).optional(),
   code: z.string().optional(),
   reason: z.enum(promoReasons).optional(),

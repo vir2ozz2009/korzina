@@ -162,3 +162,36 @@ export function usePublicCartPromos(revision: number | undefined, confirmed: boo
     },
   });
 }
+
+export function usePersonalCartOffers(revision: number | undefined) {
+  return useQuery({
+    queryKey: [...cartKey, "personal-offers", revision],
+    enabled: revision !== undefined,
+    retry: false,
+    refetchOnWindowFocus: "always",
+    queryFn: async ({ signal }) => {
+      const response = await shopApi.api.cart["personal-offers"].$get({}, { init: { signal } });
+      await checkResponse(response);
+      return response.json();
+    },
+  });
+}
+
+export function useSelectPersonalOffer() {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: JSON.stringify(cartKey) },
+    mutationFn: ({ id, revision }: { id: string | null; revision: number }) =>
+      sendCart({ personalOfferId: id, expectedRevision: revision }, crypto.randomUUID()),
+    onMutate: () => client.cancelQueries({ queryKey: cartKey }),
+    onSuccess: (cart) =>
+      client.setQueryData<Cart>(cartKey, (previous) =>
+        previous && previous.revision > cart.revision ? previous : cart,
+      ),
+    onError: (error) => {
+      const details = error instanceof HttpError ? error.details : undefined;
+      if (details && typeof details === "object" && "cart" in details)
+        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+    },
+  });
+}

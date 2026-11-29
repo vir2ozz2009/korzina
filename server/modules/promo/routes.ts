@@ -10,9 +10,10 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { catalogImage } from "../catalog/images";
 import { exampleCart } from "./example-cart";
-import { listOffers, readOffer, writeOffer } from "./offers";
+import { readOffer, writeOffer } from "./offers";
 import { listPromoPrices } from "./prices";
 import { reportInput, reportOffer } from "./report";
+import { listOffers } from "./seller-list";
 
 type PromoEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { actor: string } };
 const id = zValidator("param", z.object({ id: z.string().min(1).max(120) }), validationFailure);
@@ -83,6 +84,10 @@ export const sellerPromoRoutes = new Hono<PromoEnv>()
   .post("/:id", id, authCommand, zValidator("json", promoCommand, validationFailure), (c) => {
     const { storage, db, timeZone } = c.env;
     const actor = c.get("actor");
+    if (
+      storage.sql.exec("SELECT 1 FROM personal_offer_links WHERE offer_id=?", c.req.valid("param").id).toArray().length
+    )
+      throw new ApiError("NOT_FOUND", "Акция не найдена");
     const result = executeCommand(storage, db, `promo:${actor}`, c.get("command"), () => ({
       status: 200,
       body: writeOffer(storage, c.req.valid("param").id, c.req.valid("json"), actor, timeZone),

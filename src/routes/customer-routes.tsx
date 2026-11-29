@@ -5,6 +5,30 @@ import { search } from "./seller-route-search";
 export const customerRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
+    path: "/seller/personal-offers",
+    validateSearch: (input): { store?: string; query?: string; filter?: "active" | "history" } => ({
+      ...search(input),
+      query: typeof input.query === "string" ? input.query.slice(0, 120) : undefined,
+      filter: input.filter === "history" ? "history" : "active",
+    }),
+    staticData: { template: "list", transition: "push", title: "Личные предложения" },
+    component: lazyRouteComponent(
+      () => import("../features/seller/ui/customers/PersonalRegistryScreen"),
+      "PersonalRegistryScreen",
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/seller/personal-offers/$id",
+    validateSearch: search,
+    staticData: { template: "list", transition: "push", title: "Личное предложение" },
+    component: lazyRouteComponent(
+      () => import("../features/seller/ui/customers/PersonalDetailScreen"),
+      "PersonalDetailScreen",
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: "/seller/customers",
     validateSearch: (input): { store?: string; query?: string; inactiveDays?: string } => ({
       ...search(input),

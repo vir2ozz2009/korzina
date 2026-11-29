@@ -10,6 +10,7 @@ type CartState = {
   fingerprint: string | null;
   response: string | null;
   has_automatic: number;
+  selected_personal_offer: string | null;
   promo_code: string | null;
   promo_alternative: string | null;
 };
@@ -31,7 +32,7 @@ export function readCartState(
   const batch = variantIds.length > 1;
   const row = storage.sql
     .exec<CartState>(
-      `SELECT COALESCE(c.revision,0) AS revision,s.currency,c.quote,i.fingerprint,i.response,c.promo_code,c.promo_alternative,
+      `SELECT COALESCE(c.revision,0) AS revision,s.currency,c.quote,i.fingerprint,i.response,c.promo_code,c.promo_alternative,c.selected_personal_offer,
       ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))})` : "0"} AS has_automatic,
       (SELECT json_group_array(json_object(
         'variantId',w.variant_id,'productId',p.id,'name',p.name,'unit',v.name,'quantity',w.quantity,
@@ -66,7 +67,11 @@ export function readCartState(
   );
   return {
     ...current,
-    codes: { code: row.promo_code, alternative: row.promo_alternative },
+    codes: {
+      code: row.promo_code,
+      alternative: row.promo_alternative,
+      selectedPersonalId: row.selected_personal_offer,
+    },
     hasAutomatic: row.has_automatic === 1,
     initial: !saved && current.cart.lines.length > 0,
     offered: rows.filter((line) => line.quantity === 0),

@@ -103,6 +103,7 @@ function mergeBuyerFavorites(storage: DurableObjectStorage, source: string, targ
 
 function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, to: string) {
   const result = storage.sql.exec("UPDATE orders SET customer=? WHERE customer=?", to, from);
+  storage.sql.exec("UPDATE personal_offer_links SET customer=? WHERE customer=?", to, from);
   storage.sql.exec(
     `UPDATE promo_uses SET customer=?,purchase_number=CASE WHEN purchase_number IS NOT NULL AND EXISTS(
     SELECT 1 FROM promo_uses target WHERE target.customer=? AND target.purchase_number=promo_uses.purchase_number
@@ -132,7 +133,7 @@ export const buyerMergeSteps = [
   { tables: ["carts"], run: mergeCart },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },
   {
-    tables: ["orders", "media", "order_receipt_history", "promo_uses"],
+    tables: ["orders", "media", "order_receipt_history", "promo_uses", "personal_offer_links"],
     run: transferOrdersAndReceipts,
   },
 ] as const;

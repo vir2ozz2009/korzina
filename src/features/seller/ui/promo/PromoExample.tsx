@@ -107,6 +107,7 @@ export function PromoExample({
         </div>
       )}
       <CartView
+        personalOffersEnabled={false}
         cart={cart}
         checking={checking}
         query={{ data: cart, isPending: checking, isError: error, refetch }}

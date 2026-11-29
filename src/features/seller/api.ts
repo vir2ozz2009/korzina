@@ -51,7 +51,7 @@ export function useEnterCabinet() {
     },
     onSuccess: async () => {
       clearCustomerSources();
-      for (const root of ["seller-customers"]) {
+      for (const root of ["seller-customers", "seller-personal-offers"]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
@@ -82,6 +82,8 @@ export function useSellerLogout() {
       client.removeQueries({ queryKey: cabinetKey });
       await client.cancelQueries({ queryKey: ["seller-promotions"] });
       client.removeQueries({ queryKey: ["seller-promotions"] });
+      await client.cancelQueries({ queryKey: ["seller-personal-offers"] });
+      client.removeQueries({ queryKey: ["seller-personal-offers"] });
       await client.cancelQueries({ queryKey: ["seller-customers"] });
       client.removeQueries({ queryKey: ["seller-customers"] });
       await client.cancelQueries({ queryKey: ["seller-sales"] });

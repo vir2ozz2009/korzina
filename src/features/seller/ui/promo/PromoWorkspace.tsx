@@ -9,14 +9,15 @@ import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
-import { type PromoList as ListData, type PromoCatalog, promoRequest } from "./api";
-import { useListFilters } from "./filter-state";
+import { type PromoCatalog, promoRequest } from "./api";
 import { PromoActions, PromoCard } from "./PromoCard";
 import { PromoExample } from "./PromoExample";
-import { PromoList } from "./PromoList";
+import { PromoListSection } from "./PromoListSection";
 import { type Action, type Panel, PromoPanel } from "./PromoPanel";
 import { PromoPicker } from "./PromoPicker";
 import { PromoResults } from "./PromoResults";
+import { usePromoPersonalFlow } from "./promo-personal-flow";
+import { usePromoListState } from "./usePromoListState";
 import { validatedPromo } from "./validate";
 
 export function PromoWorkspace({
@@ -34,7 +35,6 @@ export function PromoWorkspace({
   const id = nav.location.pathname.split("/")[3];
   useEffect(() => sellerHistory.visit(nav.location.href), [nav.location.href]);
   const client = useQueryClient();
-  const { kind, setKind, status, setStatus, offset, setOffset } = useListFilters(store, account);
   const [chooser, setChooser] = useState<Parameters<typeof PromoPicker>[0]["step"]>();
   const [previousChooser, setPreviousChooser] = useState<typeof chooser>();
   const [panel, setPanel] = useState<Panel>();
@@ -44,12 +44,8 @@ export function PromoWorkspace({
   const [error, setError] = useState("");
   const operation = useRef<{ key: string; signature: string }>(undefined);
   const base = ["seller-promotions", store, account] as const;
-  const filters = { ...(kind && { kind }), ...(status && { status }), offset: String(offset) };
-  const list = useQuery({
-    queryKey: [...base, "list", filters],
-    queryFn: () => promoRequest<ListData>(store, "", filters),
-    retry: false,
-  });
+  const listState = usePromoListState(store, account, nav);
+  const list = listState.list;
   const detail = useQuery({
     queryKey: [...base, "offer", id],
     queryFn: () => promoRequest<PromoOffer & { currency?: string; timeZone?: string }>(store, `/${id}`),
@@ -65,6 +61,7 @@ export function PromoWorkspace({
   const current = id ? detail.data : undefined;
   const currency = current?.currency ?? list.data?.currency ?? "RUB";
   const storeZone = current?.timeZone ?? list.data?.timeZone ?? zone;
+  const personalFlow = usePromoPersonalFlow(store, account, storeZone);
   const openProduct = (id: string, variant?: string) =>
     nav.open(`/seller/products/${id}`, { back: nav.location.href, variant });
   const openList = () => (nav.params.get("back") ? nav.leave("/seller/promotions") : nav.open("/seller/promotions"));
@@ -187,15 +184,7 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : list) as typeof list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
-      {!id && (
-        <PromoList
-          data={list.data}
-          {...{ kind, status, offset, currency, setKind, setStatus, setOffset }}
-          create={() => setChooser("goals")}
-          open={(id) => nav.open(`/seller/promotions/${id}`, { back: nav.location.href })}
-          openProduct={openProduct}
-        />
-      )}
+      {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>
           <PromoCard key={`card:${current.id}`} current={current} currency={currency} catalog={catalog.data} />
@@ -228,7 +217,13 @@ export function PromoWorkspace({
         catalog={catalog.data}
         create={start}
         openProduct={openProduct}
+        openCustomers={() => nav.openCustomer("/seller/customers")}
+        openPersonal={() => {
+          setChooser(undefined);
+          personalFlow.open();
+        }}
       />
+      {personalFlow.content}
       <PromoPanel
         {...{ panel, setPanel, terms, setTerms, current, currency, zone: storeZone, save, review, close, error }}
         onBackForm={

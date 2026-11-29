@@ -9,7 +9,13 @@ export const promotionRoutes = [
     createRoute({
       getParentRoute: () => rootRoute,
       path,
-      validateSearch: search,
+      validateSearch: (input): { store?: string; customerId?: string } => ({
+        ...search(input),
+        customerId:
+          typeof input.customerId === "string" && /^[a-zA-Z0-9_-]{1,120}$/u.test(input.customerId)
+            ? input.customerId
+            : undefined,
+      }),
       staticData: { template: "list", transition: "push", title: "Продвижение" },
       component: lazyRouteComponent(() => import("../features/seller/ui/promo/PromoScreen"), "PromoScreen"),
     }),

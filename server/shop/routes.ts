@@ -17,6 +17,7 @@ import { resolveFulfillment } from "../modules/fulfillment/service";
 import { storefrontReceiving } from "../modules/fulfillment/storefront-receiving";
 import { mediaRoutes } from "../modules/media/routes";
 import { buyerChatRoutes, sellerChatRoutes } from "../modules/order-chat/routes";
+import { personalOfferRoutes } from "../modules/personal-offers/routes";
 import { profileRoutes } from "../modules/profile/routes";
 import { sellerPromoRoutes } from "../modules/promo/routes";
 import { sellerCatalogRoutes } from "../modules/seller-catalog/routes";
@@ -62,6 +63,7 @@ export function shopRoutes() {
       .route("/seller/catalog", sellerCatalogRoutes)
       .route("/seller/orders", sellerOrderRoutes)
       .route("/seller/customers", customerRoutes)
+      .route("/seller/personal-offers", personalOfferRoutes)
       .route("/seller/chat", sellerChatRoutes)
       .route("/seller/receiving", sellerReceivingRoutes)
       .route("/seller/payments", sellerPaymentRoutes)

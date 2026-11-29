@@ -1,4 +1,5 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { sellerHistory } from "../../../../app/shell/tab-history";
 
 export function useCatalogNav(store?: string) {
@@ -17,6 +18,10 @@ export function useCatalogNav(store?: string) {
     sellerHistory.savePosition(location.href, window.scrollY);
     void router.navigate({ href: href(path, query), replace, ignoreBlocker });
   }
+  function openCustomer(path: string) {
+    rememberCustomerSource(path, location.href);
+    open(path);
+  }
   function leave(fallback: string, ignoreBlocker = false) {
     const destination = location.search.back ?? sellerHistory.back(location.href);
     const next = destination === "/seller/products" || destination === "/seller/more" ? href(fallback) : destination;
@@ -26,5 +31,5 @@ export function useCatalogNav(store?: string) {
         requestAnimationFrame(() => window.scrollTo({ top: sellerHistory.position(next), behavior: "instant" })),
       );
   }
-  return { location, params, href, open, leave };
+  return { location, params, href, open, openCustomer, leave };
 }

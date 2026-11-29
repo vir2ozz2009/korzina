@@ -7,77 +7,86 @@ import { Chip } from "../../../../ui/Chip";
 import { Input } from "../../../../ui/Input";
 import { useCabinet } from "../../api";
 import { useCustomers } from "../../customer-api";
+import type { BatchSelection } from "../../personal-batch-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
+import { CustomerListError } from "./CustomerListError";
+import { CustomerSearch } from "./CustomerSearch";
+import { PersonalOfferForm } from "./PersonalOfferForm";
 import { TelegramContact } from "./TelegramContact";
 
 export function CustomersScreen() {
   return <SellerOrdersShell title="Покупатели">{(store) => <CustomersList store={store} />}</SellerOrdersShell>;
 }
 function CustomersList({ store }: { store: string }) {
-  const location = useRouterState({ select: (state) => state.location });
-  const query = typeof location.search.query === "string" ? location.search.query : "";
-  const days = typeof location.search.inactiveDays === "string" ? location.search.inactiveDays : "";
+  const filters = useRouterState({ select: (state) => state.location.search });
+  const currentHref = useRouterState({ select: (state) => state.location.href });
+  const query = typeof filters.query === "string" ? filters.query : "";
+  const inactiveDays = typeof filters.inactiveDays === "string" ? filters.inactiveDays : "";
   const [draft, setDraft] = useState(query);
-  const [custom, setCustom] = useState(days);
+  const [custom, setCustom] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
-  const [invalid, setInvalid] = useState(false);
-  const list = useCustomers(store, query, days);
-  const shop = useCabinet(store).data?.current;
+  const [customError, setCustomError] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const [batch, setBatch] = useState<{ selection: BatchSelection; total: number; eligible: number }>();
+  const list = useCustomers(store, query, inactiveDays);
+  const cabinet = useCabinet(store);
+  const shop = cabinet.data?.current;
+  const canIssue = !!shop?.promotions && (shop.role === "owner" || shop.teamRole === "manager");
   const navigate = useNavigate();
-  function apply(nextQuery: string, nextDays: string) {
+  function applyFilter(next: string) {
+    setSelected([]);
+    setAll(false);
     setCustomOpen(false);
     void navigate({
       to: "/seller/customers",
-      search: { store, query: nextQuery || undefined, inactiveDays: nextDays || undefined },
+      search: { store, query: query || undefined, inactiveDays: next || undefined },
       replace: true,
     });
   }
   return (
     <>
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          apply(draft.trim(), days);
+      <CustomerSearch
+        value={draft}
+        change={setDraft}
+        submit={() => {
+          setSelected([]);
+          setAll(false);
+          void navigate({
+            to: "/seller/customers",
+            search: { store, query: draft.trim() || undefined, inactiveDays: inactiveDays || undefined },
+            replace: true,
+          });
         }}
-      >
-        <Input
-          label="Поиск по имени или телефону"
-          placeholder="Имя или телефон"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <Button type="submit" variant="secondary" full>
-          Найти
-        </Button>
-      </form>
+      />
       <section className="space-y-2">
         <p className="text-small text-muted-foreground">Не покупали более</p>
         <div className="flex flex-wrap gap-2">
-          {["", "30", "60", "90"].map((d) => (
-            <Chip key={d || "all"} selected={days === d} onClick={() => apply(query, d)}>
-              {d ? `${d} дней` : "Все"}
+          {["", "30", "60", "90"].map((days) => (
+            <Chip key={days || "all"} selected={inactiveDays === days} onClick={() => applyFilter(days)}>
+              {days ? `${days} дней` : "Все"}
             </Chip>
           ))}
           <Chip
-            selected={!!days && !["30", "60", "90"].includes(days)}
+            selected={!!inactiveDays && !["30", "60", "90"].includes(inactiveDays)}
             onClick={() => {
-              setCustom(days);
-              setInvalid(false);
+              setCustom(inactiveDays);
+              setCustomError(false);
               setCustomOpen(true);
             }}
           >
             Другой срок
           </Chip>
         </div>
-        {days && <p>Более {days} дней</p>}
+        {inactiveDays && <p>Более {inactiveDays} дней</p>}
       </section>
       {customOpen && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (/^[1-9]\d*$/u.test(custom) && Number.isSafeInteger(Number(custom))) apply(query, custom);
-            else setInvalid(true);
+            if (/^[1-9]\d*$/u.test(custom) && Number.isSafeInteger(Number(custom))) applyFilter(custom);
+            else setCustomError(true);
           }}
         >
           <Input
@@ -86,9 +95,13 @@ function CustomersList({ store }: { store: string }) {
             value={custom}
             onChange={(event) => {
               setCustom(event.target.value);
-              setInvalid(false);
+              setCustomError(false);
             }}
-            error={invalid ? "Укажите целое число дней больше нуля" : undefined}
+            error={
+              customError || (custom && (!/^[1-9]\d*$/u.test(custom) || !Number.isSafeInteger(Number(custom))))
+                ? "Укажите целое число дней больше нуля"
+                : undefined
+            }
           />
           <Button type="submit">Показать</Button>
           <Button variant="secondary" onClick={() => setCustomOpen(false)}>
@@ -97,30 +110,70 @@ function CustomersList({ store }: { store: string }) {
         </form>
       )}
       {list.isPending && <p role="status">Загружаем покупателей…</p>}
-      {list.isError && (
-        <p role="alert">
-          Не удалось загрузить покупателей. {list.error.message}
-          <Button variant="secondary" onClick={() => void list.refetch()}>
-            Повторить
+      {list.isError && <CustomerListError message={list.error.message} retry={() => void list.refetch()} />}
+      {list.data && <p>Покупателей: {list.data.pages[0].totalCount}</p>}
+      {canIssue && !selecting && (
+        <>
+          <p>Чтобы выдать предложение нескольким</p>
+          <Button variant="secondary" onClick={() => setSelecting(true)}>
+            Выбрать покупателей
           </Button>
-        </p>
+        </>
       )}
-      {list.data && <p>Совпадений: {list.data.pages[0].totalCount}</p>}
+      {selecting && (
+        <>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setAll(true);
+              setSelected([]);
+            }}
+          >
+            Всех по фильтру · {list.data?.pages[0].totalCount ?? 0}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSelecting(false);
+              setAll(false);
+              setSelected([]);
+            }}
+          >
+            Отмена
+          </Button>
+        </>
+      )}
       {list.data?.pages
         .flatMap((page) => page.items)
         .map((item) => (
           <div key={item.id} className="rounded-xl bg-card p-3">
             <div className="flex flex-wrap items-center gap-x-2">
-              <button
-                type="button"
-                className="min-h-11 text-left text-label wrap-anywhere"
-                onClick={() => {
-                  rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, location.href);
-                  void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
-                }}
-              >
-                {item.displayName}
-              </button>
+              {selecting ? (
+                <label className="flex min-h-11 min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={all || selected.includes(item.id)}
+                    disabled={all}
+                    onChange={(event) =>
+                      setSelected((previous) =>
+                        event.target.checked ? [...previous, item.id] : previous.filter((value) => value !== item.id),
+                      )
+                    }
+                  />
+                  <span className="wrap-anywhere">{item.displayName}</span>
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className="min-h-11 text-left text-label wrap-anywhere"
+                  onClick={() => {
+                    rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, currentHref);
+                    void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
+                  }}
+                >
+                  {item.displayName}
+                </button>
+              )}
               <TelegramContact username={item.telegramUsername} />
             </div>
             <p className="text-small text-muted-foreground">
@@ -141,6 +194,52 @@ function CustomersList({ store }: { store: string }) {
         <Button variant="secondary" full loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
           Показать ещё
         </Button>
+      )}
+      {selecting && (
+        <Button
+          full
+          disabled={all ? !list.data?.pages[0].totalCount : !selected.length}
+          onClick={() =>
+            setBatch(
+              all
+                ? {
+                    selection: {
+                      type: "all",
+                      query,
+                      inactiveDays: inactiveDays ? Number(inactiveDays) : null,
+                      revision: list.data?.pages[0].revision ?? "",
+                      filterDate: list.data?.pages[0].filterDate ?? "",
+                    },
+                    total: list.data?.pages[0].totalCount ?? 0,
+                    eligible: list.data?.pages[0].eligibleCount ?? 0,
+                  }
+                : {
+                    selection: { type: "ids", ids: selected },
+                    total: selected.length,
+                    eligible:
+                      list.data?.pages
+                        .flatMap((page) => page.items)
+                        .filter((item) => selected.includes(item.id) && item.confirmed).length ?? 0,
+                  },
+            )
+          }
+        >
+          Выдать предложение · {all ? list.data?.pages[0].totalCount : selected.length}
+        </Button>
+      )}
+      {batch && (
+        <PersonalOfferForm
+          store={store}
+          id="batch"
+          timeZone={shop?.timeZone ?? undefined}
+          batch={batch}
+          close={() => {
+            setBatch(undefined);
+            setSelecting(false);
+            setAll(false);
+            setSelected([]);
+          }}
+        />
       )}
     </>
   );
