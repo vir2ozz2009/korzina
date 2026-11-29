@@ -34,6 +34,6 @@ it("names the server-selected recipient and warns that other results can differ"
     </QueryClientProvider>,
   );
   expect(await screen.findByText("Пример для Анна · a1. У других покупателей итог может отличаться.")).toBeTruthy();
-  await screen.findByLabelText("Добавить товар");
+  await screen.findByText("Изменить товары");
   expect(request.mock.calls.some(([url]) => url.searchParams.get("recipientId") === "a1")).toBe(true);
 });

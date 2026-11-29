@@ -91,34 +91,65 @@ export function PersonalExample({
     <div className="space-y-3">
       <p>Пример, не заказ · Без расчёта доставки. Текущие цены и доступность могут отличаться от прошлого заказа.</p>
       {source.isError && <p role="status">Не удалось загрузить прежний заказ. Выберите товары вручную.</p>}
-      <label className="block">
-        Добавить товар{" "}
-        <select className="w-full min-h-11" value={variant} onChange={(event) => setVariant(event.target.value)}>
-          <option value="">Выберите товар</option>
-          {catalog.variants.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.productName} · {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button
-        variant="secondary"
-        disabled={!variant || Object.keys(lines ?? {}).length >= 50}
-        onClick={() => change(variant, (lines?.[variant] ?? 0) + 1)}
-      >
-        Добавить
-      </Button>
-      {Object.entries(lines ?? {}).map(([id, quantity]) => (
-        <div key={id} className="flex items-center justify-between gap-2">
-          <span>
-            {catalog.variants.find((item) => item.id === id)?.productName ?? "Товар недоступен"} · {quantity} шт.
-          </span>
-          <Button variant="secondary" onClick={() => change(id, 0)}>
-            Убрать
+      <Card>
+        <h2 className="text-title-3">Ваш заказ</h2>
+        {quote ? (
+          quote.after.lines.map((line) => {
+            const previous = source.data?.lines.find((item) => item.variantId === line.variantId);
+            return (
+              <ProductRow
+                key={line.variantId}
+                variant="cart"
+                name={line.name}
+                unit={line.unit}
+                image={line.image ?? undefined}
+                quantity={line.quantity}
+                max={line.stock ?? 999}
+                currency={catalog.currency}
+                amountMinor={line.totalMinor ?? line.priceMinor * line.quantity}
+                unavailable={!line.available}
+                note={previous && previous.priceMinor !== line.priceMinor ? "Цена изменилась" : undefined}
+                onChange={(quantity) => change(line.variantId, quantity)}
+                onRemove={() => change(line.variantId, 0)}
+              />
+            );
+          })
+        ) : Object.keys(lines ?? {}).length ? (
+          Object.entries(lines ?? {}).map(([id, quantity]) => (
+            <div key={id} className="flex items-center justify-between gap-2">
+              <span>
+                {catalog.variants.find((item) => item.id === id)?.productName ?? "Товар недоступен"} · {quantity} шт.
+              </span>
+              <Button variant="secondary" onClick={() => change(id, 0)}>
+                Убрать
+              </Button>
+            </div>
+          ))
+        ) : (
+          <p>Добавьте товары</p>
+        )}
+        <details>
+          <summary className="min-h-11 cursor-pointer text-label">Изменить товары</summary>
+          <label className="block">
+            Добавить товар{" "}
+            <select className="w-full min-h-11" value={variant} onChange={(event) => setVariant(event.target.value)}>
+              <option value="">Выберите товар</option>
+              {catalog.variants.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.productName} · {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            variant="secondary"
+            disabled={!variant || Object.keys(lines ?? {}).length >= 50}
+            onClick={() => change(variant, (lines?.[variant] ?? 0) + 1)}
+          >
+            Добавить
           </Button>
-        </div>
-      ))}
+        </details>
+      </Card>
       {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
       <Input
         label="Промокод"
@@ -188,35 +219,18 @@ export function PersonalExample({
           )}
           <p>Без нового предложения: {formatMinor(quote.before.totalMinor, catalog.currency)}</p>
           <p>С новым предложением: {formatMinor(quote.after.totalMinor, catalog.currency)}</p>
-          <p>Применено: {quote.winner?.label ?? quote.after.adjustments[0]?.label ?? "Без скидки"}</p>
-          {quote.after.adjustments[0] && (
-            <p>Выгода: {formatMinor(-quote.after.adjustments[0].amount, catalog.currency)}</p>
+          {quote.after.adjustments.length ? (
+            quote.after.adjustments.map((adjustment, index) => (
+              <div key={`${adjustment.sourceId}-${adjustment.label}-${JSON.stringify(adjustment.allocations)}`}>
+                <p>Применено: {index === 0 ? (quote.winner?.label ?? adjustment.label) : adjustment.label}</p>
+                <p>Выгода: {formatMinor(-adjustment.amount, catalog.currency)}</p>
+              </div>
+            ))
+          ) : (
+            <p>Применено: Без скидки</p>
           )}
           {quote.excluded.length > 0 && <p>Исключено недоступных товаров: {quote.excluded.length}</p>}
           {quote.exampleProblem && <p>{quote.exampleProblem}</p>}
-          <Card>
-            <h2 className="text-title-3">Ваш заказ</h2>
-            {quote.after.lines.map((line) => {
-              const previous = source.data?.lines.find((item) => item.variantId === line.variantId);
-              return (
-                <ProductRow
-                  key={line.variantId}
-                  variant="cart"
-                  name={line.name}
-                  unit={line.unit}
-                  image={line.image ?? undefined}
-                  quantity={line.quantity}
-                  max={line.stock ?? 999}
-                  currency={catalog.currency}
-                  amountMinor={line.totalMinor ?? line.priceMinor * line.quantity}
-                  unavailable={!line.available}
-                  note={previous && previous.priceMinor !== line.priceMinor ? "Цена изменилась" : undefined}
-                  onChange={(quantity) => change(line.variantId, quantity)}
-                  onRemove={() => change(line.variantId, 0)}
-                />
-              );
-            })}
-          </Card>
         </>
       )}
       <Button full variant="secondary" onClick={back}>

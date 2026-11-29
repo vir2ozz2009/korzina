@@ -120,6 +120,36 @@ test("13.1: manager without orders selects an audience and opens its example", a
     if (path === "/api/seller/personal-offers/example-recipient")
       return route.fulfill({ json: { recipient: { id: "ref", displayName: "Анна" } } });
     if (path === "/api/seller/personal-offers/example-source") return route.fulfill({ json: { lines: [] } });
+    if (path === "/api/seller/personal-offers/example") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        draft: { recipientId: "ref" },
+        lines: [{ variantId: "v1", quantity: 1 }],
+      });
+      return route.fulfill({
+        json: {
+          before: { totalMinor: 80000 },
+          after: {
+            totalMinor: 80000,
+            adjustments: [{ label: "Личная скидка", amount: -20000 }],
+            lines: [
+              {
+                variantId: "v1",
+                productId: "p1",
+                name: "Молоко",
+                unit: "1 л",
+                quantity: 1,
+                priceMinor: 100000,
+                totalMinor: 80000,
+                available: true,
+              },
+            ],
+          },
+          excluded: [],
+          exampleProblem: null,
+          winner: { label: "Личная скидка 20%" },
+        },
+      });
+    }
     return route.fulfill({ json: {} });
   });
   await page.goto("/seller/promotions?store=test2");
@@ -133,7 +163,12 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await page.getByLabel("Размер скидки").fill("10");
   await page.getByRole("button", { name: "Посмотреть в корзине" }).click();
   await expect(page.getByText("Пример для Анна · ref. У других покупателей итог может отличаться.")).toBeVisible();
-  await expect(page.getByLabel("Добавить товар")).toBeVisible();
+  await page.getByText("Изменить товары").click();
+  await page.getByLabel("Добавить товар").selectOption("v1");
+  await page.getByRole("button", { name: "Добавить", exact: true }).click();
+  await page.getByRole("button", { name: "Рассчитать" }).click();
+  await expect(page.getByText("Применено: Личная скидка 20%")).toBeVisible();
+  await expect(page.getByText(/С новым предложением: 80/u)).toBeVisible();
   const path = "test-results/group-example-390.png";
   await page.screenshot({ path, animations: "disabled" });
   await testInfo.attach("group-example-390.png", { path, contentType: "image/png" });

@@ -40,6 +40,7 @@ it("applies a demonstration code only after the seller enters it", async () => {
     </QueryClientProvider>,
   );
   await screen.findByText("Демонстрационный код: EXAMPLE · не действует в заказе");
+  fireEvent.click(screen.getByText("Изменить товары"));
   fireEvent.change(screen.getByLabelText("Добавить товар"), { target: { value: "v1" } });
   fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
@@ -91,6 +92,7 @@ it("keeps the previous example code and total when a replacement is unknown", as
       />
     </QueryClientProvider>,
   );
+  fireEvent.click(screen.getByText("Изменить товары"));
   fireEvent.change(screen.getByLabelText("Добавить товар"), { target: { value: "v1" } });
   fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
@@ -140,6 +142,7 @@ it("asks before replacing a valid example code and preserves it on cancel", asyn
       />
     </QueryClientProvider>,
   );
+  fireEvent.click(screen.getByText("Изменить товары"));
   fireEvent.change(screen.getByLabelText("Добавить товар"), { target: { value: "v1" } });
   fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
@@ -152,4 +155,50 @@ it("asks before replacing a valid example code and preserves it on cancel", asyn
   fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
   fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
   await waitFor(() => expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body)).enteredCode).toBe("EXAMPLE"));
+});
+
+it("shows every applied benefit in a basket example", async () => {
+  request.mockImplementation(async (_url, init) => ({
+    json: async () =>
+      init?.method === "POST"
+        ? {
+            before: { totalMinor: 100000 },
+            after: {
+              totalMinor: 70000,
+              adjustments: [
+                { label: "Набор А", amount: -10000 },
+                { label: "Набор Б", amount: -20000 },
+              ],
+              lines: [],
+            },
+            excluded: [],
+            exampleProblem: null,
+          }
+        : { lines: [] },
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <PersonalExample
+        store="test2"
+        draft={{
+          recipientId: "ref",
+          goal: "next",
+          kind: "automatic",
+          discount: { type: "percent", value: 1000 },
+          scope: { type: "all" },
+          minimumMinor: 0,
+          throughDate: null,
+        }}
+        catalog={{ currency: "VND", variants: [{ id: "v1", name: "1 л", productName: "Молоко" }] }}
+        back={() => {}}
+      />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByText("Изменить товары"));
+  fireEvent.change(screen.getByLabelText("Добавить товар"), { target: { value: "v1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+  fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
+  await screen.findByText(/Применено: Набор А/);
+  expect(screen.getByText(/Применено: Набор Б/)).toBeTruthy();
 });
