@@ -21,6 +21,7 @@ export function PublicCartPromos({
   pending,
   manual,
   retry,
+  hasPersonal = false,
 }: {
   offers: PublicPromo[];
   selected?: string;
@@ -31,6 +32,7 @@ export function PublicCartPromos({
   pending: boolean;
   manual: () => void;
   retry?: () => void;
+  hasPersonal?: boolean;
 }) {
   const money = (value: number) => formatMinor(value, currency);
   const benefit = ({ discount, group }: PublicPromo) =>
@@ -61,9 +63,9 @@ export function PublicCartPromos({
               onClick={() => open(item.id)}
             />
           ))
-        ) : (
+        ) : !hasPersonal ? (
           <p>Пока нет доступных акций</p>
-        )}
+        ) : null}
         <Button full variant="secondary" onClick={manual}>
           Ввести промокод
         </Button>

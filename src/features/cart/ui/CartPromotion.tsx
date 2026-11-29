@@ -169,6 +169,7 @@ export function CartPromotion({
           {mode === "public" && publicOffers && (
             <PublicCartPromos
               offers={publicOffers.offers}
+              hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
               selected={selected}
               currency={currency}
               zone={publicOffers.zone}
