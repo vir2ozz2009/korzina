@@ -134,6 +134,8 @@ export function RegistryForm({
   timeZone,
   close,
   onIssued,
+  visible,
+  onBack,
 }: {
   store: string;
   id: string;
@@ -141,6 +143,8 @@ export function RegistryForm({
   timeZone?: string;
   close: () => void;
   onIssued: () => void;
+  visible?: boolean;
+  onBack?: () => void;
 }) {
   const offers = useCustomerOffers(store, id, true);
   if (offers.isPending) return <p role="status">Загружаем условия…</p>;
@@ -168,6 +172,8 @@ export function RegistryForm({
       }
       close={close}
       onIssued={onIssued}
+      visible={visible}
+      onBack={onBack}
     />
   );
 }

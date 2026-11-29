@@ -73,4 +73,8 @@ test("13.1: personal offers appear in the common promotions list and filter", as
   await page.getByRole("button", { name: "Личное предложение", exact: true }).click();
   await page.getByRole("button", { name: /Учебный покупатель/u }).click();
   await expect(page.getByLabel("Размер скидки")).toBeVisible();
+  await page.getByLabel("Размер скидки").fill("10");
+  await page.getByRole("dialog").getByRole("button", { name: "Назад" }).click();
+  await page.getByRole("button", { name: /Учебный покупатель/u }).click();
+  await expect(page.getByLabel("Размер скидки")).toHaveValue("10");
 });

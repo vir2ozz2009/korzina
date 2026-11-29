@@ -28,6 +28,8 @@ export function PersonalOfferForm({
   batch,
   close,
   onIssued,
+  visible = true,
+  onBack,
 }: {
   store: string;
   id: string;
@@ -38,6 +40,8 @@ export function PersonalOfferForm({
   batch?: { selection: BatchSelection; total: number; eligible: number };
   close: () => void;
   onIssued?: () => void;
+  visible?: boolean;
+  onBack?: () => void;
 }) {
   const issue = useIssuePersonalOffer(store);
   const group = useIssuePersonalBatch(store);
@@ -133,10 +137,10 @@ export function PersonalOfferForm({
   }
   return (
     <Sheet
-      open
+      open={visible}
       title={discard ? "Закрыть без выдачи?" : showExample ? "Пример скидки" : "Дать скидку"}
       form
-      onBack={showExample ? () => setShowExample(false) : undefined}
+      onBack={showExample ? () => setShowExample(false) : onBack}
       onOpenChange={(open) => {
         if (!open && !issue.isPending && !group.isPending && !retry.isPending) {
           if (dirty && !batchResult) setDiscard(true);

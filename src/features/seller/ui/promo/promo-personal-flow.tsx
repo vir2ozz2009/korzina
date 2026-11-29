@@ -25,10 +25,13 @@ export function usePromoPersonalFlow(store: string, account: string, zone: strin
         )}
         {recipient && (
           <RegistryForm
+            key={recipient.id}
             store={store}
             id={recipient.id}
             name={recipient.name}
             timeZone={zone}
+            visible={!choosing}
+            onBack={() => setChoosing(true)}
             close={() => setRecipient(undefined)}
             onIssued={() => {
               toast("Скидка выдана. Покупатель увидит её в профиле");
