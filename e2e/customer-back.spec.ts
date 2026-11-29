@@ -88,7 +88,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.screenshot({ path: `test-results/customer-card-${width}.png` });
+    await page.screenshot({ path: `test-results/customer-card-${width}.png`, animations: "disabled" });
   }
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page).toHaveURL(/\/seller\/orders\/123\?/u);
