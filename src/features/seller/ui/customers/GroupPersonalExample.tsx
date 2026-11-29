@@ -54,12 +54,13 @@ export function GroupPersonalExample({
     );
   const recipient = sample.data.recipient;
   return (
-    <>
-      <p>
-        Пример для {recipient.displayName} · {recipient.id}. У других покупателей итог может отличаться.
-      </p>
-      <PersonalExample store={store} draft={{ ...draft, recipientId: recipient.id }} catalog={catalog} back={back} />
-    </>
+    <PersonalExample
+      store={store}
+      draft={{ ...draft, recipientId: recipient.id }}
+      catalog={catalog}
+      back={back}
+      groupRecipient={recipient}
+    />
   );
 }
 

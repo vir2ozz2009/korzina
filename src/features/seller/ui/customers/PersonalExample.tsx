@@ -27,11 +27,13 @@ export function PersonalExample({
   draft,
   catalog,
   back,
+  groupRecipient,
 }: {
   store: string;
   draft: PersonalOfferInput;
   catalog: Catalog;
   back: () => void;
+  groupRecipient?: { id: string; displayName: string };
 }) {
   const [lines, setLines] = useState<Record<string, number>>();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -91,7 +93,15 @@ export function PersonalExample({
   }
   return (
     <div className="space-y-3">
-      <p>Пример, не заказ · Без расчёта доставки. Текущие цены и доступность могут отличаться от прошлого заказа.</p>
+      <p className="text-small text-muted-foreground">Пример, не заказ · Без расчёта доставки</p>
+      {groupRecipient && (
+        <p className="text-small">
+          Пример для {groupRecipient.displayName} · {groupRecipient.id}. У других покупателей итог может отличаться.
+        </p>
+      )}
+      <p className="text-small text-muted-foreground">
+        Текущие цены и доступность могут отличаться от прошлого заказа.
+      </p>
       {source.isError && <p role="status">Не удалось загрузить прежний заказ. Выберите товары вручную.</p>}
       <Card>
         <h2 className="text-title-3">Ваш заказ</h2>
