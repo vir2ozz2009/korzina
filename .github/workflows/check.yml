@@ -2,7 +2,7 @@ name: Check
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 permissions:
   contents: read
   issues: read
@@ -30,9 +30,27 @@ jobs:
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  tooling:
+    needs: scope
+    if: needs.scope.outputs.mode == 'tooling'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: |
+          test -f scripts/arch-rules.ts
+          test -f scripts/arch-rules.test.ts
+          test -f scripts/check-arch.ts
+      - run: npm run check:fast
+      - run: npx vitest run --project unit scripts/arch-rules.test.ts
   code:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -53,7 +71,7 @@ jobs:
       - run: node scripts/built-demo-smoke.ts
   preview:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -71,7 +89,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   browser:
     needs: [scope, preview]
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
@@ -105,7 +123,7 @@ jobs:
           if-no-files-found: error
   local:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     env:
@@ -130,8 +148,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   check:
-    if: always()
-    needs: [scope, code, preview, browser, local]
+    if: always() && github.event.pull_request.draft == false
+    needs: [scope, tooling, code, preview, browser, local]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
@@ -139,15 +157,24 @@ jobs:
         env:
           MODE: ${{ needs.scope.outputs.mode }}
           SCOPE: ${{ needs.scope.result }}
+          TOOLING: ${{ needs.tooling.result }}
           CODE: ${{ needs.code.result }}
           PREVIEW: ${{ needs.preview.result }}
           BROWSER: ${{ needs.browser.result }}
           LOCAL: ${{ needs.local.result }}
         run: |
           test "$SCOPE" = success
-          if [ "$MODE" != docs ]; then
-            test "$CODE" = success
-            test "$PREVIEW" = success
-            test "$BROWSER" = success
-            test "$LOCAL" = success
-          fi
+          case "$MODE" in
+            docs)
+              test "$TOOLING/$CODE/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped/skipped ;;
+            tooling)
+              test "$TOOLING" = success
+              test "$CODE/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped ;;
+            full|scoped)
+              test "$TOOLING" = skipped
+              test "$CODE" = success
+              test "$PREVIEW" = success
+              test "$BROWSER" = success
+              test "$LOCAL" = success ;;
+            *) echo "Unknown CI mode: $MODE"; exit 1 ;;
+          esac

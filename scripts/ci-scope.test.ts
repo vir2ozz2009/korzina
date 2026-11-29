@@ -11,6 +11,26 @@ describe("CI-FAST: выбор проверок закрыт по умолчан�
   it("документы без runtime", () => {
     expect(classifyChanges(["docs/TESTING.md", "AGENTS.md"])).toEqual({ mode: "docs", matrix: [] });
   });
+  it("удаление документов не требует preview", () => {
+    expect(classifyChanges(["docs/old.md"], true)).toEqual({ mode: "docs", matrix: [] });
+  });
+  it.each(["scripts/arch-rules.ts", "scripts/arch-rules.test.ts", "scripts/check-arch.ts"])(
+    "%s проверяется как инструмент, включая смешивание с документами и удаление",
+    (path) => {
+      expect(classifyChanges(["AGENTS.md", path])).toEqual({ mode: "tooling", matrix: [] });
+      expect(classifyChanges([path], true).mode).toBe("tooling");
+    },
+  );
+  it.each([
+    "src/shared/money.ts",
+    "scripts/preview.ts",
+    "scripts/file-length-baseline.ts",
+    "scripts/ci-scope.ts",
+    "package.json",
+    "unknown.ts",
+  ])("инструмент вместе с %s сохраняет полный набор", (path) =>
+    expect(classifyChanges(["scripts/arch-rules.ts", path]).mode).toBe("full"),
+  );
   it("пустой diff и удаление не обходят полный набор", () => {
     expect(classifyChanges([]).mode).toBe("full");
     expect(classifyChanges(["e2e/purchase.spec.ts"], true).mode).toBe("full");
