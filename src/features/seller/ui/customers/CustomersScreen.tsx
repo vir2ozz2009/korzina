@@ -5,12 +5,12 @@ import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/dat
 import { Button } from "../../../../ui/Button";
 import { Chip } from "../../../../ui/Chip";
 import { Input } from "../../../../ui/Input";
-import { ListItem } from "../../../../ui/ListItem";
 import { useCabinet } from "../../api";
 import { useCustomers } from "../../customer-api";
 import type { BatchSelection } from "../../personal-batch-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
 import { PersonalOfferForm } from "./PersonalOfferForm";
+import { TelegramContact } from "./TelegramContact";
 
 export function CustomersScreen() {
   return <SellerOrdersShell title="Покупатели">{(store) => <CustomersList store={store} />}</SellerOrdersShell>;
@@ -155,40 +155,50 @@ function CustomersList({ store }: { store: string }) {
       )}
       {list.data?.pages
         .flatMap((page) => page.items)
-        .map((item) =>
-          selecting ? (
-            <label key={item.id} className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={all || selected.includes(item.id)}
-                disabled={all}
-                onChange={(event) =>
-                  setSelected((previous) =>
-                    event.target.checked ? [...previous, item.id] : previous.filter((value) => value !== item.id),
-                  )
-                }
-              />
-              {item.displayName} · {item.confirmed ? "Telegram" : "Гость"}
-            </label>
-          ) : (
-            <ListItem
-              key={item.id}
-              title={item.displayName}
-              subtitle={[
+        .map((item) => (
+          <div key={item.id} className="rounded-xl bg-card p-3">
+            <div className="flex flex-wrap items-center gap-x-2">
+              {selecting ? (
+                <label className="flex min-h-11 min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={all || selected.includes(item.id)}
+                    disabled={all}
+                    onChange={(event) =>
+                      setSelected((previous) =>
+                        event.target.checked ? [...previous, item.id] : previous.filter((value) => value !== item.id),
+                      )
+                    }
+                  />
+                  <span className="wrap-anywhere">{item.displayName}</span>
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className="min-h-11 text-left text-label wrap-anywhere"
+                  onClick={() => {
+                    rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, currentHref);
+                    void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
+                  }}
+                >
+                  {item.displayName}
+                </button>
+              )}
+              <TelegramContact username={item.telegramUsername} />
+            </div>
+            <p className="text-small text-muted-foreground">
+              {[
                 item.phone,
                 item.confirmed ? "Telegram" : "Гость",
                 formatShopTimestamp(Date.parse(item.lastOrderAt), shop?.timeZone ?? defaultShopTimeZone),
+                `В работе: ${item.inProgress}`,
                 item.id.slice(0, 6),
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              onClick={() => {
-                rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, currentHref);
-                void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
-              }}
-            />
-          ),
-        )}
+            </p>
+          </div>
+        ))}
       {list.isSuccess && !list.data.pages[0].items.length && <p>Покупатели не найдены</p>}
       {list.hasNextPage && (
         <Button variant="secondary" full loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>

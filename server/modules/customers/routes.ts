@@ -69,6 +69,7 @@ export const customerRoutes = new Hono<ShopEnv>()
         id: string;
         name: string | null;
         phone: string | null;
+        username: string | null;
         last: number;
         confirmed: number;
         inProgress: number;
@@ -79,11 +80,12 @@ export const customerRoutes = new Hono<ShopEnv>()
         (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS name,
         (SELECT i.name_key FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS name_key,
         (SELECT i.phone FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.phone IS NOT NULL AND trim(i.phone)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS phone,
+        (SELECT c.telegram_username FROM carts c WHERE c.customer=r.subject AND r.subject LIKE 'telegram:%') AS username,
         (SELECT MAX(o.created_at) FROM orders o WHERE o.customer=r.subject) AS last,
         (SELECT COUNT(*) FROM orders o WHERE o.customer=r.subject AND o.status IN ('placed','accepted','ready','handed')) AS inProgress,
         r.subject LIKE 'telegram:%' AS confirmed,
         (SELECT MAX(s.completed_at) FROM orders o JOIN sales_orders s ON s.number=o.number WHERE o.customer=r.subject AND o.status='completed') AS lastPurchase FROM customer_refs r)
-        , filtered AS (SELECT id,name,phone,last,confirmed,inProgress,COUNT(*) OVER() AS totalCount,SUM(confirmed) OVER() AS eligibleCount FROM customers
+        , filtered AS (SELECT id,name,phone,username,last,confirmed,inProgress,COUNT(*) OVER() AS totalCount,SUM(confirmed) OVER() AS eligibleCount FROM customers
         WHERE last IS NOT NULL AND (? IS NULL OR (confirmed=1 AND lastPurchase IS NOT NULL AND lastPurchase<?)) AND (?='' OR (CASE WHEN ?<>'' THEN instr(replace(replace(replace(replace(replace(coalesce(phone,''),'+',''),' ',''),'-',''),'(',''),')',''),?)>0 ELSE instr(coalesce(name_key,''),?)>0 END)))
         SELECT * FROM filtered WHERE (? IS NULL OR last<? OR (last=? AND id>?)) ORDER BY last DESC,id ASC LIMIT 11`,
         cutoff,
@@ -106,6 +108,7 @@ export const customerRoutes = new Hono<ShopEnv>()
         id: row.id,
         displayName: row.name ?? "Покупатель без имени",
         phone: row.phone,
+        telegramUsername: row.username,
         confirmed: !!row.confirmed,
         inProgress: row.inProgress,
         lastOrderAt: new Date(row.last).toISOString(),

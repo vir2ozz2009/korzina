@@ -31,7 +31,9 @@ export function useCustomers(store: string, query: string, inactiveDays: string)
       pageParam,
     }): Promise<{
       items: Array<
-        Pick<CustomerRef, "id" | "displayName" | "phone" | "confirmed" | "lastOrderAt"> & { inProgress: number }
+        Pick<CustomerRef, "id" | "displayName" | "phone" | "confirmed" | "lastOrderAt" | "telegramUsername"> & {
+          inProgress: number;
+        }
       >;
       totalCount: number;
       eligibleCount: number;
