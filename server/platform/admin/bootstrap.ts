@@ -11,29 +11,40 @@ import { scheduleSellerCleanup } from "../cleanup";
 import { adminCookie, isPlatformAdmin } from "./access";
 
 const jwks = createRemoteJWKSet(new URL("https://oauth.telegram.org/.well-known/jwks.json"));
-const denied = () => new ApiError("FORBIDDEN", "Вход не подтверждён");
+const denied = (stage: string) => {
+  console.warn(JSON.stringify({ event: "bootstrap_login_rejected", stage }));
+  return new ApiError("FORBIDDEN", "Вход не подтверждён");
+};
 const challengeCookie = "korzina_admin_challenge";
 
 async function verifyBootstrapToken(token: string, clientId: string, nonce: string) {
+  let payload: Awaited<ReturnType<typeof jwtVerify>>["payload"];
   try {
-    const { payload } = await jwtVerify(token, jwks, {
+    ({ payload } = await jwtVerify(token, jwks, {
       issuer: "https://oauth.telegram.org",
       audience: clientId,
       algorithms: ["RS256"],
       maxTokenAge: "5m",
       requiredClaims: ["iat", "exp", "nonce"],
-    });
-    if (
-      payload.nonce !== nonce ||
-      typeof payload.id !== "number" ||
-      !Number.isSafeInteger(payload.id) ||
-      payload.id <= 0
-    )
-      throw denied();
-    return String(payload.id);
-  } catch {
-    throw denied();
+    }));
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    const stage =
+      code === "ERR_JWKS_TIMEOUT"
+        ? "keys_timeout"
+        : code === "ERR_JWKS_NO_MATCHING_KEY"
+          ? "key_mismatch"
+          : code === "ERR_JWT_CLAIM_VALIDATION_FAILED" || code === "ERR_JWT_EXPIRED"
+            ? "claims"
+            : code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED"
+              ? "signature"
+              : "token_verification";
+    throw denied(stage);
   }
+  if (payload.nonce !== nonce) throw denied("nonce");
+  if (typeof payload.id !== "number" || !Number.isSafeInteger(payload.id) || payload.id <= 0)
+    throw denied("identity_claim");
+  return String(payload.id);
 }
 
 export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables: CommandVariables }>()
@@ -48,7 +59,7 @@ export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables
       new URL(c.req.url).hostname !== "prod.korzina.app" ||
       !/^[1-9][0-9]{0,15}$/.test(clientId ?? "")
     )
-      throw denied();
+      throw denied("configuration");
     const nonce = newToken();
     c.header("Cache-Control", "no-store");
     c.header("Set-Cookie", sessionCookie(c.req.raw, challengeCookie, nonce, 300));
@@ -64,11 +75,11 @@ export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables
       !nonce ||
       !/^[a-f0-9]{64}$/.test(nonce)
     )
-      throw denied();
+      throw denied("challenge");
     const input = await c.req.json<{ idToken?: unknown }>();
-    if (typeof input.idToken !== "string" || input.idToken.length > 16384) throw denied();
+    if (typeof input.idToken !== "string" || input.idToken.length > 16384) throw denied("token_format");
     const telegramId = await verifyBootstrapToken(input.idToken, clientId, nonce);
-    if (!isPlatformAdmin(telegramId, c.env.PLATFORM_ADMIN_TELEGRAM_IDS)) throw denied();
+    if (!isPlatformAdmin(telegramId, c.env.PLATFORM_ADMIN_TELEGRAM_IDS)) throw denied("allowlist");
     const token = newToken();
     const now = Date.now();
     try {
@@ -87,7 +98,7 @@ export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables
         ).bind(await tokenHash(token), now + 12 * 60 * 60 * 1000, telegramId),
       ]);
     } catch {
-      throw denied();
+      throw denied("session_write");
     }
     await scheduleSellerCleanup();
     c.header("Cache-Control", "no-store");
