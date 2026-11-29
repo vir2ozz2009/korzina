@@ -66,8 +66,17 @@ export function batchRevocationItems(storage: DurableObjectStorage, id: string, 
   if (!storage.sql.exec("SELECT 1 FROM personal_batch_revocations WHERE id=?", id).toArray().length)
     throw new ApiError("NOT_FOUND", "Отзыв не найден");
   const rows = storage.sql
-    .exec<{ offerId: string; state: string; error: string | null }>(
-      "SELECT offer_id AS offerId,state,error FROM personal_batch_revoke_items WHERE revocation_id=? AND (? IS NULL OR offer_id>?) ORDER BY offer_id LIMIT 51",
+    .exec<{
+      offerId: string;
+      recipientId: string | null;
+      recipientName: string | null;
+      state: string;
+      error: string | null;
+    }>(
+      `SELECT b.offer_id AS offerId,r.id AS recipientId,b.state,b.error,
+        (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName
+       FROM personal_batch_revoke_items b LEFT JOIN personal_offer_links l ON l.offer_id=b.offer_id LEFT JOIN customer_refs r ON r.subject=l.customer
+       WHERE b.revocation_id=? AND (? IS NULL OR b.offer_id>?) ORDER BY b.offer_id LIMIT 51`,
       id,
       after ?? null,
       after ?? null,

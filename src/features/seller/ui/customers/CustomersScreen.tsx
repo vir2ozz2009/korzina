@@ -1,6 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { useBack } from "../../../../app/shell/useBack";
 import { defaultShopTimeZone } from "../../../../shared/datetime";
@@ -9,11 +9,13 @@ import { useCabinet } from "../../api";
 import { useCustomers } from "../../customer-api";
 import type { BatchSelection } from "../../personal-batch-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
+import { peekBatchResult, takeBatchResult } from "./batch-result-navigation";
 import { CustomerAgeFilter } from "./CustomerAgeFilter";
 import { CustomerListError } from "./CustomerListError";
 import { CustomerRow } from "./CustomerRow";
 import { CustomerSearch, searchIsShort } from "./CustomerSearch";
 import { PersonalOfferForm } from "./PersonalOfferForm";
+import { SavedBatchResult } from "./SavedBatchResult";
 export function CustomersScreen() {
   return (
     <SellerOrdersShell title="Покупатели">
@@ -24,6 +26,10 @@ export function CustomersScreen() {
 function CustomersList({ store, orders }: { store: string; orders: boolean }) {
   const filters = useRouterState({ select: (state) => state.location.search });
   const currentHref = useRouterState({ select: (state) => state.location.href });
+  const [savedBatch, setSavedBatch] = useState(() => peekBatchResult(currentHref));
+  useEffect(() => {
+    if (savedBatch) takeBatchResult(currentHref);
+  }, [currentHref, savedBatch]);
   const query = typeof filters.query === "string" ? filters.query : "";
   const winback = filters.source === "winback";
   const minimal = winback && !orders;
@@ -183,6 +189,7 @@ function CustomersList({ store, orders }: { store: string; orders: boolean }) {
           Выдать предложение · {all ? list.data?.pages[0].totalCount : selected.length}
         </Button>
       )}
+      {savedBatch && <SavedBatchResult store={store} id={savedBatch} close={() => setSavedBatch(undefined)} />}
       {batch && (
         <PersonalOfferForm
           store={store}

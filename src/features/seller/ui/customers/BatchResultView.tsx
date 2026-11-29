@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
+import { formatMinor, fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { BatchItems } from "./BatchItems";
 
@@ -12,6 +13,8 @@ export function BatchResultView({
 }: {
   result: {
     id: string;
+    offer: Omit<PersonalOfferInput, "recipientId">;
+    currency: string;
     total: number;
     issued: number;
     failed: number;
@@ -24,10 +27,16 @@ export function BatchResultView({
   close: () => void;
   store: string;
 }) {
-  const [details, setDetails] = useState(false);
   return (
     <div className="space-y-3">
       <h3 className="text-title-3">Результат выдачи</h3>
+      <p>
+        Условия: −
+        {result.offer.discount.type === "percent"
+          ? `${fromBasisPoints(result.offer.discount.value)}%`
+          : formatMinor(result.offer.discount.value, result.currency)}{" "}
+        · {result.offer.throughDate ? `до ${result.offer.throughDate} включительно` : "без срока"}
+      </p>
       <p>
         Всего: {result.total} · Выдано: {result.issued} · Не выдано: {result.failed} · Ожидают: {result.pending}
       </p>
@@ -37,10 +46,7 @@ export function BatchResultView({
         </p>
       ))}
       {result.failed > result.errors.length && <p>Показаны первые {result.errors.length} ошибок.</p>}
-      <Button full variant="secondary" onClick={() => setDetails(!details)}>
-        {details ? "Скрыть результат" : "Все результаты"}
-      </Button>
-      {details && <BatchItems store={store} id={result.id} />}
+      <BatchItems store={store} id={result.id} />
       {error && <p role="alert">Повтор не подтверждён. {error}</p>}
       {result.failed > 0 && (
         <Button full variant="secondary" loading={retrying} onClick={retry}>

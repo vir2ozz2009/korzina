@@ -4,8 +4,10 @@ import { commandHeaders } from "../../shared/shop-api";
 import { sellerCustomerUrl } from "./customer-api";
 import { sellerHttp } from "./http";
 
-type BatchResult = {
+export type BatchResult = {
   id: string;
+  offer: Omit<PersonalOfferInput, "recipientId">;
+  currency: string;
   issued: number;
   failed: number;
   pending: number;
