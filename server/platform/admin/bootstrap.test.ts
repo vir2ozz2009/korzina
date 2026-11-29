@@ -23,6 +23,7 @@ it("bootstrap exposes a challenge without granting administrator access", async 
 });
 
 it("valid Telegram signature and allowed ID create a session once; other IDs and replay are denied", async () => {
+  const diagnostic = vi.spyOn(console, "warn").mockImplementation(() => {});
   const { privateKey, publicKey } = await generateKeyPair("RS256", { extractable: true });
   const key = { ...(await exportJWK(publicKey)), kid: "bootstrap-test", alg: "RS256", use: "sig" };
   const realFetch = globalThis.fetch;
@@ -73,6 +74,7 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
   try {
     const wrong = await challenge();
     expect((await login(wrong.cookie, await signed(wrong.nonce, 90012))).status).toBe(403);
+    expect(diagnostic).toHaveBeenCalledWith(JSON.stringify({ event: "bootstrap_login_rejected", stage: "allowlist" }));
     const valid = await challenge();
     const jwt = await signed(valid.nonce, 90011);
     expect((await login(valid.cookie, `${jwt}x`)).status).toBe(403);
@@ -114,6 +116,7 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
       ).status,
     ).toBe(403);
   } finally {
+    diagnostic.mockRestore();
     vi.unstubAllGlobals();
   }
 });
