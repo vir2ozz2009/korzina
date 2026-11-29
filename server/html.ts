@@ -40,11 +40,32 @@ export function themedHtml(response: Response, context: ShopContext, shopTheme: 
 
 export async function serveHtml(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (env.APP_ENV === "production" && url.hostname === "prod.korzina.app" && url.pathname === "/") {
+    return new Response(
+      `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Korzina — вход</title></head><body><main><h1>Korzina</h1><p>Войдите через Telegram, чтобы создать магазин и управлять им.</p><button id="login" disabled>Войти через Telegram</button><p id="status" role="status">Подготавливаем вход…</p></main><script src="https://oauth.telegram.org/js/telegram-login.js?6"></script><script>
+      const button = document.getElementById('login'); const status = document.getElementById('status'); let challenge;
+      async function prepare() { try { const response = await fetch('/api/platform/bootstrap/challenge'); if (!response.ok) throw Error(); challenge = await response.json(); if (!window.Telegram?.Login) throw Error(); button.disabled = false; status.textContent = ''; } catch { status.textContent = 'Вход временно недоступен. Обновите страницу.'; } }
+      button.onclick = () => { button.disabled = true; Telegram.Login.auth({client_id: Number(challenge.clientId), scope: ['profile'], nonce: challenge.nonce, lang: 'ru'}, async (data) => { try { if (!data.id_token) throw Error(); const response = await fetch('/api/platform/bootstrap/login', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({idToken:data.id_token})}); if (!response.ok) throw Error(); location.assign('/admin'); } catch { await prepare(); status.textContent = 'Вход не подтверждён. Попробуйте ещё раз.'; } }); }; prepare();
+      </script></body></html>`,
+      {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
+  }
   if (env.APP_ENV === "production" && isDemoPath(url.pathname)) {
     return new Response("Не найдено", { status: 404 });
   }
   const response = await env.ASSETS.fetch(request);
   if (!response.headers.get("Content-Type")?.includes("text/html") || !response.ok) return response;
+  if (env.APP_ENV === "production" && url.hostname === "prod.korzina.app" && /^\/admin(?:\/|$)/.test(url.pathname)) {
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "no-store");
+    return new Response(response.body, { status: response.status, headers });
+  }
   try {
     const isShop = !/^\/(seller|admin)(\/|$)/.test(url.pathname);
     const shop = await shopContexts.read(request, env, false, isShop, url.pathname === "/");

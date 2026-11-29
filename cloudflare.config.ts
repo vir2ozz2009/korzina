@@ -40,6 +40,7 @@ export default defineConfig(({ mode, isPreview }) => {
         IMAGES: bindings.images(),
         MEDIA_PUBLIC_URL: bindings.text(resources.publicOrigin),
         MEDIA_SIGNING_KEY: isPreview ? undefined : bindings.secret(),
+        BOOTSTRAP_TELEGRAM_CLIENT_ID: production ? bindings.secret() : undefined,
       },
       compatibilityDate: "2026-11-16",
       domains: isPreview ? [] : [production ? "prod.korzina.app" : "demo.korzina.app"],

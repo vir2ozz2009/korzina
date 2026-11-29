@@ -4,6 +4,7 @@ const reserved = new Set([
   "admin",
   "api",
   "demo",
+  "prod",
   "lavka",
   "static",
   "cdn",
