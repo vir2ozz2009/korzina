@@ -11,6 +11,7 @@ import { Sheet } from "../../../../ui/Sheet";
 import { promoMessage } from "../../../cart";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
+import { PersonalExampleSummary } from "./PersonalExampleSummary";
 
 type Catalog = { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };
 type Quote = {
@@ -133,6 +134,14 @@ export function PersonalExample({
           Изменить товары
         </Button>
       </Card>
+      {quote && (
+        <PersonalExampleSummary
+          before={quote.before}
+          after={quote.after}
+          winner={quote.winner}
+          currency={catalog.currency}
+        />
+      )}
       {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
       <Input
         label="Промокод"
@@ -199,18 +208,6 @@ export function PersonalExample({
         <>
           {quote.after.promo && promoMessage(quote.after.promo, catalog.currency) && (
             <p role="status">{promoMessage(quote.after.promo, catalog.currency)}</p>
-          )}
-          <p>Без нового предложения: {formatMinor(quote.before.totalMinor, catalog.currency)}</p>
-          <p>С новым предложением: {formatMinor(quote.after.totalMinor, catalog.currency)}</p>
-          {quote.after.adjustments.length ? (
-            quote.after.adjustments.map((adjustment, index) => (
-              <div key={`${adjustment.sourceId}-${adjustment.label}-${JSON.stringify(adjustment.allocations)}`}>
-                <p>Применено: {index === 0 ? (quote.winner?.label ?? adjustment.label) : adjustment.label}</p>
-                <p>Выгода: {formatMinor(-adjustment.amount, catalog.currency)}</p>
-              </div>
-            ))
-          ) : (
-            <p>Применено: Без скидки</p>
           )}
           {quote.excluded.length > 0 && <p>Исключено недоступных товаров: {quote.excluded.length}</p>}
           {quote.exampleProblem && <p>{quote.exampleProblem}</p>}

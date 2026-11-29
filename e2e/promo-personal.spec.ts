@@ -174,12 +174,17 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await page.getByRole("button", { name: "Готово" }).click();
   await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
   await page.getByRole("button", { name: "Рассчитать" }).click();
-  await expect(page.getByText("Применено: Личная скидка 20%")).toBeVisible();
-  await expect(page.getByText(/100\s*000/u)).toBeVisible();
+  await expect(page.getByText("Личная скидка 20%")).toBeVisible();
+  await expect(page.getByText(/100\s*000/u).first()).toBeVisible();
   await expect
     .poll(() => page.getByRole("img", { name: "Молоко" }).evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
-  await expect(page.getByText(/С новым предложением: 80/u)).toBeVisible();
+  await expect(
+    page
+      .getByText("Итого с предложением")
+      .locator("..")
+      .getByText(/80\s*000/u),
+  ).toBeVisible();
   const path = "test-results/group-example-390.png";
   await page.screenshot({ path, animations: "disabled" });
   await testInfo.attach("group-example-390.png", { path, contentType: "image/png" });

@@ -99,11 +99,11 @@ it("keeps the previous example code and total when a replacement is unknown", as
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
   fireEvent.click(screen.getByRole("button", { name: "Применить" }));
-  await screen.findByText(/С новым предложением: 90/);
+  await screen.findByText(/90\s*000/);
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "BAD" } });
   fireEvent.click(screen.getByRole("button", { name: "Применить" }));
   await screen.findByText("Код не найден");
-  expect(screen.getByText(/С новым предложением: 90/)).toBeTruthy();
+  expect(screen.getByText("Итого с предложением").parentElement?.textContent).toMatch(/90\s*000/);
   fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
   await waitFor(() => expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body)).enteredCode).toBe("EXAMPLE"));
 });
@@ -149,11 +149,11 @@ it("asks before replacing a valid example code and preserves it on cancel", asyn
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
   fireEvent.click(screen.getByRole("button", { name: "Применить" }));
-  await screen.findByText(/С новым предложением: 90/);
+  await screen.findByText(/90\s*000/);
   fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "OTHER" } });
   fireEvent.click(screen.getByRole("button", { name: "Применить" }));
   await screen.findByText("Заменить промокод?");
-  expect(screen.getByText(/С новым предложением: 90/)).toBeTruthy();
+  expect(screen.getByText("Итого с предложением").parentElement?.textContent).toMatch(/90\s*000/);
   fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
   fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
   await waitFor(() => expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body)).enteredCode).toBe("EXAMPLE"));
@@ -201,6 +201,6 @@ it("shows every applied benefit in a basket example", async () => {
   fireEvent.click(await screen.findByRole("checkbox", { name: "Молоко · 1 л" }));
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
   fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
-  await screen.findByText(/Применено: Набор А/);
-  expect(screen.getByText(/Применено: Набор Б/)).toBeTruthy();
+  await screen.findByText(/Набор А/);
+  expect(screen.getByText(/Набор Б/)).toBeTruthy();
 });
