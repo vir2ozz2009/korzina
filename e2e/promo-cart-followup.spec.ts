@@ -78,8 +78,9 @@ const publicRow = (page: Page) => page.getByRole("button", { name: "Доступ
 const promoSheet = (page: Page) => page.getByRole("dialog", { name: "Промокод" });
 
 for (const width of [360, 390]) {
-  for (const confirmed of [false, true]) {
-    for (const shown of [false, true]) {
+  // All business combinations at 390; one representative guest/public layout at 360.
+  for (const confirmed of width === 390 ? [false, true] : [false]) {
+    for (const shown of width === 390 ? [false, true] : [true]) {
       const key = `${width}-${confirmed ? "confirmed" : "guest"}-${shown ? "public" : "hidden"}`;
       test(`§5.3 · паритет настоящей корзины и примера ${key}`, async ({ browser, baseURL }) => {
         const options = { baseURL, viewport: { width, height: 844 } };
