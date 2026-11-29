@@ -4,25 +4,7 @@
 
 ## Экраны (маршруты)
 
-Файл маршрута тонкий: до ~60 строк, без бизнес-логики и своей вёрстки состояний. Маршрут, шаблон и переход экрана берутся из `docs/design-system/navigation.md`.
-
-```tsx
-export const Route = createFileRoute('/(shop)/product/$slug')({
-  staticData: { transition: 'push', title: 'Товар' },
-  loader: ({ context, params }) => context.qc.ensureQueryData(productQuery(params.slug)),
-  component: ProductScreen,
-})
-
-function ProductScreen() {
-  const { slug } = Route.useParams()
-  const q = useProduct(slug)               // features/catalog/api.ts
-  return (
-    <Screen header={<Header back share fav />} footer={<BuyBar sku={...} />}>
-      <QueryBoundary query={q}>{(p) => <ProductView product={p} />}</QueryBoundary>
-    </Screen>
-  )
-}
-```
+Файл маршрута — загрузчик и композиция экрана, без бизнес-логики и собственной реализации общих состояний. Маршрут, шаблон и переход экрана берутся из `docs/design-system/navigation.md`.
 
 - `Screen`, `Header`, `QueryBoundary` и `Sheet` уже умеют безопасные зоны, прокрутку, скелетоны, «пусто», «ошибка + повтор» и кнопку «Назад» в Telegram.
 - Тип перехода задаётся только в `staticData.transition`: `push` | `sheet` | `tab` | `fade` | `none`. Компонент страницы анимацию не пишет.
@@ -47,16 +29,13 @@ function ProductScreen() {
 ## Стиль
 
 - TypeScript strict, без `any`. Именованные экспорты. Компонент — PascalCase-файл, хук — `useX.ts`.
-- Цвета, радиусы, тени и шрифты — только токены (`bg-primary`, `rounded-card`). Жёсткие hex и px в фичах запрещены; исключение — значение в `src/ui` с комментарием.
+- Стили — Tailwind на общих токенах; ограничения и допустимые исключения проверяет check:arch.
 - Тексты интерфейса — на русском, в компоненте рядом (i18n не делаем до решения Андрея).
 - Не оставляй мёртвый код, закомментированные блоки и TODO без ID задачи.
 
 ## Тесты
 
-- `model.ts` и `service.ts` — юнит-тесты Vitest на каждое правило из карточки задачи.
-- API — тесты с настоящим DO и D1 (`@cloudflare/vitest-plugin`), включая изоляцию двух магазинов, когда это затрагивает задача.
-- UI — не тестируем снимками. Необходимость дополнения сквозных Playwright-сценариев определяется пробелом покрытия по TESTING §2/§8; пометка `e2e` служит выбору CI, не является основанием писать лишний тест.
-- Команды, бюджет и объём проверки — `docs/TESTING.md` §1–3; полный Check выполняет CI на актуальном SHA.
+Объём и покрытие — [TESTING](TESTING.md) §1–2/§8, без отдельного набора правил здесь. API проверяется с настоящим DO/D1 (`@cloudflare/vitest-plugin`); изоляция двух магазинов — когда затронута. UI-снапшот-тесты не вводить; визуальные доказательства не заменяют тесты поведения.
 
 ## Описание магазина (shop-spec)
 
@@ -64,16 +43,9 @@ function ProductScreen() {
 
 ## Автоматическая проверка архитектуры (`npm run check:arch`)
 
-Скрипт `scripts/check-arch.ts` использует `scripts/arch-rules.ts` и `scripts/file-length-baseline.ts`. Падает, если:
-- в `src/features/**`, `src/routes/**` или `src/ui/**` есть hex/rgb-цвет (цвета — только в `tokens.css` и `theme-presets.ts`), а также `text-white` на `bg-primary` (нужен `text-primary-foreground`), `px` в произвольных классах Tailwind (`w-[123px]`) или inline `style` с цветом;
-- фича импортирует внутренности другой фичи (`features/a/...` → `features/b/ui/...`); общее — только через `src/ui`, `src/shared`, `features/<x>/index.ts`;
-- клиентский код импортирует `server/**` (кроме единственного стираемого `import type { AppType }` в `src/shared/api.ts` для Hono RPC), а сервер — `src/features/**`;
-- исходный файл (`[cm]?[jt]sx?`, CSS) длиннее 250 строк, кроме точных путей из `scripts/file-length-baseline.ts`: для них превышение 250 до индивидуального потолка даёт предупреждение, превышение потолка — ошибку. Потолки снижать при разделении; документация этим правилом не ограничена. Цель небольших модулей остаётся ~200 строк;
-- в маршруте есть `fetch(` или прямой вызов `api.`;
-- в коде фич есть арифметика денег вне `money.ts` (`* 100`, `/ 100`, `toFixed`);
-- в `src/**` есть `.css`, кроме `src/styles/tokens.css` и `src/styles/main.css`: **стили — только Tailwind-классы на токенах в компонентах**; размеры и геометрия — токенами в `tokens.css`.
+Границы импортов, токены, стили, обращения к API, арифметику денег и длину файлов проверяет `npm run check:arch` в составе штатной проверки. Источник точных условий — [arch-rules.ts](../scripts/arch-rules.ts), индивидуальных потолков — [file-length-baseline.ts](../scripts/file-length-baseline.ts). Эти файлы читать при конкретной ошибке или изменении правила, не перед каждой задачей.
 
-Исключение добавляется только в список скрипта с ID задачи и причиной.
+Лимит исходного файла — 250 строк с существующими исключениями; делить по ответственности, а не ради дополнительных целевых чисел. Потолки снижать при разделении; исключение требует ID задачи и причины. Исправлять нарушение в своём изменении, не ослаблять проверку.
 
 ## Git
 
