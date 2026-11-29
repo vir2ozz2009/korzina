@@ -23,7 +23,7 @@
 ## Сервер
 
 - Модуль: `server/modules/<x>/routes.ts` (Hono, zod-валидация) + `service.ts` (логика) + `<x>.test.ts`.
-- Изменяющая команда: принимает `Idempotency-Key`, проверяет права и `expectedVersion`, выполняется в одной транзакции DO, пишет `order_events`/`outbox` в той же транзакции. Внешние вызовы (Telegram, оплата) — только из outbox через очередь.
+- Команды проверяют права; `Idempotency-Key` защищает от повторного эффекта, `expectedVersion` — от конфликтов. События/outbox нужны для истории и надёжных внешних действий; связанные записи атомарны, внешние вызовы — вне транзакции. Действующие протоколы сохраняются.
 - Ошибки: один формат `{ error: { code, message, details? } }`. Коды в `src/shared/errors.ts` (`STOCK_CHANGED`, `PRICE_CHANGED`, `VERSION_CONFLICT`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`...). Клиент показывает их через общий `ErrorView` или тост.
 - Деньги: целые числа в минимальных единицах (`price_minor`) + `currency`. Арифметика только через `src/shared/money.ts`. Никакого `float` и `* 100` в коде фич.
 - Время: хранить UTC; день, слот и часовой пояс магазина — отдельными полями.
