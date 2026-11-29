@@ -141,6 +141,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
                 priceMinor: 100000,
                 totalMinor: 80000,
                 available: true,
+                image: { src: "/assets/catalog/milk-17d18e5d1f46-400.webp" },
               },
             ],
           },
@@ -163,11 +164,16 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await page.getByLabel("Размер скидки").fill("10");
   await page.getByRole("button", { name: "Посмотреть в корзине" }).click();
   await expect(page.getByText("Пример для Анна · ref. У других покупателей итог может отличаться.")).toBeVisible();
-  await page.getByText("Изменить товары").click();
-  await page.getByLabel("Добавить товар").selectOption("v1");
-  await page.getByRole("button", { name: "Добавить", exact: true }).click();
+  await page.getByRole("button", { name: "Изменить товары" }).click();
+  await expect(page.getByRole("dialog", { name: "Товары для примера" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Молоко · 1 л" }).check();
+  await page.getByRole("button", { name: "Готово" }).click();
+  await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
   await page.getByRole("button", { name: "Рассчитать" }).click();
   await expect(page.getByText("Применено: Личная скидка 20%")).toBeVisible();
+  await expect
+    .poll(() => page.getByRole("img", { name: "Молоко" }).evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(page.getByText(/С новым предложением: 80/u)).toBeVisible();
   const path = "test-results/group-example-390.png";
   await page.screenshot({ path, animations: "disabled" });

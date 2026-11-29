@@ -45,7 +45,7 @@ export function offerSheet({
   const title = discard
     ? "Закрыть без выдачи?"
     : showExample
-      ? "Пример скидки"
+      ? "Корзина · пример"
       : confirmGroup && !hasResult
         ? "Подтвердите выдачу"
         : "Личная скидка";

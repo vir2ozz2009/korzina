@@ -7,6 +7,7 @@ import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { ProductRow } from "../../../../ui/ProductRow";
+import { Sheet } from "../../../../ui/Sheet";
 import { promoMessage } from "../../../cart";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
@@ -32,7 +33,7 @@ export function PersonalExample({
   back: () => void;
 }) {
   const [lines, setLines] = useState<Record<string, number>>();
-  const [variant, setVariant] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [codeInput, setCodeInput] = useState("");
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote>();
@@ -128,27 +129,9 @@ export function PersonalExample({
         ) : (
           <p>Добавьте товары</p>
         )}
-        <details>
-          <summary className="min-h-11 cursor-pointer text-label">Изменить товары</summary>
-          <label className="block">
-            Добавить товар{" "}
-            <select className="w-full min-h-11" value={variant} onChange={(event) => setVariant(event.target.value)}>
-              <option value="">Выберите товар</option>
-              {catalog.variants.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.productName} · {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            variant="secondary"
-            disabled={!variant || Object.keys(lines ?? {}).length >= 50}
-            onClick={() => change(variant, (lines?.[variant] ?? 0) + 1)}
-          >
-            Добавить
-          </Button>
-        </details>
+        <Button variant="secondary" full onClick={() => setPickerOpen(true)}>
+          Изменить товары
+        </Button>
       </Card>
       {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
       <Input
@@ -233,6 +216,31 @@ export function PersonalExample({
           {quote.exampleProblem && <p>{quote.exampleProblem}</p>}
         </>
       )}
+      <Sheet
+        open={pickerOpen}
+        unmountOnClose
+        title="Товары для примера"
+        form
+        onBack={() => setPickerOpen(false)}
+        onOpenChange={(open) => setPickerOpen(open)}
+      >
+        <div className="space-y-3">
+          {catalog.variants.map((item) => (
+            <label key={item.id} className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={!!lines?.[item.id]}
+                disabled={!lines?.[item.id] && Object.keys(lines ?? {}).length >= 50}
+                onChange={(event) => change(item.id, event.target.checked ? 1 : 0)}
+              />
+              {item.productName} · {item.name}
+            </label>
+          ))}
+          <Button full onClick={() => setPickerOpen(false)}>
+            Готово
+          </Button>
+        </div>
+      </Sheet>
       <Button full variant="secondary" onClick={back}>
         Вернуться
       </Button>
