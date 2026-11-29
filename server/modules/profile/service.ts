@@ -131,3 +131,17 @@ export function initTelegramProfile(storage: DurableObjectStorage, subject: stri
     Date.now(),
   );
 }
+
+export function saveTelegramUsername(storage: DurableObjectStorage, subject: string, username: string | undefined) {
+  const safe = username && /^[A-Za-z][A-Za-z0-9_]{4,31}$/u.test(username) ? username : null;
+  const changed = storage.sql.exec(
+    `INSERT INTO carts(customer,telegram_username,updated_at) VALUES(?,?,?)
+    ON CONFLICT(customer) DO UPDATE SET telegram_username=excluded.telegram_username
+    WHERE telegram_username IS NOT excluded.telegram_username`,
+    subject,
+    safe,
+    Date.now(),
+  ).rowsWritten;
+  if (changed)
+    storage.sql.exec("UPDATE settings SET value=CAST(value AS INTEGER)+1 WHERE key='seller_orders_revision'");
+}

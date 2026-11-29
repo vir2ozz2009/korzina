@@ -51,13 +51,20 @@ it("paginates the whole matching set and rejects a cursor after orders change", 
     );
   }
   const url = `/api/seller/customers?store=test2&query=${encodeURIComponent("ольга")}`;
-  const first = await (await getAuth(url, owner.headers)).json<{ items: { id: string }[]; nextCursor: string }>();
+  const first = await (await getAuth(url, owner.headers)).json<{
+    items: { id: string }[];
+    nextCursor: string;
+    totalCount: number;
+  }>();
   expect(first.items).toHaveLength(10);
+  expect(first.totalCount).toBe(12);
   expect(first.nextCursor).toBeTruthy();
   const second = await (await getAuth(`${url}&cursor=${encodeURIComponent(first.nextCursor)}`, owner.headers)).json<{
     items: { id: string }[];
+    totalCount: number;
   }>();
   expect(second.items).toHaveLength(2);
+  expect(second.totalCount).toBe(12);
   expect(new Set([...first.items, ...second.items].map((item) => item.id)).size).toBe(12);
   await shopCatalogSql("UPDATE orders SET status='accepted' WHERE number=8201", [], shop);
   expect((await getAuth(`${url}&cursor=${encodeURIComponent(first.nextCursor)}`, owner.headers)).status).toBe(409);
@@ -138,4 +145,25 @@ it("lists only the selected customer's orders with the requested state", async (
   expect(response.status).toBe(200);
   const page = await response.json<{ items: { number: number }[] }>();
   expect(page.items.map((item) => item.number)).toEqual([8501]);
+});
+
+it("returns the verified Telegram username on the order and customer card", async () => {
+  const shop = "korzina-demo-test2";
+  const seller = await sellerFixture(shop);
+  const data = JSON.stringify({ ...snapshot, customerName: "Ник", customerNameKey: "ник" });
+  await shopCatalogSql(
+    "INSERT INTO orders(number,customer,created_at,status,payment_status,snapshot) VALUES(?,? ,1,'placed','unpaid',?)",
+    [9301, "telegram:9301", data],
+    shop,
+  );
+  await shopCatalogSql("INSERT INTO carts(customer,telegram_username) VALUES('telegram:9301','test_nick')", [], shop);
+  const order = await (await getAuth("/api/seller/orders/9301?store=test2", seller.headers)).json<{
+    customerId: string;
+    telegramUsername: string;
+  }>();
+  expect(order.telegramUsername).toBe("test_nick");
+  const card = await (await getAuth(`/api/seller/customers/${order.customerId}?store=test2`, seller.headers)).json<{
+    customer: { telegramUsername: string };
+  }>();
+  expect(card.customer.telegramUsername).toBe("test_nick");
 });

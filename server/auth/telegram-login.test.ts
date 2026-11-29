@@ -18,7 +18,9 @@ const post = (path: string, initData: string) =>
   });
 describe("Telegram → сессия", () => {
   it("покупатель проверяется ботом именно своего магазина и получает bearer-сессию", async () => {
-    const initData = await signedInitData(token);
+    const initData = await signedInitData(token, {
+      user: JSON.stringify({ id: 12345, first_name: "Аня", username: "anna_123" }),
+    });
     const forged = await signedInitData("other-store-test-token");
     await runInDurableObject(
       exports.Shop.get(exports.Shop.idFromName("f4-telegram-customer")),
@@ -49,6 +51,9 @@ describe("Telegram → сессия", () => {
         expect(response.status).toBe(201);
         const body = await response.json<{ subject: string; kind: string; token: string }>();
         expect(body).toMatchObject({ subject: "telegram:12345", kind: "telegram" });
+        expect(
+          ctx.storage.sql.exec("SELECT telegram_username AS username FROM carts WHERE customer=?", body.subject).one(),
+        ).toEqual({ username: "anna_123" });
         const session = await customerAuth.fetch(
           new Request("https://demo.korzina.app/session", { headers: { Authorization: `Bearer ${body.token}` } }),
           bindings,

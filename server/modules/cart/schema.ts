@@ -15,6 +15,7 @@ export const carts = sqliteTable(
     promoCode: text("promo_code"),
     promoAlternative: text("promo_alternative"),
     buyerName: text("buyer_name"),
+    telegramUsername: text("telegram_username"),
   },
   (t) => [index("carts_updated_idx").on(t.updatedAt)],
 );

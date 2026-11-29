@@ -132,7 +132,7 @@ export const buyerMergeSteps = [
   { tables: ["carts"], run: mergeCart },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },
   {
-    tables: ["orders", "media", "order_receipt_history", "promo_uses", "customer_refs"],
+    tables: ["orders", "media", "order_receipt_history", "promo_uses"],
     run: transferOrdersAndReceipts,
   },
 ] as const;

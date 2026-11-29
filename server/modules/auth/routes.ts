@@ -25,7 +25,7 @@ import type { ShopEnv } from "../../shop/env";
 import { settings } from "../../shop/schema";
 import { mergeBuyer } from "../buyer/merge";
 import { hasBuyerOrders } from "../checkout/buyer-orders";
-import { hasTelegramProfile, initTelegramProfile } from "../profile/service";
+import { hasTelegramProfile, initTelegramProfile, saveTelegramUsername } from "../profile/service";
 import { contactRegion, readContact, savePhone } from "./contact";
 import { createCustomer, customerTtl, logoutCustomer, prepareCustomer, readCustomer, writeCustomer } from "./service";
 import { findExchange, startExchange } from "./telegram-exchange";
@@ -141,7 +141,7 @@ export const customerAuth = new Hono<ShopEnv>()
       c.env.shop.id,
       c.env.secrets.ENCRYPTION_KEY,
     );
-    const { telegramId, name } = await verifyInitData(input.initData, botToken, Date.now(), true);
+    const { telegramId, name, username } = await verifyInitData(input.initData, botToken, Date.now(), true);
     const existing = await readCustomer(c.env.db, c.req.raw, c.env.shop.id);
     const subject = `telegram:${telegramId}`;
     const collision = hasTelegramProfile(c.env.storage, subject);
@@ -153,6 +153,7 @@ export const customerAuth = new Hono<ShopEnv>()
       attachGuest(c.env, existing, created.session.subject);
       writeCustomer(c.env.db, created);
       initTelegramProfile(c.env.storage, subject, name);
+      saveTelegramUsername(c.env.storage, subject, username);
     });
     c.header("Set-Cookie", sessionCookie(c.req.raw, customerCookie(c.env.shop.id), created.token, customerTtl));
     return c.json({ ...created.session, ...(input.bearer ? { token: created.token } : {}) }, 201);

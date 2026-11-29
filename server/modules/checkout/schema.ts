@@ -38,7 +38,6 @@ export const orders = sqliteTable(
   },
   (table) => [
     index("orders_customer_number").on(table.customer, table.number),
-    index("orders_customer_created").on(table.customer, table.createdAt, table.number),
     uniqueIndex("orders_proof_once").on(table.proofMediaId),
   ],
 );
@@ -51,10 +50,15 @@ export const orderOutbox = sqliteTable("order_outbox", {
   createdAt: integer("created_at").notNull(),
 });
 
-export const buyerOrderRevisions = sqliteTable("buyer_order_revisions", {
-  customer: text("customer").primaryKey(),
-  revision: integer("revision").notNull(),
-});
+export const buyerOrderRevisions = sqliteTable(
+  "buyer_order_revisions",
+  {
+    customer: text("customer").primaryKey(),
+    revision: integer("revision").notNull(),
+    customerRef: text("customer_ref"),
+  },
+  (table) => [uniqueIndex("buyer_order_customer_ref").on(table.customerRef)],
+);
 
 export const orderReceiptHistory = sqliteTable(
   "order_receipt_history",

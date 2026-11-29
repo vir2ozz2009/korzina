@@ -152,6 +152,12 @@ export function CabinetScreen() {
                       session={{ store: shop.slug, account: telegramId }}
                     />
                   )}
+                  {(shop.role === "owner" || shop.permissions?.includes("orders")) && (
+                    <ListItem
+                      title="Покупатели"
+                      onClick={() => void navigate({ to: "/seller/customers", search: { store: shop.slug } })}
+                    />
+                  )}
                   {shop.status !== "draft" && (!shop.teamRole || shop.permissions.includes("shop_settings")) && (
                     <PauseCard key={shop.id} store={shop.slug} />
                   )}

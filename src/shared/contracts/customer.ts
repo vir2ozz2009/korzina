@@ -9,6 +9,7 @@ export const customerRef = z.strictObject({
   displayName: z.string(),
   phone: z.string().nullable(),
   confirmed: z.boolean(),
+  telegramUsername: z.string().nullable().optional(),
   lastOrderAt: timestamp,
   revision,
 });

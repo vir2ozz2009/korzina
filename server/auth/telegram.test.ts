@@ -46,3 +46,16 @@ describe("Telegram initData HMAC", () => {
     },
   );
 });
+
+it("returns a validated Telegram username only from signed profile data", async () => {
+  const signed = await signedInitData(token, {
+    user: JSON.stringify({ id: 12345, first_name: "Аня", username: "anna_123" }),
+  });
+  expect(await verifyInitData(signed, token, Date.now(), true)).toMatchObject({
+    telegramId: "12345",
+    username: "anna_123",
+  });
+  expect(await verifyInitData(signed, token, Date.now(), false)).not.toHaveProperty("username");
+  const bad = await signedInitData(token, { user: JSON.stringify({ id: 12345, username: "bad/name" }) });
+  expect(await verifyInitData(bad, token, Date.now(), true)).not.toHaveProperty("username");
+});
