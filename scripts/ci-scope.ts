@@ -8,9 +8,14 @@ const suites = {
   telegram: "e2e/telegram-login\\.spec\\.ts$",
 };
 const isolated = [{ prefix: "src/features/seller/ui/sales/", files: "e2e/shop-settings\\.spec\\.ts$" }];
+// Only these development tools are independent of application builds/deploys.
+// Keep Cloudflare korzina-demo build watch exclusions aligned (see TESTING §1).
+const tooling = new Set(["scripts/arch-rules.ts", "scripts/arch-rules.test.ts", "scripts/check-arch.ts"]);
 export function classifyChanges(paths: string[], deleted = false) {
   const runtime = paths.filter((path) => !path.startsWith("docs/") && path !== "AGENTS.md");
-  if (paths.length && !runtime.length && !deleted) return { mode: "docs", matrix: [] };
+  if (paths.length && !runtime.length) return { mode: "docs", matrix: [] };
+  // Deleting an allowlisted tool stays here: the tooling job requires all three files.
+  if (runtime.length && runtime.every((path) => tooling.has(path))) return { mode: "tooling", matrix: [] };
   const selected = new Set<string>();
   let full = deleted || !paths.length;
   for (const path of runtime) {
