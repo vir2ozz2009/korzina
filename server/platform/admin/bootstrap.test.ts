@@ -41,13 +41,16 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
   };
   const base = "https://prod.korzina.app";
   async function challenge() {
-    const response = await app.fetch(new Request(`${base}/api/platform/bootstrap/challenge`), bindings);
+    const response = await app.fetch(
+      new Request(`${base}/api/platform/bootstrap/challenge`, { headers: { "CF-Connecting-IP": crypto.randomUUID() } }),
+      bindings,
+    );
     const { nonce } = await response.json<{ nonce: string }>();
     const cookie = response.headers.get("set-cookie")?.split(";")[0];
     if (!cookie) throw new Error("Missing challenge cookie");
     return { nonce, cookie };
   }
-  async function signed(nonce: string, id: number) {
+  async function signed(nonce: string, id: number | string | undefined) {
     return new SignJWT({ id, nonce })
       .setProtectedHeader({ alg: "RS256", kid: "bootstrap-test" })
       .setIssuer("https://oauth.telegram.org")
@@ -64,6 +67,7 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
           Cookie: cookie,
           "Content-Type": "application/json",
           "Idempotency-Key": crypto.randomUUID(),
+          "CF-Connecting-IP": crypto.randomUUID(),
           Origin: base,
         },
         body: JSON.stringify({ idToken }),
@@ -92,6 +96,14 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
     const cookie = response.headers.get("set-cookie")?.match(/korzina_admin=[a-f0-9]{64}/)?.[0];
     if (!cookie) throw new Error("Missing admin cookie");
     expect((await login(valid.cookie, jwt)).status).toBe(403);
+    const textId = await challenge();
+    expect((await login(textId.cookie, await signed(textId.nonce, "90011"))).status).toBe(200);
+    const invalidTextId = await challenge();
+    expect((await login(invalidTextId.cookie, await signed(invalidTextId.nonce, "090011"))).status).toBe(403);
+    const wrongTextId = await challenge();
+    expect((await login(wrongTextId.cookie, await signed(wrongTextId.nonce, "90012"))).status).toBe(403);
+    const missingId = await challenge();
+    expect((await login(missingId.cookie, await signed(missingId.nonce, undefined))).status).toBe(403);
     const headers = {
       Cookie: cookie,
       "Content-Type": "application/json",
