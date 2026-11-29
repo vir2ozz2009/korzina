@@ -1,3 +1,4 @@
+// Temporary tooling-only CI routing probe; removed before merge.
 import { posix } from "node:path";
 import { fileLengthBaseline } from "./file-length-baseline.ts";
 
