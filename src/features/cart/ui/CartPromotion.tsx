@@ -12,7 +12,6 @@ import { ComparePromoCodes } from "./ComparePromoCodes";
 import { PersonalCartOffers } from "./PersonalCartOffers";
 import { PublicCartPromos, type PublicOffers, PublicPromoTriggers } from "./PublicCartPromos";
 import { promoMessage } from "./promo-message";
-
 export function CartPromotion({
   cart,
   currency,
