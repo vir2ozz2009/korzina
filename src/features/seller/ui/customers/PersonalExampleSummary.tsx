@@ -1,6 +1,22 @@
 import type { Cart } from "../../../../shared/contracts/cart";
 import { addMinor, formatMinor, multiplyMinor } from "../../../../shared/money";
 
+export function PersonalExampleNotice({ groupRecipient }: { groupRecipient?: { id: string; displayName: string } }) {
+  return (
+    <>
+      <p className="text-small text-muted-foreground">Пример, не заказ · Без расчёта доставки</p>
+      {groupRecipient && (
+        <p className="text-small">
+          Пример для {groupRecipient.displayName} · {groupRecipient.id}. У других покупателей итог может отличаться.
+        </p>
+      )}
+      <p className="text-small text-muted-foreground">
+        Текущие цены и доступность могут отличаться от прошлого заказа.
+      </p>
+    </>
+  );
+}
+
 export function PersonalExampleSummary({
   before,
   after,

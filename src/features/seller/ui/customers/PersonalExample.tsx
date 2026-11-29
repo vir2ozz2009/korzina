@@ -11,7 +11,7 @@ import { Sheet } from "../../../../ui/Sheet";
 import { promoMessage } from "../../../cart";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
-import { PersonalExampleSummary } from "./PersonalExampleSummary";
+import { PersonalExampleNotice, PersonalExampleSummary } from "./PersonalExampleSummary";
 
 type Catalog = { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };
 type Quote = {
@@ -93,15 +93,7 @@ export function PersonalExample({
   }
   return (
     <div className="space-y-3">
-      <p className="text-small text-muted-foreground">Пример, не заказ · Без расчёта доставки</p>
-      {groupRecipient && (
-        <p className="text-small">
-          Пример для {groupRecipient.displayName} · {groupRecipient.id}. У других покупателей итог может отличаться.
-        </p>
-      )}
-      <p className="text-small text-muted-foreground">
-        Текущие цены и доступность могут отличаться от прошлого заказа.
-      </p>
+      <PersonalExampleNotice groupRecipient={groupRecipient} />
       {source.isError && <p role="status">Не удалось загрузить прежний заказ. Выберите товары вручную.</p>}
       <Card>
         <h2 className="text-title-3">Ваш заказ</h2>
