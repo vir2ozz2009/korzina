@@ -7,6 +7,7 @@ export function PersonalGoal({
   discountType,
   setValue,
   batch,
+  kind,
 }: {
   goal: "next" | "permanent";
   setGoal: (value: "next" | "permanent") => void;
@@ -16,6 +17,7 @@ export function PersonalGoal({
   discountType: "percent" | "fixed";
   setValue: (value: string) => void;
   batch: boolean;
+  kind: "automatic" | "code";
 }) {
   return (
     <>
@@ -30,14 +32,21 @@ export function PersonalGoal({
             if (next === "permanent") {
               setKind("automatic");
               setPeriod("none");
+              if (discountType === "fixed") setValue("");
               setDiscountType("percent");
             } else setPeriod("7");
           }}
         >
           <option value="next">Один раз</option>
-          {!batch && <option value="permanent">На каждый заказ</option>}
+          {!batch && (
+            <option value="permanent" disabled={kind === "code"}>
+              На каждый заказ
+            </option>
+          )}
         </select>
       </label>
+      {kind === "code" && <p>Личный промокод действует один раз</p>}
+      {goal === "permanent" && <p>Скидка на каждый подходящий заказ</p>}
       {goal === "next" && (
         <label className="block">
           Вид скидки{" "}

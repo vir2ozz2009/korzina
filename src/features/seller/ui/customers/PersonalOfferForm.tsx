@@ -172,8 +172,28 @@ export function PersonalOfferForm({
             setDirty(true);
           }}
         >
+          <p>Получатель: {batch ? `${batch.total} покупателей` : (recipientName ?? "Покупатель")}</p>
+          <label className="block">
+            Способ{" "}
+            <select
+              className="w-full min-h-11"
+              value={kind}
+              onChange={(event) => {
+                const next = event.target.value as typeof kind;
+                setKind(next);
+                if (next === "code" && goal === "permanent") {
+                  setGoal("next");
+                  setPeriod("7");
+                }
+              }}
+            >
+              <option value="automatic">Автоматически</option>
+              {!batch && <option value="code">Промокод</option>}
+            </select>
+          </label>
           <PersonalGoal
             {...{ goal, setGoal, setKind, setPeriod, setDiscountType, discountType, setValue }}
+            kind={kind}
             batch={!!batch}
           />
           <Input
@@ -184,19 +204,6 @@ export function PersonalOfferForm({
             onChange={(event) => setValue(event.target.value)}
           />
           <PersonalPeriod {...{ period, setPeriod, today, date, setDate, throughDate }} />
-          {goal === "next" && (
-            <label className="block">
-              Способ{" "}
-              <select
-                className="w-full min-h-11"
-                value={kind}
-                onChange={(event) => setKind(event.target.value as typeof kind)}
-              >
-                <option value="automatic">Автоматически</option>
-                {!batch && <option value="code">По промокоду</option>}
-              </select>
-            </label>
-          )}
           <PersonalConditions
             {...{ currency, minimum, setMinimum, cap, setCap, discountType, scope, setScope, ids, setIds }}
             catalog={catalog.data}

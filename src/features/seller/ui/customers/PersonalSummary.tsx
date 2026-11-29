@@ -25,20 +25,40 @@ export function PersonalSummary({
   return (
     <div className="space-y-1">
       <p className="text-label">Проверьте условия</p>
-      <p>
-        {name} · {value || "размер не указан"}
-        {value && (discountType === "percent" ? "%" : ` ${currency ? currencyUnit(currency) : ""}`)} ·{" "}
-        {goal === "next" ? "один раз" : "каждый заказ"}
+      <p className="text-title-2">
+        {value
+          ? `−${value}${discountType === "percent" ? "%" : ` ${currency ? currencyUnit(currency) : ""}`}`
+          : "Размер не указан"}
       </p>
-      <p>
-        {scope === "all" ? "Все товары без скидки" : "Выбранные товары"} ·{" "}
-        {minimum ? `от ${minimum}` : "без минимальной суммы"}
-        {cap && discountType === "percent" ? ` · максимум ${cap}` : ""}
-      </p>
-      <p>
-        {throughDate ? `По ${throughDate} включительно` : "Без срока"} ·{" "}
-        {kind === "automatic" ? "автоматически" : "по промокоду"}
-      </p>
+      <p>{name}</p>
+      <dl className="space-y-1">
+        <div>
+          <dt>Как применяется</dt>
+          <dd>{kind === "automatic" ? "Автоматически" : "По промокоду"}</dd>
+        </div>
+        <div>
+          <dt>Применений</dt>
+          <dd>{goal === "next" ? "Один раз" : "Каждый заказ"}</dd>
+        </div>
+        <div>
+          <dt>До</dt>
+          <dd>{throughDate ? `${throughDate} включительно` : "Без срока"}</dd>
+        </div>
+        <div>
+          <dt>Товары</dt>
+          <dd>{scope === "all" ? "Все товары без скидки" : "Выбранные товары"}</dd>
+        </div>
+        <div>
+          <dt>Минимум</dt>
+          <dd>{minimum ? `От ${minimum}` : "Без минимума"}</dd>
+        </div>
+        {cap && discountType === "percent" && (
+          <div>
+            <dt>Максимум</dt>
+            <dd>{cap}</dd>
+          </div>
+        )}
+      </dl>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 
@@ -12,6 +12,7 @@ vi.mock("../../personal-batch-api", () => ({
   useRetryPersonalBatch: () => ({ isPending: false }),
 }));
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   submit.mockReset();
 });
@@ -32,4 +33,17 @@ it("issues one automatic discount for seven calendar days after an explicit amou
     minimumMinor: 0,
     throughDate: "2026-12-05",
   });
+});
+
+it("shows method before goal and explains the one-use code restriction", () => {
+  render(<PersonalOfferForm store="test2" id="buyer-ref" recipientName="Анна" close={() => {}} />);
+  const method = screen.getByLabelText("Способ");
+  const goal = screen.getByLabelText("Цель");
+  expect(method.compareDocumentPosition(goal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.change(method, { target: { value: "code" } });
+  expect(screen.getByText("Личный промокод действует один раз")).toBeTruthy();
+  expect(screen.getByRole<HTMLOptionElement>("option", { name: "На каждый заказ" }).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Размер скидки"), { target: { value: "10" } });
+  expect(screen.getByText("−10%")).toBeTruthy();
+  expect(screen.getByText("Как применяется")).toBeTruthy();
 });
