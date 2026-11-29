@@ -1,5 +1,6 @@
 import { Button } from "../../../../ui/Button";
-export function PersonalIssueButton({
+
+function PersonalIssueButton({
   busy,
   valid,
   replacing,
