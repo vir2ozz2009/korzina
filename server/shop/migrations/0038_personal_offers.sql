@@ -66,24 +66,3 @@ CREATE TABLE personal_batch_revoke_items (
 );
 --> statement-breakpoint
 CREATE INDEX personal_batch_revoke_pending ON personal_batch_revoke_items(revocation_id,state,offer_id);
---> statement-breakpoint
-DROP TRIGGER variants_catalog_price_update;
---> statement-breakpoint
-CREATE TRIGGER variants_catalog_price_update AFTER UPDATE OF product_id,visible,price_minor,sale_pause ON variants
-WHEN OLD.product_id IS NOT NEW.product_id OR OLD.visible IS NOT NEW.visible OR OLD.price_minor IS NOT NEW.price_minor OR OLD.sale_pause IS NOT NEW.sale_pause
-BEGIN
-  UPDATE products SET available_price=CASE WHEN sale_pause IS NULL THEN (SELECT min(price_minor) FROM variants
-    WHERE product_id=products.id AND visible=1 AND sale_pause IS NULL AND (stock IS NULL OR stock>0)) END,
-    has_catalog_offer=EXISTS(SELECT 1 FROM variants WHERE product_id=products.id AND visible=1)
-    WHERE id IN (OLD.product_id,NEW.product_id);
-END;
---> statement-breakpoint
-CREATE TRIGGER variants_catalog_stock_availability AFTER UPDATE OF stock ON variants
-WHEN (OLD.stock IS NULL OR OLD.stock>0) != (NEW.stock IS NULL OR NEW.stock>0)
- AND OLD.product_id IS NEW.product_id AND OLD.visible IS NEW.visible AND OLD.price_minor IS NEW.price_minor AND OLD.sale_pause IS NEW.sale_pause
-BEGIN
-  UPDATE products SET available_price=CASE WHEN sale_pause IS NULL THEN (SELECT min(price_minor) FROM variants
-    WHERE product_id=products.id AND visible=1 AND sale_pause IS NULL AND (stock IS NULL OR stock>0)) END WHERE id=NEW.product_id;
-END;
---> statement-breakpoint
-ALTER TABLE carts ADD COLUMN telegram_username TEXT;
