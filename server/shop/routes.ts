@@ -7,6 +7,7 @@ import { catalogRoutes } from "../modules/catalog/routes";
 import { buyerOrderRoutes } from "../modules/checkout/buyer-order-routes";
 import { purchaseRoutes } from "../modules/checkout/routes";
 import { sellerPaymentRoutes } from "../modules/checkout/seller-payment-routes";
+import { customerRoutes } from "../modules/customers/routes";
 import { diagnostics } from "../modules/diagnostics/routes";
 import { favoritesRoutes } from "../modules/favorites/routes";
 import { pauseStatus } from "../modules/fulfillment/pause";
@@ -60,6 +61,7 @@ export function shopRoutes() {
       .route("/orders", buyerOrderRoutes)
       .route("/seller/catalog", sellerCatalogRoutes)
       .route("/seller/orders", sellerOrderRoutes)
+      .route("/seller/customers", customerRoutes)
       .route("/seller/chat", sellerChatRoutes)
       .route("/seller/receiving", sellerReceivingRoutes)
       .route("/seller/payments", sellerPaymentRoutes)

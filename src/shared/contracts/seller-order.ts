@@ -37,6 +37,7 @@ export type SellerOrder = Omit<OrderResult, "paymentStatus"> &
     topUpPayment?: OrderResult["paymentOption"];
     topUp?: TopUpConfirmation;
     createdAt: number;
+    customerId: string;
     stage: OrderStage;
     revision: number;
     paymentStatus: PaymentState;

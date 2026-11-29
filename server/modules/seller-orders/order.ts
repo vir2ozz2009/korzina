@@ -95,6 +95,7 @@ export function sellerOrder(
   const balance = orderBalance(finance, snapshot.totalMinor, row.status);
   const result: SellerOrder = {
     ...snapshot,
+    customerId: storage.sql.exec<{ id: string }>("SELECT id FROM customer_refs WHERE subject=?", row.customer).one().id,
     number,
     stage: row.status,
     revision: row.version,

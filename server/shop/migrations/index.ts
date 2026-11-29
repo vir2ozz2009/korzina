@@ -35,6 +35,7 @@ import m0033 from "./0033_seller_sales.sql?raw";
 import m0034 from "./0034_seller_money.sql?raw";
 import m0035 from "./0035_promo_discounts.sql?raw";
 import m0036 from "./0036_promo_group_uses.sql?raw";
+import m0037 from "./0037_customer_refs.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -77,5 +78,6 @@ export const migrations = {
     m0034,
     m0035,
     m0036,
+    m0037,
   },
 };
