@@ -28,6 +28,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     time: null,
     phone: null,
     customerName: "Учебный покупатель",
+    telegramUsername: "test_buyer",
     telegramLinked: true,
     receiving: { mode: "pickup" },
     fulfillment: { mode: "pickup", available: true, pickup: { address: "Магазин" } },
@@ -50,6 +51,25 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     if (path === "/api/seller/cabinet")
       return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
     if (path === "/api/seller/orders/123") return route.fulfill({ json: order });
+    if (path === "/api/seller/customers")
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: "ref",
+              displayName: "Учебный покупатель",
+              phone: null,
+              telegramUsername: "test_buyer",
+              confirmed: true,
+              inProgress: 1,
+              lastOrderAt: "2026-11-29T04:00:00.000Z",
+              revision: "1",
+            },
+          ],
+          totalCount: 1,
+          nextCursor: null,
+        },
+      });
     if (path === "/api/seller/customers/ref")
       return route.fulfill({
         json: {
@@ -83,13 +103,19 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     return route.fulfill({ json: {} });
   });
   await page.goto("/seller/orders/123?store=test2");
+  await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
   await page.getByRole("button", { name: "Учебный покупатель" }).click();
   await expect(page).toHaveURL(/\/seller\/customers\/ref\?/u);
   await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Учебный покупатель" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Покупки", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.screenshot({ path: `test-results/customer-card-${width}.png`, animations: "disabled" });
   }
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page).toHaveURL(/\/seller\/orders\/123\?/u);
+  await page.goto("/seller/customers?store=test2");
+  await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
 });

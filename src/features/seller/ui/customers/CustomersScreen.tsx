@@ -5,10 +5,10 @@ import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/dat
 import { Button } from "../../../../ui/Button";
 import { Chip } from "../../../../ui/Chip";
 import { Input } from "../../../../ui/Input";
-import { ListItem } from "../../../../ui/ListItem";
 import { useCabinet } from "../../api";
 import { useCustomers } from "../../customer-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
+import { TelegramContact } from "./TelegramContact";
 
 export function CustomersScreen() {
   return <SellerOrdersShell title="Покупатели">{(store) => <CustomersList store={store} />}</SellerOrdersShell>;
@@ -104,22 +104,32 @@ function CustomersList({ store }: { store: string }) {
       {list.data?.pages
         .flatMap((page) => page.items)
         .map((item) => (
-          <ListItem
-            key={item.id}
-            title={item.displayName}
-            subtitle={[
-              item.phone,
-              item.confirmed ? "Telegram" : "Гость",
-              formatShopTimestamp(Date.parse(item.lastOrderAt), shop?.timeZone ?? defaultShopTimeZone),
-              item.id.slice(0, 6),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            onClick={() => {
-              rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, location.href);
-              void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
-            }}
-          />
+          <div key={item.id} className="rounded-xl bg-card p-3">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <button
+                type="button"
+                className="min-h-11 text-left text-label wrap-anywhere"
+                onClick={() => {
+                  rememberCustomerSource(`/seller/customers/${encodeURIComponent(item.id)}`, location.href);
+                  void navigate({ to: "/seller/customers/$id", params: { id: item.id }, search: { store } });
+                }}
+              >
+                {item.displayName}
+              </button>
+              <TelegramContact username={item.telegramUsername} />
+            </div>
+            <p className="text-small text-muted-foreground">
+              {[
+                item.phone,
+                item.confirmed ? "Telegram" : "Гость",
+                formatShopTimestamp(Date.parse(item.lastOrderAt), shop?.timeZone ?? defaultShopTimeZone),
+                `В работе: ${item.inProgress}`,
+                item.id.slice(0, 6),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
         ))}
       {list.isSuccess && !list.data.pages[0].items.length && <p>Покупатели не найдены</p>}
       {list.hasNextPage && (

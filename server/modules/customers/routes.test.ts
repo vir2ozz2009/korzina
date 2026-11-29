@@ -166,4 +166,10 @@ it("returns the verified Telegram username on the order and customer card", asyn
     customer: { telegramUsername: string };
   }>();
   expect(card.customer.telegramUsername).toBe("test_nick");
+  const list = await (
+    await getAuth(`/api/seller/customers?store=test2&query=${encodeURIComponent("ник")}`, seller.headers)
+  ).json<{
+    items: { telegramUsername: string | null }[];
+  }>();
+  expect(list.items[0].telegramUsername).toBe("test_nick");
 });

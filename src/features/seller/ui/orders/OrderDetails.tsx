@@ -7,6 +7,7 @@ import { deliveryBenefitLabel } from "../../../../shared/delivery-benefit";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
 import { paymentLabel } from "./OrderPaymentSheet";
 import type { OrderAction } from "./order-actions";
@@ -81,7 +82,7 @@ export function OrderDetails({
         ) : (
           <p>{order.customerName ?? "Имя не указано"}</p>
         )}
-        {order.telegramUsername && <p>@{order.telegramUsername}</p>}
+        <TelegramContact username={order.telegramUsername} />
         {order.phone && (
           <a href={`tel:${order.phone}`} className="inline-flex min-h-11 items-center gap-2 text-primary-text">
             <Phone aria-hidden="true" size={18} />
