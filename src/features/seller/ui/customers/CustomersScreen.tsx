@@ -41,7 +41,12 @@ function CustomersList({ store }: { store: string }) {
           apply(draft.trim(), days);
         }}
       >
-        <Input label="Поиск по имени или телефону" value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <Input
+          label="Поиск по имени или телефону"
+          placeholder="Имя или телефон"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
         <Button type="submit" variant="secondary" full>
           Найти
         </Button>
