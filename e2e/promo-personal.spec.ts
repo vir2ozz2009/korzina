@@ -167,6 +167,10 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await page.getByRole("button", { name: "Изменить товары" }).click();
   await expect(page.getByRole("dialog", { name: "Товары для примера" })).toBeVisible();
   await page.getByRole("checkbox", { name: "Молоко · 1 л" }).check();
+  await page.getByRole("dialog", { name: "Товары для примера" }).getByRole("button", { name: "Назад" }).click();
+  await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
+  await page.getByRole("button", { name: "Изменить товары" }).click();
+  await expect(page.getByRole("checkbox", { name: "Молоко · 1 л" })).toBeChecked();
   await page.getByRole("button", { name: "Готово" }).click();
   await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
   await page.getByRole("button", { name: "Рассчитать" }).click();
