@@ -7,8 +7,11 @@ it("production platform exposes login and admin shell without an existing shop",
   const assets = {
     fetch: async () =>
       new Response("<html><body>admin shell</body></html>", { headers: { "Content-Type": "text/html" } }),
-  } as typeof env.ASSETS;
-  const bindings = { ...env, APP_ENV: "production", ASSETS: assets };
+    connect: () => {
+      throw new Error("connect is not used by this test");
+    },
+  };
+  const bindings = { ...env, APP_ENV: "production" as const, ASSETS: assets };
   const root = await serveHtml(new Request("https://prod.korzina.app/"), bindings);
   expect(root.status).toBe(200);
   expect(await root.text()).toContain("Войти через Telegram");
