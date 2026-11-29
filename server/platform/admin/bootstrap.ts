@@ -42,9 +42,11 @@ async function verifyBootstrapToken(token: string, clientId: string, nonce: stri
     throw denied(stage);
   }
   if (payload.nonce !== nonce) throw denied("nonce");
-  if (typeof payload.id !== "number" || !Number.isSafeInteger(payload.id) || payload.id <= 0)
-    throw denied("identity_claim");
-  return String(payload.id);
+  if (payload.id === undefined || payload.id === null) throw denied("identity_missing");
+  const id = typeof payload.id === "number" && Number.isSafeInteger(payload.id) ? String(payload.id) : payload.id;
+  if (typeof id !== "string" || !/^[1-9][0-9]{0,15}$/.test(id) || !Number.isSafeInteger(Number(id)))
+    throw denied("identity_format");
+  return id;
 }
 
 export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables: CommandVariables }>()
