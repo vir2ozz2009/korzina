@@ -49,7 +49,7 @@ it("repeats the full drill while preserving the old backup and isolating the sou
   });
   await mark();
   const coordinator = exports.Shop.get(
-    exports.Shop.idFromName("l2-drill-coordinator"),
+    exports.Shop.idFromName("l2-drill-coordinator-second"),
   ) as unknown as DurableObjectStub<Shop>;
   // Test-only reset simulates an independently reviewed recovery; no production reset is provided.
   const resetForTest = () =>
@@ -195,7 +195,13 @@ it("authenticates read-only probe without accessing training bindings", async ()
 });
 
 it("keeps a durable exclusive lock through concurrent attempts and failure", async () => {
-  const lock = exports.Shop.get(exports.Shop.idFromName("l2-drill-coordinator")) as unknown as DurableObjectStub<Shop>;
+  const old = exports.Shop.get(exports.Shop.idFromName("l2-drill-coordinator")) as unknown as DurableObjectStub<Shop>;
+  await runInDurableObject(old, async (instance) => {
+    expect(() => instance.startDrillLock("delayed-first-run")).toThrow("Wrong training coordinator");
+  });
+  const lock = exports.Shop.get(
+    exports.Shop.idFromName("l2-drill-coordinator-second"),
+  ) as unknown as DurableObjectStub<Shop>;
   await runInDurableObject(lock, async (_instance, state) => {
     state.storage.sql.exec("DELETE FROM l2_drill_lock");
   });

@@ -12,7 +12,7 @@ export class Shop extends BaseShop {
   private assertDrillCoordinator() {
     if (
       String(this.env.APP_ENV) !== "l2-drill" ||
-      !this.ctx.exports.Shop.idFromName("l2-drill-coordinator").equals(this.ctx.id)
+      !this.ctx.exports.Shop.idFromName("l2-drill-coordinator-second").equals(this.ctx.id)
     )
       throw new Error("Wrong training coordinator");
   }
@@ -157,7 +157,7 @@ export function createRepeatWorker(preserved: { key: string; etag: string }[]) {
       )
         throw new Error("Training run already exists");
       const trainingShop = trainingNamespace.get(trainingNamespace.idFromName(ids[0]));
-      const coordinator = trainingNamespace.get(trainingNamespace.idFromName("l2-drill-coordinator"));
+      const coordinator = trainingNamespace.get(trainingNamespace.idFromName("l2-drill-coordinator-second"));
       const lockOwner = crypto.randomUUID();
       if (!(await coordinator.startDrillLock(lockOwner))) return new Response(null, { status: 409 });
       // A second request may have passed preflight before another run removed its markers.
