@@ -47,3 +47,12 @@ it("shows method before goal and explains the one-use code restriction", () => {
   expect(screen.getByText("−10%")).toBeTruthy();
   expect(screen.getByText("Как применяется")).toBeTruthy();
 });
+
+it("does not reinterpret a fixed amount as a permanent percentage", () => {
+  render(<PersonalOfferForm store="test2" id="buyer-ref" close={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Вид скидки"), { target: { value: "fixed" } });
+  fireEvent.change(screen.getByLabelText("Размер скидки"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Цель"), { target: { value: "permanent" } });
+  expect(screen.getByLabelText<HTMLInputElement>("Размер скидки").value).toBe("");
+  expect(screen.getByText("Скидка на каждый подходящий заказ")).toBeTruthy();
+});
