@@ -212,7 +212,7 @@ export function PersonalOfferForm({
           {group.error && <p role="alert">Результат не подтверждён. {group.error.message} Повторите запрос.</p>}
           {!batch && (
             <Button full variant="secondary" disabled={!valid} onClick={() => setShowExample(true)}>
-              Посмотреть пример
+              Посмотреть в корзине
             </Button>
           )}
           {goal === "permanent" && permanent && <p>Действующая скидка: {permanent.label}. Новая скидка заменит её.</p>}

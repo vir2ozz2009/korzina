@@ -107,7 +107,12 @@ export function PromoList({
             searchCustomer(draft.trim());
           }}
         >
-          <Input label="Поиск покупателя" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Input
+            label="Поиск покупателя"
+            placeholder="Имя или телефон"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
           <Button type="submit" variant="secondary">
             Найти
           </Button>

@@ -1,3 +1,4 @@
+import { useToast } from "../../../../app/shell/ToastProvider";
 import type { CustomerRef } from "../../../../shared/contracts/customer";
 import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
@@ -5,6 +6,7 @@ import { Card } from "../../../../ui/Card";
 import { TelegramContact } from "./TelegramContact";
 
 export function CustomerContact({ person }: { person: CustomerRef }) {
+  const toast = useToast();
   return (
     <Card>
       <div className="flex items-center gap-3">
@@ -20,7 +22,19 @@ export function CustomerContact({ person }: { person: CustomerRef }) {
         <span>{person.phone ?? "Телефон не указан"}</span>
       </div>
       {person.phone && (
-        <Button variant="soft" onClick={() => void navigator.clipboard.writeText(person.phone ?? "")}>
+        <Button
+          variant="soft"
+          onClick={() => {
+            if (!navigator.clipboard) {
+              toast("Не удалось скопировать телефон");
+              return;
+            }
+            void navigator.clipboard.writeText(person.phone ?? "").then(
+              () => toast("Телефон скопирован"),
+              () => toast("Не удалось скопировать телефон"),
+            );
+          }}
+        >
           Скопировать телефон
         </Button>
       )}

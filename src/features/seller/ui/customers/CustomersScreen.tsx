@@ -10,6 +10,7 @@ import { useCustomers } from "../../customer-api";
 import type { BatchSelection } from "../../personal-batch-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
 import { CustomerListError } from "./CustomerListError";
+import { CustomerSearch } from "./CustomerSearch";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 import { TelegramContact } from "./TelegramContact";
 
@@ -46,10 +47,10 @@ function CustomersList({ store }: { store: string }) {
   }
   return (
     <>
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
+      <CustomerSearch
+        value={draft}
+        change={setDraft}
+        submit={() => {
           setSelected([]);
           setAll(false);
           void navigate({
@@ -58,12 +59,7 @@ function CustomersList({ store }: { store: string }) {
             replace: true,
           });
         }}
-      >
-        <Input label="Поиск по имени или телефону" value={draft} onChange={(event) => setDraft(event.target.value)} />
-        <Button type="submit" variant="secondary" full>
-          Найти
-        </Button>
-      </form>
+      />
       <section className="space-y-2">
         <p className="text-small text-muted-foreground">Не покупали более</p>
         <div className="flex flex-wrap gap-2">

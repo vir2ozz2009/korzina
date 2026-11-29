@@ -5,6 +5,7 @@ import { rememberCustomerSource } from "../../../../app/shell/customer-navigatio
 import type { SellerOrder } from "../../../../shared/contracts/seller-order";
 import { deliveryBenefitLabel } from "../../../../shared/delivery-benefit";
 import { formatMinor } from "../../../../shared/money";
+import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { TelegramContact } from "../customers/TelegramContact";
@@ -64,7 +65,8 @@ export function OrderDetails({
         {order.customerId ? (
           <button
             type="button"
-            className="min-h-11 text-left text-primary-text"
+            className="flex min-h-11 items-center gap-3 text-left text-primary-text"
+            aria-label={order.customerName ?? "Имя не указано"}
             onClick={() => {
               rememberCustomerSource(
                 `/seller/customers/${encodeURIComponent(order.customerId as string)}`,
@@ -77,6 +79,7 @@ export function OrderDetails({
               });
             }}
           >
+            <Avatar name={order.customerName ?? "Покупатель"} />
             {order.customerName ?? "Имя не указано"}
           </button>
         ) : (
