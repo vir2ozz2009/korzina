@@ -12,6 +12,7 @@ import { requestId } from "./middleware/request-id";
 import { guestCart } from "./modules/cart/guest";
 import { catalogGateway } from "./modules/catalog/gateway";
 import { localPublicMedia } from "./modules/media/local-public";
+import { bootstrapRoutes } from "./platform/admin/bootstrap";
 import { publicShop } from "./platform/admin/public-shop";
 import { adminRoutes } from "./platform/admin/routes";
 import { sellerAccess } from "./platform/auth/access-routes";
@@ -53,6 +54,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
     localPublicMedia(c.req.raw, c.env, c.req.param("shop"), c.req.param("id"), c.req.param("name")),
   )
   .route("/platform/auth", platformAuth)
+  .route("/platform/bootstrap", bootstrapRoutes)
   .route("/platform/admin", adminRoutes)
   .route("/platform/shop-telegram", shopWebhook)
   .route("/platform/storefront", publicShop)

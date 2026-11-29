@@ -13,6 +13,17 @@ export function AdminAccessError({ returnToRegistry }: { returnToRegistry?: bool
   const access = useOpenAdmin();
   const navigate = useNavigate();
   const [login, setLogin] = useState(false);
+  if (location.hostname === "prod.korzina.app") {
+    return (
+      <EmptyState
+        title="Войдите в админку"
+        action="Войти через Telegram"
+        onAction={() => {
+          location.href = "/";
+        }}
+      />
+    );
+  }
   return (
     <>
       {profile.data?.platformAdmin ? (
