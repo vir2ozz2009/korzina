@@ -41,5 +41,5 @@ export async function setupPlatformDatabase() {
 
 export async function setupPlatform() {
   await setupPlatformDatabase();
-  await Promise.all(demoSeedShopIds.map((id) => exports.Shop.get(exports.Shop.idFromName(id)).seedDemoCatalog(id)));
+  for (const id of demoSeedShopIds) await exports.Shop.get(exports.Shop.idFromName(id)).seedDemoCatalog(id);
 }
