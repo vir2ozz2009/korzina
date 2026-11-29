@@ -93,9 +93,16 @@ export function sellerOrder(
         .toArray()
     : [];
   const balance = orderBalance(finance, snapshot.totalMinor, row.status);
+  const contact = storage.sql
+    .exec<{ id: string; username: string | null }>(
+      "SELECT r.id,c.telegram_username AS username FROM customer_refs r LEFT JOIN carts c ON c.customer=r.subject WHERE r.subject=?",
+      row.customer,
+    )
+    .one();
   const result: SellerOrder = {
     ...snapshot,
-    customerId: storage.sql.exec<{ id: string }>("SELECT id FROM customer_refs WHERE subject=?", row.customer).one().id,
+    customerId: contact.id,
+    telegramUsername: contact.username,
     number,
     stage: row.status,
     revision: row.version,

@@ -12,9 +12,11 @@ export const carts = sqliteTable(
     quote: text("quote"),
     receiving: text("receiving"),
     phone: text("phone"),
+    selectedPersonalOffer: text("selected_personal_offer"),
     promoCode: text("promo_code"),
     promoAlternative: text("promo_alternative"),
     buyerName: text("buyer_name"),
+    telegramUsername: text("telegram_username"),
   },
   (t) => [index("carts_updated_idx").on(t.updatedAt)],
 );

@@ -5,12 +5,12 @@ import { formatMinor } from "../../../src/shared/money";
 import { currentSelection } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfillment/service";
-import { type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
+import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
 import { type DeliveryContext, deliveryContextFor } from "./delivery-calculation";
 import { bundleComponents } from "./group-catalog";
 import { type OfferRow, offerOf } from "./offers";
 
-export type PromoSelection = { code: string | null; alternative: string | null };
+export type PromoSelection = { code: string | null; alternative: string | null; selectedPersonalId?: string | null };
 
 export const automaticPromoWhere = (now: number | string) =>
   `p.state='published' AND (p.kind='automatic' OR
@@ -28,7 +28,38 @@ export function promoContext(
   withDeliveryContext = true,
 ) {
   let buyer: Buyer = { confirmed, completed: 0, exactUsed: false };
-  if (confirmed) {
+  const rows = storage.sql
+    .exec<
+      OfferRow & {
+        delivery_settings: string | null;
+        receiving: string | null;
+        personal_goal: "next" | "permanent" | null;
+        issued_at: number | null;
+      }
+    >(
+      `SELECT p.*, pl.goal AS personal_goal,pl.issued_at, ${withDeliveryContext ? "CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT value FROM settings WHERE key='fulfillment') END AS delivery_settings,CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT receiving FROM carts WHERE customer=?) END AS receiving," : "NULL AS delivery_settings,NULL AS receiving,"}COUNT(u.order_number) AS used, COUNT(CASE WHEN u.customer=? THEN 1 END) AS personal_used
+     FROM promo_offers p LEFT JOIN personal_offer_links pl ON pl.offer_id=p.id LEFT JOIN promo_uses u ON u.offer_id=p.id AND u.released_at IS NULL
+     WHERE (pl.customer IS NULL OR (pl.customer=? AND ?=1)) AND ${
+       publicOnly
+         ? `pl.customer IS NULL AND p.state='published' AND json_extract(p.terms,'$.publicInCart')=1
+       AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
+       AND (? IS NULL OR p.id=?)`
+         : `(( ${automaticPromoWhere("?")} )
+        OR (p.kind='code' AND p.code IN (?,?) AND p.state<>'draft'))`
+     }
+     GROUP BY p.id
+     ORDER BY (p.state='published' AND COALESCE(p.starts_at,0)<=? AND COALESCE(p.ends_at,9007199254740991)>?) DESC,
+      p.updated_at DESC,p.id`,
+      ...(withDeliveryContext ? [subject] : []),
+      confirmed ? subject : null,
+      subject,
+      Number(confirmed),
+      ...(publicOnly ? [now, now, offerId, offerId] : [now, codes.code, codes.alternative]),
+      now,
+      now,
+    )
+    .toArray();
+  if (confirmed && rows.some((row) => JSON.parse(row.terms).purchase)) {
     const { completed, exact_used } = storage.sql
       .exec<{ completed: number; exact_used: number }>(
         `WITH history AS (SELECT COUNT(*) AS completed FROM orders WHERE customer=? AND status='completed')
@@ -40,29 +71,13 @@ export function promoContext(
       .one();
     buyer = { confirmed, completed, exactUsed: !!exact_used };
   }
-  const rows = storage.sql
-    .exec<OfferRow & { delivery_settings: string | null; receiving: string | null }>(
-      `SELECT p.*, ${withDeliveryContext ? "CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT value FROM settings WHERE key='fulfillment') END AS delivery_settings,CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT receiving FROM carts WHERE customer=?) END AS receiving," : "NULL AS delivery_settings,NULL AS receiving,"}COUNT(u.order_number) AS used, COUNT(CASE WHEN u.customer=? THEN 1 END) AS personal_used
-     FROM promo_offers p LEFT JOIN promo_uses u ON u.offer_id=p.id AND u.released_at IS NULL
-     WHERE ${
-       publicOnly
-         ? `p.state='published' AND json_extract(p.terms,'$.publicInCart')=1
-       AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
-       AND (? IS NULL OR p.id=?)`
-         : `(${automaticPromoWhere("?")})
-        OR (p.kind='code' AND p.code IN (?,?) AND p.state<>'draft')`
-     }
-     GROUP BY p.id
-     ORDER BY (p.state='published' AND COALESCE(p.starts_at,0)<=? AND COALESCE(p.ends_at,9007199254740991)>?) DESC,
-      p.updated_at DESC,p.id`,
-      ...(withDeliveryContext ? [subject] : []),
-      confirmed ? subject : null,
-      ...(publicOnly ? [now, now, offerId, offerId] : [now, codes.code, codes.alternative]),
-      now,
-      now,
-    )
-    .toArray();
-  const candidates: Candidate[] = rows.map((row) => ({ ...offerOf(row, now), personalUsed: row.personal_used }));
+  const candidates: Candidate[] = rows.map((row) => ({
+    ...offerOf(row, now),
+    personalUsed: row.personal_used,
+    ...(row.personal_goal && row.issued_at !== null
+      ? { personal: { goal: row.personal_goal, issuedAt: row.issued_at, expiresAt: row.ends_at } }
+      : {}),
+  }));
   const nextChangeAt = rows
     .flatMap((row) => [row.starts_at, row.ends_at])
     .filter((at): at is number => at !== null && at > now)
@@ -92,6 +107,24 @@ export function pricePromoCart(
           nextChangeAt: undefined,
           context: undefined,
         };
+  let personalSelectionUnavailable = false;
+  if (codes.selectedPersonalId) {
+    const selected = candidates.find(
+      (offer) => offer.id === codes.selectedPersonalId && offer.personal && offer.terms.kind === "automatic",
+    );
+    const eligible =
+      selected &&
+      assess(
+        selected,
+        cart.lines.filter((line) => line.available && line.quantity > 0),
+        buyer,
+      );
+    if (!eligible || !("base" in eligible) || !eligible.base) {
+      storage.sql.exec("UPDATE carts SET selected_personal_offer=NULL WHERE customer=?", subject);
+      codes.selectedPersonalId = null;
+      personalSelectionUnavailable = true;
+    }
+  }
   const settings = context && resolveFulfillment(context.delivery_settings, source?.maps ?? true);
   const receiving = settings && currentSelection(parseSelection(context.receiving), settings).receiving;
   const availability = settings && receiving ? checkFulfillment(settings, receiving) : null;
@@ -118,15 +151,35 @@ export function pricePromoCart(
         now,
       )
     : undefined;
-  const priced = calculatePromo(cart, candidates, buyer, label, codes.code ?? undefined, parts, delivery);
+  const priced = calculatePromo(
+    cart,
+    candidates,
+    buyer,
+    label,
+    codes.code ?? undefined,
+    parts,
+    delivery,
+    codes.selectedPersonalId ?? undefined,
+  );
   if (priced.promo) {
+    priced.promo.selectedPersonalId = codes.selectedPersonalId ?? null;
+    if (personalSelectionUnavailable) priced.promo.personalSelectionUnavailable = true;
     const nextPriceAt = Math.min(
       ...cart.lines.flatMap((line) => (line.nextPriceAt ? [line.nextPriceAt] : [])),
       nextChangeAt ?? Infinity,
     );
     if (Number.isFinite(nextPriceAt)) priced.promo.nextChangeAt = nextPriceAt;
     if (codes.alternative) {
-      const alternate = calculatePromo(cart, candidates, buyer, label, codes.alternative, parts, delivery);
+      const alternate = calculatePromo(
+        cart,
+        candidates,
+        buyer,
+        label,
+        codes.alternative,
+        parts,
+        delivery,
+        codes.selectedPersonalId ?? undefined,
+      );
       priced.promo.alternative = {
         code: codes.alternative,
         totalMinor: alternate.totalMinor,
@@ -152,12 +205,13 @@ export function consumePromotion(
     awards.push({ kind: "promotion", sourceId: delivery.offerId, label: delivery.name, amount: -delivery.amountMinor });
   for (const winner of awards?.filter((item) => item.kind === "promotion") ?? []) {
     storage.sql.exec(
-      "INSERT INTO promo_uses(order_number,offer_id,customer,purchase_number,amount_minor) VALUES(?,?,?,?,?)",
+      "INSERT INTO promo_uses(order_number,offer_id,customer,purchase_number,amount_minor,event_id) VALUES(?,?,?,?,?,?)",
       number,
       winner.sourceId,
       customer,
       winner.purchase?.mode === "exact" ? winner.purchase.number : null,
       -winner.amount,
+      crypto.randomUUID(),
     );
   }
 }

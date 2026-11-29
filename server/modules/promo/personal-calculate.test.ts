@@ -97,3 +97,34 @@ it("13.1 unavailable selection falls back to the best and public can still win",
   };
   expect(price([make("five", 500), make("ten", 1000), publicOffer], "five").adjustments[0]?.sourceId).toBe("public");
 });
+
+it("13.1 equal public bundle and personal savings prefer the public bundle", () => {
+  const personal: Candidate = {
+    ...offer("personal"),
+    terms: { ...offer("personal").terms, discount: { type: "percent", value: 5000 } },
+    personal: { goal: "next", issuedAt: 1, expiresAt: null },
+  };
+  const publicBundle: Candidate = {
+    ...offer("bundle"),
+    terms: {
+      ...offer("bundle").terms,
+      discount: { type: "fixed", value: 0 },
+      group: {
+        type: "bundle",
+        priceMinor: 100,
+        components: [
+          { variantId: "a", quantity: 1 },
+          { variantId: "b", quantity: 1 },
+        ],
+      },
+    },
+  };
+  const result = calculatePromo(
+    cart([line("a", 100), line("b", 100)]),
+    [personal, publicBundle],
+    { confirmed: true, completed: 0, exactUsed: false },
+    () => "",
+  );
+  expect(result.totalMinor).toBe(100);
+  expect(result.adjustments[0]?.sourceId).toBe("bundle");
+});

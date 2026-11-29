@@ -37,6 +37,7 @@ export const promoUses = sqliteTable(
     purchaseNumber: integer("purchase_number"),
     amountMinor: integer("amount_minor").notNull(),
     releasedAt: integer("released_at"),
+    eventId: text("event_id"),
   },
   (t) => [
     primaryKey({ columns: [t.orderNumber, t.offerId] }),
@@ -45,5 +46,84 @@ export const promoUses = sqliteTable(
     uniqueIndex("promo_purchase_right_idx")
       .on(t.customer, t.purchaseNumber)
       .where(sql`${t.releasedAt} IS NULL AND ${t.purchaseNumber} IS NOT NULL`),
+  ],
+);
+
+export const personalOfferLinks = sqliteTable(
+  "personal_offer_links",
+  {
+    offerId: text("offer_id")
+      .primaryKey()
+      .notNull()
+      .references(() => promoOffers.id),
+    customer: text("customer").notNull(),
+    goal: text("goal", { enum: ["next", "permanent"] }).notNull(),
+    issuedAt: integer("issued_at").notNull(),
+  },
+  (t) => [index("personal_offer_customer").on(t.customer, t.offerId)],
+);
+
+export const personalOfferEvents = sqliteTable(
+  "personal_offer_events",
+  {
+    id: text("id").primaryKey().notNull(),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => personalOfferLinks.offerId),
+    event: text("event").notNull(),
+    orderNumber: integer("order_number").references(() => orders.number),
+    relatedOfferId: text("related_offer_id").references(() => promoOffers.id),
+    actor: text("actor").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("personal_offer_events_offer").on(t.offerId, t.createdAt, t.id)],
+);
+
+export const personalIssueBatches = sqliteTable("personal_issue_batches", {
+  id: text("id").primaryKey().notNull(),
+  actor: text("actor").notNull(),
+  terms: text("terms").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+export const personalIssueBatchItems = sqliteTable(
+  "personal_issue_batch_items",
+  {
+    batchId: text("batch_id")
+      .notNull()
+      .references(() => personalIssueBatches.id),
+    recipientId: text("recipient_id").notNull(),
+    state: text("state").notNull(),
+    offerId: text("offer_id").references(() => promoOffers.id),
+    error: text("error"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.batchId, t.recipientId] }),
+    index("personal_batch_pending").on(t.batchId, t.state, t.recipientId),
+  ],
+);
+
+export const personalBatchRevocations = sqliteTable("personal_batch_revocations", {
+  id: text("id").primaryKey().notNull(),
+  batchId: text("batch_id")
+    .notNull()
+    .references(() => personalIssueBatches.id),
+  createdAt: integer("created_at").notNull(),
+});
+export const personalBatchRevokeItems = sqliteTable(
+  "personal_batch_revoke_items",
+  {
+    revocationId: text("revocation_id")
+      .notNull()
+      .references(() => personalBatchRevocations.id),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => promoOffers.id),
+    expectedRevision: integer("expected_revision").notNull(),
+    state: text("state").notNull(),
+    error: text("error"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.revocationId, t.offerId] }),
+    index("personal_batch_revoke_pending").on(t.revocationId, t.state, t.offerId),
   ],
 );

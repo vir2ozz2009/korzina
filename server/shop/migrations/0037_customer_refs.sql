@@ -1,19 +1,24 @@
-CREATE TABLE customer_refs (
-  id TEXT PRIMARY KEY NOT NULL,
-  subject TEXT NOT NULL UNIQUE
-);
+ALTER TABLE buyer_order_revisions ADD COLUMN customer_ref TEXT;
 --> statement-breakpoint
-CREATE INDEX orders_customer_created ON orders(customer,created_at,number);
+UPDATE buyer_order_revisions SET customer_ref=lower(hex(randomblob(16))) WHERE customer_ref IS NULL;
 --> statement-breakpoint
-INSERT INTO customer_refs(id,subject)
-SELECT lower(hex(randomblob(16))),customer FROM orders GROUP BY customer;
+CREATE UNIQUE INDEX buyer_order_customer_ref ON buyer_order_revisions(customer_ref);
 --> statement-breakpoint
-CREATE TRIGGER customer_ref_order_insert AFTER INSERT ON orders BEGIN
-  INSERT OR IGNORE INTO customer_refs(id,subject) VALUES(lower(hex(randomblob(16))),NEW.customer);
+CREATE VIEW customer_refs AS SELECT customer_ref AS id,customer AS subject FROM buyer_order_revisions WHERE customer_ref IS NOT NULL;
+--> statement-breakpoint
+DROP TRIGGER buyer_order_created;
+--> statement-breakpoint
+CREATE TRIGGER buyer_order_created AFTER INSERT ON orders BEGIN
+  INSERT INTO buyer_order_revisions(customer,revision,customer_ref) VALUES(NEW.customer,1,lower(hex(randomblob(16))))
+  ON CONFLICT(customer) DO UPDATE SET revision=revision+1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER customer_ref_order_transfer AFTER UPDATE OF customer ON orders WHEN OLD.customer<>NEW.customer BEGIN
-  INSERT OR IGNORE INTO customer_refs(id,subject) VALUES(lower(hex(randomblob(16))),NEW.customer);
-  DELETE FROM customer_refs WHERE subject=OLD.customer AND NOT EXISTS(SELECT 1 FROM orders WHERE customer=OLD.customer);
-  UPDATE settings SET value=CAST(value AS INTEGER)+1 WHERE key='seller_orders_revision';
+DROP TRIGGER buyer_order_changed;
+--> statement-breakpoint
+CREATE TRIGGER buyer_order_changed AFTER UPDATE OF status,payment_status,proof_media_id,customer ON orders BEGIN
+  INSERT INTO buyer_order_revisions(customer,revision,customer_ref) VALUES(NEW.customer,1,lower(hex(randomblob(16))))
+  ON CONFLICT(customer) DO UPDATE SET revision=revision+1;
+  INSERT INTO buyer_order_revisions(customer,revision,customer_ref) SELECT OLD.customer,1,lower(hex(randomblob(16))) WHERE OLD.customer != NEW.customer
+  ON CONFLICT(customer) DO UPDATE SET revision=revision+1;
+  UPDATE settings SET value=CAST(value AS INTEGER)+1 WHERE key='seller_orders_revision' AND OLD.customer != NEW.customer;
 END;

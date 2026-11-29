@@ -15,12 +15,16 @@ export {
 } from "../modules/checkout/schema";
 export { favorites } from "../modules/favorites/schema";
 export { media, mediaUsage } from "../modules/media/schema";
-export { promoOffers, promoUses } from "../modules/promo/schema";
-
-export const customerRefs = sqliteTable("customer_refs", {
-  id: text("id").primaryKey().notNull(),
-  subject: text("subject").notNull().unique(),
-});
+export {
+  personalBatchRevocations,
+  personalBatchRevokeItems,
+  personalIssueBatches,
+  personalIssueBatchItems,
+  personalOfferEvents,
+  personalOfferLinks,
+  promoOffers,
+  promoUses,
+} from "../modules/promo/schema";
 
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

@@ -1,0 +1,90 @@
+import { env } from "cloudflare:workers";
+import { beforeAll, expect, it } from "vitest";
+import { newToken, tokenHash } from "../../auth/tokens";
+import { getAuth } from "../../testing/auth";
+import { setupPlatform } from "../../testing/platform";
+import { shopCatalogSql } from "../catalog/testing";
+
+beforeAll(setupPlatform);
+it("lists only active personal offers for the signed-in buyer", async () => {
+  const shop = "korzina-demo-test2";
+  const token = newToken();
+  await env.PLATFORM.prepare("INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES(?,'promotions',1)")
+    .bind(shop)
+    .run();
+  await shopCatalogSql(
+    "INSERT INTO sessions(token_hash,subject,kind,expires_at) VALUES(?,?,'telegram',?)",
+    [await tokenHash(token), "telegram:buyer", Date.now() + 60000],
+    shop,
+  );
+  const terms = {
+    name: "Личная скидка",
+    kind: "code",
+    code: "PERSONAL",
+    discount: { type: "fixed", value: 5000 },
+    scope: { type: "all" },
+    confirmed: true,
+    personalLimit: 1,
+  };
+  await shopCatalogSql(
+    "INSERT INTO promo_offers(id,revision,state,kind,code,terms,actor,updated_at) VALUES('buyer-offer',1,'published','code','PERSONAL',?,'test',1)",
+    [JSON.stringify(terms)],
+    shop,
+  );
+  await shopCatalogSql(
+    "INSERT INTO personal_offer_links(offer_id,customer,goal,issued_at) VALUES('buyer-offer','telegram:buyer','next',1)",
+    [],
+    shop,
+  );
+  const response = await getAuth("/api/profile/offers?shop=test2", { Authorization: `Bearer ${token}` });
+  expect(response.status).toBe(200);
+  const body = await response.json<{ items: { id: string; code: string }[] }>();
+  expect(body.items).toEqual([expect.objectContaining({ id: "buyer-offer", code: "PERSONAL" })]);
+  expect(JSON.stringify(body)).not.toContain("telegram:buyer");
+});
+
+it("paginates all available offers for the same buyer", async () => {
+  const shop = "korzina-demo-test2";
+  const token = newToken();
+  await env.PLATFORM.prepare("INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES(?,'promotions',1)")
+    .bind(shop)
+    .run();
+  await shopCatalogSql(
+    "INSERT INTO sessions(token_hash,subject,kind,expires_at) VALUES(?,?,'telegram',?)",
+    [await tokenHash(token), "telegram:paged", Date.now() + 60000],
+    shop,
+  );
+  const terms = JSON.stringify({
+    name: "Личная скидка",
+    kind: "automatic",
+    discount: { type: "percent", value: 500 },
+    scope: { type: "all" },
+    confirmed: true,
+    personalLimit: 1,
+  });
+  for (let i = 0; i < 11; i++) {
+    const id = `buyer-page-${i}`;
+    await shopCatalogSql(
+      "INSERT INTO promo_offers(id,revision,state,kind,terms,actor,updated_at) VALUES(?,1,'published','automatic',?,'test',?)",
+      [id, terms, i],
+      shop,
+    );
+    await shopCatalogSql(
+      "INSERT INTO personal_offer_links(offer_id,customer,goal,issued_at) VALUES(?,?,'next',?)",
+      [id, "telegram:paged", i],
+      shop,
+    );
+  }
+  const headers = { Authorization: `Bearer ${token}` };
+  const first = await (await getAuth("/api/profile/offers?shop=test2", headers)).json<{
+    items: { id: string }[];
+    nextCursor: string;
+  }>();
+  expect(first.items).toHaveLength(10);
+  expect(first.nextCursor).toBeTruthy();
+  const next = await (
+    await getAuth(`/api/profile/offers?shop=test2&cursor=${encodeURIComponent(first.nextCursor)}`, headers)
+  ).json<{ items: { id: string }[] }>();
+  expect(next.items).toHaveLength(1);
+  expect(new Set([...first.items, ...next.items].map((x) => x.id)).size).toBe(11);
+});

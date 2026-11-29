@@ -36,6 +36,21 @@ function resolveGroups(
     .filter((offer) => !manual(offer) || offer.terms.code === code)
     .filter((offer) => !assessOffer(offer, source, buyer).reason)
     .sort((a, b) => Number(manual(a)) - Number(manual(b)) || a.id.localeCompare(b.id));
+  const candidatesById = new Map([...standardOffers, ...groups].map((offer) => [offer.id, offer]));
+  const priority = (adjustments: CartAdjustment[]) =>
+    Math.min(
+      4,
+      ...adjustments.map((item) => {
+        const candidate = candidatesById.get(item.sourceId);
+        return candidate?.terms.kind === "code"
+          ? 3
+          : !candidate?.personal
+            ? 0
+            : candidate.personal.goal === "permanent"
+              ? 1
+              : 2;
+      }),
+    );
   const initialScore = score?.(initial) ?? {
     total: initial.totalMinor,
     usesCode: initial.adjustments.some((item) => !!item.code),
@@ -45,6 +60,7 @@ function resolveGroups(
     adjustments: initial.adjustments,
     paid: initialScore.total,
     usesCode: initialScore.usesCode,
+    priority: priority(initial.adjustments),
   };
   const signatures = new Map<string, number>();
   function search(lines: CartLine[], offers: Candidate[], applied: CartAdjustment[], savings: number) {
@@ -67,8 +83,14 @@ function resolveGroups(
         total,
         usesCode: adjustments.some((item) => !!item.code),
       };
-      if (ranked.total < best.paid || (ranked.total === best.paid && best.usesCode && !ranked.usesCode))
-        best = { total, adjustments, paid: ranked.total, usesCode: ranked.usesCode };
+      const rank = priority(adjustments);
+      if (
+        ranked.total < best.paid ||
+        (ranked.total === best.paid &&
+          (Number(ranked.usesCode) < Number(best.usesCode) ||
+            (ranked.usesCode === best.usesCode && rank < best.priority)))
+      )
+        best = { total, adjustments, paid: ranked.total, usesCode: ranked.usesCode, priority: rank };
     }
     const choices = offers
       .flatMap((offer) => {
@@ -99,11 +121,12 @@ function resolveGroups(
     );
     const upper =
       savings + groupUpper - (legacy ?? initial).adjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
-    if (subtotal - upper > best.paid || (subtotal - upper === best.paid && !best.usesCode)) return;
+    if (subtotal - upper > best.paid || (subtotal - upper === best.paid && !best.usesCode && best.priority === 0))
+      return;
     for (const { offer } of choices) {
       const assessment = assessOffer(offer, lines, buyer);
       for (const priced of priceOptions(offer, assessment.lines ?? [], label)) {
-        if (subtotal - upper === best.paid && !best.usesCode) return;
+        if (subtotal - upper === best.paid && !best.usesCode && best.priority === 0) return;
         search(
           unresolved(lines, priced.consumed),
           offers.filter((other) => other !== offer),

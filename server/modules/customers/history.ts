@@ -22,7 +22,7 @@ export function customerOrders(
   cursor: string | undefined,
   money: boolean,
 ) {
-  if (!(filter in filters)) throw new ApiError("VALIDATION", "Неизвестный фильтр");
+  if (!Object.hasOwn(filters, filter)) throw new ApiError("VALIDATION", "Неизвестный фильтр");
   const subject = storage.sql
     .exec<{ subject: string }>(
       "SELECT subject FROM customer_refs WHERE id=? AND EXISTS(SELECT 1 FROM orders WHERE customer=customer_refs.subject)",

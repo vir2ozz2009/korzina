@@ -7,7 +7,7 @@ import { addMinor, formatMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
 import { toLine } from "../cart/quote";
 import { checkFulfillment, publicFulfillment, readFulfillment } from "../fulfillment/service";
-import { type Candidate, calculatePromo, promoLabel } from "./calculate";
+import { type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
 import { effectivePrice } from "./cart";
 import { deliveryContextFor } from "./delivery-calculation";
 import { exampleReceiving, selectExample } from "./example-selection";
@@ -15,7 +15,12 @@ import { bundleComponents } from "./group-catalog";
 import { datesFor, validateTerms } from "./offers";
 import { assessPublicCandidates, describePublicPromos } from "./public-cart";
 
-export function exampleCart(env: ShopEnv["Bindings"], input: z.infer<typeof promoExampleInput>, now = Date.now()) {
+export function exampleCart(
+  env: ShopEnv["Bindings"],
+  input: z.infer<typeof promoExampleInput>,
+  now = Date.now(),
+  personal?: { candidates: Candidate[]; buyer: Buyer; goal: "next" | "permanent"; replaceId?: string },
+) {
   const { terms, enteredCode } = input;
   const settings = readFulfillment(env.storage, env.features.maps);
   const selected = input.automatic ? selectExample(env.storage, terms, now) : { lines: input.lines, problem: null };
@@ -59,7 +64,8 @@ export function exampleCart(env: ShopEnv["Bindings"], input: z.infer<typeof prom
   };
   const status = end !== null && end <= now ? "ended" : start !== null && start > now ? "scheduled" : "active";
   const candidate: Candidate = { id: "example", revision: 0, terms, used: 0, personalUsed: 0, status };
-  const buyer = { confirmed, completed, exactUsed: false };
+  if (personal) candidate.personal = { goal: personal.goal, issuedAt: now, expiresAt: end };
+  const buyer = personal?.buyer ?? { confirmed, completed, exactUsed: false };
   const publicOffers = terms.publicInCart ? assessPublicCandidates([candidate], cart, buyer) : [];
   if (
     input.publicOfferId &&
@@ -71,7 +77,7 @@ export function exampleCart(env: ShopEnv["Bindings"], input: z.infer<typeof prom
   }
   const priced = calculatePromo(
     cart,
-    [candidate],
+    [...(personal?.candidates.filter((item) => item.id !== personal.replaceId) ?? []), candidate],
     buyer,
     (value) => promoLabel(value, (amount) => formatMinor(amount, currency)),
     enteredCode ?? undefined,
@@ -95,6 +101,17 @@ export function exampleCart(env: ShopEnv["Bindings"], input: z.infer<typeof prom
         : null);
   return {
     ...priced,
+    ...(personal && {
+      before: calculatePromo(
+        cart,
+        personal.candidates,
+        buyer,
+        (value) => promoLabel(value, (amount) => formatMinor(amount, currency)),
+        undefined,
+        bundleComponents(env.storage, personal.candidates, now),
+        deliveryContext,
+      ),
+    }),
     exampleProblem: problem,
     receiving,
     availability,

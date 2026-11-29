@@ -83,6 +83,10 @@ export const sellerPromoRoutes = new Hono<PromoEnv>()
   .post("/:id", id, authCommand, zValidator("json", promoCommand, validationFailure), (c) => {
     const { storage, db, timeZone } = c.env;
     const actor = c.get("actor");
+    if (
+      storage.sql.exec("SELECT 1 FROM personal_offer_links WHERE offer_id=?", c.req.valid("param").id).toArray().length
+    )
+      throw new ApiError("NOT_FOUND", "Акция не найдена");
     const result = executeCommand(storage, db, `promo:${actor}`, c.get("command"), () => ({
       status: 200,
       body: writeOffer(storage, c.req.valid("param").id, c.req.valid("json"), actor, timeZone),
