@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { personalOfferInput } from "../../../src/shared/contracts/personal-offer";
+import { promoCode } from "../../../src/shared/contracts/promo";
 import { ApiError } from "../../../src/shared/errors";
+import { fromBasisPoints } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
 import { promoContext } from "../promo/cart";
 import { exampleCart } from "../promo/example-cart";
@@ -8,6 +10,7 @@ import { personalTerms } from "./issue";
 
 export const personalExampleInput = z.strictObject({
   draft: personalOfferInput,
+  enteredCode: promoCode.nullable().optional(),
   lines: z
     .array(z.strictObject({ variantId: z.string().min(1).max(120), quantity: z.number().int().min(1).max(999) }))
     .min(1)
@@ -29,7 +32,10 @@ export function personalExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
     env.storage,
     row.subject,
     true,
-    { code: null, alternative: null },
+    {
+      code: input.draft.kind === "code" && input.enteredCode === "EXAMPLE" ? null : (input.enteredCode ?? null),
+      alternative: null,
+    },
     now,
     false,
     null,
@@ -51,12 +57,27 @@ export function personalExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
   }
   const result = exampleCart(
     env,
-    { terms, enteredCode: code, lines: input.lines, confirmed: true, completed: context.buyer.completed },
+    { terms, enteredCode: input.enteredCode, lines: input.lines, confirmed: true, completed: context.buyer.completed },
     now,
     { ...context, goal: input.draft.goal, replaceId: input.draft.replaceId },
   );
   const excluded = input.lines.filter(
     (line) => !result.lines.some((item) => item.variantId === line.variantId && item.available),
   );
-  return { before: result.before, after: result, excluded, exampleProblem: result.exampleProblem };
+  const adjustment = result.adjustments[0];
+  const selected =
+    adjustment?.sourceId === "example"
+      ? { terms, personal: true }
+      : context.candidates.find((item) => item.id === adjustment?.sourceId);
+  const label =
+    adjustment && selected?.personal && selected.terms.discount.type === "percent"
+      ? `Личная скидка ${fromBasisPoints(selected.terms.discount.value)}%`
+      : adjustment?.label;
+  return {
+    before: result.before,
+    after: result,
+    excluded,
+    exampleProblem: result.exampleProblem,
+    winner: label ? { label } : null,
+  };
 }

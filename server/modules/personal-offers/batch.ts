@@ -3,7 +3,7 @@ import { personalOfferInput } from "../../../src/shared/contracts/personal-offer
 import { ApiError } from "../../../src/shared/errors";
 import { issuePersonalOffer } from "./issue";
 
-const selectionInput = z.discriminatedUnion("type", [
+export const selectionInput = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("ids"),
     ids: z

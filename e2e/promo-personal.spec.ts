@@ -78,3 +78,64 @@ test("13.1: personal offers appear in the common promotions list and filter", as
   await page.getByRole("button", { name: /Учебный покупатель/u }).click();
   await expect(page.getByLabel("Размер скидки")).toHaveValue("10");
 });
+
+test("13.1: manager without orders selects an audience and opens its example", async ({ page }, testInfo) => {
+  const shop = {
+    id: "fixture",
+    slug: "test2",
+    name: "Учебный магазин",
+    status: "active",
+    role: "employee",
+    teamRole: "manager",
+    promotions: true,
+    permissions: [],
+    timeZone: "Asia/Ho_Chi_Minh",
+  };
+  let forbiddenReads = 0;
+  await page.route(/\/api\/seller\//u, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/seller/cabinet")
+      return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
+    if (path === "/api/seller/customers") {
+      forbiddenReads++;
+      return route.fulfill({ status: 403, json: {} });
+    }
+    if (path === "/api/seller/promotions")
+      return route.fulfill({ json: { currency: "VND", prices: [], nextOffset: null, offers: [] } });
+    if (path === "/api/seller/promotions/catalog")
+      return route.fulfill({
+        json: { variants: [{ id: "v1", name: "1 л", productId: "p1", productName: "Молоко" }], categories: [] },
+      });
+    if (path === "/api/seller/personal-offers/audience")
+      return route.fulfill({
+        json: {
+          items: [{ id: "ref", displayName: "Анна", phone: null, telegramUsername: null, confirmed: true }],
+          totalCount: 1,
+          eligibleCount: 1,
+          revision: "1",
+          filterDate: "2026-11-29",
+          nextCursor: null,
+        },
+      });
+    if (path === "/api/seller/personal-offers/example-recipient")
+      return route.fulfill({ json: { recipient: { id: "ref", displayName: "Анна" } } });
+    if (path === "/api/seller/personal-offers/example-source") return route.fulfill({ json: { lines: [] } });
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/seller/promotions?store=test2");
+  await page.getByRole("button", { name: "Создать акцию" }).click();
+  await page.getByRole("button", { name: "Пригласить за следующей покупкой" }).click();
+  await page.getByRole("button", { name: /Вернуть покупателей/u }).click();
+  await expect(page.getByRole("checkbox", { name: /Анна/u })).toBeVisible();
+  await expect(page.getByText(/В работе/u)).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /Анна/u }).check();
+  await page.getByRole("button", { name: "Выдать предложение · 1" }).click();
+  await page.getByLabel("Размер скидки").fill("10");
+  await page.getByRole("button", { name: "Посмотреть в корзине" }).click();
+  await expect(page.getByText("Пример для Анна · ref. У других покупателей итог может отличаться.")).toBeVisible();
+  await expect(page.getByLabel("Добавить товар")).toBeVisible();
+  const path = "test-results/group-example-390.png";
+  await page.screenshot({ path, animations: "disabled" });
+  await testInfo.attach("group-example-390.png", { path, contentType: "image/png" });
+  expect(forbiddenReads).toBe(0);
+});

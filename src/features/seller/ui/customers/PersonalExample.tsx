@@ -4,10 +4,21 @@ import type { Cart } from "../../../../shared/contracts/cart";
 import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
+import { Card } from "../../../../ui/Card";
+import { Input } from "../../../../ui/Input";
+import { ProductRow } from "../../../../ui/ProductRow";
+import { promoMessage } from "../../../cart";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
 
 type Catalog = { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };
+type Quote = {
+  before: Cart;
+  after: Cart;
+  excluded: { variantId: string }[];
+  exampleProblem: string | null;
+  winner?: { label: string } | null;
+};
 type SourceLine = { variantId: string; quantity: number; priceMinor: number };
 export function PersonalExample({
   store,
@@ -22,6 +33,10 @@ export function PersonalExample({
 }) {
   const [lines, setLines] = useState<Record<string, number>>();
   const [variant, setVariant] = useState("");
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [quote, setQuote] = useState<Quote>();
+  const [replacement, setReplacement] = useState<{ code: string; quote: Quote }>();
   const source = useQuery({
     queryKey: ["seller-personal-offers", store, "example-source", draft.recipientId],
     retry: false,
@@ -36,22 +51,30 @@ export function PersonalExample({
       setLines(Object.fromEntries(source.data.lines.map((line) => [line.variantId, line.quantity])));
   }, [source.data, lines]);
   const example = useMutation({
-    mutationFn: async (): Promise<{
-      before: Cart;
-      after: Cart;
-      excluded: { variantId: string }[];
-      exampleProblem: string | null;
-    }> =>
-      (
+    mutationFn: async (enteredCode: string | null): Promise<Quote> => {
+      const result: Quote = await (
         await sellerHttp(sellerCustomerUrl(store, "personal-offers/example"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             draft,
+            enteredCode,
             lines: Object.entries(lines ?? {}).map(([variantId, quantity]) => ({ variantId, quantity })),
           }),
         })
-      ).json(),
+      ).json();
+      if (enteredCode && ["unknown", "expired", "disabled", "scheduled"].includes(result.after.promo?.reason ?? ""))
+        throw new Error(promoMessage(result.after.promo, catalog.currency) ?? "Промокод недоступен");
+      return result;
+    },
+    onSuccess: (result, code) => {
+      if (code && appliedCode && code !== appliedCode) setReplacement({ code, quote: result });
+      else {
+        setAppliedCode(code);
+        setQuote(result);
+        if (!code) setCodeInput("");
+      }
+    },
   });
   function change(id: string, quantity: number) {
     setLines((old) => {
@@ -60,11 +83,13 @@ export function PersonalExample({
       else delete next[id];
       return next;
     });
+    setQuote(undefined);
+    setReplacement(undefined);
     example.reset();
   }
   return (
     <div className="space-y-3">
-      <p>Пример, не заказ. Текущие цены и доступность могут отличаться от прошлого заказа.</p>
+      <p>Пример, не заказ · Без расчёта доставки. Текущие цены и доступность могут отличаться от прошлого заказа.</p>
       {source.isError && <p role="status">Не удалось загрузить прежний заказ. Выберите товары вручную.</p>}
       <label className="block">
         Добавить товар{" "}
@@ -94,31 +119,104 @@ export function PersonalExample({
           </Button>
         </div>
       ))}
+      {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
+      <Input
+        label="Промокод"
+        value={codeInput}
+        onChange={(event) => {
+          setCodeInput(event.target.value);
+          setReplacement(undefined);
+        }}
+      />
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          disabled={!Object.keys(lines ?? {}).length || !codeInput.trim()}
+          loading={example.isPending}
+          onClick={() => example.mutate(codeInput.trim().toUpperCase())}
+        >
+          Применить
+        </Button>
+        {appliedCode && (
+          <Button
+            variant="secondary"
+            disabled={example.isPending}
+            onClick={() => {
+              example.mutate(null);
+            }}
+          >
+            Снять
+          </Button>
+        )}
+      </div>
+      {replacement && (
+        <Card>
+          <p>Заменить промокод?</p>
+          <p>
+            Сейчас: {appliedCode} · {quote && formatMinor(quote.after.totalMinor, catalog.currency)}
+          </p>
+          <p>
+            Новый: {replacement.code} · {formatMinor(replacement.quote.after.totalMinor, catalog.currency)}
+          </p>
+          <Button variant="secondary" onClick={() => setReplacement(undefined)}>
+            Отмена
+          </Button>
+          <Button
+            onClick={() => {
+              setAppliedCode(replacement.code);
+              setQuote(replacement.quote);
+              setReplacement(undefined);
+            }}
+          >
+            Заменить
+          </Button>
+        </Card>
+      )}
       <Button
         full
         disabled={!Object.keys(lines ?? {}).length}
         loading={example.isPending}
-        onClick={() => example.mutate()}
+        onClick={() => example.mutate(appliedCode)}
       >
         Рассчитать
       </Button>
       {example.error && <p role="alert">{example.error.message}</p>}
-      {example.data && (
+      {quote && (
         <>
-          <p>Без нового предложения: {formatMinor(example.data.before.totalMinor, catalog.currency)}</p>
-          <p>С новым предложением: {formatMinor(example.data.after.totalMinor, catalog.currency)}</p>
-          {example.data.excluded.length > 0 && <p>Исключено недоступных товаров: {example.data.excluded.length}</p>}
-          {example.data.exampleProblem && <p>{example.data.exampleProblem}</p>}
-          {example.data.after.lines.map((line) => {
-            const previous = source.data?.lines.find((item) => item.variantId === line.variantId);
-            return (
-              <p key={line.variantId}>
-                {line.name} · {formatMinor(line.priceMinor, catalog.currency)}
-                {previous && previous.priceMinor !== line.priceMinor ? " · цена изменилась" : ""}
-                {!line.available ? " · недоступен" : ""}
-              </p>
-            );
-          })}
+          {quote.after.promo && promoMessage(quote.after.promo, catalog.currency) && (
+            <p role="status">{promoMessage(quote.after.promo, catalog.currency)}</p>
+          )}
+          <p>Без нового предложения: {formatMinor(quote.before.totalMinor, catalog.currency)}</p>
+          <p>С новым предложением: {formatMinor(quote.after.totalMinor, catalog.currency)}</p>
+          <p>Применено: {quote.winner?.label ?? quote.after.adjustments[0]?.label ?? "Без скидки"}</p>
+          {quote.after.adjustments[0] && (
+            <p>Выгода: {formatMinor(-quote.after.adjustments[0].amount, catalog.currency)}</p>
+          )}
+          {quote.excluded.length > 0 && <p>Исключено недоступных товаров: {quote.excluded.length}</p>}
+          {quote.exampleProblem && <p>{quote.exampleProblem}</p>}
+          <Card>
+            <h2 className="text-title-3">Ваш заказ</h2>
+            {quote.after.lines.map((line) => {
+              const previous = source.data?.lines.find((item) => item.variantId === line.variantId);
+              return (
+                <ProductRow
+                  key={line.variantId}
+                  variant="cart"
+                  name={line.name}
+                  unit={line.unit}
+                  image={line.image ?? undefined}
+                  quantity={line.quantity}
+                  max={line.stock ?? 999}
+                  currency={catalog.currency}
+                  amountMinor={line.totalMinor ?? line.priceMinor * line.quantity}
+                  unavailable={!line.available}
+                  note={previous && previous.priceMinor !== line.priceMinor ? "Цена изменилась" : undefined}
+                  onChange={(quantity) => change(line.variantId, quantity)}
+                  onRemove={() => change(line.variantId, 0)}
+                />
+              );
+            })}
+          </Card>
         </>
       )}
       <Button full variant="secondary" onClick={back}>

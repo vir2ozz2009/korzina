@@ -23,17 +23,19 @@ export function sellerCustomerUrl(store: string, path: string) {
   result.searchParams.set("store", store);
   return result;
 }
-export function useCustomers(store: string, query: string, inactiveDays: string) {
+export function useCustomers(store: string, query: string, inactiveDays: string, enabled = true, minimal = false) {
   return useInfiniteQuery({
-    queryKey: ["seller-customers", store, "list", query, inactiveDays],
+    queryKey: ["seller-customers", store, "list", query, inactiveDays, minimal],
+    enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({
       signal,
       pageParam,
     }): Promise<{
       items: Array<
-        Pick<CustomerRef, "id" | "displayName" | "phone" | "confirmed" | "lastOrderAt" | "telegramUsername"> & {
-          inProgress: number;
+        Pick<CustomerRef, "id" | "displayName" | "phone" | "confirmed" | "telegramUsername"> & {
+          lastOrderAt?: string;
+          inProgress?: number;
         }
       >;
       totalCount: number;
@@ -42,7 +44,7 @@ export function useCustomers(store: string, query: string, inactiveDays: string)
       filterDate: string;
       nextCursor: string | null;
     }> => {
-      const target = sellerCustomerUrl(store, "customers");
+      const target = sellerCustomerUrl(store, minimal ? "personal-offers/audience" : "customers");
       if (query) target.searchParams.set("query", query);
       if (inactiveDays) target.searchParams.set("inactiveDays", inactiveDays);
       if (pageParam) target.searchParams.set("cursor", pageParam);

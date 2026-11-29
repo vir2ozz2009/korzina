@@ -1,5 +1,7 @@
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import { currencyUnit } from "../../../../shared/money";
+import { Button } from "../../../../ui/Button";
+import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { PersonalScope } from "./PersonalScope";
 
@@ -33,28 +35,33 @@ export function PersonalConditions({
   setIds: Dispatch<SetStateAction<string[]>>;
   catalog?: Catalog;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <details>
-      <summary className="min-h-11">Дополнительно</summary>
-      <div className="space-y-3">
-        <Input
-          label="Минимальная сумма"
-          inputMode="decimal"
-          unit={currency ? currencyUnit(currency) : ""}
-          value={minimum}
-          onChange={(event) => setMinimum(event.target.value)}
-        />
-        {discountType === "percent" && (
+    <div className="space-y-3">
+      <Button variant="secondary" full onClick={() => setOpen((value) => !value)}>
+        {open ? "Скрыть дополнительные условия" : "Дополнительно"}
+      </Button>
+      {open && (
+        <Card>
           <Input
-            label="Максимальная скидка"
+            label="Минимальная сумма подходящих товаров"
             inputMode="decimal"
             unit={currency ? currencyUnit(currency) : ""}
-            value={cap}
-            onChange={(event) => setCap(event.target.value)}
+            value={minimum}
+            onChange={(event) => setMinimum(event.target.value)}
           />
-        )}
-        <PersonalScope {...{ scope, setScope, ids, setIds, catalog }} />
-      </div>
-    </details>
+          {discountType === "percent" && (
+            <Input
+              label="Максимальная сумма скидки"
+              inputMode="decimal"
+              unit={currency ? currencyUnit(currency) : ""}
+              value={cap}
+              onChange={(event) => setCap(event.target.value)}
+            />
+          )}
+          <PersonalScope {...{ scope, setScope, ids, setIds, catalog }} />
+        </Card>
+      )}
+    </div>
   );
 }

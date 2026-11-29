@@ -217,7 +217,7 @@ export function PromoWorkspace({
         catalog={catalog.data}
         create={start}
         openProduct={openProduct}
-        openCustomers={() => nav.openCustomer("/seller/customers")}
+        openCustomers={() => nav.openCustomer("/seller/customers", { source: "winback" })}
         openPersonal={() => {
           setChooser(undefined);
           personalFlow.open();
