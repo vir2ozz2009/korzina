@@ -3,17 +3,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { PersonalExample } from "./PersonalExample";
 
-const request = vi.fn(async (_url: unknown, init?: RequestInit) => ({
-  json: async () =>
-    init?.method === "POST"
-      ? {
-          before: { totalMinor: 100000 },
-          after: { totalMinor: 90000, adjustments: [], lines: [] },
-          excluded: [],
-          exampleProblem: null,
-        }
-      : { lines: [] },
-}));
+const request = vi.fn(
+  async (_url: unknown, init?: RequestInit): Promise<{ json: () => Promise<unknown> }> => ({
+    json: async () =>
+      init?.method === "POST"
+        ? {
+            before: { totalMinor: 100000 },
+            after: { totalMinor: 90000, adjustments: [], lines: [] },
+            excluded: [],
+            exampleProblem: null,
+          }
+        : { lines: [] },
+  }),
+);
 vi.mock("../../http", () => ({ sellerHttp: (...args: [unknown, RequestInit?]) => request(...args) }));
 afterEach(() => {
   cleanup();
