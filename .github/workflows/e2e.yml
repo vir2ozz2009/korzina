@@ -12,16 +12,14 @@ on:
         default: local
 permissions:
   contents: read
-  id-token: write
-  issues: write
 concurrency:
-  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  group: e2e-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   smoke:
     permissions:
       contents: read
-    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && inputs.target != 'regressions'
+    if: inputs.target != 'regressions'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,7 +30,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
+      # PR already checks the complete matrix. Scheduled local execution retains
+      # the real invite/revoke and extra purchase branches absent on remote preview.
+      - run: |
+          npm run test:e2e -- e2e/purchase.spec.ts e2e/telegram-login.spec.ts --grep 'B10:|Вход в Telegram: seller'
+        if: github.event_name == 'schedule'
       - run: npm run test:e2e
+        if: github.event_name == 'workflow_dispatch'
         env:
           E2E_BASE_URL: ${{ inputs.target == 'demo' && 'https://demo.korzina.app' || '' }}
       - uses: actions/upload-artifact@v4
@@ -42,5 +46,9 @@ jobs:
           path: test-results/
           retention-days: 7
   regressions:
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'regressions'
     uses: ./.github/workflows/regressions.yml

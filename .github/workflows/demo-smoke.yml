@@ -29,7 +29,7 @@ jobs:
           CI_HEAD_SHA: ${{ github.sha }}
   ready:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -42,13 +42,13 @@ jobs:
       - run: node scripts/catalog-smoke.ts https://demo.korzina.app
   browser:
     needs: [scope, ready]
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[{"name":"release","files":"e2e/deployment.spec.ts$"},{"name":"purchase","files":"e2e/purchase.spec.ts$"},{"name":"telegram","files":"e2e/telegram-login.spec.ts$"}]' || needs.scope.outputs.matrix) }}
+        suite: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[{"name":"release","files":"e2e/deployment.spec.ts$"},{"name":"purchase","files":"e2e/purchase.spec.ts$"}]' || '[{"name":"release","files":"e2e/deployment.spec.ts$"}]') }}
     env:
       E2E_BASE_URL: https://demo.korzina.app
       CI_BROWSER_REPORT: '1'

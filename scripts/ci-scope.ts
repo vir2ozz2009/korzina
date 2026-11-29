@@ -1,35 +1,57 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
+// These files use controlled API fixtures. Mixed integration specs stay on preview.
+const uiSuites = {
+  "promo-ui": "e2e/promo-(cart-followup|final|personal|visual)\\.spec\\.ts$",
+  "customer-ui": "e2e/(customer-(back|buyer-offers|cart|offer)|telegram-back-reload)\\.spec\\.ts$",
+};
+const uiPattern = new RegExp(Object.values(uiSuites).join("|"));
 const suites = {
-  core: "e2e/(?!promo-|purchase\\.spec|telegram-login\\.spec)[^/]+\\.spec\\.ts$",
-  promo: "e2e/promo-[^/]+\\.spec\\.ts$",
+  core: "e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec)[^/]+\\.spec\\.ts$",
+  promo: "e2e/promo-(?!cart-followup|final|personal|visual)[^/]+\\.spec\\.ts$",
   purchase: "e2e/purchase\\.spec\\.ts$",
   telegram: "e2e/telegram-login\\.spec\\.ts$",
 };
+const localSpecs = ["e2e/catalog.spec.ts", "e2e/seller-catalog.spec.ts", "e2e/workday.spec.ts"];
 const isolated = [{ prefix: "src/features/seller/ui/sales/", files: "e2e/shop-settings\\.spec\\.ts$" }];
 // Only these development tools are independent of application builds/deploys.
 // Keep Cloudflare korzina-demo build watch exclusions aligned (see TESTING §1).
 const tooling = new Set(["scripts/arch-rules.ts", "scripts/arch-rules.test.ts", "scripts/check-arch.ts"]);
 export function classifyChanges(paths: string[], deleted = false) {
   const runtime = paths.filter((path) => !path.startsWith("docs/") && path !== "AGENTS.md");
-  if (paths.length && !runtime.length) return { mode: "docs", matrix: [] };
+  if (paths.length && !runtime.length)
+    return { mode: "docs", matrix: [], local: false, builds: false, ui: [], localFiles: "" };
   // Deleting an allowlisted tool stays here: the tooling job requires all three files.
-  if (runtime.length && runtime.every((path) => tooling.has(path))) return { mode: "tooling", matrix: [] };
+  if (runtime.length && runtime.every((path) => tooling.has(path)))
+    return { mode: "tooling", matrix: [], local: false, builds: false, ui: [], localFiles: "" };
   const selected = new Set<string>();
+  const ui = new Set<string>();
   let full = deleted || !paths.length;
   for (const path of runtime) {
     const rule = isolated.find(({ prefix }) => path.startsWith(prefix));
     // New helpers/config/shared code are deliberately not inferred from filenames.
     if (rule) selected.add(rule.files);
-    else if (/^e2e\/[a-z-]+\.spec\.ts$/.test(path)) selected.add(`${path.replaceAll(".", "\\.")}$`);
+    else if (/^e2e\/[a-z-]+\.spec\.ts$/.test(path))
+      (uiPattern.test(path) ? ui : selected).add(`${path.replaceAll(".", "\\.")}$`);
     else full = true;
   }
   return {
     mode: full ? "full" : "scoped",
+    local: full || runtime.some((path) => localSpecs.includes(path)),
+    localFiles: localSpecs
+      .filter((path) => full || runtime.includes(path))
+      .map((path) => `${path.replaceAll(".", "\\.")}$`)
+      .join("|"),
+    ui: full
+      ? Object.entries(uiSuites).map(([name, files]) => ({ name, files }))
+      : ui.size
+        ? [{ name: "affected-ui", files: [...ui].join("|") }]
+        : [],
+    builds: full || runtime.some((path) => !path.startsWith("e2e/")),
     matrix: full
       ? Object.entries(suites).map(([name, files]) => ({ name, files }))
-      : [{ name: "affected", files: [...new Set(["e2e/smoke\\.spec\\.ts$", ...selected])].join("|") }],
+      : [{ name: "affected", files: [...new Set(["e2e/deployment\\.spec\\.ts$", ...selected])].join("|") }],
   };
 }
 
@@ -42,7 +64,11 @@ if (import.meta.main) {
   const deleted = execFileSync("git", [...args.slice(0, 1), "--diff-filter=D", ...args.slice(1)], { encoding: "utf8" });
   const scope = classifyChanges(paths, Boolean(deleted));
   console.log(JSON.stringify({ ...scope, paths }, null, 2));
-  if (output) appendFileSync(output, `mode=${scope.mode}\nmatrix=${JSON.stringify(scope.matrix)}\n`);
+  if (output)
+    appendFileSync(
+      output,
+      `mode=${scope.mode}\nmatrix=${JSON.stringify(scope.matrix)}\nlocal=${scope.local}\nbuilds=${scope.builds}\nui=${JSON.stringify(scope.ui)}\nlocalFiles=${scope.localFiles}\n`,
+    );
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Объём проверок\n${scope.mode}; ${paths.length} файлов.\n`);
 }

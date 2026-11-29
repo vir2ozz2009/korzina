@@ -134,7 +134,8 @@ async function buyerFixture(page: Page, group: boolean, initialQuantity = item.q
 }
 
 for (const width of [360, 390]) {
-  for (const discount of [false, true]) {
+  // Business variants at 390; discounted gift layout also at 360.
+  for (const discount of width === 390 ? [false, true] : [true]) {
     test(`#315 · 1 → 2 → 3 → 2 · ${width}px · скидка ${discount ? "10%" : "нет"}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await buyerFixture(page, true, 1, discount);
@@ -178,7 +179,7 @@ const total = (page: Page) => page.getByText("Итого", { exact: true }).loca
 const money = (value: number) => new RegExp(value.toLocaleString("ru-RU").replace(/\s/gu, "\\s"));
 
 for (const width of [360, 390]) {
-  for (const group of [false, true]) {
+  for (const group of width === 390 ? [false, true] : [true]) {
     test(`12.2 · корзина ${group ? "с подарком" : "контроль main"} · ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await buyerFixture(page, group);

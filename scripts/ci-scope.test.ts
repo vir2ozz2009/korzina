@@ -4,20 +4,43 @@ import { classifyChanges } from "./ci-scope.ts";
 
 describe("CI-FAST: выбор проверок закрыт по умолчанию", () => {
   it("полный набор включает каждый существующий spec ровно в одну группу", () => {
-    const groups = classifyChanges(["unknown.ts"]).matrix.map(({ files }) => new RegExp(files));
+    const groups = [...classifyChanges(["unknown.ts"]).matrix, ...classifyChanges(["unknown.ts"]).ui].map(
+      ({ files }) => new RegExp(files),
+    );
     for (const file of readdirSync("e2e").filter((file) => file.endsWith(".spec.ts")))
       expect(groups.filter((regex) => regex.test(`e2e/${file}`)).length, file).toBe(1);
   });
   it("документы без runtime", () => {
-    expect(classifyChanges(["docs/TESTING.md", "AGENTS.md"])).toEqual({ mode: "docs", matrix: [] });
+    expect(classifyChanges(["docs/TESTING.md", "AGENTS.md"])).toEqual({
+      mode: "docs",
+      matrix: [],
+      local: false,
+      builds: false,
+      ui: [],
+      localFiles: "",
+    });
   });
   it("удаление документов не требует preview", () => {
-    expect(classifyChanges(["docs/old.md"], true)).toEqual({ mode: "docs", matrix: [] });
+    expect(classifyChanges(["docs/old.md"], true)).toEqual({
+      mode: "docs",
+      matrix: [],
+      local: false,
+      builds: false,
+      ui: [],
+      localFiles: "",
+    });
   });
   it.each(["scripts/arch-rules.ts", "scripts/arch-rules.test.ts", "scripts/check-arch.ts"])(
     "%s проверяется как инструмент, включая смешивание с документами и удаление",
     (path) => {
-      expect(classifyChanges(["AGENTS.md", path])).toEqual({ mode: "tooling", matrix: [] });
+      expect(classifyChanges(["AGENTS.md", path])).toEqual({
+        mode: "tooling",
+        matrix: [],
+        local: false,
+        builds: false,
+        ui: [],
+        localFiles: "",
+      });
       expect(classifyChanges([path], true).mode).toBe("tooling");
     },
   );
@@ -49,12 +72,15 @@ describe("CI-FAST: выбор проверок закрыт по умолчан�
   ])("%s сохраняет полный набор, включая смешанный PR", (path) => {
     expect(classifyChanges(["docs/TESTING.md", "src/features/seller/ui/sales/StatsCard.tsx", path]).mode).toBe("full");
   });
-  it("правка сценария выбирает его и общий smoke", () => {
+  it("правка сценария выбирает его и короткую проверку публикации", () => {
     const result = classifyChanges(["e2e/promo-final.spec.ts"]);
     expect(result.mode).toBe("scoped");
-    const selected = new RegExp(result.matrix[0].files);
+    const selected = new RegExp(result.ui[0].files);
     expect(selected.test("e2e/promo-final.spec.ts")).toBe(true);
-    expect(selected.test("e2e/smoke.spec.ts")).toBe(true);
+    expect(selected.test("e2e/smoke.spec.ts")).toBe(false);
+    expect(new RegExp(result.matrix[0].files).test("e2e/deployment.spec.ts")).toBe(true);
+    expect(result.local).toBe(false);
+    expect(result.builds).toBe(false);
     expect(selected.test("e2e/telegram-login.spec.ts")).toBe(false);
   });
   it("несколько ограниченных областей объединяются", () => {
