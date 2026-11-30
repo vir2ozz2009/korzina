@@ -3,6 +3,28 @@ import { browseCatalog, searchCatalog, shopByList } from "./catalog-journeys";
 import { freshPage } from "./fresh-page";
 import { captureApi, cartClick, openCart, openHome } from "./home-cart";
 
+test("13.1-IPH-01: native product link preserves the shop after returning from profile", async ({ page }) => {
+  await page.goto("/?shop=test2");
+  await page.getByRole("button", { name: "Профиль", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile\?shop=test2$/u);
+  await page.getByRole("button", { name: "Назад", exact: true }).click();
+  const product = page.locator("article a").first();
+  await expect(product).toBeVisible();
+  const name = await product.getAttribute("aria-label");
+  const href = await product.getAttribute("href");
+  if (!href || !name) throw new Error("Missing product link");
+  await product.click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.searchParams.get("shop") === "test2");
+  await page.getByRole("button", { name: "Назад", exact: true }).click();
+  await expect(product).toBeVisible();
+  // A native link open (e.g. iOS link preview) does not run the SPA click handler.
+  await page.goto(new URL(href, page.url()).href);
+  await expect(page).toHaveURL((url) => url.pathname.startsWith("/p/") && url.searchParams.get("shop") === "test2");
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByText("Товар больше недоступен", { exact: true })).toHaveCount(0);
+});
+
 test("Каталог: категории, поиск и список", async ({ browser, baseURL }) => {
   test.setTimeout(105_000);
   await test.step("B3: категории → подкатегория → товар → назад; бренд и прямые ссылки", () =>
