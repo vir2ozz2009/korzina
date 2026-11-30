@@ -69,8 +69,9 @@ export function CreateDraftForm() {
     command.current = undefined;
     create.reset();
   };
+  const canSubmit = (check.available || !!command.current) && !!draft.name.trim() && !!draft.country;
   function submit() {
-    if (!check.available || !draft.name.trim() || !draft.country || create.isPending) return;
+    if (!canSubmit || create.isPending) return;
     const request = command.current ?? { input: draft, key: crypto.randomUUID() };
     command.current = request;
     create.mutate(request, {
@@ -124,12 +125,7 @@ export function CreateDraftForm() {
         )}
         <CountryField country={draft.country} showDefaults change={(country) => change({ country })} />
         {create.error && <p role="alert">{create.error.message}</p>}
-        <Button
-          full
-          type="submit"
-          loading={create.isPending}
-          disabled={!check.available || !draft.name.trim() || !draft.country}
-        >
+        <Button full type="submit" loading={create.isPending} disabled={!canSubmit}>
           Создать
         </Button>
       </form>

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { cookieFrom, getAuth, postAuth } from "../../testing/auth";
+import { app } from "../../index";
+import { cookieFrom, getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
 
 beforeAll(setupPlatform);
@@ -101,4 +102,11 @@ describe("вход продавца и права", () => {
     expect((await getAuth("/api/seller/access?shop=test2")).status).toBe(401);
     expect((await postAuth("/api/platform/auth/telegram", { initData: "forged" })).status).toBe(404);
   });
+});
+
+it("production проверка прав не разрешает выбирать магазин через demo host", async () => {
+  const seller = await sellerFixture("korzina-demo-test2");
+  const request = new Request("https://demo.korzina.app/api/seller/access?shop=test2", { headers: seller.headers });
+  const response = await app.fetch(request, { ...env, APP_ENV: "production" });
+  expect(response.status).toBe(404);
 });

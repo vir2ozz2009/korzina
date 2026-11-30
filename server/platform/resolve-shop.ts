@@ -42,12 +42,24 @@ export async function resolveShop(
   const preview = request.headers.get(previewShopHeader);
   if (preview !== null && !/^[a-z0-9-]{1,63}$/u.test(preview))
     throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
+  if (
+    namespace === "production" &&
+    preview &&
+    url.hostname !== "prod.korzina.app" &&
+    url.hostname !== `${preview}.korzina.app`
+  )
+    throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
   const defaultSlug = url.hostname === "demo.korzina.app" ? "lavka" : "test2";
-  const slug = preview ?? (isDevelopmentHost(url.hostname) ? (url.searchParams.get("shop") ?? defaultSlug) : undefined);
+  const previewByHost = namespace === "production" && url.hostname !== "prod.korzina.app";
+  const slug =
+    (previewByHost ? undefined : preview) ??
+    (namespace !== "production" && isDevelopmentHost(url.hostname)
+      ? (url.searchParams.get("shop") ?? defaultSlug)
+      : undefined);
   const key = slug ? cacheKey(namespace, "slug", slug) : cacheKey(namespace, "host", url.hostname);
   const hit = fresh ? undefined : memory.get(key);
   const verify = async (shop: ResolvedShop) => {
-    if (preview && !(await hasTeamAccess(request, database, shop)))
+    if (preview && ((previewByHost && shop.slug !== preview) || !(await hasTeamAccess(request, database, shop))))
       throw new ApiError("SHOP_NOT_FOUND", "Магазин скоро откроется");
     return shop;
   };
