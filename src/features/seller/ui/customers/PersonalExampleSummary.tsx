@@ -33,10 +33,12 @@ export function PersonalExampleSummary({
   after,
   winner,
   currency,
+  discountLabel,
 }: {
   after: Cart;
   winner?: { label: string } | null;
   currency: string;
+  discountLabel: string;
 }) {
   const items =
     after.itemsMinor ?? addMinor(...after.lines.map((line) => multiplyMinor(line.priceMinor, line.quantity)));
@@ -57,7 +59,10 @@ export function PersonalExampleSummary({
           </div>
         ))
       ) : (
-        <p>Без скидки</p>
+        <div className="flex justify-between gap-3">
+          <span>{discountLabel}</span>
+          <span>{formatMinor(0, currency)}</span>
+        </div>
       )}
       <div className="flex justify-between gap-3">
         <span>Итого с предложением</span>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
+import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { ProductRow } from "../../../../ui/ProductRow";
@@ -142,7 +143,16 @@ export function PersonalExample({
           Изменить товары
         </Button>
       </Card>
-      {quote && <PersonalExampleSummary after={quote.after} winner={quote.winner} currency={catalog.currency} />}
+      {quote && (
+        <PersonalExampleSummary
+          after={quote.after}
+          winner={quote.winner}
+          currency={catalog.currency}
+          discountLabel={
+            draft.discount.type === "percent" ? `Скидка ${fromBasisPoints(draft.discount.value)}%` : "Скидка"
+          }
+        />
+      )}
       {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
       {example.isPending && !quote && <p role="status">Рассчитываем пример…</p>}
       {example.error && <p role="alert">{example.error.message}</p>}
