@@ -40,6 +40,52 @@ it("shows a personal offer and hides order references from managers without orde
   const offer = await (await postAuth("/api/seller/personal-offers?store=test2", input, owner.headers)).json<{
     id: string;
   }>();
+  const scoped = await (
+    await postAuth(
+      "/api/seller/personal-offers?store=test2",
+      { ...input, scope: { type: "variants", ids: ["sku-01"] } },
+      owner.headers,
+    )
+  ).json<{ id: string }>();
+  const expectedScope = (await shopCatalogSql(
+    "SELECT p.name || ' · ' || v.name AS name FROM variants v JOIN products p ON p.id=v.product_id WHERE v.id='sku-01'",
+    [],
+    shop,
+  )) as { name: string }[];
+  const scopedDetail = await (
+    await getAuth(`/api/seller/personal-offers/${scoped.id}?store=test2`, manager.headers)
+  ).json();
+  expect(scopedDetail).toMatchObject({ scopeNames: [expectedScope[0].name] });
+  const product = (await shopCatalogSql(
+    "SELECT p.id,p.name,p.category_id AS categoryId,c.name AS categoryName FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id='product-01'",
+    [],
+    shop,
+  )) as { id: string; name: string; categoryId: string; categoryName: string }[];
+  for (const entry of [
+    { type: "products", id: product[0].id, name: product[0].name },
+    { type: "categories", id: product[0].categoryId, name: product[0].categoryName },
+  ]) {
+    const result = await (
+      await postAuth(
+        "/api/seller/personal-offers?store=test2",
+        { ...input, scope: { type: entry.type, ids: [entry.id] } },
+        owner.headers,
+      )
+    ).json<{ id: string }>();
+    const detail = await (
+      await getAuth(`/api/seller/personal-offers/${result.id}?store=test2`, manager.headers)
+    ).json();
+    expect(detail).toMatchObject({ scopeNames: [entry.name] });
+  }
+  await env.PLATFORM.prepare("UPDATE feature_overrides SET enabled=0 WHERE shop_id=? AND key='promotions'")
+    .bind(shop)
+    .run();
+  const disabledDetail = await getAuth(`/api/seller/personal-offers/${scoped.id}?store=test2`, manager.headers);
+  expect(disabledDetail.status).toBe(200);
+  expect(await disabledDetail.json()).toMatchObject({ scopeNames: [expectedScope[0].name] });
+  await env.PLATFORM.prepare("UPDATE feature_overrides SET enabled=1 WHERE shop_id=? AND key='promotions'")
+    .bind(shop)
+    .run();
   await shopCatalogSql(
     "INSERT INTO promo_uses(order_number,offer_id,customer,amount_minor,event_id) VALUES(9501,?,'telegram:9501',5000,'opaque-event')",
     [offer.id],

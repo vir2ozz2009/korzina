@@ -78,6 +78,7 @@ export function usePersonalDetail(store: string, id: string) {
     }): Promise<
       Offer & {
         currency: string;
+        scopeNames: string[];
         usedCount: number;
         issuedAt: number;
         batchId: string | null;

@@ -91,7 +91,7 @@ function Details({ store, id, timeZone }: { store: string; id: string; timeZone?
                       ` · ${formatMinor(event.orderTotalMinor, event.orderCurrency)}`}
                   </p>
                   <p className="text-small text-muted-foreground">
-                    Условия: {permanentSummary(offer.terms, offer.currency)} ·{" "}
+                    Условия: {permanentSummary(offer.terms, offer.currency, offer.scopeNames)} ·{" "}
                     {event.offerRevision ? `Версия ${event.offerRevision}` : "Версия события не сохранена"}
                   </p>
                 </div>

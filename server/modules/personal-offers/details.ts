@@ -2,12 +2,13 @@ import { z } from "zod";
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
 import { ApiError } from "../../../src/shared/errors";
 
-export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
+export function personalOfferDetail(storage: DurableObjectStorage, id: string, includeScopeNames = true) {
   const row = storage.sql
     .exec<{
       id: string;
       recipientId: string;
       recipientName: string | null;
+      currency: string;
       revision: number;
       terms: string;
       goal: "next" | "permanent";
@@ -18,6 +19,7 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
       batchId: string | null;
     }>(
       `SELECT p.id,r.id AS recipientId,p.revision,p.terms,l.goal,p.state,p.ends_at AS ends,l.issued_at AS issued,
+    (SELECT currency FROM catalog_state WHERE id=1) AS currency,
     (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName,
     (SELECT COUNT(*) FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL) AS used,
     (SELECT batch_id FROM personal_issue_batch_items b WHERE b.offer_id=p.id LIMIT 1) AS batchId
@@ -26,6 +28,21 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
     )
     .toArray()[0];
   if (!row) throw new ApiError("NOT_FOUND", "Предложение не найдено");
+  const terms = JSON.parse(row.terms) as PromoTerms;
+  const scopeNames =
+    !includeScopeNames || terms.scope.type === "all"
+      ? []
+      : storage.sql
+          .exec<{ name: string }>(
+            terms.scope.type === "variants"
+              ? `SELECT COALESCE(p.name || ' · ' || v.name,'Товар недоступен') AS name FROM json_each(?) j LEFT JOIN variants v ON v.id=j.value LEFT JOIN products p ON p.id=v.product_id ORDER BY CAST(j.key AS INTEGER)`
+              : terms.scope.type === "products"
+                ? `SELECT COALESCE(p.name,'Товар недоступен') AS name FROM json_each(?) j LEFT JOIN products p ON p.id=j.value ORDER BY CAST(j.key AS INTEGER)`
+                : `SELECT COALESCE(c.name,'Категория недоступна') AS name FROM json_each(?) j LEFT JOIN categories c ON c.id=j.value ORDER BY CAST(j.key AS INTEGER)`,
+            JSON.stringify(terms.scope.ids),
+          )
+          .toArray()
+          .map(({ name }) => name);
   const status =
     row.state === "disabled"
       ? "revoked"
@@ -36,11 +53,12 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
           : "active";
   return {
     id: row.id,
-    currency: storage.sql.exec<{ currency: string }>("SELECT currency FROM catalog_state WHERE id=1").one().currency,
+    currency: row.currency,
+    scopeNames,
     recipientId: row.recipientId,
     recipientName: row.recipientName ?? "Покупатель без имени",
     revision: row.revision,
-    terms: JSON.parse(row.terms) as PromoTerms,
+    terms,
     goal: row.goal,
     status,
     usedCount: row.used,
@@ -64,7 +82,7 @@ export function personalOfferEvents(
   cursor?: string,
   includeMoney = false,
 ) {
-  const offer = personalOfferDetail(storage, id);
+  const offer = personalOfferDetail(storage, id, false);
   const ordersRevision = storage.sql
     .exec<{ value: string }>("SELECT value FROM settings WHERE key='seller_orders_revision'")
     .one().value;

@@ -31,12 +31,13 @@ for (const orders of [true, false]) {
             expiresAt: null,
             batchId: null,
             currency: "VND",
+            scopeNames: ["Молоко · 1 л"],
             allowedActions: { revoke: true },
             terms: {
               kind: "code",
               code: "HELLO10",
               discount: { type: "fixed", value: 5000 },
-              scope: { type: "all" },
+              scope: { type: "variants", ids: ["v1"] },
               minimumMinor: 100000,
             },
           },
@@ -65,6 +66,7 @@ for (const orders of [true, false]) {
     await expect(page.getByText("Действует", { exact: true })).toBeVisible();
     await expect(page.getByText("Использований", { exact: true }).locator("..")).toContainText("2");
     await expect(page.getByText(/100\s*000/u)).toBeVisible();
+    await expect(page.getByText(/Молоко · 1 л/u).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Скопировать код" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Анна", exact: true })).toHaveCount(orders ? 1 : 0);
     await expect(page.getByRole("button", { name: /Заказ №123/u })).toHaveCount(orders ? 1 : 0);

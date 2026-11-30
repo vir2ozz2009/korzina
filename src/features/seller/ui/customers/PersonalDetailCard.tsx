@@ -45,7 +45,9 @@ export function PersonalDetailCard({
     : "без срока";
   const summary = [
     value,
-    terms.scope.type === "all" ? "Товары без скидки" : `Выбранные товары · ${terms.scope.ids.length}`,
+    terms.scope.type === "all"
+      ? "Товары без скидки"
+      : offer.scopeNames?.slice(0, 3).join(", ") || `Выбранные товары · ${terms.scope.ids.length}`,
     terms.minimumMinor ? `Минимум ${formatMinor(terms.minimumMinor, offer.currency)}` : "Без минимальной суммы",
     offer.goal === "next" ? "1 раз" : "На каждый заказ",
     until,
@@ -73,6 +75,12 @@ export function PersonalDetailCard({
           </span>
         </p>
         <p>{summary}</p>
+        {offer.scopeNames?.length > 3 && (
+          <details>
+            <summary>Ещё {offer.scopeNames.length - 3}</summary>
+            <p>{offer.scopeNames.slice(3).join(", ")}</p>
+          </details>
+        )}
         {terms.discount.type === "percent" && terms.discount.capMinor && (
           <p>Максимум {formatMinor(terms.discount.capMinor, offer.currency)}</p>
         )}
