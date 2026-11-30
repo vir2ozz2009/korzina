@@ -11,6 +11,7 @@ import { personalTerms } from "./issue";
 export const personalExampleInput = z.strictObject({
   draft: personalOfferInput,
   enteredCode: promoCode.nullable().optional(),
+  draftOnly: z.boolean().optional(),
   lines: z
     .array(z.strictObject({ variantId: z.string().min(1).max(120), quantity: z.number().int().min(1).max(999) }))
     .min(1)
@@ -59,7 +60,13 @@ export function personalExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
     env,
     { terms, enteredCode: input.enteredCode, lines: input.lines, confirmed: true, completed: context.buyer.completed },
     now,
-    { ...context, goal: input.draft.goal, replaceId: input.draft.replaceId },
+    {
+      ...context,
+      candidates: input.draftOnly ? [] : context.candidates,
+      goal: input.draft.goal,
+      draftOnly: input.draftOnly,
+      replaceId: input.draft.replaceId,
+    },
   );
   const excluded = input.lines.filter(
     (line) => !result.lines.some((item) => item.variantId === line.variantId && item.available),
@@ -78,6 +85,7 @@ export function personalExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
     after: result,
     excluded,
     exampleProblem: result.exampleProblem,
+    ...(result.draftProblem && { draftProblem: result.draftProblem }),
     winner: label ? { label } : null,
   };
 }

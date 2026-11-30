@@ -23,11 +23,12 @@ export function sellerPersonalOffers(
   const digits = /^[+\d\s()-]+$/u.test(q) ? q.replace(/\D/gu, "") : "";
   if (q && ((digits && digits.length < 4) || (!digits && q.length < 2)))
     throw new ApiError("VALIDATION", "Введите минимум 2 буквы или 4 цифры");
-  const revision = storage.sql
-    .exec<{ revision: string }>(
-      `SELECT CAST(COUNT(*) AS TEXT)||':'||CAST(COALESCE(SUM(p.revision),0) AS TEXT)||':'||COALESCE((SELECT value FROM settings WHERE key='seller_orders_revision'),'0') AS revision FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id`,
+  const meta = storage.sql
+    .exec<{ revision: string; currency: string }>(
+      `SELECT CAST(COUNT(*) AS TEXT)||':'||CAST(COALESCE(SUM(p.revision),0) AS TEXT)||':'||COALESCE((SELECT value FROM settings WHERE key='seller_orders_revision'),'0') AS revision, (SELECT currency FROM catalog_state WHERE id=1) AS currency FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id`,
     )
-    .one().revision;
+    .one();
+  const revision = meta.revision;
   let after: z.infer<typeof cursorInput> | undefined;
   if (cursor)
     try {
@@ -100,6 +101,7 @@ export function sellerPersonalOffers(
         .toArray()[0]
     : undefined;
   return {
+    currency: meta.currency,
     permanent: permanent
       ? { id: permanent.id, revision: permanent.revision, terms: JSON.parse(permanent.terms) as PromoTerms }
       : null,

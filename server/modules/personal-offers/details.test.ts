@@ -43,10 +43,56 @@ it("shows a personal offer and hides order references from managers without orde
   );
   const detail = await getAuth(`/api/seller/personal-offers/${offer.id}?store=test2`, manager.headers);
   expect(detail.status).toBe(200);
-  expect(await detail.json()).toMatchObject({ id: offer.id, recipientId: input.recipientId, status: "used" });
+  expect(await detail.json()).toMatchObject({
+    id: offer.id,
+    recipientId: input.recipientId,
+    status: "used",
+    currency: "VND",
+  });
   const events = await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, manager.headers);
   expect(events.status).toBe(200);
   const body = await events.json();
   expect(JSON.stringify(body)).not.toContain("9501");
   expect(JSON.stringify(body)).toContain("used");
+  expect(body).toMatchObject({
+    items: expect.arrayContaining([expect.objectContaining({ type: "issued", offerRevision: 1 })]),
+  });
+  expect(body).toMatchObject({
+    items: expect.arrayContaining([expect.objectContaining({ type: "used", offerRevision: 1 })]),
+  });
+  expect(JSON.stringify(body)).not.toContain("orderTotalMinor");
+  const ownerEvents = await (
+    await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, owner.headers)
+  ).json();
+  await shopCatalogSql(
+    "UPDATE promo_uses SET released_at=? WHERE order_number=9501 AND offer_id=?",
+    [Date.now() + 1000, offer.id],
+    shop,
+  );
+  const restoredEvents = await (
+    await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, owner.headers)
+  ).json();
+  expect(restoredEvents).toMatchObject({
+    items: expect.arrayContaining([expect.objectContaining({ type: "restored", offerRevision: 1 })]),
+  });
+  expect(ownerEvents).toMatchObject({
+    items: expect.arrayContaining([
+      expect.objectContaining({ type: "used", orderRef: 9501, orderTotalMinor: 49000, orderCurrency: "VND" }),
+    ]),
+  });
+  const revoked = await postAuth(
+    `/api/seller/personal-offers/${offer.id}/revoke?store=test2`,
+    { expectedRevision: 1 },
+    owner.headers,
+  );
+  expect(revoked.status).toBe(200);
+  const afterRevoke = await (
+    await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, owner.headers)
+  ).json();
+  expect(afterRevoke).toMatchObject({
+    items: expect.arrayContaining([
+      expect.objectContaining({ type: "revoked", offerRevision: 2 }),
+      expect.objectContaining({ type: "restored", offerRevision: 2 }),
+    ]),
+  });
 });

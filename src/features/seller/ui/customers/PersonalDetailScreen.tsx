@@ -1,8 +1,9 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
-import { defaultShopTimeZone, formatShopDate, formatShopTimestamp } from "../../../../shared/datetime";
-import { fromBasisPoints } from "../../../../shared/money";
+import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
+import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Sheet } from "../../../../ui/Sheet";
@@ -15,14 +16,14 @@ import {
   useRevokePersonalOffer,
 } from "../../customer-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
-import { GroupRevoke } from "./GroupRevoke";
+import { PersonalDetailCard } from "./PersonalDetailCard";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 import { permanentSummary } from "./permanent-summary";
 
 export function PersonalDetailScreen() {
   const id = useRouterState({ select: (state) => decodeURIComponent(state.location.pathname.split("/").at(-1) ?? "") });
   return (
-    <SellerOrdersShell title="Личное предложение">
+    <SellerOrdersShell title="Личное предложение" tabs={false}>
       {(store, _money, _account, timeZone) => <Details store={store} id={id} timeZone={timeZone} />}
     </SellerOrdersShell>
   );
@@ -30,6 +31,9 @@ export function PersonalDetailScreen() {
 function Details({ store, id, timeZone }: { store: string; id: string; timeZone?: string }) {
   const detail = usePersonalDetail(store, id);
   const cabinet = useCabinet(store);
+  const navigate = useNavigate();
+  const currentHref = useRouterState({ select: (state) => state.location.href });
+  const canSeeOrders = cabinet.data?.current?.role === "owner" || cabinet.data?.current?.permissions.includes("orders");
   const events = usePersonalEvents(store, id);
   const revoke = useRevokePersonalOffer(store);
   const [confirm, setConfirm] = useState(false);
@@ -46,55 +50,61 @@ function Details({ store, id, timeZone }: { store: string; id: string; timeZone?
     <QueryBoundary query={detail} template="list">
       {(offer) => (
         <>
-          <Card>
-            <h2 className="text-title-2">
-              Личная скидка{" "}
-              {offer.terms.discount.type === "percent" ? `${fromBasisPoints(offer.terms.discount.value)}%` : "на сумму"}
-            </h2>
-            <p>
-              {offer.goal === "next" ? "Один раз" : "На каждый заказ"} · {offer.status}
-            </p>
-            <p>
-              {offer.expiresAt
-                ? `До ${formatShopDate(offer.expiresAt - 1, timeZone ?? defaultShopTimeZone)} включительно`
-                : "Без срока"}
-            </p>
-            <p>{offer.terms.kind === "code" ? `Промокод ${offer.terms.code}` : "Автоматически"}</p>
-            {offer.allowedActions.revoke && (
-              <Button
-                full
-                variant="secondary"
-                onClick={() => {
-                  key.current = crypto.randomUUID();
-                  revoke.reset();
-                  setConfirm(true);
-                }}
-              >
-                Отозвать
-              </Button>
-            )}
-            <Button
-              full
-              variant="secondary"
-              disabled={!cabinet.data?.current?.promotions}
-              onClick={() => setRepeat(true)}
-            >
-              Повторить
-            </Button>
-            {offer.batchId && <GroupRevoke store={store} batchId={offer.batchId} />}
-          </Card>
+          <PersonalDetailCard
+            store={store}
+            offer={offer}
+            timeZone={timeZone}
+            revoke={() => {
+              key.current = crypto.randomUUID();
+              revoke.reset();
+              setConfirm(true);
+            }}
+            repeat={() => setRepeat(true)}
+          />
           <Card>
             <h3 className="text-title-3">История</h3>
             {events.data?.pages
               .flatMap((page) => page.items)
               .map((event) => (
-                <p key={event.id}>
-                  {labels[event.type] ?? event.type} · {event.actorLabel} ·{" "}
-                  {formatShopTimestamp(event.occurredAt, timeZone ?? defaultShopTimeZone)}
-                  {event.orderRef ? ` · заказ №${event.orderRef}` : ""}
-                </p>
+                <div key={event.id}>
+                  <p>
+                    {labels[event.type] ?? event.type} · {event.actorLabel} ·{" "}
+                    {formatShopTimestamp(event.occurredAt, timeZone ?? defaultShopTimeZone)}
+                    {event.orderRef && canSeeOrders && (
+                      <Button
+                        variant="soft"
+                        onClick={() => {
+                          rememberCustomerSource(`/seller/orders/${event.orderRef}`, currentHref);
+                          void navigate({
+                            to: "/seller/orders/$number",
+                            params: { number: String(event.orderRef) },
+                            search: { store },
+                          });
+                        }}
+                      >
+                        Заказ №{event.orderRef}
+                      </Button>
+                    )}
+                    {event.orderTotalMinor !== undefined &&
+                      event.orderCurrency &&
+                      canSeeOrders &&
+                      ` · ${formatMinor(event.orderTotalMinor, event.orderCurrency)}`}
+                  </p>
+                  <p className="text-small text-muted-foreground">
+                    Условия: {permanentSummary(offer.terms, offer.currency)} ·{" "}
+                    {event.offerRevision ? `Версия ${event.offerRevision}` : "Версия события не сохранена"}
+                  </p>
+                </div>
               ))}
-            {events.isError && <p role="alert">Не удалось загрузить историю</p>}
+            {events.isSuccess && !events.data.pages[0].items.length && <p>История пока пуста</p>}
+            {events.isError && (
+              <p role="alert">
+                Не удалось загрузить историю{" "}
+                <Button variant="secondary" onClick={() => void events.refetch()}>
+                  Повторить
+                </Button>
+              </p>
+            )}
             {events.hasNextPage && (
               <Button
                 variant="secondary"

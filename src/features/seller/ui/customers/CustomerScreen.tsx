@@ -1,26 +1,26 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { useToast } from "../../../../app/shell/ToastProvider";
-import { defaultShopTimeZone, formatShopDate, formatShopTimestamp } from "../../../../shared/datetime";
-import { fromBasisPoints } from "../../../../shared/money";
+import { defaultShopTimeZone, formatShopDate } from "../../../../shared/datetime";
+import { formatMinor, fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { ListItem } from "../../../../ui/ListItem";
-import { Sheet } from "../../../../ui/Sheet";
 import { useCabinet } from "../../api";
-import { useCustomer, useCustomerOffers, useCustomerOrders, useRevokePersonalOffer } from "../../customer-api";
+import { useCustomer, useCustomerOffers, useCustomerOrders } from "../../customer-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
 import { CustomerContact } from "./CustomerContact";
 import { CustomerPurchases } from "./CustomerPurchases";
+import { customerOrderDetails } from "./customerDetails";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 import { permanentSummary } from "./permanent-summary";
 
 export function CustomerScreen() {
   const id = useRouterState({ select: (state) => decodeURIComponent(state.location.pathname.split("/").at(-1) ?? "") });
   return (
-    <SellerOrdersShell title="Покупатель">
+    <SellerOrdersShell title="Покупатель" tabs={false}>
       {(store, _money, _account, timeZone) => <CustomerCard store={store} id={id} timeZone={timeZone} />}
     </SellerOrdersShell>
   );
@@ -36,9 +36,6 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
   const canManage = shop?.role === "owner" || shop?.teamRole === "manager";
   const canIssue = !!shop?.promotions && canManage;
   const offers = useCustomerOffers(store, id, canManage);
-  const revoke = useRevokePersonalOffer(store);
-  const [revokeOffer, setRevokeOffer] = useState<{ id: string; revision: number }>();
-  const revokeKey = useRef(crypto.randomUUID());
   const [open, setOpen] = useState(false);
   const zone = timeZone ?? defaultShopTimeZone;
   function orderHistory(filter: "all" | "active") {
@@ -59,30 +56,16 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
           {canManage && (
             <Card>
               <h3 className="text-title-3">Личные предложения</h3>
-              {offers.data?.items.map((offer) => (
+              {offers.data?.items.slice(0, 3).map((offer) => (
                 <div key={offer.id}>
                   <ListItem
-                    title={
-                      offer.terms.discount.type === "percent"
-                        ? `Скидка ${fromBasisPoints(offer.terms.discount.value)}%`
-                        : "Скидка"
-                    }
-                    subtitle={`${offer.terms.kind === "code" ? "Промокод" : "Автоматически"} · ${offer.usedCount} применений · ${offer.expiresAt ? `до ${formatShopDate(offer.expiresAt - 1, zone)}` : "без срока"} · ${({ active: "Действует", used: "Использовано", expired: "Истекло", revoked: "Отозвано" } as Record<string, string>)[offer.status] ?? offer.status}`}
+                    title={`Личное · −${offer.terms.discount.type === "percent" ? `${fromBasisPoints(offer.terms.discount.value)}%` : formatMinor(offer.terms.discount.value, offers.data.currency)} · ${person.displayName}`}
+                    subtitle={`${offer.terms.kind === "code" ? "Промокод" : "Автоматически"} · ${offer.goal === "next" ? "Один раз" : "На каждый заказ"} · ${offer.usedCount} применений · ${offer.expiresAt ? `до ${formatShopDate(offer.expiresAt - 1, zone)}` : "без срока"} · ${({ active: "Действует", used: "Использовано", expired: "Истекло", revoked: "Отозвано" } as Record<string, string>)[offer.status] ?? offer.status}`}
                     onClick={() => {
                       rememberCustomerSource(`/seller/personal-offers/${encodeURIComponent(offer.id)}`, currentHref);
                       void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } });
                     }}
                   />
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      revoke.reset();
-                      revokeKey.current = crypto.randomUUID();
-                      setRevokeOffer({ id: offer.id, revision: offer.revision });
-                    }}
-                  >
-                    Отозвать
-                  </Button>
                 </div>
               ))}
               {offers.isError && (
@@ -114,7 +97,7 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
               <ListItem
                 key={order.number}
                 title={`Заказ №${order.number}`}
-                subtitle={formatShopTimestamp(order.createdAt, timeZone ?? defaultShopTimeZone)}
+                subtitle={customerOrderDetails(order, timeZone ?? defaultShopTimeZone)}
                 onClick={() => {
                   rememberCustomerSource(`/seller/orders/${order.number}`, currentHref);
                   void navigate({
@@ -125,7 +108,14 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
                 }}
               />
             ))}
-            {orders.isError && <p role="alert">Не удалось загрузить заказы</p>}
+            {orders.isError && (
+              <p role="alert">
+                Не удалось загрузить заказы{" "}
+                <Button variant="secondary" onClick={() => void orders.refetch()}>
+                  Повторить
+                </Button>
+              </p>
+            )}
             <Button
               full
               variant="secondary"
@@ -198,33 +188,6 @@ function CustomerCard({ store, id, timeZone }: { store: string; id: string; time
               close={() => setOpen(false)}
               onIssued={() => toast("Скидка выдана. Покупатель увидит её в профиле")}
             />
-          )}
-          {revokeOffer && (
-            <Sheet
-              open
-              title="Отозвать скидку?"
-              onOpenChange={(value) => {
-                if (!value && !revoke.isPending) setRevokeOffer(undefined);
-              }}
-            >
-              <p>Покупатель больше не сможет применить эту скидку.</p>
-              {revoke.error && <p role="alert">{revoke.error.message}</p>}
-              <Button
-                full
-                loading={revoke.isPending}
-                onClick={() =>
-                  revoke.mutate(
-                    { ...revokeOffer, key: revokeKey.current },
-                    { onSuccess: () => setRevokeOffer(undefined) },
-                  )
-                }
-              >
-                Отозвать скидку
-              </Button>
-              <Button full variant="secondary" disabled={revoke.isPending} onClick={() => setRevokeOffer(undefined)}>
-                Отмена
-              </Button>
-            </Sheet>
           )}
         </>
       )}

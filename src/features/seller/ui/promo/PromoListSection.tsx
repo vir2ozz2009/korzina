@@ -37,10 +37,6 @@ export function PromoListSection({
         setOffset(0);
       }}
       create={() => setChooser("goals")}
-      openPersonal={() => {
-        setKind("personal");
-        setOffset(0);
-      }}
       openPersonalOffer={(id) => nav.openCustomer(`/seller/personal-offers/${encodeURIComponent(id)}`)}
       open={(id) => nav.open(`/seller/promotions/${id}`, { back: nav.location.href })}
     />

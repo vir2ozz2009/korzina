@@ -41,7 +41,10 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
       });
     if (path === "/api/seller/customers/ref/orders")
       return route.fulfill({
-        json: { items: [{ number: 123, createdAt: 1795924800000, stage: "placed" }], nextCursor: null },
+        json: {
+          items: [{ number: 123, createdAt: 1795924800000, stage: "placed", totalMinor: 100000, currency: "VND" }],
+          nextCursor: null,
+        },
       });
     if (path === "/api/seller/personal-offers" && route.request().method() === "POST") {
       expect(route.request().postDataJSON()).toMatchObject({
@@ -58,19 +61,34 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
     if (path === "/api/seller/personal-offers")
       return route.fulfill({
         json: {
-          items: issued
-            ? [
-                {
-                  id: "offer",
-                  revision: 1,
-                  goal: "next",
-                  status: "active",
-                  usedCount: 0,
-                  expiresAt: null,
-                  terms: { kind: "automatic", discount: { type: "percent", value: 1000 } },
-                },
-              ]
-            : [],
+          items: [
+            ...(issued
+              ? [
+                  {
+                    id: "offer",
+                    revision: 1,
+                    goal: "next",
+                    status: "active",
+                    usedCount: 0,
+                    expiresAt: null,
+                    terms: { kind: "automatic", discount: { type: "percent", value: 1000 } },
+                  },
+                ]
+              : []),
+            ...[1, 2, 3, 4].map((value) => ({
+              id: `base-${value}`,
+              revision: 1,
+              goal: "next",
+              status: "active",
+              usedCount: 0,
+              expiresAt: null,
+              terms: {
+                kind: "automatic",
+                discount: value === 3 ? { type: "fixed", value: 5000 } : { type: "percent", value: value * 100 },
+              },
+            })),
+          ],
+          currency: "VND",
           permanent: null,
           nextCursor: null,
         },
@@ -83,6 +101,12 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
     return route.fulfill({ json: {} });
   });
   await page.goto("/seller/customers/ref?store=test2");
+  await expect(page.getByRole("button", { name: /Личное · −5\s*000/u })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Личное · −4%/u })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Отозвать", exact: true })).toHaveCount(0);
+  const order = page.getByRole("button", { name: /Заказ №123/u });
+  await expect(order).toContainText("Новый");
+  await expect(order).toContainText(/100\s*000/u);
   await page.getByRole("button", { name: "Дать скидку" }).click();
   await page.getByLabel("Размер скидки").fill("10");
   for (const width of [360, 390]) {
@@ -110,5 +134,5 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
   }
   await page.getByRole("button", { name: "Выдать скидку" }).click();
   await expect(page.getByText("Скидка выдана. Покупатель увидит её в профиле")).toBeVisible();
-  await expect(page.getByText("Скидка 10%")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Личное · −10%/u })).toBeVisible();
 });

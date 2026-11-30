@@ -61,6 +61,8 @@ it("opens with a calculated previous order and recalculates when quantity change
   );
   expect(await screen.findByRole("img", { name: "Молоко" })).toBeTruthy();
   expect(screen.getByText("Итого с предложением").parentElement?.textContent).toMatch(/90\s*000/);
+  expect(screen.queryByLabelText("Промокод")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Рассчитать" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Увеличить количество" }));
   await waitFor(() => expect(screen.getByText("Итого с предложением").parentElement?.textContent).toMatch(/180\s*000/));
 });
@@ -119,24 +121,18 @@ it("keeps the newer calculation if the previous product selection finishes late"
   expect(screen.getByText("Итого с предложением").parentElement?.textContent).toMatch(/200\s*000/);
 });
 
-it("does not erase a code being typed while the automatic calculation finishes", async () => {
-  let finish: (() => void) | undefined;
-  request.mockImplementation(async (_url, init) => {
-    if (init?.method !== "POST")
-      return { json: async () => ({ lines: [{ variantId: "v1", quantity: 1, priceMinor: 100000 }] }) };
-    expect(JSON.parse(String(init.body)).enteredCode).toBeNull();
-    return await new Promise((resolve) => {
-      finish = () =>
-        resolve({
-          json: async () => ({
+it("calculates the current personal code without requiring manual entry", async () => {
+  request.mockImplementation(async (_url, init) => ({
+    json: async () =>
+      init?.method === "POST"
+        ? {
             before: { totalMinor: 100000 },
             after: { totalMinor: 90000, adjustments: [], lines: [] },
             excluded: [],
             exampleProblem: null,
-          }),
-        });
-    });
-  });
+          }
+        : { lines: [{ variantId: "v1", quantity: 1, priceMinor: 100000 }] },
+  }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -156,11 +152,9 @@ it("does not erase a code being typed while the automatic calculation finishes",
       />
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(finish).toBeTypeOf("function"));
-  fireEvent.change(screen.getByLabelText("Промокод"), { target: { value: "EXAMPLE" } });
-  await act(async () => {
-    finish?.();
-  });
   await screen.findByText("Итого с предложением");
-  expect((screen.getByLabelText("Промокод") as HTMLInputElement).value).toBe("EXAMPLE");
+  const post = request.mock.calls.find(([, init]) => init?.method === "POST");
+  expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ enteredCode: "EXAMPLE", draftOnly: true });
+  expect(screen.queryByLabelText("Промокод")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Рассчитать" })).toBeNull();
 });

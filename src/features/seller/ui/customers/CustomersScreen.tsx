@@ -18,7 +18,7 @@ import { PersonalOfferForm } from "./PersonalOfferForm";
 import { SavedBatchResult } from "./SavedBatchResult";
 export function CustomersScreen() {
   return (
-    <SellerOrdersShell title="Покупатели">
+    <SellerOrdersShell title="Покупатели" tabs={false}>
       {(store, _money, _account, _timeZone, orders) => <CustomersList store={store} orders={orders} />}
     </SellerOrdersShell>
   );
@@ -70,7 +70,7 @@ function CustomersList({ store, orders }: { store: string; orders: boolean }) {
       {!shortQuery && list.isError && (
         <CustomerListError message={list.error.message} retry={() => void list.refetch()} />
       )}
-      {!shortQuery && list.data && <p>Покупателей: {list.data.pages[0].totalCount}</p>}
+      {!shortQuery && list.data && <p>Совпадений: {list.data.pages[0].totalCount}</p>}
       <CustomerSearch
         value={query}
         change={(value) => {
@@ -151,7 +151,13 @@ function CustomersList({ store, orders }: { store: string; orders: boolean }) {
               }}
             />
           ))}
-      {!shortQuery && list.isSuccess && !list.data.pages[0].items.length && <p>Покупатели не найдены</p>}
+      {!shortQuery && list.isSuccess && !list.data.pages[0].items.length && (
+        <p>
+          {query || inactiveDays
+            ? "Ничего не найдено. Попробуйте другое имя или телефон"
+            : "Покупатели появятся после первого заказа"}
+        </p>
+      )}
       {!shortQuery && list.hasNextPage && (
         <Button variant="secondary" full loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
           Показать ещё

@@ -36,6 +36,7 @@ export function personalOfferDetail(storage: DurableObjectStorage, id: string) {
           : "active";
   return {
     id: row.id,
+    currency: storage.sql.exec<{ currency: string }>("SELECT currency FROM catalog_state WHERE id=1").one().currency,
     recipientId: row.recipientId,
     recipientName: row.recipientName ?? "Покупатель без имени",
     revision: row.revision,
@@ -56,7 +57,13 @@ const cursorSchema = z.object({
   revision: z.number(),
   ordersRevision: z.string(),
 });
-export function personalOfferEvents(storage: DurableObjectStorage, id: string, includeOrder: boolean, cursor?: string) {
+export function personalOfferEvents(
+  storage: DurableObjectStorage,
+  id: string,
+  includeOrder: boolean,
+  cursor?: string,
+  includeMoney = false,
+) {
   const offer = personalOfferDetail(storage, id);
   const ordersRevision = storage.sql
     .exec<{ value: string }>("SELECT value FROM settings WHERE key='seller_orders_revision'")
@@ -71,8 +78,29 @@ export function personalOfferEvents(storage: DurableObjectStorage, id: string, i
       throw new ApiError("VERSION_CONFLICT", "Список обновился");
     }
   const rows = storage.sql
-    .exec<{ id: string; event: string; orderNumber: number | null; actor: string; at: number }>(
-      `SELECT id,event,order_number AS orderNumber,actor,created_at AS at FROM personal_offer_history WHERE offer_id=? AND (? IS NULL OR created_at<? OR (created_at=? AND id>?)) ORDER BY created_at DESC,id LIMIT 11`,
+    .exec<{
+      id: string;
+      event: string;
+      orderNumber: number | null;
+      actor: string;
+      at: number;
+      sourceRevision: number | null;
+      restoreState: number | null;
+      totalMinor: number | null;
+      currency: string | null;
+    }>(
+      `SELECT h.id,h.event,h.order_number AS orderNumber,h.actor,h.created_at AS at,
+      ${includeOrder ? "(SELECT CAST(json_extract(j.value,'$.sourceRevision') AS INTEGER) FROM json_each(o.snapshot,'$.adjustments') j WHERE json_extract(j.value,'$.sourceId')=h.offer_id LIMIT 1)" : "NULL"} AS sourceRevision,
+      CASE WHEN h.event<>'restored' THEN NULL
+        WHEN EXISTS(SELECT 1 FROM personal_offer_events e WHERE e.offer_id=h.offer_id AND e.event IN ('revoked','replaced') AND e.created_at=h.created_at) THEN -1
+        WHEN EXISTS(SELECT 1 FROM personal_offer_events e WHERE e.offer_id=h.offer_id AND e.event IN ('revoked','replaced') AND e.created_at<h.created_at) THEN 1
+        ELSE 0 END AS restoreState,
+      ${includeOrder && includeMoney ? "i.total_minor" : "NULL"} AS totalMinor,
+      ${includeOrder && includeMoney ? "i.currency" : "NULL"} AS currency
+      FROM personal_offer_history h
+      ${includeOrder ? "LEFT JOIN orders o ON o.number=h.order_number" : ""}
+      ${includeOrder && includeMoney ? "LEFT JOIN seller_order_index i ON i.number=h.order_number" : ""}
+      WHERE h.offer_id=? AND (? IS NULL OR h.created_at<? OR (h.created_at=? AND h.id>?)) ORDER BY h.created_at DESC,h.id LIMIT 11`,
       id,
       after?.at ?? null,
       after?.at ?? null,
@@ -87,7 +115,19 @@ export function personalOfferEvents(storage: DurableObjectStorage, id: string, i
       type: row.event,
       occurredAt: row.at,
       actorLabel: row.actor === "system" ? "Система" : "Сотрудник",
+      ...(row.event === "issued"
+        ? { offerRevision: 1 }
+        : row.event === "revoked" || row.event === "replaced"
+          ? { offerRevision: offer.revision }
+          : row.event === "used"
+            ? { offerRevision: row.sourceRevision ?? 1 }
+            : row.event === "restored" && row.restoreState !== null && row.restoreState >= 0
+              ? { offerRevision: row.restoreState === 0 ? 1 : offer.revision }
+              : {}),
       ...(includeOrder && row.orderNumber !== null ? { orderRef: row.orderNumber } : {}),
+      ...(includeOrder && includeMoney && row.totalMinor !== null && row.currency
+        ? { orderTotalMinor: row.totalMinor, orderCurrency: row.currency }
+        : {}),
     })),
     nextCursor:
       rows.length > 10 && last
