@@ -9,7 +9,7 @@ export default defineConfig(({ mode, isPreview }) => {
   return {
     accountId: "2dfac424ca4eaffa25ca82089bf82132",
     worker: {
-      name: production ? "korzina-prod" : "korzina-demo",
+      name: production ? "korzina-stable" : "korzina-demo",
       workersDev: false,
       previewUrls: true,
       entrypoint: mode === "e2e" && !isPreview ? (e2eWorker as typeof entrypoint) : entrypoint,
@@ -23,17 +23,17 @@ export default defineConfig(({ mode, isPreview }) => {
         ASSETS: bindings.assets(),
         PLATFORM: bindings.d1({ id: resources.database.id }),
         BACKUPS: bindings.r2({
-          name: production ? "korzina-backups" : `korzina-${isPreview ? "preview" : "demo"}-backups`,
+          name: production ? "korzina-stable-backups" : `korzina-${isPreview ? "preview" : "demo"}-backups`,
         }),
         RESTORE_PLATFORM: bindings.d1({
           id: production
-            ? "d2d162e4-a77d-4ab0-b264-d0d8bb1a7d18"
+            ? (process.env.STABLE_RESTORE_D1_ID ?? "00000000-0000-0000-0000-000000000000")
             : isPreview
               ? "787c4ed6-f036-48f4-b1fc-af633b8365dd"
               : "41294749-81f0-428e-adf3-2a6ff215c73b",
         }),
         RESTORE_MEDIA: bindings.r2({
-          name: `korzina-${production ? "prod" : isPreview ? "preview" : "demo"}-restore-media`,
+          name: `korzina-${production ? "stable" : isPreview ? "preview" : "demo"}-restore-media`,
         }),
         MEDIA: bindings.r2({ name: resources.media }),
         MEDIA_PUBLIC: bindings.r2({ name: resources.publicMedia }),
@@ -41,9 +41,13 @@ export default defineConfig(({ mode, isPreview }) => {
         MEDIA_PUBLIC_URL: bindings.text(resources.publicOrigin),
         MEDIA_SIGNING_KEY: isPreview ? undefined : bindings.secret(),
         BOOTSTRAP_TELEGRAM_CLIENT_ID: production ? bindings.secret() : undefined,
+        ADDRESS_READ_TOKEN: production ? bindings.secret() : undefined,
+        ENCRYPTION_KEY: production ? bindings.secret() : undefined,
+        PLATFORM_ADMIN_TELEGRAM_IDS: production ? bindings.secret() : undefined,
       },
       compatibilityDate: "2026-11-16",
-      domains: isPreview ? [] : [production ? "prod.korzina.app" : "demo.korzina.app"],
+      compatibilityFlags: production ? ["global_fetch_strictly_public"] : [],
+      domains: isPreview ? [] : [production ? "console.korzina.app" : "demo.korzina.app"],
       triggers: production ? [{ type: "scheduled", schedule: "0 1 * * *" }] : [],
       observability: {
         enabled: true,

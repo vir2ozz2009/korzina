@@ -4,4 +4,5 @@ export type AuthSecrets = {
   PLATFORM_ADMIN_TELEGRAM_IDS?: string;
   ENCRYPTION_KEY?: string;
   MEDIA_SIGNING_KEY?: string;
+  ADDRESS_READ_TOKEN?: string;
 };

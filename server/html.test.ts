@@ -12,10 +12,10 @@ it("production platform exposes login and admin shell without an existing shop",
     },
   };
   const bindings = { ...env, APP_ENV: "production" as const, ASSETS: assets };
-  const root = await serveHtml(new Request("https://prod.korzina.app/"), bindings);
+  const root = await serveHtml(new Request("https://console.korzina.app/"), bindings);
   expect(root.status).toBe(200);
   expect(await root.text()).toContain("Войти через Telegram");
-  const admin = await serveHtml(new Request("https://prod.korzina.app/admin"), bindings);
+  const admin = await serveHtml(new Request("https://console.korzina.app/admin"), bindings);
   expect(admin.status).toBe(200);
   expect(await admin.text()).toContain("admin shell");
 });

@@ -4,7 +4,9 @@ import { storefrontUrl } from "../storefront-url";
 
 export const publicShop = new Hono<{ Bindings: Env }>().get("/:id", async (c) => {
   const row = await c.env.PLATFORM.withSession("first-primary")
-    .prepare("SELECT slug FROM shops WHERE id=? AND status IN ('draft','active','paused')")
+    .prepare(
+      "SELECT s.slug FROM shops s WHERE s.id=? AND s.status IN ('draft','active','paused') AND NOT EXISTS (SELECT 1 FROM platform_settings p WHERE p.key='address-pending:' || s.id)",
+    )
     .bind(c.req.param("id"))
     .first<{ slug: string }>();
   if (!row) throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");

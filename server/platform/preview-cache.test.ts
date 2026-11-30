@@ -48,11 +48,11 @@ it("production разрешает только закреплённый host, а
     await resolveShop(new Request("https://demo.korzina.app/?shop=lavka"), env.PLATFORM, "production"),
   ).toBeUndefined();
   expect(
-    (await resolveShop(new Request("https://prod.korzina.app/", { headers }), env.PLATFORM, "production"))?.slug,
+    (await resolveShop(new Request("https://console.korzina.app/", { headers }), env.PLATFORM, "production"))?.slug,
   ).toBe("lavka");
   await expect(
     resolveShop(
-      new Request("https://prod.korzina.app/", {
+      new Request("https://console.korzina.app/", {
         headers: { "x-korzina-preview-shop": "lavka" },
       }),
       env.PLATFORM,

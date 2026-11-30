@@ -149,8 +149,8 @@ async function featureChange(
   };
 }
 
-async function validateAddress(database: D1Database, next: string) {
-  const status = await slugAvailability(database, next);
+async function validateAddress(database: D1Database, next: string, env: AuthSecrets & Pick<Env, "APP_ENV">) {
+  const status = await slugAvailability(database, next, env);
   if (!status.available) throw new ApiError(status.code, status.message);
 }
 
@@ -159,7 +159,7 @@ async function dataChange(
   shop: ManagedShop,
   input: Extract<ShopChange, { action: "data" }>,
   currencyLocked: boolean,
-  appEnv: string,
+  env: AuthSecrets & Pick<Env, "APP_ENV">,
 ): Promise<PreparedChange> {
   const { name, country, currency, timeZone, theme } = input;
   if (!currencyCodes.includes(currency) || !timeZones.includes(timeZone))
@@ -177,8 +177,16 @@ async function dataChange(
       .bind(name, slug, country, currency, timeZone, JSON.stringify(theme), shop.id),
   ];
   if (slug !== shop.slug) {
-    await validateAddress(database, slug);
-    const suffix = appEnv === "production" ? "korzina.app" : "demo.korzina.app";
+    await validateAddress(database, slug, env);
+    const suffix = env.APP_ENV === "production" ? "korzina.app" : "demo.korzina.app";
+    if (env.APP_ENV === "production")
+      statements.push(
+        database
+          .prepare(
+            "INSERT INTO platform_settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+          )
+          .bind(`address-pending:${shop.id}`, slug),
+      );
     statements.push(
       database
         .prepare("UPDATE domains SET host=? WHERE shop_id=? AND host=?")
@@ -221,11 +229,11 @@ export async function changeShop(
       return commitShopChange(database, mutation, await featureChange(database, shop, input.key, input.enabled));
     case "data":
       try {
-        const prepared = await dataChange(database, shop, input, currencyLocked, secrets.APP_ENV);
+        const prepared = await dataChange(database, shop, input, currencyLocked, secrets);
         return await commitShopChange(database, mutation, prepared);
       } catch (error) {
         if (!(error instanceof ApiError) && input.slug && input.slug !== shop.slug)
-          await validateAddress(database, input.slug);
+          await validateAddress(database, input.slug, secrets);
         throw error;
       }
   }

@@ -45,12 +45,12 @@ export async function resolveShop(
   if (
     namespace === "production" &&
     preview &&
-    url.hostname !== "prod.korzina.app" &&
+    url.hostname !== "console.korzina.app" &&
     url.hostname !== `${preview}.korzina.app`
   )
     throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
   const defaultSlug = url.hostname === "demo.korzina.app" ? "lavka" : "test2";
-  const previewByHost = namespace === "production" && url.hostname !== "prod.korzina.app";
+  const previewByHost = namespace === "production" && url.hostname !== "console.korzina.app";
   const slug =
     (previewByHost ? undefined : preview) ??
     (namespace !== "production" && isDevelopmentHost(url.hostname)

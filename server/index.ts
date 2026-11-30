@@ -20,6 +20,7 @@ import { cabinetRoutes } from "./platform/auth/cabinet-routes";
 import { platformAuth } from "./platform/auth/routes";
 import { shopWebhook } from "./platform/auth/shop-webhook";
 import { launchRoutes } from "./platform/launch-routes";
+import { resolveShop } from "./platform/resolve-shop";
 import { sellerOrderGateway } from "./platform/seller-order-gateway";
 import { shopContexts } from "./platform/shop-context";
 import { authorizeBuyerShop } from "./platform/shop-preview";
@@ -50,6 +51,13 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("*", apiMetrics)
   .use("*", apiRateLimit)
   .get("/health", (c) => c.json({ ok: true }))
+  .get("/platform/address-health", async (c) => {
+    if (c.env.APP_ENV !== "production") return notFound(c);
+    const shop = await resolveShop(c.req.raw, c.env.PLATFORM, c.env.APP_ENV, true);
+    if (!shop) return notFound(c);
+    c.header("Cache-Control", "no-store");
+    return c.json({ id: shop.id, environment: "production" });
+  })
   .get("/media-public/:shop/:id/:name", (c) =>
     localPublicMedia(c.req.raw, c.env, c.req.param("shop"), c.req.param("id"), c.req.param("name")),
   )

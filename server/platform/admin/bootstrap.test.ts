@@ -14,9 +14,12 @@ it("bootstrap exposes a challenge without granting administrator access", async 
     BOOTSTRAP_TELEGRAM_CLIENT_ID: "12345",
     PLATFORM_ADMIN_TELEGRAM_IDS: "90011",
   };
-  const admin = await app.fetch(new Request("https://prod.korzina.app/api/platform/admin/shops"), bindings);
+  const admin = await app.fetch(new Request("https://console.korzina.app/api/platform/admin/shops"), bindings);
   expect(admin.status).toBe(403);
-  const challenge = await app.fetch(new Request("https://prod.korzina.app/api/platform/bootstrap/challenge"), bindings);
+  const challenge = await app.fetch(
+    new Request("https://console.korzina.app/api/platform/bootstrap/challenge"),
+    bindings,
+  );
   expect(challenge.status).toBe(200);
   expect(await challenge.json()).toMatchObject({ clientId: "12345" });
   expect(challenge.headers.get("set-cookie")).toContain("HttpOnly");
@@ -27,19 +30,22 @@ it("valid Telegram signature and allowed ID create a session once; other IDs and
   const { privateKey, publicKey } = await generateKeyPair("RS256", { extractable: true });
   const key = { ...(await exportJWK(publicKey)), kid: "bootstrap-test", alg: "RS256", use: "sig" };
   const realFetch = globalThis.fetch;
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
-    String(input).includes("oauth.telegram.org/.well-known/jwks.json")
-      ? Promise.resolve(Response.json({ keys: [key] }))
-      : realFetch(input, init),
-  );
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    if (url.hostname === "oauth.telegram.org") return Promise.resolve(Response.json({ keys: [key] }));
+    if (url.hostname === "api.cloudflare.com") return Promise.resolve(Response.json({ success: true, result: [] }));
+    if (url.hostname === "bootstrap-example.korzina.app") return app.fetch(new Request(url, init), bindings);
+    return realFetch(input, init);
+  });
   const bindings = {
     ...env,
     APP_ENV: "production",
     BOOTSTRAP_TELEGRAM_CLIENT_ID: "12345",
     PLATFORM_ADMIN_TELEGRAM_IDS: "90011",
     ENCRYPTION_KEY: botFixtureKey,
+    ADDRESS_READ_TOKEN: "test-token",
   };
-  const base = "https://prod.korzina.app";
+  const base = "https://console.korzina.app";
   async function challenge() {
     const response = await app.fetch(
       new Request(`${base}/api/platform/bootstrap/challenge`, { headers: { "CF-Connecting-IP": crypto.randomUUID() } }),
