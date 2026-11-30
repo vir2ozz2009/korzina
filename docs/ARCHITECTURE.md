@@ -110,7 +110,7 @@ docs/
 | demo — тестовый стенд приёмки Андрея (stage), не для продавцов | `demo.korzina.app` (+ `*.demo.korzina.app` после покупки wildcard) | отдельные ресурсы `korzina-demo` |
 | prod | `korzina.app` — лендинг; `*.korzina.app` — магазины (зарезервированные имена — DECISIONS D14/D15) | отдельно, только по решению Андрея; Lavka выключается при запуске |
 
-Подготовка отдельного prod, фактически созданные пустые ресурсы и СТОП выпуска 27.11.2026 — [runbook L2](runbooks/prod-environment.md). Таблица выше описывает целевую схему адресов, не выполненное переключение Lavka.
+История подготовки отдельного prod 27.11.2026 — [runbook L2](runbooks/prod-environment.md); прежний target удаляется, новая схема выпуска не определена. Таблица выше описывает целевую схему адресов, не выполненное переключение Lavka.
 
 Превью ветки: Worker Previews (отдельные Shop DO через `ctx.exports`, D1/R2 `korzina-preview-*`; demo изменяет только `main`). Version URLs для Worker с Durable Objects не выдаются. Действующие привязки и адреса — в [cloudflare.config.ts](../cloudflare.config.ts); обработка фоновых задач — в [Shop.alarm](../server/shop/Shop.ts).
 
