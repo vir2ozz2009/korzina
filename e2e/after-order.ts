@@ -35,7 +35,7 @@ export async function verifyOrderCancellation(page: Page, number: number) {
 
 export async function verifyFavoriteCart(page: Page) {
   // The checkout fixture has an unlimited 350 г variant, independent of the stock of other demo products.
-  const product = page.locator('a[href="/p/product-17"]');
+  const product = page.locator('a[href^="/p/product-17?"]');
   const tile = page.locator("article").filter({ has: product });
   const removeFavorite = tile.getByRole("button", { name: "Убрать из избранного", exact: true });
   const addFavorite = tile.getByRole("button", { name: "Добавить в избранное", exact: true });

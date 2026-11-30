@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
 import { selectOffer } from "../../../shared/catalog/offer";
 import type { useCart } from "../../cart";
@@ -28,6 +29,9 @@ export function toTiles({
     const available = selectOffer(product.variants, [], product.id);
     const group =
       variant.groupPromos?.[0] ?? product.variants.find((item) => item.groupPromos?.length)?.groupPromos?.[0];
+    // Native link previews/open-in-new-tab bypass ShopNavigation's click handler.
+    const search = new URLSearchParams(manual ? { variant: manual.id } : undefined);
+    if (bootstrap) search.set("shop", bootstrap.slug);
     return {
       ...(group && {
         promotion:
@@ -37,7 +41,7 @@ export function toTiles({
       action: createElement(FavoriteButton, { id: product.id }),
       name: product.name,
       image: product.image ?? undefined,
-      href: `/p/${product.id}${manual ? `?variant=${encodeURIComponent(manual.id)}` : ""}`,
+      href: `/p/${encodeURIComponent(product.id)}${search.size ? `?${search}` : ""}`,
       unit: multiple ? "" : (manual?.name ?? offer.unit),
       variants: available.multiple ? { label: available.unit, open: () => choose(product.id) } : undefined,
       from: !manual && offer.from,
