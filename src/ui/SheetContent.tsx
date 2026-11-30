@@ -12,6 +12,7 @@ export function SheetContent({
   returnFocus,
   form = false,
   screen = false,
+  concealed = false,
   children,
 }: {
   open: boolean;
@@ -22,6 +23,7 @@ export function SheetContent({
   returnFocus?: RefObject<HTMLElement | null>;
   form?: boolean;
   screen?: boolean;
+  concealed?: boolean;
   children: ReactNode;
 }) {
   const descriptionId = useId();
@@ -35,7 +37,7 @@ export function SheetContent({
       noBodyStyles={form || screen}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-foreground/40" />
+        <Drawer.Overlay className={`fixed inset-0 z-40 bg-foreground/40 ${concealed ? "invisible" : ""}`} />
         <Drawer.Content
           ref={sheet}
           onCloseAutoFocus={(event) => {
@@ -47,7 +49,7 @@ export function SheetContent({
           data-form-sheet={form || screen || undefined}
           data-screen-sheet={screen || undefined}
           aria-describedby={description ? descriptionId : undefined}
-          className={`fixed inset-x-0 z-50 mx-auto flex max-w-(--content-max) flex-col bg-card outline-none ${screen ? "h-(--sheet-viewport-height,100dvh)" : "rounded-t-xl px-5 pt-3 pb-[max(1.25rem,var(--safe-bottom))] shadow-sheet"}`}
+          className={`fixed inset-x-0 z-50 mx-auto flex max-w-(--content-max) flex-col bg-card outline-none ${concealed ? "invisible" : ""} ${screen ? "h-(--sheet-viewport-height,100dvh)" : "rounded-t-xl px-5 pt-3 pb-[max(1.25rem,var(--safe-bottom))] shadow-sheet"}`}
         >
           {!form && !screen && <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-pill bg-border" />}
           <div

@@ -1,6 +1,14 @@
 import type { Cart } from "../../../../shared/contracts/cart";
 import { addMinor, formatMinor, multiplyMinor } from "../../../../shared/money";
 
+export type PersonalExampleQuote = {
+  before: Cart;
+  after: Cart;
+  excluded: { variantId: string }[];
+  exampleProblem: string | null;
+  winner?: { label: string } | null;
+};
+
 export function PersonalExampleNotice({ groupRecipient }: { groupRecipient?: { id: string; displayName: string } }) {
   return (
     <>
@@ -18,12 +26,10 @@ export function PersonalExampleNotice({ groupRecipient }: { groupRecipient?: { i
 }
 
 export function PersonalExampleSummary({
-  before,
   after,
   winner,
   currency,
 }: {
-  before: Cart;
   after: Cart;
   winner?: { label: string } | null;
   currency: string;
@@ -35,10 +41,6 @@ export function PersonalExampleSummary({
       <div className="flex justify-between gap-3">
         <span>Товары</span>
         <span>{formatMinor(items, currency)}</span>
-      </div>
-      <div className="flex justify-between gap-3">
-        <span>До нового предложения</span>
-        <span>{formatMinor(before.totalMinor, currency)}</span>
       </div>
       {after.adjustments.length ? (
         after.adjustments.map((adjustment, index) => (

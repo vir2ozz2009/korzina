@@ -22,7 +22,6 @@ import { PersonalMethod } from "./PersonalMethod";
 import { PersonalPeriod, useOfferPeriod } from "./PersonalPeriod";
 import { useOfferScope } from "./PersonalScope";
 import { PersonalSummary } from "./PersonalSummary";
-
 export function PersonalOfferForm({
   store,
   id,
@@ -70,6 +69,7 @@ export function PersonalOfferForm({
   const [confirmGroup, setConfirmGroup] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
   const [showExample, setShowExample] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [discard, setDiscard] = useState(false);
   const attempt = useRef<{ value: string; key: string }>(undefined);
@@ -146,6 +146,7 @@ export function PersonalOfferForm({
   return (
     <Sheet
       open={visible}
+      concealed={showExample && pickerOpen}
       title={title}
       form
       onBack={sheetBack}
@@ -160,7 +161,7 @@ export function PersonalOfferForm({
         <DiscardOffer close={close} back={() => setDiscard(false)} />
       ) : showExample && catalog.data ? (
         <OfferExample
-          store={store}
+          {...{ store, onPickerOpenChange: setPickerOpen }}
           draft={draft()}
           selection={batch?.selection}
           catalog={catalog.data}
