@@ -10,8 +10,12 @@ it("shows a personal offer and hides order references from managers without orde
   const shop = "korzina-demo-test2";
   const owner = await sellerFixture(shop);
   const manager = await sellerFixture(shop, "employee", []);
+  const ordersOnly = await sellerFixture(shop, "employee", ["orders"]);
   await env.PLATFORM.prepare("UPDATE memberships SET team_role='manager' WHERE shop_id=? AND account_id=?")
     .bind(shop, manager.accountId)
+    .run();
+  await env.PLATFORM.prepare("UPDATE memberships SET team_role='manager' WHERE shop_id=? AND account_id=?")
+    .bind(shop, ordersOnly.accountId)
     .run();
   await env.PLATFORM.prepare("INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES(?,'promotions',1)")
     .bind(shop)
@@ -61,6 +65,11 @@ it("shows a personal offer and hides order references from managers without orde
     items: expect.arrayContaining([expect.objectContaining({ type: "used", offerRevision: 1 })]),
   });
   expect(JSON.stringify(body)).not.toContain("orderTotalMinor");
+  const ordersOnlyEvents = await (
+    await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, ordersOnly.headers)
+  ).json();
+  expect(JSON.stringify(ordersOnlyEvents)).toContain("9501");
+  expect(JSON.stringify(ordersOnlyEvents)).not.toContain("orderTotalMinor");
   const ownerEvents = await (
     await getAuth(`/api/seller/personal-offers/${offer.id}/events?store=test2`, owner.headers)
   ).json();
