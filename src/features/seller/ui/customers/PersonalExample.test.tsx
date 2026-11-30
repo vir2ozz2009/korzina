@@ -47,5 +47,6 @@ it("reports unavailable products in the automatically calculated example", async
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
   expect(await screen.findByText("Товар недоступен")).toBeTruthy();
   expect(screen.getByText("Исключено недоступных товаров: 1")).toBeTruthy();
+  expect(screen.getByText("Скидка 10%").parentElement?.textContent).toMatch(/0/);
   expect(screen.getByText("Скидка действует на товары без скидки")).toBeTruthy();
 });

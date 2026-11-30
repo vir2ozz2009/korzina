@@ -119,9 +119,15 @@ test("13.1: manager without orders selects an audience and opens its example", a
     if (path === "/api/seller/personal-offers/audience")
       return route.fulfill({
         json: {
-          items: [{ id: "ref", displayName: "Анна", phone: null, telegramUsername: null, confirmed: true }],
-          totalCount: 1,
-          eligibleCount: 1,
+          items: Array.from({ length: 12 }, (_, index) => ({
+            id: index === 0 ? "ref" : `ref-${index}`,
+            displayName: index === 0 ? "Анна" : `Покупатель ${index}`,
+            phone: null,
+            telegramUsername: null,
+            confirmed: true,
+          })),
+          totalCount: 12,
+          eligibleCount: 12,
           revision: "1",
           filterDate: "2026-11-29",
           nextCursor: null,
@@ -170,7 +176,16 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await expect(page.getByRole("checkbox", { name: /Анна/u })).toBeVisible();
   await expect(page.getByText(/В работе/u)).toHaveCount(0);
   await page.getByRole("checkbox", { name: /Анна/u }).check();
-  await page.getByRole("button", { name: "Выдать предложение · 1" }).click();
+  const issue = page.getByRole("button", { name: "Выдать предложение · 1" });
+  await expect(issue).toBeInViewport();
+  await page.screenshot({ path: "test-results/customer-selection-390.png", animations: "disabled" });
+  await testInfo.attach("customer-selection-390.png", {
+    path: "test-results/customer-selection-390.png",
+    contentType: "image/png",
+  });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(issue).toBeInViewport();
+  await issue.click();
   await page.getByLabel("Размер скидки").fill("10");
   await page.getByRole("button", { name: "Посмотреть в корзине" }).click();
   await expect(page.getByText("Пример для Анна · ref. У других покупателей итог может отличаться.")).toBeVisible();

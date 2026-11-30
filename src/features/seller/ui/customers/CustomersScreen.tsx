@@ -164,36 +164,38 @@ function CustomersList({ store, orders }: { store: string; orders: boolean }) {
         </Button>
       )}
       {selecting && (
-        <Button
-          full
-          disabled={shortQuery || !list.isSuccess || (all ? !list.data?.pages[0].totalCount : !selected.length)}
-          onClick={() =>
-            setBatch(
-              all
-                ? {
-                    selection: {
-                      type: "all",
-                      query,
-                      inactiveDays: inactiveDays ? Number(inactiveDays) : null,
-                      revision: list.data?.pages[0].revision ?? "",
-                      filterDate: list.data?.pages[0].filterDate ?? "",
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-(--content-max) bg-card px-3 pt-3 pb-[max(0.75rem,var(--safe-bottom))]">
+          <Button
+            full
+            disabled={shortQuery || !list.isSuccess || (all ? !list.data?.pages[0].totalCount : !selected.length)}
+            onClick={() =>
+              setBatch(
+                all
+                  ? {
+                      selection: {
+                        type: "all",
+                        query,
+                        inactiveDays: inactiveDays ? Number(inactiveDays) : null,
+                        revision: list.data?.pages[0].revision ?? "",
+                        filterDate: list.data?.pages[0].filterDate ?? "",
+                      },
+                      total: list.data?.pages[0].totalCount ?? 0,
+                      eligible: list.data?.pages[0].eligibleCount ?? 0,
+                    }
+                  : {
+                      selection: { type: "ids", ids: selected },
+                      total: selected.length,
+                      eligible:
+                        list.data?.pages
+                          .flatMap((page) => page.items)
+                          .filter((item) => selected.includes(item.id) && item.confirmed).length ?? 0,
                     },
-                    total: list.data?.pages[0].totalCount ?? 0,
-                    eligible: list.data?.pages[0].eligibleCount ?? 0,
-                  }
-                : {
-                    selection: { type: "ids", ids: selected },
-                    total: selected.length,
-                    eligible:
-                      list.data?.pages
-                        .flatMap((page) => page.items)
-                        .filter((item) => selected.includes(item.id) && item.confirmed).length ?? 0,
-                  },
-            )
-          }
-        >
-          Выдать предложение · {all ? list.data?.pages[0].totalCount : selected.length}
-        </Button>
+              )
+            }
+          >
+            Выдать предложение · {all ? list.data?.pages[0].totalCount : selected.length}
+          </Button>
+        </div>
       )}
       {savedBatch && <SavedBatchResult store={store} id={savedBatch} close={() => setSavedBatch(undefined)} />}
       {batch && (
