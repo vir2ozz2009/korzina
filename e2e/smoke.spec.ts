@@ -105,8 +105,10 @@ test("витрина своего магазина → фасовка/корзи
   await link.scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => window.scrollY);
   const href = await link.getAttribute("href");
+  if (!href) throw new Error("Missing product link");
+  const productPath = new URL(href, page.url()).pathname;
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`${href}\\?shop=test2$`));
+  await expect(page).toHaveURL((url) => url.pathname === productPath && url.searchParams.get("shop") === "test2");
   await checkWidths(page, "product");
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect
