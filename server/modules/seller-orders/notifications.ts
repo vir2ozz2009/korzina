@@ -2,7 +2,7 @@ import { formatShopDay } from "../../../src/shared/datetime";
 import { formatMinor } from "../../../src/shared/money";
 import type { AuthSecrets } from "../../auth/config";
 import { TelegramRequestError, telegramApi } from "../../auth/telegram-api";
-import { storefrontUrl } from "../../platform/storefront-url";
+import { notificationOrigin, storefrontUrl } from "../../platform/storefront-url";
 import { staffBot, staffBotToken } from "../../platform/team/bot";
 import { staffRecipients } from "../../platform/team/notifications";
 import { shopTimeZoneSql } from "../../shop/time-zone";
@@ -80,7 +80,7 @@ export async function sendOrderNotifications(storage: DurableObjectStorage, env:
   if (queue.length) {
     const bot = await staffBot(env.PLATFORM, shop);
     const token = await staffBotToken(bot, shop, env);
-    const origin = env.APP_ENV === "production" ? "https://korzina.app" : "https://demo.korzina.app";
+    const origin = notificationOrigin(env.APP_ENV);
     const buyerSlug =
       token && queue.some(({ kind }) => kind !== "new")
         ? await env.PLATFORM.withSession("first-primary")

@@ -1,7 +1,8 @@
-import { environmentResources } from "../server/platform/config.ts";
+import { environmentResources, stableD1Ids } from "../server/platform/config.ts";
 
 export function platformTarget(local: boolean, preview: boolean, branch: string, production = false) {
   if (production && (local || preview)) throw new Error("Prod несовместим с local/preview");
+  if (production) stableD1Ids();
   if (production && branch !== "main") throw new Error("Prod D1 меняет только main");
   if (!local && !preview && branch !== "main") {
     throw new Error("Demo D1 меняет только main; для ветки используйте --preview");

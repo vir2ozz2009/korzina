@@ -5,7 +5,7 @@ import { resolveShop } from "../resolve-shop";
 
 export const sellerAccess = new Hono<SellerEnv>()
   .use("*", async (c, next) => {
-    const shop = await resolveShop(c.req.raw, c.env.PLATFORM);
+    const shop = await resolveShop(c.req.raw, c.env.PLATFORM, c.env.APP_ENV);
     if (!shop) throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
     c.set("shopId", shop.id);
     await next();

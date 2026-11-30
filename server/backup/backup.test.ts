@@ -1,7 +1,9 @@
+import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, beforeEach, expect, it } from "vitest";
 import { buy, customer, getQuote, setupCheckout } from "../modules/checkout/testing";
 import { setupPlatform } from "../testing/platform";
+import { backupCoordinatorId } from "./coordinator";
 import { allObjects, backupRoot } from "./media";
 import { retainedKeys } from "./retention";
 import { createBackup, scheduledBackup, verifyRestore } from "./service";
@@ -84,4 +86,31 @@ it("L2: Cron запрещён на demo; месячный drill повторяе
   expect((await env.BACKUPS.list({ prefix: `${backupRoot}reports/` })).objects).toHaveLength(1);
   await scheduledBackup({ ...env, APP_ENV: "production" }, exports, Date.parse("2026-12-01T01:00:00Z"));
   expect((await env.BACKUPS.list({ prefix: `${backupRoot}reports/` })).objects).toHaveLength(2);
+});
+
+it("RELEASE-SIMPLE: retry after a completed schedule does not replace its backup with newer data", async () => {
+  const time = Date.parse("2026-11-29T01:00:00Z");
+  const key = `${backupRoot}runs/${new Date(time).toISOString()}.json`;
+  await scheduledBackup({ ...env, APP_ENV: "production" }, exports, time);
+  const before = await (await env.BACKUPS.get(key))?.text();
+  const previous = await env.PLATFORM.prepare("SELECT name FROM shops WHERE id=?")
+    .bind("korzina-demo-test2")
+    .first<string>("name");
+  try {
+    await env.PLATFORM.prepare("UPDATE shops SET name=? WHERE id=?")
+      .bind("Changed after backup", "korzina-demo-test2")
+      .run();
+    await scheduledBackup({ ...env, APP_ENV: "production" }, exports, time);
+    expect(await (await env.BACKUPS.get(key))?.text()).toBe(before);
+  } finally {
+    await env.PLATFORM.prepare("UPDATE shops SET name=? WHERE id=?").bind(previous, "korzina-demo-test2").run();
+  }
+});
+
+it("RELEASE-SIMPLE: coordinator cannot run a production schedule in demo or from a shop", async () => {
+  for (const id of [backupCoordinatorId, "korzina-demo-test2"]) {
+    await runInDurableObject(exports.Shop.get(exports.Shop.idFromName(id)), async (shop) => {
+      await expect(shop.scheduledBackup(Date.now())).rejects.toThrow("Wrong backup coordinator");
+    });
+  }
 });

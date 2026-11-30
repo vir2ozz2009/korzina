@@ -1,8 +1,6 @@
 import type { ShopChange } from "../../../src/shared/contracts/admin";
 import { ApiError } from "../../../src/shared/errors";
 import { flags, isFeatureKey } from "../../../src/shared/flags";
-import { currencyCodes, timeZones } from "../../../src/shared/region-data";
-import { THEME_PRESETS, validateCustomColor } from "../../../src/shared/theme-presets";
 import type { AuthSecrets } from "../../auth/config";
 import { telegramApi } from "../../auth/telegram-api";
 import type { CommandIdentity } from "../../middleware/idempotency";
@@ -10,10 +8,10 @@ import { scheduleSellerCleanup } from "../cleanup";
 import { staffBot, staffBotToken } from "../team/bot";
 import { auditEvent, platformReplay } from "./commands";
 import { prepareOwnerInvite } from "./invitation-link";
-import { slugAvailability } from "./registry";
+import { dataChange, validateAddress } from "./shop-data-change";
 import { type ManagedShop, managedShop } from "./shop-detail";
 
-type PreparedChange = {
+export type PreparedChange = {
   action: string;
   changed: object;
   statements: D1PreparedStatement[];
@@ -149,59 +147,6 @@ async function featureChange(
   };
 }
 
-async function validateAddress(database: D1Database, next: string) {
-  const status = await slugAvailability(database, next);
-  if (!status.available) throw new ApiError(status.code, status.message);
-}
-
-async function dataChange(
-  database: D1Database,
-  shop: ManagedShop,
-  input: Extract<ShopChange, { action: "data" }>,
-  currencyLocked: boolean,
-  appEnv: string,
-): Promise<PreparedChange> {
-  const { name, country, currency, timeZone, theme } = input;
-  if (!currencyCodes.includes(currency) || !timeZones.includes(timeZone))
-    throw new ApiError("VALIDATION", "Проверьте валюту и часовой пояс");
-  if ("custom" in theme ? !validateCustomColor(theme.custom).ok : !THEME_PRESETS.some(({ id }) => id === theme.preset))
-    throw new ApiError("VALIDATION", "Проверьте цвет оформления");
-  if (currencyLocked && shop.currency && shop.currency !== currency)
-    throw new ApiError("CURRENCY_LOCKED", "Валюта закреплена после первого заказа");
-  const slug = input.slug ?? shop.slug;
-  if (slug !== shop.slug && shop.status !== "draft")
-    throw new ApiError("SLUG_LOCKED", "Адрес можно изменить только в черновике");
-  const statements = [
-    database
-      .prepare("UPDATE shops SET name=?,slug=?,country=?,currency=?,time_zone=?,theme=? WHERE id=?")
-      .bind(name, slug, country, currency, timeZone, JSON.stringify(theme), shop.id),
-  ];
-  if (slug !== shop.slug) {
-    await validateAddress(database, slug);
-    const suffix = appEnv === "production" ? "korzina.app" : "demo.korzina.app";
-    statements.push(
-      database
-        .prepare("UPDATE domains SET host=? WHERE shop_id=? AND host=?")
-        .bind(`${slug}.${suffix}`, shop.id, `${shop.slug}.${suffix}`),
-    );
-  }
-  return {
-    action: "shop.data",
-    changed: {
-      from: {
-        name: shop.name,
-        slug: shop.slug,
-        country: shop.country,
-        currency: shop.currency,
-        timeZone: shop.timeZone,
-        theme: shop.theme && JSON.parse(shop.theme),
-      },
-      to: { name, slug, country, currency, timeZone, theme },
-    },
-    statements,
-  };
-}
-
 export async function changeShop(
   database: D1Database,
   mutation: ShopMutation,
@@ -221,11 +166,11 @@ export async function changeShop(
       return commitShopChange(database, mutation, await featureChange(database, shop, input.key, input.enabled));
     case "data":
       try {
-        const prepared = await dataChange(database, shop, input, currencyLocked, secrets.APP_ENV);
+        const prepared = await dataChange(database, shop, input, currencyLocked, secrets);
         return await commitShopChange(database, mutation, prepared);
       } catch (error) {
         if (!(error instanceof ApiError) && input.slug && input.slug !== shop.slug)
-          await validateAddress(database, input.slug);
+          await validateAddress(database, input.slug, secrets);
         throw error;
       }
   }

@@ -13,7 +13,7 @@ export function AdminAccessError({ returnToRegistry }: { returnToRegistry?: bool
   const access = useOpenAdmin();
   const navigate = useNavigate();
   const [login, setLogin] = useState(false);
-  if (location.hostname === "prod.korzina.app") {
+  if (location.hostname === "console.korzina.app") {
     return (
       <EmptyState
         title="Войдите в админку"

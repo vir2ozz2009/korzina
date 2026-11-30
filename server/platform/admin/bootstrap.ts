@@ -58,7 +58,7 @@ export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables
     const clientId = c.env.BOOTSTRAP_TELEGRAM_CLIENT_ID;
     if (
       c.env.APP_ENV !== "production" ||
-      new URL(c.req.url).hostname !== "prod.korzina.app" ||
+      new URL(c.req.url).hostname !== "console.korzina.app" ||
       !/^[1-9][0-9]{0,15}$/.test(clientId ?? "")
     )
       throw denied("configuration");
@@ -72,7 +72,7 @@ export const bootstrapRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables
     const nonce = cookieValue(c.req.raw, challengeCookie);
     if (
       c.env.APP_ENV !== "production" ||
-      new URL(c.req.url).hostname !== "prod.korzina.app" ||
+      new URL(c.req.url).hostname !== "console.korzina.app" ||
       !clientId ||
       !nonce ||
       !/^[a-f0-9]{64}$/.test(nonce)

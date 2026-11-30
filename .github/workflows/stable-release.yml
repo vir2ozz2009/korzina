@@ -1,0 +1,119 @@
+name: Stable release
+run-name: "release:${{ inputs.operation }}:${{ inputs.sha }}:${{ inputs.demo_run }}:${{ inputs.target_sha }}"
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "promote, rollback, bootstrap, initialize или reconcile"
+        required: true
+        type: choice
+        options: [promote, rollback, bootstrap, initialize, reconcile]
+      sha:
+        description: "Полный SHA кандидата или исходной версии для rollback"
+        required: false
+        type: string
+      demo_run:
+        description: "ID успешного Demo smoke (для rollback/reconcile оставить пустым)"
+        required: false
+        type: string
+      target_sha:
+        description: "SHA возвращаемой версии (для rollback/reconcile)"
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: korzina-stable-release
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/release-authorize.ts "$OPERATION" "$CANDIDATE_SHA" "$DEMO_RUN" "$TARGET_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_APPROVER_ID: ${{ vars.STABLE_APPROVER_ID }}
+          OPERATION: ${{ inputs.operation }}
+          CANDIDATE_SHA: ${{ inputs.sha }}
+          DEMO_RUN: ${{ inputs.demo_run }}
+          TARGET_SHA: ${{ inputs.target_sha }}
+      - uses: actions/checkout@v4
+        if: inputs.operation == 'promote' || inputs.operation == 'bootstrap'
+        with:
+          ref: ${{ inputs.sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Build candidate without stable credentials
+        if: inputs.operation == 'promote' || inputs.operation == 'bootstrap'
+        run: |
+          docker run --rm --volume "$GITHUB_WORKSPACE/candidate:/app" --workdir /app \
+            --env STABLE_PLATFORM_D1_ID --env STABLE_RESTORE_D1_ID node:24.22.1@sha256:d862bb5d082c5ae0210ac07e8c0344cb8cf7bef6d78e9b8c50c179da923108ea \
+            sh -c 'git config --global --add safe.directory /app && npm ci --no-audit --no-fund && npm run build:prod'
+          node scripts/release-build-verify.ts candidate/.cloudflare/output/v1 "$CANDIDATE_SHA"
+          (cd candidate && node ../scripts/check-bundle.ts --prod)
+        env:
+          STABLE_PLATFORM_D1_ID: ${{ vars.STABLE_PLATFORM_D1_ID }}
+          STABLE_RESTORE_D1_ID: ${{ vars.STABLE_RESTORE_D1_ID }}
+          CANDIDATE_SHA: ${{ inputs.sha }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.operation == 'promote' || inputs.operation == 'bootstrap'
+        with:
+          name: stable-build-${{ github.run_id }}
+          path: candidate/.cloudflare/output/v1/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+  release:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: stable-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        if: inputs.operation == 'promote' || inputs.operation == 'bootstrap'
+        with:
+          name: stable-build-${{ github.run_id }}
+          path: .cloudflare/output/v1
+      - run: node scripts/release-build-verify.ts .cloudflare/output/v1 "$CANDIDATE_SHA"
+        if: inputs.operation == 'promote' || inputs.operation == 'bootstrap'
+        env:
+          STABLE_PLATFORM_D1_ID: ${{ vars.STABLE_PLATFORM_D1_ID }}
+          STABLE_RESTORE_D1_ID: ${{ vars.STABLE_RESTORE_D1_ID }}
+          CANDIDATE_SHA: ${{ inputs.sha }}
+      - run: node scripts/release-live.ts "$OPERATION" "$CANDIDATE_SHA" "$DEMO_RUN" "$TARGET_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.STABLE_CLOUDFLARE_TOKEN }}
+          MEDIA_SIGNING_KEY: ${{ secrets.STABLE_MEDIA_SIGNING_KEY }}
+          BOOTSTRAP_TELEGRAM_CLIENT_ID: ${{ secrets.STABLE_BOOTSTRAP_TELEGRAM_CLIENT_ID }}
+          ADDRESS_READ_TOKEN: ${{ secrets.STABLE_ADDRESS_READ_TOKEN }}
+          ENCRYPTION_KEY: ${{ secrets.STABLE_ENCRYPTION_KEY }}
+          PLATFORM_ADMIN_TELEGRAM_IDS: ${{ secrets.STABLE_PLATFORM_ADMIN_TELEGRAM_IDS }}
+          STABLE_BOOTSTRAP_APPROVED: ${{ vars.STABLE_BOOTSTRAP_APPROVED }}
+          STABLE_PLATFORM_D1_ID: ${{ vars.STABLE_PLATFORM_D1_ID }}
+          STABLE_RESTORE_D1_ID: ${{ vars.STABLE_RESTORE_D1_ID }}
+          STABLE_APPROVER_ID: ${{ vars.STABLE_APPROVER_ID }}
+          RELEASE_SMOKE_SHOP: ${{ vars.RELEASE_SMOKE_SHOP }}
+          OPERATION: ${{ inputs.operation }}
+          CANDIDATE_SHA: ${{ inputs.sha }}
+          DEMO_RUN: ${{ inputs.demo_run }}
+          TARGET_SHA: ${{ inputs.target_sha }}

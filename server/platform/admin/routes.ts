@@ -10,6 +10,7 @@ import { type CommandVariables, idempotency } from "../../middleware/idempotency
 import { invalidateShopAddress } from "../resolve-shop";
 import { shopContexts } from "../shop-context";
 import { requireAdmin } from "./access";
+import { completeDraftAddress } from "./address-readiness";
 import { createDraft, registry, slugAvailability } from "./registry";
 import { botCoordinator } from "./shop-bot";
 import { changeShop } from "./shop-change";
@@ -29,10 +30,14 @@ export const adminRoutes = new Hono<{
   .get(
     "/shops/slug-availability",
     zValidator("query", z.object({ slug: z.string().max(63) }), validationFailure),
-    async (c) => c.json(await slugAvailability(c.env.PLATFORM, c.req.valid("query").slug)),
+    async (c) => c.json(await slugAvailability(c.env.PLATFORM, c.req.valid("query").slug, c.env)),
   )
   .get("/shops/:id", async (c) => {
     const id = c.req.param("id");
+    const pending = await c.env.PLATFORM.prepare("SELECT 1 FROM platform_settings WHERE key=?")
+      .bind(`address-pending:${id}`)
+      .first();
+    if (pending) throw new ApiError("SHOP_NOT_FOUND", "Адрес магазина ещё подготавливается");
     const shop = await managedShop(c.env.PLATFORM, id);
     const stats = await exports.Shop.get(exports.Shop.idFromName(id)).adminShopStats();
     const detail = await shopDetail(c.env.PLATFORM, c.env, c.req.raw, shop, stats.products, c.get("actorId"));
@@ -72,6 +77,7 @@ export const adminRoutes = new Hono<{
         ...(changedAddress && input.slug ? [invalidateShopAddress(c.env.APP_ENV, input.slug)] : []),
       ]).catch(() => {});
     }
+    if (c.env.APP_ENV === "production" && input.action === "data") await completeDraftAddress(c.env.PLATFORM, id);
     return c.json(result);
   })
   .post("/shops/:id/bot", authBodyLimit, authCommand, zValidator("json", botChange, validationFailure), async (c) => {
@@ -90,6 +96,8 @@ export const adminRoutes = new Hono<{
     if (!result.ok) throw new ApiError(result.code, result.message);
     return c.json(result.result);
   })
-  .post("/shops", authBodyLimit, authCommand, zValidator("json", shopDraftInput, validationFailure), async (c) =>
-    c.json(await createDraft(c.env.PLATFORM, c.env, c.get("actorId"), c.get("command"), c.req.valid("json")), 201),
-  );
+  .post("/shops", authBodyLimit, authCommand, zValidator("json", shopDraftInput, validationFailure), async (c) => {
+    const result = await createDraft(c.env.PLATFORM, c.env, c.get("actorId"), c.get("command"), c.req.valid("json"));
+    if (c.env.APP_ENV === "production") await completeDraftAddress(c.env.PLATFORM, result.id);
+    return c.json(result, 201);
+  });

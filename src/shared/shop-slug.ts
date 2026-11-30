@@ -1,5 +1,9 @@
 const reserved = new Set([
   "www",
+  "console",
+  "media",
+  "media-stable",
+  "stable",
   "app",
   "admin",
   "api",

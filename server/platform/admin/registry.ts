@@ -7,6 +7,7 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { scheduleSellerCleanup } from "../cleanup";
 import { shopRecord, shopStatements } from "../create-shop";
 import { storefrontUrl } from "../storefront-url";
+import { infrastructureAddressAvailable } from "./address-infrastructure";
 import { auditEvent, commandResult, platformReplay } from "./commands";
 import { prepareOwnerInvite } from "./invitation-link";
 
@@ -35,6 +36,7 @@ export async function registry(database: D1Database, request: Request, appEnv: s
     COALESCE(r.orders7d,0) AS orders7d
     FROM shops s LEFT JOIN recent r ON s.id=r.shop_id
     WHERE s.status IN ('draft','active','paused')
+      AND NOT EXISTS (SELECT 1 FROM platform_settings p WHERE p.key='address-pending:' || s.id)
     ORDER BY s.created_at DESC, s.id`)
     .bind(Date.now() - 7 * day)
     .all<RegistryShop>();
@@ -46,11 +48,19 @@ export async function registry(database: D1Database, request: Request, appEnv: s
   }));
 }
 
-export async function slugAvailability(database: D1Database, slug: string) {
+export async function slugAvailability(database: D1Database, slug: string, env?: AuthSecrets & Pick<Env, "APP_ENV">) {
   const problem = slugProblem(slug);
   if (problem) return { available: false as const, ...problem };
   if (await database.withSession("first-primary").prepare("SELECT 1 FROM shops WHERE slug=?").bind(slug).first())
     return { available: false as const, code: "SLUG_TAKEN" as const, message: "Адрес уже занят" };
+  if (env?.APP_ENV === "production") {
+    try {
+      if (!(await infrastructureAddressAvailable(slug, env.ADDRESS_READ_TOKEN ?? "")))
+        return { available: false as const, code: "SLUG_TAKEN" as const, message: "Адрес уже занят" };
+    } catch {
+      throw new ApiError("AUTH_UNAVAILABLE", "Не удалось проверить адрес. Попробуйте ещё раз.");
+    }
+  }
   return { available: true as const };
 }
 
@@ -63,7 +73,7 @@ export async function createDraft(
 ) {
   const prior = await platformReplay<{ id: string }>(database, accountId, command);
   if (prior) return prior;
-  const availability = await slugAvailability(database, input.slug);
+  const availability = await slugAvailability(database, input.slug, env);
   if (!availability.available) {
     const replay = await platformReplay<{ id: string }>(database, accountId, command);
     if (replay) return replay;
@@ -77,6 +87,13 @@ export async function createDraft(
   try {
     await database.batch([
       commandResult(database, accountId, command, result, shop.createdAt),
+      ...(env.APP_ENV === "production"
+        ? [
+            database
+              .prepare("INSERT INTO platform_settings(key,value) VALUES (?,?)")
+              .bind(`address-pending:${shop.id}`, shop.slug),
+          ]
+        : []),
       ...shopStatements(shop, "draft", host).map(({ sql, params }) => database.prepare(sql).bind(...params)),
       database
         .prepare("UPDATE shops SET country=?,currency=?,time_zone=?,theme=? WHERE id=?")
@@ -94,7 +111,8 @@ export async function createDraft(
   } catch (error) {
     const replay = await platformReplay<{ id: string }>(database, accountId, command);
     if (replay) return replay;
-    if (!(await slugAvailability(database, input.slug)).available) throw new ApiError("SLUG_TAKEN", "Адрес уже занят");
+    if (!(await slugAvailability(database, input.slug, env)).available)
+      throw new ApiError("SLUG_TAKEN", "Адрес уже занят");
     throw error;
   }
   await scheduleSellerCleanup();
