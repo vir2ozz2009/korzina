@@ -30,7 +30,7 @@ export function authorizeRelease(
     env.GITHUB_EVENT_NAME !== "workflow_dispatch"
   )
     throw new Error("Выпуск разрешён только из штатного workflow main");
-  if (!["promote", "rollback", "bootstrap", "initialize"].includes(operation))
+  if (!["promote", "rollback", "bootstrap", "initialize", "reconcile"].includes(operation))
     throw new Error("Неизвестная операция выпуска");
   const githubRun = env.GITHUB_RUN_ID ?? "";
   const workflowSha = env.GITHUB_SHA ?? "";
@@ -57,7 +57,7 @@ export function authorizeRelease(
   if (!Array.isArray(branches.branch_policies) || branches.total_count !== branches.branch_policies.length)
     throw new Error("Неполные правила веток");
   assertReleasePolicy(policy, branches.branch_policies, reviewerId);
-  if (operation !== "rollback") {
+  if (!["rollback", "reconcile"].includes(operation)) {
     const runId = Number(demoRun);
     if (!/^[a-f0-9]{40}$/.test(sha) || !/^[1-9]\d*$/.test(demoRun) || !Number.isSafeInteger(runId) || targetSha)
       throw new Error("Неверный кандидат");

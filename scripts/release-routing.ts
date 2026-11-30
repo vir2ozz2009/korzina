@@ -43,7 +43,11 @@ export function assertReleaseRouting(inputDns: unknown, inputRoutes: unknown, in
   }
   for (const d of domains)
     if (d.hostname?.endsWith(".korzina.app") && d.hostname !== "console.korzina.app") required.add(d.hostname);
-  for (const host of required) if (!oneRoute(`${host}/*`, null)) throw new Error(`Не защищён занятый адрес: ${host}`);
+  for (const host of required) {
+    const matches = routes.filter((route) => route.pattern === `${host}/*`);
+    if (matches.length !== 1 || matches[0].script === "korzina-stable")
+      throw new Error(`Не защищён занятый адрес: ${host}`);
+  }
   for (const route of routes) {
     const pattern = route.pattern as string;
     if (
@@ -52,7 +56,16 @@ export function assertReleaseRouting(inputDns: unknown, inputRoutes: unknown, in
       [...required].some((host) => pattern === `${host}/*`)
     )
       continue;
-    if (/\.korzina\.app(?:\/|$)/i.test(pattern)) throw new Error("Обнаружен неучтённый маршрут поддомена");
+    const hostPattern = pattern.replace(/^https?:\/\//i, "").split("/")[0];
+    const expression = hostPattern
+      .split("*")
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*");
+    if (
+      /\.korzina\.app(?:\/|$)/i.test(pattern) ||
+      new RegExp(`^${expression}$`, "i").test("release-route-probe.korzina.app")
+    )
+      throw new Error("Обнаружен неучтённый маршрут поддомена");
   }
 }
 export function assertBootstrapRouting(inputDns: unknown, inputRoutes: unknown, inputDomains: unknown): void {
@@ -115,4 +128,13 @@ export function assertBootstrapResumeRouting(inputDns: unknown, inputRoutes: unk
     (inputRoutes as Route[]).filter((r) => !(r.pattern === "console.korzina.app/*" && r.script === "korzina-stable")),
     domains.filter((d) => d.hostname?.toLowerCase() !== "console.korzina.app"),
   );
+}
+export function assertWildcardTls(input: unknown): void {
+  if (
+    !Array.isArray(input) ||
+    !input.some(
+      (pack) => pack?.status === "active" && Array.isArray(pack.hosts) && pack.hosts.includes("*.korzina.app"),
+    )
+  )
+    throw new Error("Нет активного TLS для *.korzina.app");
 }

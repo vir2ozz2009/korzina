@@ -4,20 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "promote, rollback, bootstrap или initialize"
+        description: "promote, rollback, bootstrap, initialize или reconcile"
         required: true
         type: choice
-        options: [promote, rollback, bootstrap, initialize]
+        options: [promote, rollback, bootstrap, initialize, reconcile]
       sha:
         description: "Полный SHA кандидата или исходной версии для rollback"
         required: false
         type: string
       demo_run:
-        description: "ID успешного Demo smoke (для rollback оставить пустым)"
+        description: "ID успешного Demo smoke (для rollback/reconcile оставить пустым)"
         required: false
         type: string
       target_sha:
-        description: "SHA возвращаемой версии (только для rollback)"
+        description: "SHA возвращаемой версии (для rollback/reconcile)"
         required: false
         type: string
 permissions:

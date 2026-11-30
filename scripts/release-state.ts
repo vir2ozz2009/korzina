@@ -34,6 +34,20 @@ export class ReleaseState {
       [from.sha, from.version, to.sha, to.version],
     );
   }
+  async pending(): Promise<{ from: Release; to: Release } | null> {
+    const rows = (await this.query(
+      "SELECT current_sha,current_version,pending_sha,pending_version FROM release_control WHERE id=1",
+    )) as Array<Record<string, string | null>>;
+    if (rows.length !== 1) throw new Error("Не задана стабильная версия");
+    const row = rows[0];
+    if (row.pending_sha === null && row.pending_version === null) return null;
+    if (!row.current_sha || !row.current_version || !row.pending_sha || !row.pending_version)
+      throw new Error("Повреждено состояние выпуска");
+    return {
+      from: { sha: row.current_sha, version: row.current_version },
+      to: { sha: row.pending_sha, version: row.pending_version },
+    };
+  }
   async read(): Promise<{ current: Release; previous: Release | null }> {
     const rows = (await this.query(
       "SELECT current_sha,current_version,previous_sha,previous_version,pending_sha,pending_version FROM release_control WHERE id=1",

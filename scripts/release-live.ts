@@ -11,7 +11,10 @@ import { promote, type ReleaseAdapter, rollback } from "./release-control.ts";
 import { bootstrapStable } from "./release-live-bootstrap.ts";
 import { releaseChecks } from "./release-live-checks.ts";
 import { compareMigrationRevisions } from "./release-migrations.ts";
+import { reconcileRelease } from "./release-reconcile.ts";
 import { assertReleaseRouting } from "./release-routing.ts";
+import { cloudflareRouting } from "./release-routing-adapter.ts";
+import { initializeRouting } from "./release-routing-initialize.ts";
 import { writeReleaseSecrets } from "./release-secrets.ts";
 import { ReleaseState } from "./release-state.ts";
 import { waitForReleaseCheck } from "./release-wait.ts";
@@ -36,6 +39,7 @@ let secretsDir: string | undefined;
 const {
   verifyResources,
   verifyMediaDomain,
+  verifyWildcardTls,
   noAutomaticBuilds,
   routing,
   saveRoutingBaseline,
@@ -169,14 +173,31 @@ try {
       },
     });
   } else if (operation === "initialize") {
-    assertReleaseRouting(dns, routes, domains);
-    await verifyMediaDomain();
-    await noAutomaticBuilds();
-    await verifyRoutingBaseline(dns, domains);
-    const actual = await current();
-    if (actual.sha !== sha) throw new Error("Начальная версия не совпадает с одобренной");
-    await smoke(actual);
-    await state.initialize(actual);
+    await initializeRouting({
+      approved: process.env.STABLE_BOOTSTRAP_APPROVED === "yes",
+      sha,
+      state,
+      current,
+      adapter: cloudflareRouting({
+        client,
+        zone: "a323e0d92c93cbacba36cb63cab34f8f",
+        inventory: routing,
+        async verifyProtected() {
+          const [dns, , domains] = await routing();
+          await verifyRoutingBaseline(dns, domains);
+        },
+      }),
+      async verifyReady() {
+        await verifyMediaDomain();
+        await verifyWildcardTls();
+        await noAutomaticBuilds();
+      },
+      async verifyInstalled() {
+        const [dns, routes, domains] = await routing();
+        assertReleaseRouting(dns, routes, domains);
+      },
+      smokeConsole: (release) => smokeOnce(release, false),
+    });
   } else if (operation === "promote") {
     assertReleaseRouting(dns, routes, domains);
     await verifyMediaDomain();
@@ -185,6 +206,12 @@ try {
     secretsDir = mkdtempSync(join(tmpdir(), "korzina-release-secrets-"));
     writeReleaseSecrets(secretsDir, process.env);
     await promote(adapter, sha, Number(demoRun));
+  } else if (operation === "reconcile") {
+    assertReleaseRouting(dns, routes, domains);
+    await verifyMediaDomain();
+    await noAutomaticBuilds();
+    await verifyRoutingBaseline(dns, domains);
+    await reconcileRelease({ state, fromSha: sha, targetSha, current, smoke });
   } else if (operation === "rollback") {
     assertReleaseRouting(dns, routes, domains);
     await verifyMediaDomain();

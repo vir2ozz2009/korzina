@@ -2,8 +2,9 @@ import type { CloudflareReleaseClient } from "./release-client.ts";
 import { CloudflareHttpError } from "./release-client.ts";
 import { activeVersion, assertUploadedBindings, releaseForVersion } from "./release-cloudflare.ts";
 import type { Release } from "./release-control.ts";
+import { protectedHttpSnapshot } from "./release-route-http.ts";
 import { routeSnapshot, traceWorkers, verifyRouteSnapshot } from "./release-route-proof.ts";
-import { assertMediaDomain, assertNoAutomaticBuilds } from "./release-routing.ts";
+import { assertMediaDomain, assertNoAutomaticBuilds, assertWildcardTls } from "./release-routing.ts";
 import { waitForReleaseCheck } from "./release-wait.ts";
 
 export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: string; restore: string }) {
@@ -47,6 +48,9 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
       client.accountList("workers/domains?per_page=100"),
     ]);
   }
+  async function verifyWildcardTls() {
+    assertWildcardTls(await client.zoneList("a323e0d92c93cbacba36cb63cab34f8f", "ssl/certificate_packs?per_page=50"));
+  }
   async function traceHost(host: string): Promise<string[]> {
     const result = await request("request-tracer/trace", {
       url: `https://${host}/`,
@@ -56,7 +60,8 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
     return traceWorkers(result);
   }
   async function saveRoutingBaseline(dns: unknown, domains: unknown) {
-    const baseline = await routeSnapshot(dns, domains, traceHost);
+    const snapshot = await routeSnapshot(dns, domains, traceHost);
+    const baseline = JSON.stringify({ snapshot, http: await protectedHttpSnapshot(snapshot) });
     await client.query(
       ids.platform,
       "CREATE TABLE IF NOT EXISTS release_route_baseline (id INTEGER PRIMARY KEY CHECK(id=1), snapshot TEXT NOT NULL)",
@@ -77,7 +82,10 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
       snapshot?: string;
     }>;
     if (rows.length !== 1 || !rows[0].snapshot) throw new Error("Нет исходной проверки защищённых маршрутов");
-    await verifyRouteSnapshot(rows[0].snapshot, dns, domains, traceHost);
+    const baseline = JSON.parse(rows[0].snapshot) as { snapshot: string; http: unknown };
+    await verifyRouteSnapshot(baseline.snapshot, dns, domains, traceHost);
+    if (JSON.stringify(await protectedHttpSnapshot(baseline.snapshot)) !== JSON.stringify(baseline.http))
+      throw new Error("Фактическое HTTPS-поведение защищённых адресов изменилось");
   }
   async function current(): Promise<Release> {
     const deployment = await request(`workers/scripts/${worker}/deployments?per_page=1`);
@@ -114,12 +122,28 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
       await js.body?.cancel();
     }
     if (!includeShop) return;
+    const registered = (await client.query(
+      ids.platform,
+      "SELECT id,status FROM shops WHERE slug=? AND status IN ('draft','active','paused') AND NOT EXISTS (SELECT 1 FROM platform_settings WHERE key='address-pending:' || shops.id)",
+      [slug],
+    )) as Array<{ id: string; status: string }>;
+    if (registered.length !== 1) throw new Error("Учебный магазин не готов в стабильном реестре");
+    const health = await fetch(`https://${slug}.korzina.app/api/platform/address-health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+    });
+    const identity = health.ok ? ((await health.json()) as { id?: string; environment?: string }) : null;
+    if (identity?.id !== registered[0].id || identity.environment !== "production")
+      throw new Error("Адрес учебного магазина разрешается неверно");
+    if (registered[0].status === "draft") return;
     const shop = await fetch(`https://${slug}.korzina.app/api/shop`, {
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
       redirect: "error",
     });
-    if (!shop.ok || ((await shop.json()) as { slug?: string }).slug !== slug)
+    const actual = shop.ok ? ((await shop.json()) as { slug?: string; id?: string }) : null;
+    if (actual?.slug !== slug || actual.id !== registered[0].id)
       throw new Error("API учебного магазина не подтверждён");
   }
   const smoke = (release: Release) => waitForReleaseCheck(() => smokeOnce(release), 240_000);
@@ -127,6 +151,7 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
   return {
     verifyResources,
     verifyMediaDomain,
+    verifyWildcardTls,
     noAutomaticBuilds,
     routing,
     saveRoutingBaseline,

@@ -29,7 +29,7 @@ export async function routeSnapshot(
         d.name !== "console.korzina.app" &&
         d.name !== "*.korzina.app" &&
         ["A", "AAAA", "CNAME"].includes(d.type ?? "") &&
-        /^(?:[a-z0-9-]+\.)+korzina\.app$/i.test(d.name ?? ""),
+        /^(?:\*\.)?(?:[a-z0-9-]+\.)+korzina\.app$/i.test(d.name ?? ""),
     )
     .map((d) => ({
       id: d.id ?? null,
@@ -55,7 +55,7 @@ export async function routeSnapshot(
   ].sort();
   const traces = await Promise.all(
     hosts.map(async (host) => {
-      const workers = await trace(host);
+      const workers = await trace(host.replace(/^\*\./, "release-route-probe."));
       if (!Array.isArray(workers) || (mustHaveWorker.includes(host) && workers.length === 0))
         throw new Error(`Нет подтверждения маршрута ${host}`);
       return { host, workers };

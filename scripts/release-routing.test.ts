@@ -67,3 +67,21 @@ it("bootstrap resume accepts only the console already assigned to the stable Wor
   expect(() => assertBootstrapResumeRouting(dns, [], [{ ...domains[0], service: "foreign" }])).toThrow();
   expect(() => assertBootstrapResumeRouting(dns, [{ pattern: "*.korzina.app/*", script: "other" }], domains)).toThrow();
 });
+it("keeps existing exact routes for excluded services instead of replacing them", () => {
+  const existing = routes().map((route) =>
+    route.pattern === "app.korzina.app/*" ? { ...route, script: "lavka-platform" } : route,
+  );
+  expect(() => assertReleaseRouting(dns(), existing, [])).not.toThrow();
+});
+it("requires an active certificate covering the wildcard before accepting traffic", async () => {
+  const { assertWildcardTls } = await import("./release-routing");
+  expect(() => assertWildcardTls([{ status: "active", hosts: ["korzina.app", "*.korzina.app"] }])).not.toThrow();
+  expect(() => assertWildcardTls([{ status: "pending_validation", hosts: ["*.korzina.app"] }])).toThrow();
+  expect(() => assertWildcardTls([{ status: "active", hosts: ["demo.korzina.app"] }])).toThrow();
+});
+it.each(["*/*", "*korzina.app/*", "https://*.app/*"])(
+  "rejects unaccounted broad route %s that can intercept the release",
+  (pattern) => {
+    expect(() => assertReleaseRouting(dns(), [...routes(), { pattern, script: "foreign" }], [])).toThrow();
+  },
+);

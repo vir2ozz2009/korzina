@@ -1,11 +1,11 @@
 export interface RoutingRollout {
   preflight(): Promise<{ complete: boolean; exclusions: string[] }>;
   verifyProtected(): Promise<void>;
-  addException(pattern: string): Promise<string>;
+  addException(pattern: string): Promise<string | null>;
   removeException(id: string): Promise<void>;
-  addDns(): Promise<string>;
+  addDns(): Promise<string | null>;
   removeDns(id: string): Promise<void>;
-  addWildcard(): Promise<string>;
+  addWildcard(): Promise<string | null>;
   removeWildcard(id: string): Promise<void>;
 }
 export async function installRouting(adapter: RoutingRollout): Promise<void> {
@@ -28,13 +28,13 @@ export async function installRouting(adapter: RoutingRollout): Promise<void> {
   }
   for (const pattern of plan.exclusions) {
     const id = await adapter.addException(pattern);
-    undo.push(() => adapter.removeException(id));
+    if (id) undo.push(() => adapter.removeException(id));
     await verify();
   }
   const dns = await adapter.addDns();
-  undo.push(() => adapter.removeDns(dns));
+  if (dns) undo.push(() => adapter.removeDns(dns));
   await verify();
   const wildcard = await adapter.addWildcard();
-  undo.push(() => adapter.removeWildcard(wildcard));
+  if (wildcard) undo.push(() => adapter.removeWildcard(wildcard));
   await verify();
 }
