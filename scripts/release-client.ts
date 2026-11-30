@@ -1,7 +1,7 @@
 export class CloudflareHttpError extends Error {
   readonly status: number;
-  constructor(status: number) {
-    super(`Cloudflare API: HTTP ${status}`);
+  constructor(status: number, context = "") {
+    super(`Cloudflare API: HTTP ${status}${context ? ` (${context})` : ""}`);
     this.status = status;
   }
 }
@@ -35,13 +35,34 @@ export class CloudflareReleaseClient {
     return this.call(`zones/${zone}/${path}`, undefined, true);
   }
   private async call(path: string, body: unknown, complete: boolean, method?: "POST" | "DELETE"): Promise<unknown> {
+    const requestMethod = method ?? (body === undefined ? "GET" : "POST");
     const response = await this.transport(`https://api.cloudflare.com/client/v4/${path}`, {
-      method: method ?? (body === undefined ? "GET" : "POST"),
+      method: requestMethod,
       headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok) throw new CloudflareHttpError(response.status);
+    if (!response.ok) {
+      let codes: number[] = [];
+      try {
+        const failure = (await response.json()) as { errors?: Array<{ code?: unknown } | null> } | null;
+        if (Array.isArray(failure?.errors))
+          codes = failure.errors
+            .flatMap((error) =>
+              typeof error?.code === "number" && Number.isSafeInteger(error.code) ? [error.code] : [],
+            )
+            .slice(0, 8);
+      } catch {
+        // A non-JSON error response must not hide the original HTTP failure.
+      }
+      // API messages may echo credentials. Log only numeric codes and a path without query values.
+      const safePath = path.split(/[?#]/, 1)[0].replaceAll(this.token, "[redacted]");
+      const tokenFormat = this.token.startsWith("cfat_") ? "account-owned" : "unknown";
+      throw new CloudflareHttpError(
+        response.status,
+        `${requestMethod} /${safePath}; codes=${codes.join(",") || "unavailable"}; token_format=${tokenFormat}`,
+      );
+    }
     const data = (await response.json()) as {
       success?: boolean;
       result?: unknown;
