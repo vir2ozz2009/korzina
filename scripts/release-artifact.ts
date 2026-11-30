@@ -1,8 +1,11 @@
 type Binding = { type?: string; id?: string; name?: string; value?: string };
 type Artifact = {
   name?: string;
+  assets?: { notFoundHandling?: string; runWorkerFirst?: string[] };
   domains?: string[];
   compatibilityFlags?: string[];
+  workersDev?: boolean;
+  manifest?: { type?: string; mainModule?: string; modules?: Record<string, unknown> };
   triggers?: Array<{ type?: string; schedule?: string }>;
   env?: Record<string, Binding>;
   exports?: Record<string, { type?: string; storage?: string }>;
@@ -11,6 +14,20 @@ export function assertStableArtifact(input: unknown, platform: string, restore: 
   const artifact = input as Artifact | null;
   const env = artifact?.env;
   const classes = artifact?.exports;
+  const allowedFields = new Set([
+    "name",
+    "compatibilityDate",
+    "compatibilityFlags",
+    "assets",
+    "domains",
+    "triggers",
+    "observability",
+    "workersDev",
+    "previewUrls",
+    "env",
+    "exports",
+    "manifest",
+  ]);
   const allowedBindings = new Set([
     "APP_ENV",
     "LOCAL_E2E",
@@ -31,6 +48,16 @@ export function assertStableArtifact(input: unknown, platform: string, restore: 
   ]);
   if (
     artifact?.name !== "korzina-stable" ||
+    Object.keys(artifact).some((key) => !allowedFields.has(key)) ||
+    !artifact.assets ||
+    Object.keys(artifact.assets).some((key) => !["notFoundHandling", "runWorkerFirst"].includes(key)) ||
+    artifact.assets.notFoundHandling !== "single-page-application" ||
+    JSON.stringify(artifact.assets.runWorkerFirst) !== JSON.stringify(["/*", "!/assets/*", "!/brand/*"]) ||
+    artifact.workersDev !== false ||
+    artifact.manifest?.type !== "partial" ||
+    artifact.manifest.mainModule !== "index.js" ||
+    !artifact.manifest.modules ||
+    Object.keys(artifact.manifest.modules).length !== 0 ||
     JSON.stringify(artifact.domains) !== JSON.stringify(["console.korzina.app"]) ||
     !artifact.compatibilityFlags?.includes("global_fetch_strictly_public") ||
     JSON.stringify(artifact.triggers) !== JSON.stringify([{ type: "scheduled", schedule: "0 1 * * *" }]) ||

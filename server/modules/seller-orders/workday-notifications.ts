@@ -1,7 +1,7 @@
 import type { NotificationTopic } from "../../../src/shared/contracts/staff";
 import type { AuthSecrets } from "../../auth/config";
 import { TelegramRequestError, telegramApi } from "../../auth/telegram-api";
-import { storefrontUrl } from "../../platform/storefront-url";
+import { notificationOrigin, storefrontUrl } from "../../platform/storefront-url";
 import { staffBot, staffBotToken } from "../../platform/team/bot";
 import { staffRecipients } from "../../platform/team/notifications";
 
@@ -110,7 +110,7 @@ export async function sendWorkdayNotifications(
           now,
         )
         .toArray();
-      const origin = env.APP_ENV === "production" ? "https://korzina.app" : "https://demo.korzina.app";
+      const origin = notificationOrigin(env.APP_ENV);
       const sellerUrl = new URL(`/api/platform/storefront/${encodeURIComponent(shop)}`, origin);
       sellerUrl.searchParams.set("destination", "seller");
       const slug = queue.some(({ recipient }) => recipient)

@@ -5,6 +5,9 @@ const platform = "11111111-1111-4111-8111-111111111111";
 const restore = "22222222-2222-4222-8222-222222222222";
 const fixture = () => ({
   name: "korzina-stable",
+  assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/*", "!/assets/*", "!/brand/*"] },
+  workersDev: false,
+  manifest: { type: "partial", mainModule: "index.js", modules: {} },
   domains: ["console.korzina.app"],
   compatibilityFlags: ["global_fetch_strictly_public"],
   triggers: [{ type: "scheduled", schedule: "0 1 * * *" }],
@@ -50,4 +53,23 @@ it("требует отдельные секреты стабильного ко
   const bad = fixture();
   bad.env.ENCRYPTION_KEY.type = "text";
   expect(() => assertStableArtifact(bad, platform, restore)).toThrow();
+});
+
+it("rejects artifact paths that escape the approved build and workers.dev", () => {
+  const wrong = fixture();
+  wrong.manifest.mainModule = "../../private";
+  expect(() => assertStableArtifact(wrong, platform, restore)).toThrow();
+  const exposed = fixture();
+  exposed.workersDev = true;
+  expect(() => assertStableArtifact(exposed, platform, restore)).toThrow();
+  expect(() =>
+    assertStableArtifact({ ...fixture(), unsafeExtra: { path: "../../private" } }, platform, restore),
+  ).toThrow();
+  expect(() =>
+    assertStableArtifact(
+      { ...fixture(), assets: { ...fixture().assets, directory: "../../private" } },
+      platform,
+      restore,
+    ),
+  ).toThrow();
 });

@@ -18,6 +18,9 @@ it("production platform exposes login and admin shell without an existing shop",
   const admin = await serveHtml(new Request("https://console.korzina.app/admin"), bindings);
   expect(admin.status).toBe(200);
   expect(await admin.text()).toContain("admin shell");
+  const seller = await serveHtml(new Request("https://console.korzina.app/seller?store=test2"), bindings);
+  expect(seller.status).toBe(200);
+  expect(await seller.text()).toContain("admin shell");
 });
 
 it("HTML изолирует тему витрины от кабинета, не кеширует bootstrap и экранирует данные магазина", async () => {

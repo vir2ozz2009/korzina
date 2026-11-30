@@ -61,7 +61,11 @@ export async function serveHtml(request: Request, env: Env): Promise<Response> {
   }
   const response = await env.ASSETS.fetch(request);
   if (!response.headers.get("Content-Type")?.includes("text/html") || !response.ok) return response;
-  if (env.APP_ENV === "production" && url.hostname === "console.korzina.app" && /^\/admin(?:\/|$)/.test(url.pathname)) {
+  if (
+    env.APP_ENV === "production" &&
+    url.hostname === "console.korzina.app" &&
+    /^\/(?:admin|seller)(?:\/|$)/.test(url.pathname)
+  ) {
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "no-store");
     return new Response(response.body, { status: response.status, headers });

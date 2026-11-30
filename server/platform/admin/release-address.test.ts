@@ -4,6 +4,7 @@ import { app } from "../../index";
 import { customerTtl } from "../../modules/auth/service";
 import { setupPlatformDatabase } from "../../testing/platform";
 import { botFixtureKey } from "../../testing/shop-bot";
+import { resolveShop } from "../resolve-shop";
 import { openAdminSession } from "./access";
 
 beforeAll(setupPlatformDatabase);
@@ -51,6 +52,9 @@ it("RELEASE-SIMPLE: не показывает неподготовленный �
       .bind(input.slug)
       .first<{ id: string }>();
     expect(shop).toBeTruthy();
+    expect(
+      await resolveShop(new Request(`https://${input.slug}.korzina.app/`), env.PLATFORM, "production"),
+    ).toBeUndefined();
     expect(
       (
         await app.fetch(new Request(`https://console.korzina.app/api/platform/storefront/${shop?.id}`), {

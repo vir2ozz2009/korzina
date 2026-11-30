@@ -1,4 +1,3 @@
-import { DurableObject } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 import { Hono } from "hono";
@@ -7,6 +6,7 @@ import type { BotChange } from "../../src/shared/contracts/admin";
 import { launchReadiness } from "../../src/shared/contracts/launch";
 import { ApiError } from "../../src/shared/errors";
 import type { AuthSecrets } from "../auth/config";
+import { BackupShop } from "../backup/BackupShop";
 import { snapshotShop } from "../backup/snapshot";
 import { handleError, notFound } from "../middleware/errors";
 import { extendCustomerVisit } from "../modules/auth/service";
@@ -30,7 +30,7 @@ import { hasPendingPlatformOrders, schedulePlatformOrders } from "./order-projec
 import { handleShopRequest, type ShopRequestState } from "./request";
 import { shopRoutes } from "./routes";
 
-export class Shop extends DurableObject<Env> {
+export class Shop extends BackupShop {
   private readonly requestState: ShopRequestState = {};
   private saleDeadline: number | null = null;
   private pendingOrders = false;

@@ -4,3 +4,6 @@ export function storefrontUrl(origin: string, appEnv: string, slug: string) {
   url.searchParams.set("shop", slug);
   return url.href;
 }
+export function notificationOrigin(appEnv: string) {
+  return appEnv === "production" ? "https://console.korzina.app" : "https://demo.korzina.app";
+}

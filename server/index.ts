@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { AuthSecrets } from "./auth/config";
-import { scheduledBackup } from "./backup/service";
+import { backupCoordinatorId } from "./backup/coordinator";
 import { isDevelopmentHost } from "./development";
 import { serveHtml } from "./html";
 import { handleError, notFound } from "./middleware/errors";
@@ -53,7 +53,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .get("/health", (c) => c.json({ ok: true }))
   .get("/platform/address-health", async (c) => {
     if (c.env.APP_ENV !== "production") return notFound(c);
-    const shop = await resolveShop(c.req.raw, c.env.PLATFORM, c.env.APP_ENV, true);
+    const shop = await resolveShop(c.req.raw, c.env.PLATFORM, c.env.APP_ENV, true, true);
     if (!shop) return notFound(c);
     c.header("Cache-Control", "no-store");
     return c.json({ id: shop.id, environment: "production" });
@@ -108,7 +108,8 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
 export type AppType = typeof app;
 export default {
   scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(scheduledBackup(env, exports, event.scheduledTime));
+    if (env.APP_ENV !== "production") throw new Error("Production backup schedule only");
+    ctx.waitUntil(exports.Shop.get(exports.Shop.idFromName(backupCoordinatorId)).scheduledBackup(event.scheduledTime));
   },
   fetch(request: Request, env: Env & AuthSecrets, ctx: ExecutionContext) {
     return new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/api"

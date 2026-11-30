@@ -37,7 +37,10 @@ export async function resolveShop(
   database: D1Database,
   namespace = "demo",
   fresh = false,
+  allowPendingAddress = false,
 ): Promise<ResolvedShop | undefined> {
+  // Host ownership can change in a different isolate or region; local cache invalidation is insufficient.
+  fresh ||= namespace === "production";
   const url = new URL(request.url);
   const preview = request.headers.get(previewShopHeader);
   if (preview !== null && !/^[a-z0-9-]{1,63}$/u.test(preview))
@@ -80,13 +83,19 @@ export async function resolveShop(
   const columns =
     "s.id,s.slug,s.name,s.status,s.plan,s.created_at AS createdAt,s.country,s.currency,s.time_zone AS timeZone,s.theme";
   const open = "s.status IN ('draft','active','paused')";
+  const pending =
+    namespace === "production" && !allowPendingAddress
+      ? "AND NOT EXISTS (SELECT 1 FROM platform_settings p WHERE p.key IN ('address-change-pending:' || s.id, 'address-pending:' || s.id) AND p.value || '.korzina.app'=d.host)"
+      : "";
   const shop = slug
     ? await source.prepare(`SELECT ${columns} FROM shops s WHERE s.slug=? AND ${open}`).bind(slug).first<ResolvedShop>()
     : await source
-        .prepare(`SELECT ${columns} FROM domains d JOIN shops s ON s.id=d.shop_id WHERE d.host=? AND ${open}`)
+        .prepare(
+          `SELECT ${columns} FROM domains d JOIN shops s ON s.id=d.shop_id WHERE d.host=? AND ${open} ${pending}`,
+        )
         .bind(url.hostname)
         .first<ResolvedShop>();
-  if (shop) {
+  if (shop && !fresh) {
     const entry = { shop, expires: Date.now() + ttl };
     remember(key, entry);
     await cache.put(key, Response.json(entry, { headers: { "Cache-Control": "max-age=30" } }));

@@ -93,7 +93,8 @@ export async function scheduledBackup(env: Env, namespaces: Namespaces, time: nu
   if (env.APP_ENV !== "production") throw new Error("Production backup schedule only");
   const now = new Date(time);
   try {
-    const key = await createBackup(env, namespaces, now);
+    const existing = `${backupRoot}runs/${now.toISOString()}.json`;
+    const key = (await env.BACKUPS.head(existing)) ? existing : await createBackup(env, namespaces, now);
     const reports = await env.BACKUPS.list({
       prefix: `${backupRoot}reports/${now.toISOString().slice(0, 7)}`,
       limit: 1,

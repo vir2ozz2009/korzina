@@ -60,3 +60,16 @@ it("production разрешает только закреплённый host, а
     ),
   ).rejects.toMatchObject({ code: "SHOP_NOT_FOUND" });
 });
+
+it("production повторно проверяет назначение host после смены владельца адреса", async () => {
+  const host = "release-reassigned.korzina.app";
+  const request = new Request(`https://${host}/`);
+  await env.PLATFORM.prepare("INSERT INTO domains(host,shop_id) VALUES (?,?)").bind(host, "korzina-demo-test2").run();
+  try {
+    expect((await resolveShop(request, env.PLATFORM, "production"))?.id).toBe("korzina-demo-test2");
+    await env.PLATFORM.prepare("UPDATE domains SET shop_id=? WHERE host=?").bind("korzina-demo-lavka", host).run();
+    expect((await resolveShop(request, env.PLATFORM, "production"))?.id).toBe("korzina-demo-lavka");
+  } finally {
+    await env.PLATFORM.prepare("DELETE FROM domains WHERE host=?").bind(host).run();
+  }
+});
