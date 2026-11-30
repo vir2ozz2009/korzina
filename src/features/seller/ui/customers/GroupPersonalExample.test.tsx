@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { GroupPersonalExample } from "./GroupPersonalExample";
 
@@ -35,5 +35,8 @@ it("names the server-selected recipient and warns that other results can differ"
   );
   expect(await screen.findByText("Пример для Анна · a1. У других покупателей итог может отличаться.")).toBeTruthy();
   await screen.findByText("Изменить товары");
-  expect(request.mock.calls.some(([url]) => url.searchParams.get("recipientId") === "a1")).toBe(true);
+  await waitFor(() =>
+    expect(request.mock.calls.some(([url]) => url.searchParams.get("recipientId") === "a1")).toBe(true),
+  );
+  expect(request.mock.calls.some(([url]) => url.pathname.endsWith("/example"))).toBe(false);
 });

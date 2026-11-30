@@ -12,12 +12,14 @@ export function GroupPersonalExample({
   selection,
   catalog,
   back,
+  onPickerOpenChange,
 }: {
   store: string;
   draft: PersonalOfferInput;
   selection: BatchSelection;
   catalog: { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };
   back: () => void;
+  onPickerOpenChange?: (open: boolean) => void;
 }) {
   const sample = useQuery({
     queryKey: ["seller-personal-offers", store, "example-recipient", selection],
@@ -59,6 +61,7 @@ export function GroupPersonalExample({
       draft={{ ...draft, recipientId: recipient.id }}
       catalog={catalog}
       back={back}
+      onPickerOpenChange={onPickerOpenChange}
       groupRecipient={recipient}
     />
   );
@@ -69,6 +72,7 @@ export function OfferExample({
   ...props
 }: {
   selection?: BatchSelection;
+  onPickerOpenChange?: (open: boolean) => void;
   store: string;
   draft: PersonalOfferInput;
   catalog: { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };

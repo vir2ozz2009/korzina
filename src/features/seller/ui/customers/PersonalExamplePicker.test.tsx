@@ -9,7 +9,21 @@ const request = vi.fn(
       init?.method === "POST"
         ? {
             before: { totalMinor: 100000 },
-            after: { totalMinor: 90000, adjustments: [], lines: [] },
+            after: {
+              totalMinor: 90000,
+              adjustments: [],
+              lines: [
+                {
+                  variantId: "v1",
+                  productId: "p1",
+                  name: "Молоко",
+                  unit: "1 л",
+                  quantity: 1,
+                  priceMinor: 100000,
+                  available: true,
+                },
+              ],
+            },
             excluded: [],
             exampleProblem: null,
           }
@@ -46,11 +60,11 @@ it("opens the product picker as a separate sheet and returns with the selection"
   expect(picker).toBeTruthy();
   fireEvent.click(screen.getByRole("checkbox", { name: "Молоко · 1 л" }));
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
-  await screen.findByText("Молоко · 1 шт.");
+  await screen.findByText("Молоко");
   fireEvent.click(screen.getByRole("button", { name: "Изменить товары" }));
   expect((await screen.findByRole<HTMLInputElement>("checkbox", { name: "Молоко · 1 л" })).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Назад" }));
-  await screen.findByText("Молоко · 1 шт.");
+  await screen.findByText("Молоко");
 });
 
 it("shows an image returned for a product in the quoted basket", async () => {
