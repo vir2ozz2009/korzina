@@ -37,7 +37,9 @@ it("paginates personal offers rather than dropping results after ten", async () 
   const all = await (await getAuth("/api/seller/personal-offers?store=test2", owner.headers)).json<{
     items: { id: string }[];
     nextCursor: string;
+    currency: string;
   }>();
+  expect(all.currency).toBe("VND");
   expect(all.items).toHaveLength(10);
   expect(all.nextCursor).toBeTruthy();
   const next = await (

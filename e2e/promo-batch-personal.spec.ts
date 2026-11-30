@@ -52,6 +52,7 @@ test("13.1: group result opens an offer and Back restores the result", async ({ 
       return route.fulfill({
         json: {
           id: "o1",
+          currency: "VND",
           revision: 1,
           recipientId: "ref",
           recipientName: "Анна",

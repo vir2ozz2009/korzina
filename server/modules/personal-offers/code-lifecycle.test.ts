@@ -90,6 +90,22 @@ it("issues a personal code, applies it to its buyer and reprices the cart after 
     )
   ).json<{ offers: { id: string }[] }>();
   expect(missing.offers).toHaveLength(0);
+  await shopCatalogSql("UPDATE promo_offers SET ends_at=? WHERE id=?", [Date.now() - 1000, issued.id], shop);
+  const expiredList = await (await getAuth("/api/seller/promotions?store=test2&status=expired", owner.headers)).json<{
+    offers: { id: string }[];
+  }>();
+  expect(expiredList.offers.map((offer) => offer.id)).toContain(issued.id);
+  await shopCatalogSql("UPDATE promo_offers SET ends_at=NULL WHERE id=?", [issued.id], shop);
+  await shopCatalogSql(
+    "INSERT INTO promo_uses(order_number,offer_id,customer,amount_minor) VALUES(98601,?,?,5000)",
+    [issued.id, subject],
+    shop,
+  );
+  const usedList = await (await getAuth("/api/seller/promotions?store=test2&status=used", owner.headers)).json<{
+    offers: { id: string }[];
+  }>();
+  expect(usedList.offers.map((offer) => offer.id)).toContain(issued.id);
+  await shopCatalogSql("DELETE FROM promo_uses WHERE order_number=98601 AND offer_id=?", [issued.id], shop);
   const send = (body: object) =>
     postAuth("/api/cart?shop=test2", body, { ...buyer, "Idempotency-Key": crypto.randomUUID() });
   const added = await (await send({ variantId: "sku-01", quantity: 1, expectedRevision: 0 })).json<Cart>();
@@ -107,6 +123,13 @@ it("issues a personal code, applies it to its buyer and reprices the cart after 
     { ...owner.headers, "Idempotency-Key": crypto.randomUUID() },
   );
   expect(revoked.status).toBe(200);
+  const revokedListResponse = await getAuth(
+    "/api/seller/promotions?store=test2&kind=personal&status=revoked",
+    owner.headers,
+  );
+  expect(revokedListResponse.status).toBe(200);
+  const revokedList = await revokedListResponse.json<{ offers: { id: string }[] }>();
+  expect(revokedList.offers.map((offer) => offer.id)).toContain(issued.id);
   const repriced = await getAuth("/api/cart?shop=test2", buyer);
   expect(repriced.status).toBe(200);
   expect((await repriced.json<Cart>()).totalMinor).toBe(100000);

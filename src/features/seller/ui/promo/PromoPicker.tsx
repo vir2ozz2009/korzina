@@ -41,6 +41,7 @@ export function PromoPicker({
     >
       {step === "goals" && (
         <>
+          <ListItem title="Вернуть покупателей" icon={<RotateCcw size={20} />} onClick={openCustomers} />
           <ListItem title="Личное предложение" icon={<UserPlus size={20} aria-hidden />} onClick={openPersonal} />
           <ListItem title={titles.first} icon={<UserPlus size={20} aria-hidden />} onClick={() => setStep("first")} />
           <ListItem
@@ -128,12 +129,6 @@ export function PromoPicker({
       )}
       {step === "return" && (
         <>
-          <ListItem
-            title="Вернуть покупателей"
-            subtitle="Выберите покупателей по давности покупки"
-            icon={<RotateCcw size={20} />}
-            onClick={openCustomers}
-          />
           <ListItem
             title="Скидка на второй или третий заказ"
             subtitle="Предложите скидку после первой удачной покупки"

@@ -76,7 +76,14 @@ export function usePersonalDetail(store: string, id: string) {
     queryFn: async ({
       signal,
     }): Promise<
-      Offer & { usedCount: number; issuedAt: number; batchId: string | null; allowedActions: { revoke: boolean } }
+      Offer & {
+        currency: string;
+        scopeNames: string[];
+        usedCount: number;
+        issuedAt: number;
+        batchId: string | null;
+        allowedActions: { revoke: boolean };
+      }
     > =>
       (
         await sellerHttp(sellerCustomerUrl(store, `personal-offers/${encodeURIComponent(id)}`), {
@@ -95,7 +102,16 @@ export function usePersonalEvents(store: string, id: string) {
       signal,
       pageParam,
     }): Promise<{
-      items: { id: string; type: string; occurredAt: number; actorLabel: string; orderRef?: number }[];
+      items: {
+        id: string;
+        type: string;
+        occurredAt: number;
+        actorLabel: string;
+        orderRef?: number;
+        orderTotalMinor?: number;
+        orderCurrency?: string;
+        offerRevision?: number;
+      }[];
       nextCursor: string | null;
     }> => {
       const target = sellerCustomerUrl(store, `personal-offers/${encodeURIComponent(id)}/events`);
@@ -161,7 +177,7 @@ export function useCustomerOffers(store: string, id: string, enabled: boolean) {
     enabled,
     queryFn: async ({
       signal,
-    }): Promise<{ items: Offer[]; permanent: Pick<Offer, "id" | "revision" | "terms"> | null }> => {
+    }): Promise<{ currency: string; items: Offer[]; permanent: Pick<Offer, "id" | "revision" | "terms"> | null }> => {
       const target = sellerCustomerUrl(store, "personal-offers");
       target.searchParams.set("recipientId", id);
       return (await sellerHttp(target, { signal, cache: "no-store" })).json();

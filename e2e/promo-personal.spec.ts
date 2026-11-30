@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("13.1: personal offers appear in the common promotions list and filter", async ({ page }) => {
+test("13.1: personal offers appear in the common promotions list and filter", async ({ page }, testInfo) => {
   const shop = {
     id: "fixture",
     slug: "test2",
@@ -60,7 +60,18 @@ test("13.1: personal offers appear in the common promotions list and filter", as
     return route.fulfill({ json: {} });
   });
   await page.goto("/seller/promotions?store=test2");
+  await expect(page.getByRole("button", { name: "Личные предложения", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Личное · Учебный покупатель/u })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Использовано" })).toHaveCount(1);
+  await expect(page.getByRole("option", { name: "Истекло" })).toHaveCount(1);
+  await expect(page.getByRole("option", { name: "Отозвано" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Создать акцию" }).click();
+  await expect(page.getByRole("button", { name: "Личное предложение", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Вернуть покупателей/u })).toBeVisible();
+  const createPath = "test-results/promo-create-390.png";
+  await page.screenshot({ path: createPath, animations: "disabled" });
+  await testInfo.attach("promo-create-390.png", { path: createPath, contentType: "image/png" });
+  await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
   await page.getByLabel("Вид акции").selectOption("personal");
   await expect(page.getByLabel("Поиск покупателя")).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.location.pathname)).toBe("/seller/promotions");
@@ -69,7 +80,6 @@ test("13.1: personal offers appear in the common promotions list and filter", as
     await page.screenshot({ path: `test-results/personal-promotions-${width}.png`, animations: "disabled" });
   }
   await page.getByRole("button", { name: "Создать акцию" }).click();
-  await expect(page.getByRole("button", { name: "Личное предложение", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Личное предложение", exact: true }).click();
   await page.getByRole("button", { name: /Учебный покупатель/u }).click();
   await expect(page.getByLabel("Размер скидки")).toBeVisible();
@@ -109,9 +119,15 @@ test("13.1: manager without orders selects an audience and opens its example", a
     if (path === "/api/seller/personal-offers/audience")
       return route.fulfill({
         json: {
-          items: [{ id: "ref", displayName: "Анна", phone: null, telegramUsername: null, confirmed: true }],
-          totalCount: 1,
-          eligibleCount: 1,
+          items: Array.from({ length: 12 }, (_, index) => ({
+            id: index === 0 ? "ref" : `ref-${index}`,
+            displayName: index === 0 ? "Анна" : `Покупатель ${index}`,
+            phone: null,
+            telegramUsername: null,
+            confirmed: true,
+          })),
+          totalCount: 12,
+          eligibleCount: 12,
           revision: "1",
           filterDate: "2026-11-29",
           nextCursor: null,
@@ -123,14 +139,15 @@ test("13.1: manager without orders selects an audience and opens its example", a
     if (path === "/api/seller/personal-offers/example") {
       expect(route.request().postDataJSON()).toMatchObject({
         draft: { recipientId: "ref" },
+        draftOnly: true,
         lines: [{ variantId: "v1", quantity: 1 }],
       });
       return route.fulfill({
         json: {
-          before: { totalMinor: 80000 },
+          before: { totalMinor: 100000 },
           after: {
-            totalMinor: 80000,
-            adjustments: [{ label: "Личная скидка", amount: -20000 }],
+            totalMinor: 90000,
+            adjustments: [{ label: "Личная скидка", amount: -10000 }],
             lines: [
               {
                 variantId: "v1",
@@ -139,7 +156,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
                 unit: "1 л",
                 quantity: 1,
                 priceMinor: 100000,
-                totalMinor: 80000,
+                totalMinor: 90000,
                 available: true,
                 image: { src: "/assets/catalog/milk-17d18e5d1f46-400.webp" },
               },
@@ -147,7 +164,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
           },
           excluded: [],
           exampleProblem: null,
-          winner: { label: "Личная скидка 20%" },
+          winner: { label: "Личная скидка 10%" },
         },
       });
     }
@@ -155,12 +172,20 @@ test("13.1: manager without orders selects an audience and opens its example", a
   });
   await page.goto("/seller/promotions?store=test2");
   await page.getByRole("button", { name: "Создать акцию" }).click();
-  await page.getByRole("button", { name: "Пригласить за следующей покупкой" }).click();
   await page.getByRole("button", { name: /Вернуть покупателей/u }).click();
   await expect(page.getByRole("checkbox", { name: /Анна/u })).toBeVisible();
   await expect(page.getByText(/В работе/u)).toHaveCount(0);
   await page.getByRole("checkbox", { name: /Анна/u }).check();
-  await page.getByRole("button", { name: "Выдать предложение · 1" }).click();
+  const issue = page.getByRole("button", { name: "Выдать предложение · 1" });
+  await expect(issue).toBeInViewport();
+  await page.screenshot({ path: "test-results/customer-selection-390.png", animations: "disabled" });
+  await testInfo.attach("customer-selection-390.png", {
+    path: "test-results/customer-selection-390.png",
+    contentType: "image/png",
+  });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(issue).toBeInViewport();
+  await issue.click();
   await page.getByLabel("Размер скидки").fill("10");
   await page.getByRole("button", { name: "Посмотреть в корзине" }).click();
   await expect(page.getByText("Пример для Анна · ref. У других покупателей итог может отличаться.")).toBeVisible();
@@ -173,8 +198,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
   await expect(page.getByRole("checkbox", { name: "Молоко · 1 л" })).toBeChecked();
   await page.getByRole("button", { name: "Готово" }).click();
   await expect(page.getByRole("dialog", { name: "Корзина · пример" })).toBeVisible();
-  await page.getByRole("button", { name: "Рассчитать" }).click();
-  await expect(page.getByText("Личная скидка 20%")).toBeVisible();
+  await expect(page.getByText("Личная скидка 10%")).toBeVisible();
   await expect(page.getByText(/100\s*000/u).first()).toBeVisible();
   await expect
     .poll(() => page.getByRole("img", { name: "Молоко" }).evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -183,7 +207,7 @@ test("13.1: manager without orders selects an audience and opens its example", a
     page
       .getByText("Итого с предложением")
       .locator("..")
-      .getByText(/80\s*000/u),
+      .getByText(/90\s*000/u),
   ).toBeVisible();
   const path = "test-results/group-example-390.png";
   await page.screenshot({ path, animations: "disabled" });

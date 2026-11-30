@@ -1,16 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
-import { formatMinor } from "../../../../shared/money";
+import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
-import { Input } from "../../../../ui/Input";
 import { ProductRow } from "../../../../ui/ProductRow";
 import { promoMessage } from "../../../cart";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
 import { PersonalExamplePicker } from "./PersonalExamplePicker";
-import { PersonalExampleReplacement } from "./PersonalExampleReplacement";
 import { PersonalExampleNotice, type PersonalExampleQuote, PersonalExampleSummary } from "./PersonalExampleSummary";
 
 type Catalog = { currency: string; variants: { id: string; name: string; productName: string; priceMinor?: number }[] };
@@ -31,15 +29,8 @@ export function PersonalExample({
 }) {
   const [lines, setLines] = useState<Record<string, number>>();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [codeInput, setCodeInput] = useState("");
-  const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [quote, setQuote] = useState<PersonalExampleQuote>();
-  const [replacement, setReplacement] = useState<{ code: string; quote: PersonalExampleQuote }>();
   const generation = useRef(0);
-  const appliedCodeRef = useRef(appliedCode);
-  useEffect(() => {
-    appliedCodeRef.current = appliedCode;
-  }, [appliedCode]);
   const source = useQuery({
     queryKey: ["seller-personal-offers", store, "example-source", draft.recipientId],
     retry: false,
@@ -61,7 +52,6 @@ export function PersonalExample({
       enteredCode: string | null;
       selectedLines: Record<string, number>;
       generation: number;
-      automatic: boolean;
     }): Promise<PersonalExampleQuote> => {
       const result: PersonalExampleQuote = await (
         await sellerHttp(sellerCustomerUrl(store, "personal-offers/example"), {
@@ -70,42 +60,26 @@ export function PersonalExample({
           body: JSON.stringify({
             draft,
             enteredCode,
+            draftOnly: true,
             lines: Object.entries(selectedLines).map(([variantId, quantity]) => ({ variantId, quantity })),
           }),
         })
       ).json();
-      if (enteredCode && ["unknown", "expired", "disabled", "scheduled"].includes(result.after.promo?.reason ?? ""))
-        throw new Error(promoMessage(result.after.promo, catalog.currency) ?? "Промокод недоступен");
       return result;
     },
     onSuccess: (result, request) => {
-      if (request.generation !== generation.current) return;
-      if (request.automatic) {
-        setQuote(result);
-        return;
-      }
-      const code = request.enteredCode;
-      if (code && appliedCode && code !== appliedCode) setReplacement({ code, quote: result });
-      else {
-        setAppliedCode(code);
-        setQuote(result);
-        if (!code) setCodeInput("");
-      }
+      if (request.generation === generation.current) setQuote(result);
     },
   });
   const calculate = example.mutate;
   useEffect(() => {
     if (!lines || !Object.keys(lines).length || pickerOpen) return;
     calculate({
-      enteredCode: appliedCodeRef.current,
+      enteredCode: draft.kind === "code" ? "EXAMPLE" : null,
       selectedLines: lines,
       generation: ++generation.current,
-      automatic: true,
     });
-  }, [lines, pickerOpen, calculate]);
-  function runCalculation(enteredCode: string | null) {
-    if (lines) calculate({ enteredCode, selectedLines: lines, generation: ++generation.current, automatic: false });
-  }
+  }, [lines, pickerOpen, calculate, draft.kind]);
   function change(id: string, quantity: number) {
     generation.current++;
     setLines((old) => {
@@ -115,7 +89,6 @@ export function PersonalExample({
       return next;
     });
     setQuote(undefined);
-    setReplacement(undefined);
     example.reset();
   }
   return (
@@ -170,61 +143,28 @@ export function PersonalExample({
           Изменить товары
         </Button>
       </Card>
-      {quote && <PersonalExampleSummary after={quote.after} winner={quote.winner} currency={catalog.currency} />}
-      {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
-      <Input
-        label="Промокод"
-        value={codeInput}
-        onChange={(event) => {
-          setCodeInput(event.target.value);
-          setReplacement(undefined);
-        }}
-      />
-      <div className="flex gap-2">
-        <Button
-          variant="secondary"
-          disabled={!Object.keys(lines ?? {}).length || !codeInput.trim()}
-          loading={example.isPending && !example.variables?.automatic}
-          onClick={() => runCalculation(codeInput.trim().toUpperCase())}
-        >
-          Применить
-        </Button>
-        {appliedCode && (
-          <Button
-            variant="secondary"
-            disabled={example.isPending}
-            onClick={() => {
-              runCalculation(null);
-            }}
-          >
-            Снять
-          </Button>
-        )}
-      </div>
-      {replacement && (
-        <PersonalExampleReplacement
-          current={`${appliedCode} · ${quote ? formatMinor(quote.after.totalMinor, catalog.currency) : ""}`}
-          next={`${replacement.code} · ${formatMinor(replacement.quote.after.totalMinor, catalog.currency)}`}
-          cancel={() => setReplacement(undefined)}
-          confirm={() => {
-            setAppliedCode(replacement.code);
-            setQuote(replacement.quote);
-            setReplacement(undefined);
-          }}
+      {quote && (
+        <PersonalExampleSummary
+          after={quote.after}
+          winner={quote.winner}
+          currency={catalog.currency}
+          discountLabel={
+            draft.discount.type === "percent" ? `Скидка ${fromBasisPoints(draft.discount.value)}%` : "Скидка"
+          }
         />
       )}
-      <Button
-        full
-        disabled={!Object.keys(lines ?? {}).length}
-        loading={example.isPending && !example.variables?.automatic}
-        onClick={() => runCalculation(appliedCode)}
-      >
-        Рассчитать
-      </Button>
+      {draft.kind === "code" && <p>Демонстрационный код: EXAMPLE · не действует в заказе</p>}
       {example.isPending && !quote && <p role="status">Рассчитываем пример…</p>}
       {example.error && <p role="alert">{example.error.message}</p>}
       {quote && (
         <>
+          {quote.draftProblem && (
+            <p role="status">
+              {quote.draftProblem.reason === "regular_price"
+                ? "Скидка действует на товары без скидки"
+                : promoMessage(quote.draftProblem, catalog.currency)}
+            </p>
+          )}
           {quote.after.promo && promoMessage(quote.after.promo, catalog.currency) && (
             <p role="status">{promoMessage(quote.after.promo, catalog.currency)}</p>
           )}

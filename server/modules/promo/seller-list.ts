@@ -22,14 +22,20 @@ export function listOffers(storage: DurableObjectStorage, input: z.infer<typeof 
       (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipient_name,
       (SELECT i.name_key FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipient_name_key,
       (SELECT i.phone FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.phone IS NOT NULL AND trim(i.phone)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipient_phone,
-      ${status} AS status FROM promo_offers LEFT JOIN personal_offer_links l ON l.offer_id=promo_offers.id LEFT JOIN customer_refs r ON r.subject=l.customer)
+      ${status} AS status,
+      CASE WHEN l.goal IS NULL THEN NULL WHEN state='disabled' THEN 'revoked'
+        WHEN ends_at<=? THEN 'expired'
+        WHEN l.goal='next' AND EXISTS(SELECT 1 FROM promo_uses u WHERE u.offer_id=promo_offers.id AND u.released_at IS NULL) THEN 'used'
+        ELSE 'active' END AS personal_status FROM promo_offers LEFT JOIN personal_offer_links l ON l.offer_id=promo_offers.id LEFT JOIN customer_refs r ON r.subject=l.customer)
      SELECT p.*, ${summary} FROM filtered p
-     WHERE (? IS NULL OR status=?) AND (? IS NULL OR (?='personal' AND personal_goal IS NOT NULL) OR (?<>'personal' AND personal_goal IS NULL AND kind=?)) AND (? IS NULL OR recipient_id=?)
+     WHERE (? IS NULL OR status=? OR personal_status=?) AND (? IS NULL OR (?='personal' AND personal_goal IS NOT NULL) OR (?<>'personal' AND personal_goal IS NULL AND kind=?)) AND (? IS NULL OR recipient_id=?)
      AND (?='' OR CASE WHEN ?<>'' THEN instr(replace(replace(replace(replace(replace(coalesce(recipient_phone,''),'+',''),' ',''),'-',''),'(',''),')',''),?)>0 ELSE instr(coalesce(recipient_name_key,''),?)>0 END)
      ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'scheduled' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,
      CASE WHEN status='scheduled' THEN starts_at END, updated_at DESC,id LIMIT 31 OFFSET ?`,
       now,
       now,
+      now,
+      input.status ?? null,
       input.status ?? null,
       input.status ?? null,
       input.kind ?? null,

@@ -24,6 +24,7 @@ it("opens the customer from the row and keeps Telegram a separate action", () =>
       select={() => {}}
     />,
   );
+  expect(screen.getByText(/Последний заказ:/)).toBeTruthy();
   fireEvent.click(screen.getByText("Телефон не указан", { exact: false }));
   expect(open).toHaveBeenCalledOnce();
   expect(screen.getByRole("link", { name: /@anna/ }).getAttribute("href")).toBe("https://t.me/anna");

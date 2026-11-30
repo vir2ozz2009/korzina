@@ -7,7 +7,7 @@ import { addMinor, formatMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
 import { toLine } from "../cart/quote";
 import { checkFulfillment, publicFulfillment, readFulfillment } from "../fulfillment/service";
-import { type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
+import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
 import { effectivePrice } from "./cart";
 import { deliveryContextFor } from "./delivery-calculation";
 import { exampleReceiving, selectExample } from "./example-selection";
@@ -19,7 +19,13 @@ export function exampleCart(
   env: ShopEnv["Bindings"],
   input: z.infer<typeof promoExampleInput>,
   now = Date.now(),
-  personal?: { candidates: Candidate[]; buyer: Buyer; goal: "next" | "permanent"; replaceId?: string },
+  personal?: {
+    candidates: Candidate[];
+    buyer: Buyer;
+    goal: "next" | "permanent";
+    replaceId?: string;
+    draftOnly?: boolean;
+  },
 ) {
   const { terms, enteredCode } = input;
   const settings = readFulfillment(env.storage, env.features.maps);
@@ -62,10 +68,21 @@ export function exampleCart(
     currency,
     ...cartTotals(rows.map((row) => toLine({ ...row, photo: row.photo ? JSON.parse(row.photo) : null }, source))),
   };
+  // The isolated seller example illustrates the draft on current prices, even for sale items.
+  const examplePriceCart = personal?.draftOnly
+    ? { ...cart, lines: cart.lines.map((line) => ({ ...line, oldPriceMinor: null })) }
+    : cart;
   const status = end !== null && end <= now ? "ended" : start !== null && start > now ? "scheduled" : "active";
   const candidate: Candidate = { id: "example", revision: 0, terms, used: 0, personalUsed: 0, status };
   if (personal) candidate.personal = { goal: personal.goal, issuedAt: now, expiresAt: end };
   const buyer = personal?.buyer ?? { confirmed, completed, exactUsed: false };
+  const assessment = personal?.draftOnly
+    ? assess(
+        candidate,
+        examplePriceCart.lines.filter((line) => line.available && line.quantity > 0),
+        buyer,
+      )
+    : undefined;
   const publicOffers = terms.publicInCart ? assessPublicCandidates([candidate], cart, buyer) : [];
   if (
     input.publicOfferId &&
@@ -76,7 +93,7 @@ export function exampleCart(
     throw new ApiError("VALIDATION", "Акция больше недоступна. Проверьте условия.");
   }
   const priced = calculatePromo(
-    cart,
+    examplePriceCart,
     [...(personal?.candidates.filter((item) => item.id !== personal.replaceId) ?? []), candidate],
     buyer,
     (value) => promoLabel(value, (amount) => formatMinor(amount, currency)),
@@ -113,6 +130,7 @@ export function exampleCart(
       ),
     }),
     exampleProblem: problem,
+    ...(assessment && "reason" in assessment ? { draftProblem: assessment } : {}),
     receiving,
     availability,
     confirmed,

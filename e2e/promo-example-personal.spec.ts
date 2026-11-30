@@ -72,10 +72,11 @@ test("13.1: personal example opens calculated and refreshes its selected product
       const input = route.request().postDataJSON();
       expect(input.draft.recipientId).toBe("ref");
       expect(input.enteredCode).toBeNull();
+      expect(input.draftOnly).toBe(true);
       const count = input.lines.reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0);
       return route.fulfill({
         json: {
-          before: { totalMinor: count * 76000 },
+          before: { totalMinor: count * 80000 },
           after: {
             totalMinor: count * 72000,
             adjustments: [{ label: "Личная скидка 10%", amount: -count * 8000 }],
@@ -111,8 +112,8 @@ test("13.1: personal example opens calculated and refreshes its selected product
   await expect(dialog.getByRole("img", { name: "Круассан" })).toBeVisible();
   await expect(dialog.getByText("Итого с предложением").locator("..")).toContainText(/144\s*000/u);
   await expect(dialog.getByText("До нового предложения")).toHaveCount(0);
-  await expect(dialog.getByLabel("Промокод")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Рассчитать" })).toBeVisible();
+  await expect(dialog.getByLabel("Промокод")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Рассчитать" })).toHaveCount(0);
   const initial = "test-results/personal-example-initial-390.png";
   await page.screenshot({ path: initial, animations: "disabled" });
   await testInfo.attach("personal-example-initial-390.png", { path: initial, contentType: "image/png" });
