@@ -117,7 +117,6 @@ it("shows an image returned for a product in the quoted basket", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Изменить товары" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: "Молоко · 1 л" }));
   fireEvent.click(screen.getByRole("button", { name: "Готово" }));
-  fireEvent.click(screen.getByRole("button", { name: "Рассчитать" }));
   const image = await screen.findByRole<HTMLImageElement>("img", { name: "Молоко" });
   expect(image.getAttribute("src")).toContain("milk.jpg");
 });

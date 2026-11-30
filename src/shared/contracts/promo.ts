@@ -53,7 +53,7 @@ export const promoCommand = z.object({
   terms: promoTerms.optional(),
 });
 export const promoListInput = z.object({
-  status: z.enum(promoStatuses).optional(),
+  status: z.enum([...promoStatuses, "used", "expired", "revoked"]).optional(),
   kind: z.enum([...promoKinds, "price", "personal"]).optional(),
   customerId: z.string().min(1).max(120).optional(),
   customerQuery: z.string().max(120).optional(),

@@ -95,6 +95,33 @@ it("previews a personal offer without creating an order or reserving it", async 
     after: { totalMinor: 80000, adjustments: [{ label: "Личная скидка", amount: -20000 }] },
     winner: { label: "Личная скидка 20%" },
   });
+  const onlyDraft = await postAuth(
+    "/api/seller/personal-offers/example?store=test2",
+    { draft, draftOnly: true, lines: [{ variantId: "sku-01", quantity: 1 }] },
+    seller.headers,
+  );
+  expect(onlyDraft.status).toBe(200);
+  expect(await onlyDraft.json()).toMatchObject({ before: { totalMinor: 100000 }, after: { totalMinor: 90000 } });
+  const belowMinimum = await postAuth(
+    "/api/seller/personal-offers/example?store=test2",
+    { draft: { ...draft, minimumMinor: 200000 }, draftOnly: true, lines: [{ variantId: "sku-01", quantity: 1 }] },
+    seller.headers,
+  );
+  expect(await belowMinimum.json()).toMatchObject({
+    after: { totalMinor: 100000 },
+    draftProblem: { reason: "minimum", missingMinor: 100000 },
+  });
+  await shopCatalogSql("UPDATE variants SET old_price_minor=120000 WHERE id='sku-01'", [], shop);
+  const ineligible = await postAuth(
+    "/api/seller/personal-offers/example?store=test2",
+    { draft, draftOnly: true, lines: [{ variantId: "sku-01", quantity: 1 }] },
+    seller.headers,
+  );
+  expect(await ineligible.json()).toMatchObject({
+    after: { totalMinor: 100000 },
+    draftProblem: { reason: "regular_price" },
+  });
+  await shopCatalogSql("UPDATE variants SET old_price_minor=NULL WHERE id='sku-01'", [], shop);
   expect(await shopCatalogSql("SELECT COUNT(*) AS n FROM orders", [], shop)).toEqual([{ n: 1 }]);
   expect(await shopCatalogSql("SELECT COUNT(*) AS n FROM promo_offers", [], shop)).toEqual([{ n: 1 }]);
   await shopCatalogSql(

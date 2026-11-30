@@ -6,6 +6,7 @@ export type PersonalExampleQuote = {
   after: Cart;
   excluded: { variantId: string }[];
   exampleProblem: string | null;
+  draftProblem?: Pick<NonNullable<Cart["promo"]>, "reason" | "missingMinor" | "missingQuantity">;
   winner?: { label: string } | null;
 };
 
@@ -18,6 +19,9 @@ export function PersonalExampleNotice({ groupRecipient }: { groupRecipient?: { i
           Пример для {groupRecipient.displayName} · {groupRecipient.id}. У других покупателей итог может отличаться.
         </p>
       )}
+      <p className="text-small text-muted-foreground">
+        В примере показана только эта скидка. Итог заказа может отличаться.
+      </p>
       <p className="text-small text-muted-foreground">
         Текущие цены и доступность могут отличаться от прошлого заказа.
       </p>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("13.1: order opens customer and Back returns to the same order", async ({ page }) => {
+test("13.1: order opens customer and Back returns to the same order", async ({ page }, testInfo) => {
   const shop = {
     id: "fixture",
     slug: "test2",
@@ -98,7 +98,10 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
       });
     if (path === "/api/seller/customers/ref/orders")
       return route.fulfill({
-        json: { items: [{ number: 123, createdAt: 1795924800000, stage: "placed" }], nextCursor: null },
+        json: {
+          items: [{ number: 123, createdAt: 1795924800000, stage: "placed", totalMinor: 100000, currency: "VND" }],
+          nextCursor: null,
+        },
       });
     if (path === "/api/seller/personal-offers")
       return route.fulfill({ json: { items: [], permanent: null, nextCursor: null } });
@@ -114,6 +117,7 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
   await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Учебный покупатель" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Покупки", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Кабинет продавца" })).toHaveCount(0);
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } }),
   );
@@ -125,6 +129,17 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     await page.setViewportSize({ width, height: 844 });
     await page.screenshot({ path: `test-results/customer-card-${width}.png`, animations: "disabled" });
   }
+  await page.getByRole("button", { name: "Все заказы" }).click();
+  await expect(page.getByText("Учебный покупатель", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Заказ №123/u })).toContainText(/100\s*000/u);
+  await expect(page.getByRole("button", { name: "Все", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const historyPath = "test-results/customer-history-390.png";
+  await page.screenshot({ path: historyPath, animations: "disabled" });
+  await testInfo.attach("customer-history-390.png", { path: historyPath, contentType: "image/png" });
+  await page.getByRole("button", { name: "Выполнены", exact: true }).click();
+  await expect(page).toHaveURL(/filter=completed/u);
+  await page.getByRole("button", { name: "Назад" }).first().click();
+  await expect(page).toHaveURL(/\/seller\/customers\/ref\?/u);
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page).toHaveURL(/\/seller\/orders\/123\?/u);
   await page.goto("/seller/customers?store=test2");

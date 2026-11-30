@@ -186,6 +186,7 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
         c.req.param("id"),
         seller.role === "owner" || seller.permissions.includes("orders"),
         c.req.query("cursor"),
+        seller.role === "owner" || seller.permissions.includes("payments"),
       ),
     );
   })

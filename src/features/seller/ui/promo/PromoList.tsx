@@ -1,14 +1,13 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { promoStatuses } from "../../../../shared/contracts/promo";
-import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
 import { SelectField } from "../../../../ui/SelectField";
 import type { PromoList as ListData } from "./api";
-import { OfferTile, PromoPriceTile, statusTitle } from "./PromoPresentation";
+import { OfferTile, PromoPriceTile, promoBenefit, statusTitle } from "./PromoPresentation";
 
 export function PromoList({
   data,
@@ -22,7 +21,6 @@ export function PromoList({
   create,
   open,
   openProduct,
-  openPersonal,
   openPersonalOffer,
   customerQuery,
   searchCustomer,
@@ -40,7 +38,6 @@ export function PromoList({
   create: () => void;
   open: (id: string) => void;
   openProduct: (id: string, variant?: string) => void;
-  openPersonal: () => void;
   openPersonalOffer: (id: string) => void;
   customerQuery: string;
   searchCustomer: (value: string) => void;
@@ -56,14 +53,13 @@ export function PromoList({
       <ListItem
         key={offer.id}
         title={`Личное · ${offer.personalListing.recipientName}`}
-        subtitle={`${offer.terms.discount.type === "percent" ? `${fromBasisPoints(offer.terms.discount.value)}%` : "Скидка"} · ${personalStatus[offer.personalListing.status]}`}
+        subtitle={`${promoBenefit(offer.terms, currency)} · ${offer.terms.throughDate ? `до ${offer.terms.throughDate.split("-").reverse().join(".")}` : "без срока"} · ${personalStatus[offer.personalListing.status]}`}
         onClick={() => openPersonalOffer(offer.id)}
       />
     );
   }
   return (
     <>
-      <ListItem title="Личные предложения" onClick={openPersonal} />
       <Button full size="lg" icon={<Plus size={18} aria-hidden="true" />} onClick={create}>
         Создать акцию
       </Button>
@@ -98,6 +94,9 @@ export function PromoList({
               {statusTitle[value]}
             </option>
           ))}
+          <option value="used">Использовано</option>
+          <option value="expired">Истекло</option>
+          <option value="revoked">Отозвано</option>
         </SelectField>
       </div>
       {kind === "personal" && (

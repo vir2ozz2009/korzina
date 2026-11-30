@@ -1,9 +1,10 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { Header } from "../../../../app/shell/Header";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { Screen } from "../../../../app/shell/Screen";
 import { SellerTabs } from "../../../../app/shell/SellerTabs";
+import { sellerHistory } from "../../../../app/shell/tab-history";
 import { useBack } from "../../../../app/shell/useBack";
 import { HttpError } from "../../../../shared/http-error";
 import { EmptyState } from "../../../../ui/EmptyState";
@@ -16,6 +17,7 @@ export function SellerOrdersShell({
   children,
   footer,
   onBack,
+  tabs = true,
 }: {
   title: string;
   children: (
@@ -27,8 +29,13 @@ export function SellerOrdersShell({
   ) => ReactNode;
   footer?: ReactNode;
   onBack?: () => void;
+  tabs?: boolean;
 }) {
   const search = useRouterState({ select: (state) => state.location.search });
+  const href = useRouterState({ select: (state) => state.location.href });
+  useEffect(() => {
+    if (!tabs) sellerHistory.visit(href);
+  }, [tabs, href]);
   const store = typeof search.store === "string" ? search.store : undefined;
   const cabinet = useCabinet(store);
   const refetch = cabinet.refetch;
@@ -54,7 +61,7 @@ export function SellerOrdersShell({
       }
       template="list"
       after={
-        cabinet.data?.current && !cabinet.isError ? (
+        tabs && cabinet.data?.current && !cabinet.isError ? (
           <SellerTabs
             store={cabinet.data.current.slug}
             permissions={cabinet.data.current.permissions}

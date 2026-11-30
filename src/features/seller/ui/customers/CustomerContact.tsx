@@ -1,7 +1,6 @@
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { CustomerRef } from "../../../../shared/contracts/customer";
 import { Avatar } from "../../../../ui/Avatar";
-import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { TelegramContact } from "./TelegramContact";
 
@@ -17,28 +16,27 @@ export function CustomerContact({ person }: { person: CustomerRef }) {
           <TelegramContact username={person.telegramUsername} />
         </div>
       </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <span>Телефон</span>
-        <span>{person.phone ?? "Телефон не указан"}</span>
+        {person.phone ? (
+          <button
+            type="button"
+            className="min-h-11 text-primary-text"
+            aria-label="Скопировать телефон"
+            onClick={() => {
+              if (!navigator.clipboard) return toast("Не удалось скопировать телефон");
+              void navigator.clipboard.writeText(person.phone ?? "").then(
+                () => toast("Телефон скопирован"),
+                () => toast("Не удалось скопировать телефон"),
+              );
+            }}
+          >
+            {person.phone}
+          </button>
+        ) : (
+          <span>Телефон не указан</span>
+        )}
       </div>
-      {person.phone && (
-        <Button
-          variant="soft"
-          onClick={() => {
-            if (!navigator.clipboard) {
-              toast("Не удалось скопировать телефон");
-              return;
-            }
-            void navigator.clipboard.writeText(person.phone ?? "").then(
-              () => toast("Телефон скопирован"),
-              () => toast("Не удалось скопировать телефон"),
-            );
-          }}
-        >
-          Скопировать телефон
-        </Button>
-      )}
-      <p>{person.confirmed ? "Telegram подключён" : "Покупатель не подтвердил Telegram"}</p>
       {!person.confirmed && <p>Личные предложения доступны после входа покупателя через Telegram</p>}
     </Card>
   );
