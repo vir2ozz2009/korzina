@@ -68,6 +68,10 @@ export function exampleCart(
     currency,
     ...cartTotals(rows.map((row) => toLine({ ...row, photo: row.photo ? JSON.parse(row.photo) : null }, source))),
   };
+  // The isolated seller example illustrates the draft on current prices, even for sale items.
+  const examplePriceCart = personal?.draftOnly
+    ? { ...cart, lines: cart.lines.map((line) => ({ ...line, oldPriceMinor: null })) }
+    : cart;
   const status = end !== null && end <= now ? "ended" : start !== null && start > now ? "scheduled" : "active";
   const candidate: Candidate = { id: "example", revision: 0, terms, used: 0, personalUsed: 0, status };
   if (personal) candidate.personal = { goal: personal.goal, issuedAt: now, expiresAt: end };
@@ -75,7 +79,7 @@ export function exampleCart(
   const assessment = personal?.draftOnly
     ? assess(
         candidate,
-        cart.lines.filter((line) => line.available && line.quantity > 0),
+        examplePriceCart.lines.filter((line) => line.available && line.quantity > 0),
         buyer,
       )
     : undefined;
@@ -89,7 +93,7 @@ export function exampleCart(
     throw new ApiError("VALIDATION", "Акция больше недоступна. Проверьте условия.");
   }
   const priced = calculatePromo(
-    cart,
+    examplePriceCart,
     [...(personal?.candidates.filter((item) => item.id !== personal.replaceId) ?? []), candidate],
     buyer,
     (value) => promoLabel(value, (amount) => formatMinor(amount, currency)),
