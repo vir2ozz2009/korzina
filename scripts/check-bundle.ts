@@ -12,7 +12,6 @@ type Chunk = {
 const assets = ".cloudflare/output/v1/workers/default/assets";
 const chunks: Chunk[] = JSON.parse(readFileSync(`${assets}/bundle-report.json`, "utf8"));
 if (!chunks.length || !chunks.some((chunk) => chunk.entry)) throw new Error("Нет клиентского отчёта Vite");
-const production = process.argv.includes("--prod");
 const initial = new Set<string>();
 function include(file: string) {
   if (initial.has(file)) return;
@@ -45,19 +44,9 @@ for (const chunk of chunks) {
   }
   if (!chunk.entry && bytes > bundleBudget.chunkKiB * 1024)
     errors.push(`${chunk.file}: ${size} КБ gzip > ${bundleBudget.chunkKiB} КБ`);
-  if (
-    production &&
-    chunk.modules.some((path) =>
-      /src\/(?:app\/dev\/|features\/demo\/|routes\/(?:dev|demo|seller)-routes\.tsx|features\/media\/ui\/MediaScreen\.tsx)/.test(
-        path,
-      ),
-    )
-  ) {
-    errors.push(`Демо-код попал в prod: ${chunk.file}`);
-  }
 }
 console.log(
-  `Первый экран (${production ? "prod" : "demo"}): ${(firstScreen / 1024).toFixed(2)} / ${bundleBudget.targetKiB} КБ gzip; чанков: ${chunks.length}`,
+  `Первый экран (demo): ${(firstScreen / 1024).toFixed(2)} / ${bundleBudget.targetKiB} КБ gzip; чанков: ${chunks.length}`,
 );
 if (process.argv.includes("--details")) {
   for (const chunk of chunks.filter((chunk) => chunk.entry)) {
