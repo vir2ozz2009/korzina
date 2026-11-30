@@ -118,9 +118,14 @@ it("previews a personal offer without creating an order or reserving it", async 
     seller.headers,
   );
   expect(await ineligible.json()).toMatchObject({
-    after: { totalMinor: 100000 },
-    draftProblem: { reason: "regular_price" },
+    after: { totalMinor: 90000, adjustments: [{ amount: -10000 }] },
   });
+  const realRules = await postAuth(
+    "/api/seller/personal-offers/example?store=test2",
+    { draft, lines: [{ variantId: "sku-01", quantity: 1 }] },
+    seller.headers,
+  );
+  expect(await realRules.json()).toMatchObject({ after: { totalMinor: 100000, adjustments: [] } });
   await shopCatalogSql("UPDATE variants SET old_price_minor=NULL WHERE id='sku-01'", [], shop);
   expect(await shopCatalogSql("SELECT COUNT(*) AS n FROM orders", [], shop)).toEqual([{ n: 1 }]);
   expect(await shopCatalogSql("SELECT COUNT(*) AS n FROM promo_offers", [], shop)).toEqual([{ n: 1 }]);

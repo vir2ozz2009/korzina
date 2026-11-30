@@ -20,7 +20,8 @@ export function PersonalExampleNotice({ groupRecipient }: { groupRecipient?: { i
         </p>
       )}
       <p className="text-small text-muted-foreground">
-        В примере показана только эта скидка. Итог заказа может отличаться.
+        В примере скидка рассчитана и для товаров со скидкой. В заказе к таким товарам она не применяется; итог может
+        отличаться.
       </p>
       <p className="text-small text-muted-foreground">
         Текущие цены и доступность могут отличаться от прошлого заказа.
