@@ -7,8 +7,9 @@ import { shopContexts } from "./shop-context";
 export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) => {
   const store = c.req.query("store");
   if (!store || !/^[a-z0-9-]{1,63}$/u.test(store)) throw new ApiError("VALIDATION", "Выберите магазин");
-  const origin = new URL("http://localhost/");
-  origin.searchParams.set("shop", store);
+  // Production resolves only registered hosts; query selectors are limited to demo/preview.
+  const origin = new URL(c.env.APP_ENV === "production" ? `https://${store}.korzina.app/` : "http://localhost/");
+  if (c.env.APP_ENV !== "production") origin.searchParams.set("shop", store);
   const shop = await shopContexts.read(new Request(origin), c.env);
   if (c.req.path.startsWith("/api/seller/promotions") || c.req.path.startsWith("/api/seller/personal-offers")) {
     return forwardToShop(c, { ...shop, features: await readFeatures(c.env.PLATFORM, shop.id) });
