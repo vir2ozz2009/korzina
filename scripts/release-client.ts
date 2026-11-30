@@ -1,6 +1,8 @@
 export class CloudflareHttpError extends Error {
-  constructor(readonly status: number) {
+  readonly status: number;
+  constructor(status: number) {
     super(`Cloudflare API: HTTP ${status}`);
+    this.status = status;
   }
 }
 export class CloudflareReleaseClient {
@@ -13,11 +15,13 @@ export class CloudflareReleaseClient {
       throw new Error("Неверная операция зоны");
     return this.call(`zones/${zone}/${path}`, body, false, method);
   }
-  constructor(
-    private readonly account: string,
-    private readonly token: string,
-    private readonly transport: typeof fetch = fetch,
-  ) {
+  private readonly account: string;
+  private readonly token: string;
+  private readonly transport: typeof fetch;
+  constructor(account: string, token: string, transport: typeof fetch = fetch) {
+    this.account = account;
+    this.token = token;
+    this.transport = transport;
     if (!/^[a-f0-9]{32}$/.test(account) || !token) throw new Error("Нет полномочий Cloudflare для выпуска");
   }
   async request(path: string, body?: unknown): Promise<unknown> {

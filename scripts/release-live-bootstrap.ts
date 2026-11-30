@@ -85,9 +85,5 @@ export async function bootstrapStable(d: Deps): Promise<void> {
   const [initialDns, initialRoutes, initialDomains] = await d.routing();
   assertBootstrapResumeRouting(initialDns, initialRoutes, initialDomains);
   await d.saveRoutingBaseline(initialDns, initialDomains);
-  if (platformTables.some((table) => table.name === "release_control")) {
-    const saved = await d.state.read();
-    if (saved.current.version !== initial.version || saved.current.sha !== initial.sha)
-      throw new Error("Состояние выпуска не совпадает с начальной версией");
-  } else await d.state.initialize(initial);
+  await d.state.initialize(initial);
 }

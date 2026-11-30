@@ -2,7 +2,10 @@ import type { Release } from "./release-control";
 
 type Query = (sql: string, params?: string[]) => Promise<unknown[]>;
 export class ReleaseState {
-  constructor(private readonly query: Query) {}
+  private readonly query: Query;
+  constructor(query: Query) {
+    this.query = query;
+  }
   private async one(sql: string, params: string[] = []): Promise<void> {
     if ((await this.query(sql, params)).length !== 1) throw new Error("Состояние выпуска изменилось или занято");
   }
@@ -11,10 +14,13 @@ export class ReleaseState {
       id INTEGER PRIMARY KEY CHECK(id=1), current_sha TEXT NOT NULL, current_version TEXT NOT NULL,
       previous_sha TEXT, previous_version TEXT, pending_sha TEXT, pending_version TEXT
     )`);
-    await this.one(
+    await this.query(
       "INSERT INTO release_control(id,current_sha,current_version) VALUES(1,?,?) ON CONFLICT(id) DO NOTHING RETURNING id",
       [release.sha, release.version],
     );
+    const saved = await this.read();
+    if (saved.current.sha !== release.sha || saved.current.version !== release.version || saved.previous !== null)
+      throw new Error("Состояние выпуска не совпадает с начальной версией");
   }
   async begin(from: Release, to: Release): Promise<void> {
     await this.one(

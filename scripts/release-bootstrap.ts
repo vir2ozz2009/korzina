@@ -13,7 +13,10 @@ export function assertEmptyBootstrapResources(platform: unknown, restore: unknow
     throw new Error("Первое включение требует пустые новые D1 и R2");
 }
 export class BootstrapIntent {
-  constructor(private readonly query: (sql: string, params?: string[]) => Promise<unknown[]>) {}
+  private readonly query: (sql: string, params?: string[]) => Promise<unknown[]>;
+  constructor(query: (sql: string, params?: string[]) => Promise<unknown[]>) {
+    this.query = query;
+  }
   async create(sha: string, run: string): Promise<void> {
     if (!/^[a-f0-9]{40}$/.test(sha) || !/^[1-9]\d*$/.test(run)) throw new Error("Неверный исходный кандидат");
     await this.query(
