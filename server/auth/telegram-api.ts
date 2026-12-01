@@ -4,6 +4,33 @@ type TelegramFailure =
   | { kind: "http" | "invalid_response"; httpStatus: number }
   | { kind: "timeout" | "network"; httpStatus?: number };
 
+type TelegramErrorDetails = { error_code?: number; description?: string };
+
+// Telegram descriptions are external text: only known, data-free messages may reach logs.
+const safeDescriptions = new Set([
+  "Forbidden: bot was blocked by the user",
+  "Forbidden: user is deactivated",
+  "Forbidden: bot can't initiate conversation with a user",
+  "Bad Request: chat not found",
+  "Bad Request: user not found",
+  "Bad Request: BUTTON_URL_INVALID",
+  "Bad Request: WEB_APP_INVALID",
+  "Bad Request: message is too long",
+  "Bad Request: message text is empty",
+  "Internal Server Error",
+]);
+
+function telegramErrorDetails(payload: unknown): TelegramErrorDetails {
+  if (!payload || typeof payload !== "object") return {};
+  const { error_code, description } = payload as Record<string, unknown>;
+  return {
+    ...(typeof error_code === "number" && Number.isSafeInteger(error_code) && { error_code }),
+    ...(typeof description === "string" && {
+      description: safeDescriptions.has(description) ? description : "[redacted]",
+    }),
+  };
+}
+
 export class TelegramApiError extends ApiError {
   constructor(
     public readonly failure: TelegramFailure,
@@ -19,6 +46,7 @@ export class TelegramRequestError extends TelegramApiError {
     public readonly retryable = false,
     public readonly retryAfterMs = 0,
     public readonly permanent = false,
+    public readonly telegram: TelegramErrorDetails = {},
   ) {
     super(failure);
   }
@@ -52,6 +80,7 @@ export async function telegramRequest(token: string, method: string, body: objec
       retryable,
       Number.isFinite(seconds) ? Math.max(seconds, 0) * 1000 : 0,
       httpStatus < 500 && !retryable,
+      telegramErrorDetails(error),
     );
   }
   const payload: unknown = await response.json().catch((error: unknown) => {
@@ -59,7 +88,13 @@ export async function telegramRequest(token: string, method: string, body: objec
     throw new TelegramRequestError({ kind, httpStatus });
   });
   if (!payload || typeof payload !== "object" || !("ok" in payload) || payload.ok !== true || !("result" in payload))
-    throw new TelegramRequestError({ kind: "invalid_response", httpStatus });
+    throw new TelegramRequestError(
+      { kind: "invalid_response", httpStatus },
+      false,
+      0,
+      false,
+      telegramErrorDetails(payload),
+    );
   return { result: payload.result, httpStatus };
 }
 
