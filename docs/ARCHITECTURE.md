@@ -76,6 +76,8 @@ docs/
 
 **Platform D1:** `shops(id, slug, name, status, plan, created_at)`, `domains(host, shop_id)`, `accounts(id, telegram_id, email)`, `memberships(shop_id, account_id, role, permissions)`, `feature_overrides(shop_id, key, enabled)`, `audit`.
 
+**Миграции D1 только расширяющие:** добавления должны сохранять совместимость с уже работающим кодом и откатом Worker. Не удалять и не переименовывать используемые таблицы/колонки, не сужать типы/ограничения и не удалять данные в миграции выпуска. Новые обязательные поля вводить совместимым добавлением и отдельным заполнением; несовместимые изменения требуют отдельного решения Андрея. В demo Workers Builds применяет миграции platform до публикации Worker; [проверенная команда и журнал](tasks/INFRA-CODE.md#1-миграции-platform-перед-выпуском-demo).
+
 **Shop DO (SQLite):** `media` (назначение, статус `temp`/`attached`, размер — для лимита и уборки), `settings`, `categories`, `brands`, `products`, `variants(sku, price_minor, stock, visible)`, `customers`, `sessions`, `carts`, `cart_lines`, `orders`, `order_lines`, `order_events`, `payments`, `refunds`, `delivery_zones`, `slots`, `reservations`, `idempotency`, `outbox`. Подробно правила — `docs/DOMAIN.md`. Таблицы добавляются задачами по мере надобности, а не все сразу.
 
 **Данные магазина.** Схему и миграции ведём в Drizzle. Запросы в Shop DO по умолчанию пишем через Drizzle. Сырой `storage.sql.exec` допустим в горячих путях и внутри `transactionSync`, если имена таблиц и колонок сверены со схемой, а бюджет SQL закреплён тестом.
