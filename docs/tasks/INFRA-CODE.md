@@ -19,3 +19,5 @@ npm run platform:setup && npx cf deploy --prebuilt && if [ -f scripts/deployment
 Доказательство выполнения: build `2d9423c0-c0bc-4dbc-b3f5-a6890f2110e2`, main `fbbc90ccadf87582bb6f576ba6db60a2116ef63a`, результат `success`. В журнале: `Платформа demo готова.` → `Deployed korzina-demo triggers` → `Deployment smoke OK: https://demo.korzina.app (health, UI-kit, shop=test2, JS)`. Это подтверждает выполнение шага миграций, но не наличие новых SQL в этой сборке.
 
 Результат: порядок уже корректен, настройки и runtime-код не менялись. Правило «миграции D1 только расширяющие» — [ARCHITECTURE §5](../ARCHITECTURE.md#5-модель-данных-верхний-уровень). Документальная задача: diff/ссылки и штатный docs-only Check; новый demo для неё не требуется.
+
+Закрыто: [PR #502](https://github.com/vir2ozz2009/korzina/pull/502), main `4deb0f545503d49e475678844a2112b094bcecb7`; [штатный docs-only Check PASS](https://github.com/vir2ozz2009/korzina/actions/runs/46591865201). Дополнительно текущий demo `fbbc90ccadf87582bb6f576ba6db60a2116ef63a` прошёл read-only deployment smoke из Cloud-окружения (`node --use-env-proxy scripts/deployment-smoke.ts`). Пункты 2–3 не выполнялись.
