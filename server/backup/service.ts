@@ -1,11 +1,20 @@
 import type { exports as workerExports } from "cloudflare:workers";
+import type { AuthSecrets } from "../auth/config";
+import type { BackupAlerts } from "./alerts";
 import { allObjects, backupMedia, backupRoot, type MediaEntry, restoreMedia } from "./media";
 import { restorePlatform } from "./platform-restore";
 import { pruneBackups } from "./retention";
 import { type Snapshot, snapshotPlatform } from "./snapshot";
+import { accountUsage, type Usage } from "./usage";
 
 type Namespaces = Pick<typeof workerExports, "Shop" | "RestoreShop">;
-type Run = { version: 1; time: string; platform: string; shops: { id: string; key: string }[]; media: MediaEntry[] };
+export type Run = {
+  version: 1;
+  time: string;
+  platform: string;
+  shops: { id: string; key: string }[];
+  media: MediaEntry[];
+};
 const canonical = (snapshot: Snapshot) =>
   JSON.stringify({
     ...snapshot,
@@ -22,7 +31,7 @@ async function save(bucket: R2Bucket, snapshot: Snapshot) {
   if (!(await bucket.head(key))) await bucket.put(key, text);
   return key;
 }
-async function load(bucket: R2Bucket, key: string): Promise<Snapshot> {
+export async function load(bucket: R2Bucket, key: string): Promise<Snapshot> {
   if (!key.startsWith(`${backupRoot}snapshots/`)) throw new Error("Wrong backup prefix");
   const object = await bucket.get(key);
   if (!object) throw new Error("Missing backup snapshot");
@@ -106,4 +115,40 @@ export async function scheduledBackup(env: Env, namespaces: Namespaces, time: nu
     console.error(JSON.stringify({ event: "backup_failed", time: now.toISOString() }));
     throw new Error("Production backup failed; inspect private backup state");
   }
+}
+
+async function checkDailyUsage(env: Env & AuthSecrets, alerts: BackupAlerts, now: Date) {
+  let usage: Usage;
+  try {
+    usage = await accountUsage(env.CLOUDFLARE_ANALYTICS_TOKEN ?? "", now);
+  } catch {
+    await alerts.usageUnavailable(now);
+    return;
+  }
+  await alerts.usage(usage);
+}
+export async function checkBackupHealth(env: Env & AuthSecrets, alerts: BackupAlerts, time: number, failed = false) {
+  if (env.APP_ENV !== "production") throw new Error("Production backup schedule only");
+  const checks = await Promise.allSettled([alerts.backup(time, failed), checkDailyUsage(env, alerts, new Date(time))]);
+  if (checks.some((check) => check.status === "rejected")) throw new Error("Backup monitoring failed");
+}
+export async function monitoredBackup(
+  env: Env & AuthSecrets,
+  namespaces: Namespaces,
+  alerts: BackupAlerts,
+  time: number,
+) {
+  if (env.APP_ENV !== "production") throw new Error("Production backup schedule only");
+  let failed = false;
+  try {
+    await scheduledBackup(env, namespaces, time);
+  } catch {
+    failed = true;
+  }
+  try {
+    await checkBackupHealth(env, alerts, time, failed);
+  } catch {
+    if (!failed) throw new Error("Backup monitoring failed");
+  }
+  if (failed) throw new Error("Production backup failed; inspect private backup state");
 }

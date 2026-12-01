@@ -45,6 +45,8 @@ export function assertStableArtifact(input: unknown, platform: string, restore: 
     "ADDRESS_READ_TOKEN",
     "ENCRYPTION_KEY",
     "PLATFORM_ADMIN_TELEGRAM_IDS",
+    "PLATFORM_BOT_TOKEN",
+    "CLOUDFLARE_ANALYTICS_TOKEN",
   ]);
   if (
     artifact?.name !== "korzina-stable" ||
@@ -70,6 +72,8 @@ export function assertStableArtifact(input: unknown, platform: string, restore: 
     env.ADDRESS_READ_TOKEN?.type !== "secret" ||
     env.ENCRYPTION_KEY?.type !== "secret" ||
     env.PLATFORM_ADMIN_TELEGRAM_IDS?.type !== "secret" ||
+    env.PLATFORM_BOT_TOKEN?.type !== "secret" ||
+    env.CLOUDFLARE_ANALYTICS_TOKEN?.type !== "secret" ||
     Object.keys(env).some((key) => !allowedBindings.has(key)) ||
     env.PLATFORM?.id !== platform ||
     env.RESTORE_PLATFORM?.id !== restore ||

@@ -8,6 +8,8 @@ export function writeReleaseSecrets(directory: string, env: Record<string, strin
     "ADDRESS_READ_TOKEN",
     "ENCRYPTION_KEY",
     "PLATFORM_ADMIN_TELEGRAM_IDS",
+    "PLATFORM_BOT_TOKEN",
+    "CLOUDFLARE_ANALYTICS_TOKEN",
   ];
   if (names.some((name) => !env[name])) throw new Error("Не настроены секреты стабильного выпуска");
   const file = join(directory, "secrets.json");

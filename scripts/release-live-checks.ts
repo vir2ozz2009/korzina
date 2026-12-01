@@ -91,7 +91,7 @@ export function releaseChecks(client: CloudflareReleaseClient, ids: { platform: 
     const deployment = await request(`workers/scripts/${worker}/deployments?per_page=1`);
     const version = activeVersion(deployment);
     const detail = await request(`workers/workers/${worker}/versions/${version}`);
-    assertUploadedBindings(detail, ids.platform, ids.restore);
+    assertUploadedBindings(detail, ids.platform, ids.restore, true);
     return releaseForVersion(detail, version);
   }
   async function versionList(): Promise<Array<{ id: string }>> {

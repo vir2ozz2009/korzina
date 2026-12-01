@@ -67,6 +67,21 @@ export function createFixture({ folders, sourceDir, control, shopId, slug, outbo
           handler: async (req) => {
             const u = new URL(req.url);
             outbound.push({ worker: c.name, host: u.host, method: req.method });
+            if (u.host === "api.cloudflare.com" && req.method === "POST" && u.pathname.endsWith("/graphql"))
+              return Response.json({
+                data: {
+                  viewer: {
+                    accounts: [
+                      {
+                        workersInvocationsAdaptive: [{ sum: { requests: 0 } }],
+                        durableObjectsSqlStorageGroups: [],
+                        d1StorageAdaptiveGroups: [],
+                        r2StorageAdaptiveGroups: [],
+                      },
+                    ],
+                  },
+                },
+              });
             if (u.host === "api.cloudflare.com" && req.method === "GET")
               return Response.json({ success: true, result: [] });
             if (c.name === "korzina-stable" && u.host.endsWith(".korzina.app") && req.method === "GET")

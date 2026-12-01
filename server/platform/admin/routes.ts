@@ -6,6 +6,7 @@ import { botChange, shopChange, shopDraftInput } from "../../../src/shared/contr
 import { ApiError } from "../../../src/shared/errors";
 import type { AuthSecrets } from "../../auth/config";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
+import { recoveryRoutes } from "../../backup/recovery-routes";
 import { type CommandVariables, idempotency } from "../../middleware/idempotency";
 import { invalidateShopAddress } from "../resolve-shop";
 import { shopContexts } from "../shop-context";
@@ -26,6 +27,7 @@ export const adminRoutes = new Hono<{
     c.set("actorId", actor.id);
     await next();
   })
+  .route("/recovery", recoveryRoutes)
   .get("/shops", async (c) => c.json(await registry(c.env.PLATFORM, c.req.raw, c.env.APP_ENV)))
   .get(
     "/shops/slug-availability",

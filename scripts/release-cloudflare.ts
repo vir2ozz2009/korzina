@@ -28,7 +28,7 @@ export function releaseForVersion(input: unknown, expectedId: string): { sha: st
     throw new Error("У стабильной версии нет проверенной ревизии");
   return { sha: sha as string, version: expectedId };
 }
-export function assertUploadedBindings(input: unknown, platform: string, restore: string): void {
+export function assertUploadedBindings(input: unknown, platform: string, restore: string, allowLegacy = false): void {
   type Binding = { name?: string; type?: string; text?: string; database_id?: string; bucket_name?: string };
   const data = input as { bindings?: Binding[]; exports?: Record<string, { type?: string; storage?: string }> } | null;
   const expected: Record<string, Partial<Binding>> = {
@@ -48,7 +48,20 @@ export function assertUploadedBindings(input: unknown, platform: string, restore
     ADDRESS_READ_TOKEN: { type: "secret_text" },
     ENCRYPTION_KEY: { type: "secret_text" },
     PLATFORM_ADMIN_TELEGRAM_IDS: { type: "secret_text" },
+    PLATFORM_BOT_TOKEN: { type: "secret_text" },
+    CLOUDFLARE_ANALYTICS_TOKEN: { type: "secret_text" },
   };
+  // Existing pre-monitoring releases remain valid as an initial baseline or rollback.
+  // Newly uploaded candidates must declare both monitoring secrets.
+  if (
+    allowLegacy &&
+    !data?.bindings?.some((binding) =>
+      ["PLATFORM_BOT_TOKEN", "CLOUDFLARE_ANALYTICS_TOKEN"].includes(binding.name ?? ""),
+    )
+  ) {
+    delete expected.PLATFORM_BOT_TOKEN;
+    delete expected.CLOUDFLARE_ANALYTICS_TOKEN;
+  }
   if (
     !Array.isArray(data?.bindings) ||
     data.bindings.length !== Object.keys(expected).length ||
