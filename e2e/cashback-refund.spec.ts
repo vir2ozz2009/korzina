@@ -17,11 +17,14 @@ test("13.2 seller previews both refund shares and confirms the later money payme
     amountMinor: 48000,
     allocations: [{ kind: "variant", variantId: "milk", amountMinor: 48000 }],
   });
+  await dialog.getByRole("button", { name: "Открыть возврат", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".artifacts/cashback-buyer/refund-preview-390.png", animations: "disabled" });
   await dialog.getByRole("button", { name: "Открыть возврат", exact: true }).click();
   await expect(page.getByText("После выплаты восстановится кэшбэк 120 ₽")).toBeVisible();
   await page.getByRole("button", { name: "Вернул", exact: true }).click();
   await page.getByRole("textbox", { name: "Комментарий" }).fill("Деньги переданы покупателю");
+  await page.getByRole("dialog").getByRole("button", { name: "Вернул", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".artifacts/cashback-buyer/refund-payout-390.png", animations: "disabled" });
   await page.getByRole("dialog").getByRole("button", { name: "Вернул", exact: true }).click();
   await expect(page.getByText("Кэшбэк восстановлен 120 ₽")).toBeVisible();
   expect(fixture.commands.map((entry) => entry.action)).toEqual(["openRefund", "markRefundReturned"]);
@@ -35,6 +38,8 @@ test("13.2 seller previews both refund shares and confirms the later money payme
 test("13.2 a bonus-only return selects original units and never creates a money payment", async ({ page }) => {
   const fixture = await cashbackRefundFixture(page, true);
   await page.goto("/seller/orders/98?store=test2");
+  await expect(page.getByRole("heading", { name: "Оплата не требуется", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Записать оплату" })).toHaveCount(0);
   await page.getByRole("button", { name: "Вернуть кэшбэк", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Вернуть кэшбэк", exact: true });
   await dialog.getByRole("checkbox", { name: /Молоко · единица 1/u }).check();

@@ -47,7 +47,11 @@ export function changeCashbackCart(
   }
   if (input.cashback.mode === "spend" && state.program.status !== "active")
     throw new ApiError("VALIDATION", "Программа на паузе");
-  state.saved = { selection: input.cashback, accepted: "" };
+  state.saved = {
+    selection:
+      input.cashback.mode === "earn" ? { mode: "earn", amountMinor: null, withoutDiscounts: false } : input.cashback,
+    accepted: "",
+  };
   const next = { ...cart, revision: cart.revision + 1 };
   const priced = price(next);
   const q = priced.cashback;
@@ -73,9 +77,21 @@ export function checkCashbackAccess(subject: string, source: CartSource, input: 
   if (("cashback" in input || "cashbackCompare" in input) && (!source.cashback || !subject.startsWith("telegram:")))
     throw new ApiError("FORBIDDEN", "Кэшбэк недоступен");
 }
-export function confirmCashbackAvailability(storage: DurableObjectStorage, subject: string, source: CartSource, state: CartCashbackState, cart: Cart): Cart {
+export function confirmCashbackAvailability(
+  storage: DurableObjectStorage,
+  subject: string,
+  source: CartSource,
+  state: CartCashbackState,
+  cart: Cart,
+): Cart {
   if (source.cashback || !state.saved) return cart;
   state.saved = null;
   storage.sql.exec("UPDATE carts SET cashback_selection=NULL WHERE customer=?", subject);
   return { ...cart, revision: cart.revision + 1 };
+}
+
+export function resetCashbackDiscountVariant(storage: DurableObjectStorage, subject: string, state: CartCashbackState) {
+  if (!state.saved?.selection.withoutDiscounts) return;
+  state.saved.selection.withoutDiscounts = false;
+  storage.sql.exec("UPDATE carts SET cashback_selection=? WHERE customer=?", JSON.stringify(state.saved), subject);
 }

@@ -35,7 +35,7 @@ export function CashbackAmountSheet({
     <Sheet
       open={open}
       form
-      title="Списать кэшбэк"
+      title="Изменить сумму"
       returnFocus={returnFocus}
       onOpenChange={(next) => {
         if (!next && !pending) onClose();
@@ -52,9 +52,12 @@ export function CashbackAmountSheet({
           } else onSave(parsed);
         }}
       >
-        <p>Можно списать до {formatMinor(quote.maximumMinor, currency)}</p>
+        <p>
+          На балансе {formatMinor(quote.availableMinor, currency)} · можно списать до{" "}
+          {formatMinor(quote.maximumMinor, currency)}
+        </p>
         <Input
-          label="Сумма списания"
+          label="Списать кэшбэк"
           inputMode="decimal"
           unit={currencyUnit(currency)}
           value={amount}
@@ -69,6 +72,7 @@ export function CashbackAmountSheet({
         <Button variant="ghost" disabled={pending} onClick={() => setAmount(minorInput(quote.maximumMinor, currency))}>
           Максимум
         </Button>
+        <p className="text-small text-muted-foreground">При списании кэшбэк не начисляется</p>
         {error && <p role="alert">{error}</p>}
         {onCheck ? (
           <Button full onClick={onCheck} loading={pending}>
@@ -76,7 +80,7 @@ export function CashbackAmountSheet({
           </Button>
         ) : (
           <Button full type="submit" loading={pending}>
-            Сохранить сумму
+            Применить
           </Button>
         )}
       </form>

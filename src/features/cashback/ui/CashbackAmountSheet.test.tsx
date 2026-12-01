@@ -26,7 +26,7 @@ const quote: CashbackQuote = {
 it("rejects excessive precision without rounding and saves the exact fractional maximum", () => {
   const save = vi.fn();
   render(<CashbackAmountSheet open quote={quote} currency="RUB" onClose={vi.fn()} onSave={save} />);
-  const input = screen.getByRole("textbox", { name: "Сумма списания" });
+  const input = screen.getByRole("textbox", { name: "Списать кэшбэк" });
   const form = input.closest("form");
   if (!form) throw new Error("Missing cashback amount form");
   fireEvent.change(input, { target: { value: "199,501" } });
@@ -56,7 +56,7 @@ it("retains input through server errors and checks the previous command before a
     />,
   );
   expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("125,50");
-  expect(screen.queryByRole("button", { name: "Сохранить сумму" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Применить" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Проверить результат" }));
   expect(check).toHaveBeenCalledOnce();
   expect(save).not.toHaveBeenCalled();

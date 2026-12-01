@@ -52,8 +52,12 @@ export async function prepareCustomer(subject = `guest:${crypto.randomUUID()}`, 
   return { token, tokenHash: await tokenHash(token), session: { subject, kind, expiresAt } };
 }
 
-export function writeCustomer(db: DrizzleSqliteDODatabase, prepared: Awaited<ReturnType<typeof prepareCustomer>>) {
-  if (prepared.session.kind === "telegram") clearCashbackSelection(db, prepared.session.subject);
+export function writeCustomer(
+  db: DrizzleSqliteDODatabase,
+  prepared: Awaited<ReturnType<typeof prepareCustomer>>,
+  resetCashback = true,
+) {
+  if (resetCashback && prepared.session.kind === "telegram") clearCashbackSelection(db, prepared.session.subject);
   db.insert(sessions)
     .values({ tokenHash: prepared.tokenHash, ...prepared.session })
     .run();

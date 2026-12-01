@@ -1,6 +1,7 @@
 import type { CashbackAccount, CashbackSnapshot } from "../../../src/shared/contracts/cashback";
 import { ApiError } from "../../../src/shared/errors";
 import { addMinor, subtractMinor } from "../../../src/shared/money";
+import { encodeCashbackJson } from "./encoding";
 import { type CashbackOrderState, cashbackSummary, readCashbackOrder } from "./state";
 
 export function readCashbackAccount(

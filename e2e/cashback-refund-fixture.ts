@@ -4,7 +4,7 @@ import type { SellerOrder } from "../src/shared/contracts/seller-order";
 export async function cashbackRefundFixture(page: Page, bonusOnly = false) {
   const commands: Record<string, unknown>[] = [];
   const previews: Record<string, unknown>[] = [];
-  const pickup = { address: "Учебный магазин" };
+  const pickup = { address: "Учебный магазин", hours: "09:00–20:00" };
   const order: SellerOrder = {
     number: 98,
     revision: 1,

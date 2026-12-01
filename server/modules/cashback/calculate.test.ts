@@ -53,6 +53,7 @@ it("КБ-05: исключает платные единицы группы и н
   const quote = calculateCashback(source, terms, 10000);
   expect(quote).toMatchObject({ eligibleMinor: 10000, maximumMinor: 2000 });
   expect(quote.units.map(({ eligible }) => eligible)).toEqual([false, false, false, true]);
+  expect(quote.units.map(({ promotionGroup }) => promotionGroup)).toEqual([true, true, true, undefined]);
   const tiny = cart([line("a", 1), line("b", 100)]);
   tiny.adjustments = [
     {

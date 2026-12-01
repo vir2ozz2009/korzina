@@ -6,6 +6,7 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { day } from "../../shop/cleanup";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { encodeCashbackJson } from "../cashback/encoding";
 import { syncCashbackOrder } from "../cashback/lifecycle";
 import { recordCashbackMoneyRefund, returnCashbackOnly } from "../cashback/returns";
 import { unpackOrder } from "../checkout/buyer-orders";
@@ -120,7 +121,7 @@ export function changeSellerOrder(
       stage,
       status,
       JSON.stringify({ ...work, finance, debtMinor: balance.debtMinor, refundMinor: balance.refundMinor }),
-      JSON.stringify(snapshot),
+      encodeCashbackJson(snapshot),
       number,
     );
     const { id } = storage.sql

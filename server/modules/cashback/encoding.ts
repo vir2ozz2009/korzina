@@ -8,6 +8,7 @@ type Run = [
   spend: number,
   money: number,
   eligible: boolean,
+  promotionGroup?: boolean,
 ];
 type PackedUnits = { encoding: "cashback-units-v1"; runs: (Run | CashbackUnit)[] };
 function isCashbackUnit(value: unknown): value is CashbackUnit {
@@ -20,7 +21,8 @@ function isCashbackUnit(value: unknown): value is CashbackUnit {
     Number.isSafeInteger(unit.goodsMinor) &&
     Number.isSafeInteger(unit.spendMinor) &&
     Number.isSafeInteger(unit.moneyMinor) &&
-    typeof unit.eligible === "boolean"
+    typeof unit.eligible === "boolean" &&
+    (unit.promotionGroup === undefined || typeof unit.promotionGroup === "boolean")
   );
 }
 function packUnits(units: CashbackUnit[]): PackedUnits {
@@ -38,11 +40,23 @@ function packUnits(units: CashbackUnit[]): PackedUnits {
       previous[3] === unit.goodsMinor &&
       previous[4] === unit.spendMinor &&
       previous[5] === unit.moneyMinor &&
-      previous[6] === unit.eligible
+      previous[6] === unit.eligible &&
+      previous[7] === unit.promotionGroup
     ) {
       previous[2] += 1;
-    } else
-      runs.push([unit.variantId, unit.unitIndex, 1, unit.goodsMinor, unit.spendMinor, unit.moneyMinor, unit.eligible]);
+    } else {
+      const run: Run = [
+        unit.variantId,
+        unit.unitIndex,
+        1,
+        unit.goodsMinor,
+        unit.spendMinor,
+        unit.moneyMinor,
+        unit.eligible,
+      ];
+      if (unit.promotionGroup !== undefined) run.push(unit.promotionGroup);
+      runs.push(run);
+    }
   }
   return { encoding: "cashback-units-v1", runs };
 }
@@ -109,7 +123,7 @@ export function decodeCashbackJson<T>(raw: string): T {
     const packed = part as PackedUnits;
     return packed.runs.flatMap((run) => {
       if (!Array.isArray(run)) return [run];
-      const [variantId, start, count, goodsMinor, spendMinor, moneyMinor, eligible] = run;
+      const [variantId, start, count, goodsMinor, spendMinor, moneyMinor, eligible, promotionGroup] = run;
       return Array.from({ length: count }, (_, index) => ({
         id: `${variantId}:${start + index}`,
         variantId,
@@ -118,6 +132,7 @@ export function decodeCashbackJson<T>(raw: string): T {
         spendMinor,
         moneyMinor,
         eligible,
+        ...(promotionGroup !== undefined ? { promotionGroup } : {}),
       }));
     });
   }) as T;

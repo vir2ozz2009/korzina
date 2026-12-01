@@ -11,7 +11,7 @@ import { addMinor, allocateMinor, currencyDigits, percentageMinor } from "../../
 // Group allocations carry ALL participating units, including paid units and zero shares.
 // Standard allocations carry the whole actual scope, including zero rounding shares.
 export function cashbackUnits(cart: Cart): CashbackUnit[] {
-  const units = cart.lines
+  const units: CashbackUnit[] = cart.lines
     .filter((line) => line.available && line.quantity > 0)
     .toSorted((a, b) => a.variantId.localeCompare(b.variantId))
     .flatMap((line) =>
@@ -36,6 +36,7 @@ export function cashbackUnits(cart: Cart): CashbackUnit[] {
           if (!unit) throw new ApiError("VALIDATION", "Некорректные доли скидки");
           unit.goodsMinor = part.paidMinor;
           unit.eligible = false;
+          unit.promotionGroup = true;
           grouped.add(unit.id);
         }
       }
@@ -63,15 +64,18 @@ export function calculateCashback(
   terms: CashbackTerms,
   availableMinor: number,
   selection: CashbackSelection = { mode: "earn", amountMinor: null, withoutDiscounts: false },
+  clampToMaximum = false,
 ): CashbackQuote {
   const units = cashbackUnits(cart);
   const eligibleMinor = addMinor(...units.filter((unit) => unit.eligible).map((unit) => unit.goodsMinor));
   const step = 10 ** currencyDigits(cart.currency ?? "RUB");
   const maximumMinor = Math.min(percentageMinor(eligibleMinor, terms.limitBps, step), availableMinor, eligibleMinor);
-  const spendMinor = selection.mode === "spend" ? (selection.amountMinor ?? maximumMinor) : 0;
+  const requested = selection.mode === "spend" ? (selection.amountMinor ?? maximumMinor) : 0;
+  const spendMinor = clampToMaximum ? Math.min(requested, maximumMinor) : requested;
   if (
     !Number.isSafeInteger(spendMinor) ||
-    (selection.mode === "spend" && (spendMinor <= 0 || spendMinor > maximumMinor))
+    (selection.mode === "spend" &&
+      (spendMinor < 0 || (!clampToMaximum && spendMinor === 0) || spendMinor > maximumMinor))
   )
     throw new ApiError("VALIDATION", "Укажите сумму больше 0 и не больше доступного максимума", { maximumMinor });
   const shares = allocateMinor(

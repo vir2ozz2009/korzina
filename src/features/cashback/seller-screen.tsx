@@ -51,7 +51,8 @@ function SellerCashbackData({
 }) {
   const query = useSellerCashback(store, account);
   const nav = useCatalogNav(store);
-  if (!query.data || query.isError)
+  const denied = query.error instanceof HttpError && [401, 403].includes(query.error.status);
+  if (!query.data || denied)
     return (
       <Screen
         template="form"

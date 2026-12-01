@@ -11,9 +11,11 @@ export async function cashbackFixture(page: Page) {
   let selected = 20000;
   let excluded = false;
   let without = false;
+  let paused = false;
+  let needsConfirmation = false;
   const commands: Record<string, unknown>[] = [];
   const quote = (): CashbackQuote => ({
-    status: "active",
+    status: paused ? "paused" : "active",
     programRevision: 1,
     accountRevision: 1,
     rateBps: 500,
@@ -21,12 +23,12 @@ export async function cashbackFixture(page: Page) {
     availableMinor: 35000,
     reservedMinor: 0,
     eligibleMinor: excluded && !without ? 0 : 100000,
-    maximumMinor: excluded && !without ? 0 : 20000,
+    maximumMinor: paused || (excluded && !without) ? 0 : 20000,
     spendMinor: spending ? selected : 0,
-    earnMinor: spending ? 0 : 7500,
+    earnMinor: spending || paused ? 0 : 7500,
     requestedMinor: spending ? selected : null,
     withoutDiscounts: without,
-    needsConfirmation: false,
+    needsConfirmation,
     units: [],
   });
   const cart = (): Cart => ({
@@ -126,6 +128,7 @@ export async function cashbackFixture(page: Page) {
           });
         }
         if (input.cashback) {
+          needsConfirmation = false;
           spending = input.cashback.mode === "spend";
           selected = input.cashback.amountMinor ?? 20000;
           without = input.cashback.withoutDiscounts;
@@ -196,6 +199,13 @@ export async function cashbackFixture(page: Page) {
   });
   return {
     commands,
+    pause: () => {
+      paused = true;
+      needsConfirmation = true;
+      spending = false;
+      without = false;
+      revision++;
+    },
     exclude: () => {
       excluded = true;
       spending = false;

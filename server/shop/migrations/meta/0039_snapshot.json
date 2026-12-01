@@ -56,10 +56,7 @@
       "indexes": {
         "brands_navigation_idx": {
           "name": "brands_navigation_idx",
-          "columns": [
-            "visible",
-            "id"
-          ],
+          "columns": ["visible", "id"],
           "isUnique": false
         }
       },
@@ -68,12 +65,8 @@
           "name": "brands_photo_id_media_id_fk",
           "tableFrom": "brands",
           "tableTo": "media",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["photo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -138,10 +131,7 @@
       "indexes": {
         "buyer_order_events_number": {
           "name": "buyer_order_events_number",
-          "columns": [
-            "order_number",
-            "id"
-          ],
+          "columns": ["order_number", "id"],
           "isUnique": false
         }
       },
@@ -150,12 +140,8 @@
           "name": "buyer_order_events_order_number_orders_number_fk",
           "tableFrom": "buyer_order_events",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -192,9 +178,7 @@
       "indexes": {
         "buyer_order_customer_ref": {
           "name": "buyer_order_customer_ref",
-          "columns": [
-            "customer_ref"
-          ],
+          "columns": ["customer_ref"],
           "isUnique": true
         }
       },
@@ -304,9 +288,7 @@
       "indexes": {
         "carts_updated_idx": {
           "name": "carts_updated_idx",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         }
       },
@@ -442,18 +424,12 @@
       "indexes": {
         "cashback_event_once": {
           "name": "cashback_event_once",
-          "columns": [
-            "event_key"
-          ],
+          "columns": ["event_key"],
           "isUnique": true
         },
         "cashback_history": {
           "name": "cashback_history",
-          "columns": [
-            "customer",
-            "created_at",
-            "id"
-          ],
+          "columns": ["customer", "created_at", "id"],
           "isUnique": false
         }
       },
@@ -498,11 +474,7 @@
       "indexes": {
         "cashback_order_corrections": {
           "name": "cashback_order_corrections",
-          "columns": [
-            "customer",
-            "correction_minor",
-            "number"
-          ],
+          "columns": ["customer", "correction_minor", "number"],
           "isUnique": false
         }
       },
@@ -634,19 +606,12 @@
       "indexes": {
         "categories_navigation_idx": {
           "name": "categories_navigation_idx",
-          "columns": [
-            "visible",
-            "id"
-          ],
+          "columns": ["visible", "id"],
           "isUnique": false
         },
         "categories_parent_order_idx": {
           "name": "categories_parent_order_idx",
-          "columns": [
-            "parent_id",
-            "position",
-            "id"
-          ],
+          "columns": ["parent_id", "position", "id"],
           "isUnique": false
         }
       },
@@ -655,12 +620,8 @@
           "name": "categories_photo_id_media_id_fk",
           "tableFrom": "categories",
           "tableTo": "media",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["photo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -704,9 +665,7 @@
       "indexes": {
         "checkout_quote_expiry": {
           "name": "checkout_quote_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -757,9 +716,7 @@
       "indexes": {
         "checkout_receipt_expiry": {
           "name": "checkout_receipt_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -825,9 +782,7 @@
       "indexes": {
         "customer_telegram_exchange_expiry": {
           "name": "customer_telegram_exchange_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -864,21 +819,14 @@
       "indexes": {
         "buyer_favorites_recent": {
           "name": "buyer_favorites_recent",
-          "columns": [
-            "customer",
-            "added_at",
-            "product_id"
-          ],
+          "columns": ["customer", "added_at", "product_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "buyer_favorites_customer_product_id_pk": {
-          "columns": [
-            "customer",
-            "product_id"
-          ],
+          "columns": ["customer", "product_id"],
           "name": "buyer_favorites_customer_product_id_pk"
         }
       },
@@ -927,19 +875,14 @@
       "indexes": {
         "idempotency_created_idx": {
           "name": "idempotency_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "idempotency_scope_key_pk": {
-          "columns": [
-            "scope",
-            "key"
-          ],
+          "columns": ["scope", "key"],
           "name": "idempotency_scope_key_pk"
         }
       },
@@ -1066,17 +1009,12 @@
       "indexes": {
         "media_expiry_idx": {
           "name": "media_expiry_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "media_request_idx": {
           "name": "media_request_idx",
-          "columns": [
-            "owner",
-            "request_key"
-          ],
+          "columns": ["owner", "request_key"],
           "isUnique": true
         }
       },
@@ -1174,9 +1112,7 @@
       "indexes": {
         "order_notification_due": {
           "name": "order_notification_due",
-          "columns": [
-            "due_at"
-          ],
+          "columns": ["due_at"],
           "isUnique": false
         }
       },
@@ -1185,12 +1121,8 @@
           "name": "order_notification_outbox_order_number_orders_number_fk",
           "tableFrom": "order_notification_outbox",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1230,12 +1162,8 @@
           "name": "order_outbox_order_number_orders_number_fk",
           "tableFrom": "order_outbox",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1279,10 +1207,7 @@
       "indexes": {
         "order_receipts_number": {
           "name": "order_receipts_number",
-          "columns": [
-            "order_number",
-            "sequence"
-          ],
+          "columns": ["order_number", "sequence"],
           "isUnique": false
         }
       },
@@ -1291,12 +1216,8 @@
           "name": "order_receipt_history_order_number_orders_number_fk",
           "tableFrom": "order_receipt_history",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1377,17 +1298,12 @@
       "indexes": {
         "orders_customer_number": {
           "name": "orders_customer_number",
-          "columns": [
-            "customer",
-            "number"
-          ],
+          "columns": ["customer", "number"],
           "isUnique": false
         },
         "orders_proof_once": {
           "name": "orders_proof_once",
-          "columns": [
-            "proof_media_id"
-          ],
+          "columns": ["proof_media_id"],
           "isUnique": true
         }
       },
@@ -1427,12 +1343,8 @@
           "name": "personal_batch_revocations_batch_id_personal_issue_batches_id_fk",
           "tableFrom": "personal_batch_revocations",
           "tableTo": "personal_issue_batches",
-          "columnsFrom": [
-            "batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1483,11 +1395,7 @@
       "indexes": {
         "personal_batch_revoke_pending": {
           "name": "personal_batch_revoke_pending",
-          "columns": [
-            "revocation_id",
-            "state",
-            "offer_id"
-          ],
+          "columns": ["revocation_id", "state", "offer_id"],
           "isUnique": false
         }
       },
@@ -1496,12 +1404,8 @@
           "name": "personal_batch_revoke_items_revocation_id_personal_batch_revocations_id_fk",
           "tableFrom": "personal_batch_revoke_items",
           "tableTo": "personal_batch_revocations",
-          "columnsFrom": [
-            "revocation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["revocation_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1509,22 +1413,15 @@
           "name": "personal_batch_revoke_items_offer_id_promo_offers_id_fk",
           "tableFrom": "personal_batch_revoke_items",
           "tableTo": "promo_offers",
-          "columnsFrom": [
-            "offer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["offer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "personal_batch_revoke_items_revocation_id_offer_id_pk": {
-          "columns": [
-            "revocation_id",
-            "offer_id"
-          ],
+          "columns": ["revocation_id", "offer_id"],
           "name": "personal_batch_revoke_items_revocation_id_offer_id_pk"
         }
       },
@@ -1573,18 +1470,12 @@
       "indexes": {
         "personal_batch_pending": {
           "name": "personal_batch_pending",
-          "columns": [
-            "batch_id",
-            "state",
-            "recipient_id"
-          ],
+          "columns": ["batch_id", "state", "recipient_id"],
           "isUnique": false
         },
         "personal_batch_offer": {
           "name": "personal_batch_offer",
-          "columns": [
-            "offer_id"
-          ],
+          "columns": ["offer_id"],
           "isUnique": false
         }
       },
@@ -1593,12 +1484,8 @@
           "name": "personal_issue_batch_items_batch_id_personal_issue_batches_id_fk",
           "tableFrom": "personal_issue_batch_items",
           "tableTo": "personal_issue_batches",
-          "columnsFrom": [
-            "batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1606,22 +1493,15 @@
           "name": "personal_issue_batch_items_offer_id_promo_offers_id_fk",
           "tableFrom": "personal_issue_batch_items",
           "tableTo": "promo_offers",
-          "columnsFrom": [
-            "offer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["offer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "personal_issue_batch_items_batch_id_recipient_id_pk": {
-          "columns": [
-            "batch_id",
-            "recipient_id"
-          ],
+          "columns": ["batch_id", "recipient_id"],
           "name": "personal_issue_batch_items_batch_id_recipient_id_pk"
         }
       },
@@ -1722,11 +1602,7 @@
       "indexes": {
         "personal_offer_events_offer": {
           "name": "personal_offer_events_offer",
-          "columns": [
-            "offer_id",
-            "created_at",
-            "id"
-          ],
+          "columns": ["offer_id", "created_at", "id"],
           "isUnique": false
         }
       },
@@ -1735,12 +1611,8 @@
           "name": "personal_offer_events_offer_id_personal_offer_links_offer_id_fk",
           "tableFrom": "personal_offer_events",
           "tableTo": "personal_offer_links",
-          "columnsFrom": [
-            "offer_id"
-          ],
-          "columnsTo": [
-            "offer_id"
-          ],
+          "columnsFrom": ["offer_id"],
+          "columnsTo": ["offer_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1748,12 +1620,8 @@
           "name": "personal_offer_events_order_number_orders_number_fk",
           "tableFrom": "personal_offer_events",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1761,12 +1629,8 @@
           "name": "personal_offer_events_related_offer_id_promo_offers_id_fk",
           "tableFrom": "personal_offer_events",
           "tableTo": "promo_offers",
-          "columnsFrom": [
-            "related_offer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_offer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1810,10 +1674,7 @@
       "indexes": {
         "personal_offer_customer": {
           "name": "personal_offer_customer",
-          "columns": [
-            "customer",
-            "offer_id"
-          ],
+          "columns": ["customer", "offer_id"],
           "isUnique": false
         }
       },
@@ -1822,12 +1683,8 @@
           "name": "personal_offer_links_offer_id_promo_offers_id_fk",
           "tableFrom": "personal_offer_links",
           "tableTo": "promo_offers",
-          "columnsFrom": [
-            "offer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["offer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1867,12 +1724,8 @@
           "name": "product_photos_product_id_products_id_fk",
           "tableFrom": "product_photos",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1880,22 +1733,15 @@
           "name": "product_photos_media_id_media_id_fk",
           "tableFrom": "product_photos",
           "tableTo": "media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "product_photos_product_id_position_pk": {
-          "columns": [
-            "product_id",
-            "position"
-          ],
+          "columns": ["product_id", "position"],
           "name": "product_photos_product_id_position_pk"
         }
       },
@@ -2034,62 +1880,33 @@
       "indexes": {
         "products_sale_pause_idx": {
           "name": "products_sale_pause_idx",
-          "columns": [
-            "sale_pause"
-          ],
+          "columns": ["sale_pause"],
           "isUnique": false,
           "where": "\"products\".\"sale_pause\">0"
         },
         "products_storefront_idx": {
           "name": "products_storefront_idx",
-          "columns": [
-            "published",
-            "visible",
-            "id"
-          ],
+          "columns": ["published", "visible", "id"],
           "isUnique": false
         },
         "products_category_idx": {
           "name": "products_category_idx",
-          "columns": [
-            "published",
-            "visible",
-            "category_id",
-            "id"
-          ],
+          "columns": ["published", "visible", "category_id", "id"],
           "isUnique": false
         },
         "products_brand_idx": {
           "name": "products_brand_idx",
-          "columns": [
-            "published",
-            "visible",
-            "brand_id",
-            "id"
-          ],
+          "columns": ["published", "visible", "brand_id", "id"],
           "isUnique": false
         },
         "products_catalog_availability_idx": {
           "name": "products_catalog_availability_idx",
-          "columns": [
-            "published",
-            "visible",
-            "has_catalog_offer",
-            "catalog_sold_out",
-            "id"
-          ],
+          "columns": ["published", "visible", "has_catalog_offer", "catalog_sold_out", "id"],
           "isUnique": false
         },
         "products_catalog_available_name_idx": {
           "name": "products_catalog_available_name_idx",
-          "columns": [
-            "published",
-            "visible",
-            "has_catalog_offer",
-            "catalog_sold_out",
-            "\"name\" COLLATE NOCASE",
-            "id"
-          ],
+          "columns": ["published", "visible", "has_catalog_offer", "catalog_sold_out", "\"name\" COLLATE NOCASE", "id"],
           "isUnique": false
         }
       },
@@ -2098,12 +1915,8 @@
           "name": "products_category_id_categories_id_fk",
           "tableFrom": "products",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2111,12 +1924,8 @@
           "name": "products_brand_id_brands_id_fk",
           "tableFrom": "products",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2202,13 +2011,7 @@
       "indexes": {
         "promo_active_idx": {
           "name": "promo_active_idx",
-          "columns": [
-            "state",
-            "kind",
-            "code",
-            "ends_at",
-            "starts_at"
-          ],
+          "columns": ["state", "kind", "code", "ends_at", "starts_at"],
           "isUnique": false
         }
       },
@@ -2282,27 +2085,18 @@
       "indexes": {
         "promo_offer_uses_idx": {
           "name": "promo_offer_uses_idx",
-          "columns": [
-            "offer_id",
-            "customer"
-          ],
+          "columns": ["offer_id", "customer"],
           "isUnique": false,
           "where": "\"promo_uses\".\"released_at\" IS NULL"
         },
         "promo_reporting_idx": {
           "name": "promo_reporting_idx",
-          "columns": [
-            "offer_id",
-            "order_number"
-          ],
+          "columns": ["offer_id", "order_number"],
           "isUnique": false
         },
         "promo_purchase_right_idx": {
           "name": "promo_purchase_right_idx",
-          "columns": [
-            "customer",
-            "purchase_number"
-          ],
+          "columns": ["customer", "purchase_number"],
           "isUnique": true,
           "where": "\"promo_uses\".\"released_at\" IS NULL AND \"promo_uses\".\"purchase_number\" IS NOT NULL"
         }
@@ -2312,12 +2106,8 @@
           "name": "promo_uses_order_number_orders_number_fk",
           "tableFrom": "promo_uses",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["order_number"],
+          "columnsTo": ["number"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2325,22 +2115,15 @@
           "name": "promo_uses_offer_id_promo_offers_id_fk",
           "tableFrom": "promo_uses",
           "tableTo": "promo_offers",
-          "columnsFrom": [
-            "offer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["offer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "promo_uses_order_number_offer_id_pk": {
-          "columns": [
-            "order_number",
-            "offer_id"
-          ],
+          "columns": ["order_number", "offer_id"],
           "name": "promo_uses_order_number_offer_id_pk"
         }
       },
@@ -2389,20 +2172,14 @@
       "indexes": {
         "receiving_seats_expiry": {
           "name": "receiving_seats_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "receiving_seats_method_date_slot_pk": {
-          "columns": [
-            "method",
-            "date",
-            "slot"
-          ],
+          "columns": ["method", "date", "slot"],
           "name": "receiving_seats_method_date_slot_pk"
         }
       },
@@ -2531,11 +2308,7 @@
       "indexes": {
         "seller_orders_stage_time": {
           "name": "seller_orders_stage_time",
-          "columns": [
-            "stage",
-            "receiving_at",
-            "number"
-          ],
+          "columns": ["stage", "receiving_at", "number"],
           "isUnique": false
         }
       },
@@ -2544,12 +2317,8 @@
           "name": "seller_order_index_number_orders_number_fk",
           "tableFrom": "seller_order_index",
           "tableTo": "orders",
-          "columnsFrom": [
-            "number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
+          "columnsFrom": ["number"],
+          "columnsTo": ["number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2593,17 +2362,12 @@
       "indexes": {
         "sessions_expiry_idx": {
           "name": "sessions_expiry_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "sessions_subject_idx": {
           "name": "sessions_subject_idx",
-          "columns": [
-            "subject",
-            "expires_at"
-          ],
+          "columns": ["subject", "expires_at"],
           "isUnique": false
         }
       },
@@ -2761,19 +2525,13 @@
       "indexes": {
         "variants_sale_pause_idx": {
           "name": "variants_sale_pause_idx",
-          "columns": [
-            "sale_pause"
-          ],
+          "columns": ["sale_pause"],
           "isUnique": false,
           "where": "\"variants\".\"sale_pause\">0"
         },
         "variants_product_idx": {
           "name": "variants_product_idx",
-          "columns": [
-            "product_id",
-            "visible",
-            "position"
-          ],
+          "columns": ["product_id", "visible", "position"],
           "isUnique": false
         }
       },
@@ -2782,12 +2540,8 @@
           "name": "variants_product_id_products_id_fk",
           "tableFrom": "variants",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2795,12 +2549,8 @@
           "name": "variants_photo_id_media_id_fk",
           "tableFrom": "variants",
           "tableTo": "media",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["photo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

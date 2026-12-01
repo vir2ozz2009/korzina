@@ -71,7 +71,7 @@ export function CartCashback({
   const comparison = mutation.data?.cashbackAlternative;
   const error = mutation.error?.message;
   return (
-    <div className="space-y-3 border-t border-border pt-3">
+    <div className="space-y-3">
       <CashbackSection
         quote={quote}
         currency={currency}
@@ -80,8 +80,7 @@ export function CartCashback({
           send(
             checked
               ? { mode: "spend", amountMinor: null, withoutDiscounts: quote.withoutDiscounts }
-              : { mode: "earn", amountMinor: null, withoutDiscounts: quote.withoutDiscounts },
-            
+              : { mode: "earn", amountMinor: null, withoutDiscounts: false },
           )
         }
         onEdit={() => open("amount")}
@@ -97,7 +96,11 @@ export function CartCashback({
           send(
             quote.spendMinor > 0
               ? selection()
-              : { mode: "earn", amountMinor: null, withoutDiscounts: quote.withoutDiscounts },
+              : {
+                  mode: "earn",
+                  amountMinor: null,
+                  withoutDiscounts: quote.status === "active" && quote.withoutDiscounts,
+                },
             true,
           )
         }

@@ -132,7 +132,7 @@ export const customerAuth = new Hono<ShopEnv>()
       if (findExchange(c.env.storage, id, existing.sessionId)?.subject !== target.subject)
         throw new ApiError("AUTH_FAILED", "Время входа через Telegram истекло");
       attachGuest(c.env, existing, target.subject);
-      writeCustomer(c.env.db, prepared);
+      writeCustomer(c.env.db, prepared, existing.subject !== target.subject);
       c.env.storage.sql.exec("UPDATE customer_telegram_exchanges SET completed_at=? WHERE id=?", Date.now(), id);
     });
     c.header("Set-Cookie", sessionCookie(c.req.raw, customerCookie(c.env.shop.id), prepared.token, customerTtl));
@@ -159,7 +159,7 @@ export const customerAuth = new Hono<ShopEnv>()
     const created = await prepareCustomer(subject, "telegram");
     c.env.storage.transactionSync(() => {
       attachGuest(c.env, existing, created.session.subject);
-      writeCustomer(c.env.db, created);
+      writeCustomer(c.env.db, created, existing?.subject !== subject);
       initTelegramProfile(c.env.storage, subject, name);
       saveTelegramUsername(c.env.storage, subject, username);
     });

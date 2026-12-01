@@ -52,13 +52,13 @@ export function CashbackScreen() {
       {data && (
         <>
           <Card>
-            <div className="flex items-center gap-2">
-              <CashbackMark />
-              <h2 className="text-title-3">Доступно</h2>
-            </div>
-            <p className="text-title-1">{formatMinor(data.account.availableMinor, data.account.currency)}</p>
+            <h2 className="text-small text-muted-foreground">Доступно в {bootstrap.name}</h2>
+            <p className="text-display">{formatMinor(data.account.availableMinor, data.account.currency)}</p>
             {data.account.reservedMinor > 0 && (
-              <p>В заказах зарезервировано {formatMinor(data.account.reservedMinor, data.account.currency)}</p>
+              <div className="flex justify-between gap-3">
+                <span>В заказах зарезервировано</span>
+                <span className="shrink-0">{formatMinor(data.account.reservedMinor, data.account.currency)}</span>
+              </div>
             )}
             {data.program.status === "paused" && <p>Программа на паузе. Ваш кэшбэк сохранён</p>}
             {data.program.status === "draft" && <p>Программа ещё не опубликована</p>}
@@ -70,12 +70,21 @@ export function CashbackScreen() {
             )}
           </Card>
           <Card>
-            <h2 className="text-title-3">Условия</h2>
+            <div className="flex items-center gap-2">
+              <CashbackMark />
+              <h2 className="text-title-3">Условия программы</h2>
+            </div>
             {data.program.published && (
-              <p>
-                Начисление {fromBasisPoints(data.program.published.rateBps)}% · списание до{" "}
-                {fromBasisPoints(data.program.published.limitBps)}% от подходящих товаров
-              </p>
+              <>
+                <div className="flex justify-between gap-3">
+                  <span>Начисляем</span>
+                  <strong>{fromBasisPoints(data.program.published.rateBps)}%</strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>Можно списать до</span>
+                  <strong>{fromBasisPoints(data.program.published.limitBps)}%</strong>
+                </div>
+              </>
             )}
             <p>Кэшбэк не сгорает и действует только в этом магазине.</p>
             <p>Начисляется после выполнения и полной оплаты заказа. Доставка не участвует.</p>

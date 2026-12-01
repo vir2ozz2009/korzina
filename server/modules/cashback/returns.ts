@@ -19,7 +19,10 @@ function retainedUnits(state: CashbackOrderState, line: OrderLine, quantity: num
   // Match the composition policy: keep ordinary units first, then the paid units of promotion groups.
   return activeUnits(state, line)
     .toSorted(
-      (a, b) => Number(b.eligible) - Number(a.eligible) || b.goodsMinor - a.goodsMinor || a.unitIndex - b.unitIndex,
+      (a, b) =>
+        Number(!!a.promotionGroup) - Number(!!b.promotionGroup) ||
+        b.goodsMinor - a.goodsMinor ||
+        a.unitIndex - b.unitIndex,
     )
     .slice(0, quantity);
 }
@@ -66,7 +69,7 @@ function applyMoneyRefund(
     const moneyMinor = addMinor(...units.map(({ moneyMinor }) => moneyMinor));
     if (!spendMinor || !moneyMinor) continue;
     const ids = units.map(({ id }) => id);
-    const key = JSON.stringify(ids);
+    const key = line.variantId;
     const bucket = state.refunds[key] ?? { ids, spendMinor, moneyMinor, returnedMinor: 0 };
     bucket.returnedMinor = addMinor(bucket.returnedMinor, amount);
     if (bucket.returnedMinor > bucket.moneyMinor)

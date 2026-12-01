@@ -142,9 +142,12 @@ test("13.2 seller: promotion entry, draft, independent example, direct publicati
   await expect(page.getByText("При списании кэшбэк не начисляется")).toBeVisible();
   await capture(page, "example-spend");
   await page.getByRole("button", { name: "Изменить сумму" }).click();
-  await expect(page.getByRole("dialog", { name: "Списать кэшбэк" })).toBeVisible();
-  await page.getByLabel("Сумма списания").fill("100");
-  await page.getByRole("button", { name: "Сохранить сумму" }).click();
+  await expect(page.getByRole("dialog", { name: "Изменить сумму" })).toBeVisible();
+  await page.getByLabel("Списать кэшбэк").fill("100");
+  await page
+    .getByRole("dialog", { name: "Изменить сумму" })
+    .getByRole("button", { name: "Применить", exact: true })
+    .click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("button", { name: "Вернуться к условиям" }).click();
   await expect(page.getByLabel("Начислять, %")).toHaveValue("5");

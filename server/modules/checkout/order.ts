@@ -9,6 +9,7 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
 import { acceptsCheckout, type ShopEnv } from "../../shop/env";
 import { removeOrderedLines } from "../cart/service";
+import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
 import { reserveCashback } from "../cashback/ledger";
 import { reserveTime } from "../fulfillment/availability";
 import { consumePromotion } from "../promo/cart";
@@ -91,7 +92,7 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
     const previous = loadQuote(storage, subject, input.quoteRevision, now);
     const draft = () => {
       try {
-        return purchaseDraft(env, subject, actor.kind, now, false);
+        return purchaseDraft(env, subject, actor.kind, now, false, true);
       } catch (error) {
         if (previous.cashback && error instanceof ApiError && error.code === "VALIDATION")
           throw new ApiError("QUOTE_CHANGED", "Корзина изменилась. Проверьте расчёт");
@@ -145,7 +146,7 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
         now,
         paymentStatus,
         proof,
-        JSON.stringify({
+        encodeCashbackJson({
           ...order,
           seatReserved,
           reservedStock,
@@ -157,7 +158,7 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
       reserveCashback(storage, subject, number, order.cashback, order.currency);
       storage.sql.exec(
         "UPDATE orders SET snapshot=json_set(snapshot,'$.cashback',json(?)) WHERE number=?",
-        JSON.stringify(order.cashback),
+        encodeCashbackJson(order.cashback),
         number,
       );
     }
@@ -186,6 +187,6 @@ export function readOrder(storage: DurableObjectStorage, subject: string, number
     reservedStock: _stock,
     customerNameKey: _nameKey,
     ...order
-  } = JSON.parse(row.snapshot) as ReservedOrder;
+  } = decodeCashbackJson<ReservedOrder>(row.snapshot);
   return { ...order, number };
 }

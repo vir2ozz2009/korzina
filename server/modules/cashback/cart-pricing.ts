@@ -8,6 +8,7 @@ import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfill
 import { type PromoSelection, pricePromoCart } from "../promo/cart";
 import { deliveryContextFor } from "../promo/delivery-calculation";
 import { calculateCashback } from "./calculate";
+import { encodeCashbackJson } from "./encoding";
 
 export type CartCashbackState = {
   program: CashbackProgram | null;
@@ -18,14 +19,14 @@ export type CartCashbackState = {
 };
 export function cashbackFingerprint(cart: Cart) {
   const q = cart.cashback;
-  return JSON.stringify([
-    q?.programRevision,
-    q?.spendMinor,
-    q?.earnMinor,
-    cart.totalMinor,
-    cart.delivery?.feeMinor,
-    q?.units,
-  ]);
+  return encodeCashbackJson({
+    programRevision: q?.programRevision,
+    spendMinor: q?.spendMinor,
+    earnMinor: q?.earnMinor,
+    totalMinor: cart.totalMinor,
+    deliveryMinor: cart.delivery?.feeMinor,
+    units: q?.units,
+  });
 }
 
 export function priceCart(
@@ -64,7 +65,7 @@ export function priceCart(
     return {
       ...priced,
       review: priced.review ?? {
-        beforeMinor: JSON.parse(state.saved.accepted || "[]")[3] ?? priced.totalMinor,
+        beforeMinor: JSON.parse(state.saved.accepted || "{}").totalMinor ?? priced.totalMinor,
         changes: [],
       },
     };
@@ -74,17 +75,20 @@ export function priceCart(
   const terms = program.published;
   if (!terms) return priced;
   const available = state.account?.currency === cart.currency ? state.account.availableMinor : 0;
-  const base = calculateCashback(priced, terms, available);
   const spend = selection.mode === "spend";
   const active = program.status === "active";
-  const applied = active && spend ? Math.min(selection.amountMinor ?? base.maximumMinor, base.maximumMinor) : 0;
-  const cashback =
-    applied > 0 ? calculateCashback(priced, terms, available, { ...selection, amountMinor: applied }) : base;
+  const cashback = calculateCashback(
+    priced,
+    terms,
+    available,
+    active ? selection : { ...selection, mode: "earn" },
+    true,
+  );
   cashback.status = program.status;
   cashback.programRevision = program.publishedRevision ?? program.revision;
   cashback.accountRevision = state.account?.revision ?? 0;
   cashback.reservedMinor = state.account?.reservedMinor ?? 0;
-  cashback.requestedMinor = spend ? (selection.amountMinor ?? base.maximumMinor) : null;
+  cashback.requestedMinor = spend ? (selection.amountMinor ?? cashback.maximumMinor) : null;
   cashback.withoutDiscounts = without;
   if (!active || spend) cashback.earnMinor = 0;
   const savings = new Map<string, number>();

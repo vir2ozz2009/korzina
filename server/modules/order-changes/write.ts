@@ -1,4 +1,5 @@
 import type { OrderStage } from "../../../src/shared/contracts/buyer-order";
+import { encodeCashbackJson } from "../cashback/encoding";
 import { syncCashbackOrder } from "../cashback/lifecycle";
 import { orderBalance, orderFinance } from "../checkout/order-workflow";
 import { refreshOrderSales } from "../seller-sales/projection";
@@ -17,7 +18,7 @@ export function writeOrderChange(
   const finance = orderFinance(work, snapshot, row.payment_status);
   const { debtMinor, refundMinor } = orderBalance(finance, snapshot.totalMinor, stage);
   syncCashbackOrder(storage, row, snapshot, finance, stage);
-  row.snapshot = JSON.stringify(snapshot);
+  row.snapshot = encodeCashbackJson(snapshot);
   row.fulfillment_state = JSON.stringify({ ...work, finance, debtMinor, refundMinor });
   row.status = stage;
   row.version += 1;

@@ -5,6 +5,7 @@ import { addMinor, multiplyMinor } from "../../../src/shared/money";
 import type { CommandIdentity } from "../../middleware/idempotency";
 import * as cashbackCart from "../cashback/cart-command";
 import { priceCart } from "../cashback/cart-pricing";
+import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
 import { parseSelection, rememberOrderedAddress } from "../fulfillment/service";
 import { pricePromoCart } from "../promo/cart";
 import { publicCartPromos } from "../promo/public-cart";
@@ -27,12 +28,18 @@ export function persistCart(storage: DurableObjectStorage, customer: string, car
   );
 }
 
-export function readCart(storage: DurableObjectStorage, customer: string, source: CartSource): Cart {
-  return storage.transactionSync(() => {
+export function readCart(
+  storage: DurableObjectStorage,
+  customer: string,
+  source: CartSource,
+  inTransaction = false,
+): Cart {
+  const read = () => {
     const { cart, changed, initial, codes, hasAutomatic, cashbackState } = readCartState(storage, customer, source);
     if (changed || initial) persistCart(storage, customer, cart);
     return priceCart(storage, customer, source, cart, codes, hasAutomatic, cashbackState);
-  });
+  };
+  return inTransaction ? read() : storage.transactionSync(read);
 }
 
 export function removeOrderedLines(
@@ -86,7 +93,7 @@ export function changeCart(
     if (current.previous) {
       if (current.fingerprint !== identity.fingerprint)
         throw new ApiError("IDEMPOTENCY_CONFLICT", "Ключ уже использован с другим запросом");
-      return JSON.parse(current.previous) as Cart;
+      return decodeCashbackJson<Cart>(current.previous);
     }
     const {
       cart,
@@ -94,21 +101,20 @@ export function changeCart(
       changed,
       initial,
       codes,
+      cashbackState: cash,
     } = current;
-    const reprice = (value: Cart) =>
-      priceCart(storage, customer, source, value, codes, current.hasAutomatic, current.cashbackState);
+    const reprice = (value: Cart) => priceCart(storage, customer, source, value, codes, current.hasAutomatic, cash);
     if (cart.revision !== input.expectedRevision) {
       if (changed || initial) persistCart(storage, customer, cart);
       return new ApiError("VERSION_CONFLICT", "Корзина изменилась. Попробуйте ещё раз.", { cart: reprice(cart) });
     }
     let next = cart;
     if ("cashback" in input || "cashbackCompare" in input) {
-      next = cashbackCart.changeCashbackCart(storage, customer, source, cart, current.cashbackState, input, reprice, persistCart);
+      next = cashbackCart.changeCashbackCart(storage, customer, source, cart, cash, input, reprice, persistCart);
       if ("cashbackCompare" in input) return next;
     } else if ("personalOfferId" in input) {
       next = changePersonalSelection(storage, customer, source, cart, codes, input.personalOfferId, persistCart);
-      current.cashbackState.saved = null;
-      storage.sql.exec("UPDATE carts SET cashback_selection=NULL WHERE customer=?", customer);
+      cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
     } else if ("promoAction" in input) {
       if (!source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
       const prior = reprice(cart);
@@ -166,14 +172,7 @@ export function changeCart(
       }
       if (input.promoAction === "remove") codes.code = null;
       else if ("code" in input) codes.code = input.code;
-      if (current.cashbackState.saved?.selection.withoutDiscounts) {
-        current.cashbackState.saved.selection.withoutDiscounts = false;
-        storage.sql.exec(
-          "UPDATE carts SET cashback_selection=? WHERE customer=?",
-          JSON.stringify(current.cashbackState.saved),
-          customer,
-        );
-      }
+      cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
       codes.alternative = null;
       next = { ...cart, revision: cart.revision + 1 };
       persistCart(storage, customer, next);
@@ -193,7 +192,7 @@ export function changeCart(
       next = { ...cart, revision: cart.revision + 1, ...cartTotals([...lines.values()]) };
     } else if ("confirm" in input) {
       if (cart.review) next = { ...cart, revision: cart.revision + 1, review: undefined };
-      next = cashbackCart.confirmCashbackAvailability(storage, customer, source, current.cashbackState, next);
+      next = cashbackCart.confirmCashbackAvailability(storage, customer, source, cash, next);
     } else {
       if (input.quantity > 0 && !offered?.available)
         return new ApiError("STOCK_CHANGED", "Товар больше недоступен", { cart: reprice(cart) });
@@ -239,7 +238,7 @@ export function changeCart(
       `cart:${customer}`,
       identity.key,
       identity.fingerprint,
-      JSON.stringify(next),
+      encodeCashbackJson(next),
       Date.now(),
     );
     return next;

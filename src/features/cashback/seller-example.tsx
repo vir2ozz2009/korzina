@@ -127,7 +127,13 @@ export function SellerCashbackExample({
                       amountMinor: data.quote.spendMinor > 0 ? data.quote.spendMinor : null,
                     })
                   }
-                  onToggle={(checked) => setSelection({ ...selection, mode: checked ? "spend" : "earn" })}
+                  onToggle={(checked) =>
+                    setSelection({
+                      ...selection,
+                      mode: checked ? "spend" : "earn",
+                      withoutDiscounts: checked && selection.withoutDiscounts,
+                    })
+                  }
                   onEdit={() => {
                     editTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
                     setAmountOpen(true);

@@ -100,38 +100,67 @@ it("КБ-14: пауза после quote отклоняет checkout без ча
 });
 
 it("КБ-11: полностью бонусный checkout и возврат не создают фиктивную оплату или долг", async () => {
-  await catalogSql("UPDATE settings SET value=json_set(value,'$.published.limitBps',10000) WHERE key='cashback_program'");
-  await catalogSql("UPDATE settings SET value=? WHERE key='purchase_payment'",JSON.stringify({minimumMinor:0,methods:[]}));
-  const {subject,cookie}=await buyer(100000);
-  const changed=await buy("cart",{cashback:{mode:"spend",amountMinor:null,withoutDiscounts:false},expectedRevision:2},cookie);
+  await catalogSql(
+    "UPDATE settings SET value=json_set(value,'$.published.limitBps',10000) WHERE key='cashback_program'",
+  );
+  await catalogSql(
+    "UPDATE settings SET value=? WHERE key='purchase_payment'",
+    JSON.stringify({ minimumMinor: 0, methods: [] }),
+  );
+  const { subject, cookie } = await buyer(100000);
+  const changed = await buy(
+    "cart",
+    { cashback: { mode: "spend", amountMinor: null, withoutDiscounts: false }, expectedRevision: 2 },
+    cookie,
+  );
   expect(changed.status).toBe(200);
-  const quote=await getQuote(cookie);
-  expect(quote).toMatchObject({totalMinor:0,cashback:{spendMinor:100000,earnMinor:0}});
-  const placed=await buy("checkout",{quoteRevision:quote.quoteRevision,payment:"cash"},cookie);
+  const quote = await getQuote(cookie);
+  expect(quote).toMatchObject({ totalMinor: 0, cashback: { spendMinor: 100000, earnMinor: 0 } });
+  const placed = await buy("checkout", { quoteRevision: quote.quoteRevision, payment: "cash" }, cookie);
   expect(placed.status).toBe(201);
-  const order=await placed.json<OrderResult>();
-  const seller=await sellerFixture("korzina-demo-lavka");
-  const command=async(input:object,revision:number)=>postAuth(`/api/seller/orders/${order.number}/transition?store=lavka`,{...input,expectedRevision:revision},seller.headers);
-  expect((await command({action:"accept"},0)).status).toBe(200);
-  expect((await command({action:"setAllPacked",packed:true},1)).status).toBe(200);
-  expect((await command({action:"markReady"},2)).status).toBe(200);
-  const complete=await command({action:"markPickedUp"},3);
+  const order = await placed.json<OrderResult>();
+  const seller = await sellerFixture("korzina-demo-lavka");
+  const command = async (input: object, revision: number) =>
+    postAuth(
+      `/api/seller/orders/${order.number}/transition?store=lavka`,
+      { ...input, expectedRevision: revision },
+      seller.headers,
+    );
+  expect((await command({ action: "accept" }, 0)).status).toBe(200);
+  expect((await command({ action: "setAllPacked", packed: true }, 1)).status).toBe(200);
+  expect((await command({ action: "markReady" }, 2)).status).toBe(200);
+  const complete = await command({ action: "markPickedUp" }, 3);
   expect(complete.status).toBe(200);
-  expect(await complete.json()).toMatchObject({stage:"completed",balance:{outstandingMinor:0,debtMinor:0},cashback:{spentMinor:100000}});
-  const returned=await command({action:"returnCashback",unitIds:quote.cashback?.units.map(u=>u.id),comment:"Учебный бонусный возврат"},4);
+  expect(await complete.json()).toMatchObject({
+    stage: "completed",
+    balance: { outstandingMinor: 0, debtMinor: 0 },
+    cashback: { spentMinor: 100000 },
+  });
+  const returned = await command(
+    { action: "returnCashback", unitIds: quote.cashback?.units.map((u) => u.id), comment: "Учебный бонусный возврат" },
+    4,
+  );
   expect(returned.status).toBe(200);
-  expect(await returned.json()).toMatchObject({stage:"completed",cashback:{restoredMinor:100000}});
-  expect(await catalogSql("SELECT available_minor,reserved_minor FROM cashback_accounts WHERE customer=?",subject)).toEqual([{available_minor:100000,reserved_minor:0}]);
-  expect(await catalogSql("SELECT id FROM seller_money_operations WHERE number=?",order.number)).toEqual([]);
+  expect(await returned.json()).toMatchObject({ stage: "completed", cashback: { restoredMinor: 100000 } });
+  expect(
+    await catalogSql("SELECT available_minor,reserved_minor FROM cashback_accounts WHERE customer=?", subject),
+  ).toEqual([{ available_minor: 100000, reserved_minor: 0 }]);
+  expect(await catalogSql("SELECT id FROM seller_money_operations WHERE number=?", order.number)).toEqual([]);
 });
 
-it("КБ-15: self API не раскрывает черновик и чужой баланс, гостю и чужому магазину отказ", async()=>{
-  const {cookie}=await buyer(35000);
-  await catalogSql("UPDATE settings SET value=json_set(value,'$.draft',json(?)) WHERE key='cashback_program'",JSON.stringify({rateBps:1200,limitBps:5000}));
-  const response=await getAuth("/api/cashback?shop=lavka",{Cookie:cookie});
+it("КБ-15: self API не раскрывает черновик и чужой баланс, гостю и чужому магазину отказ", async () => {
+  const { cookie } = await buyer(35000);
+  await catalogSql(
+    "UPDATE settings SET value=json_set(value,'$.draft',json(?)) WHERE key='cashback_program'",
+    JSON.stringify({ rateBps: 1200, limitBps: 5000 }),
+  );
+  const response = await getAuth("/api/cashback?shop=lavka", { Cookie: cookie });
   expect(response.status).toBe(200);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
-  expect(await response.json()).toMatchObject({account:{availableMinor:35000},program:{draft:null,published:{rateBps:500}}});
+  expect(await response.json()).toMatchObject({
+    account: { availableMinor: 35000 },
+    program: { draft: null, published: { rateBps: 500 } },
+  });
   expect((await getAuth("/api/cashback?shop=lavka")).status).toBe(401);
-  expect((await getAuth("/api/cashback?shop=test2",{Cookie:cookie})).status).toBe(401);
+  expect((await getAuth("/api/cashback?shop=test2", { Cookie: cookie })).status).toBe(401);
 });

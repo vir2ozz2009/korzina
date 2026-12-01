@@ -44,3 +44,23 @@ it("сжимает большие множества обработанных ID
   expect(new TextEncoder().encode(encoded).length).toBeLessThan(1000000);
   expect(decodeCashbackJson(encoded)).toEqual(snapshot);
 });
+
+it("сохраняет отдельные маркеры промогрупп при одинаковых G/S/C и читает старые runs из семи полей", () => {
+  const units: CashbackUnit[] = Array.from({ length: 6 }, (_, unitIndex) => ({
+    id: `sku:${unitIndex}`,
+    variantId: "sku",
+    unitIndex,
+    goodsMinor: 10000,
+    spendMinor: 0,
+    moneyMinor: 10000,
+    eligible: false,
+    ...(unitIndex < 2 ? { promotionGroup: true } : unitIndex < 4 ? { promotionGroup: false } : {}),
+  }));
+  expect(decodeCashbackJson(encodeCashbackJson({ units }))).toEqual({ units });
+  const old = JSON.stringify({
+    units: { encoding: "cashback-units-v1", runs: [["sku", 0, 6, 10000, 0, 10000, false]] },
+  });
+  const decoded = decodeCashbackJson<{ units: CashbackUnit[] }>(old);
+  expect(decoded.units).toHaveLength(6);
+  expect(decoded.units.every((unit) => !("promotionGroup" in unit))).toBe(true);
+});

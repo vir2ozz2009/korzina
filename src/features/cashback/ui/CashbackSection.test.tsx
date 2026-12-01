@@ -73,3 +73,19 @@ it("preserves the paused balance wording instead of pretending it is zero", () =
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.queryByText(/Начислим/)).toBeNull();
 });
+
+it("lets the buyer accept a paused program's changed quote without being trapped at checkout", () => {
+  const confirm = vi.fn();
+  render(
+    <CashbackSection
+      quote={{ ...quote, status: "paused", earnMinor: 0, needsConfirmation: true }}
+      currency="RUB"
+      onToggle={vi.fn()}
+      onEdit={vi.fn()}
+      onConfirm={confirm}
+    />,
+  );
+  expect(screen.queryByRole("switch")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Принять расчёт без кэшбэка" }));
+  expect(confirm).toHaveBeenCalledOnce();
+});
