@@ -7,8 +7,8 @@ import { commandHeaders } from "../../shared/shop-api";
 import { sellerSessionHeaders } from "../seller";
 
 export type ProgramCommand = Parameters<typeof api.api.seller.cashback.$post>[0]["json"];
-export type SellerExample = InferResponseType<typeof api.api.seller.cashback.example.$post>;
-export async function sellerCashbackRequest<T>(
+type SellerExample = InferResponseType<typeof api.api.seller.cashback.example.$post>;
+async function sellerCashbackRequest<T>(
   store: string,
   path = "",
   body?: unknown,
@@ -27,8 +27,8 @@ export async function sellerCashbackRequest<T>(
   await checkResponse(response);
   return response.json() as Promise<T>;
 }
-export const sellerCashbackKey = (store: string, account: string) => ["seller-cashback", store, account] as const;
-export const sellerCashbackQuery = (store: string, account: string) =>
+const sellerCashbackKey = (store: string, account: string) => ["seller-cashback", store, account] as const;
+const sellerCashbackQuery = (store: string, account: string) =>
   queryOptions({
     queryKey: sellerCashbackKey(store, account),
     queryFn: ({ signal }) => sellerCashbackRequest<CashbackProgram>(store, "", undefined, undefined, signal),
@@ -37,7 +37,7 @@ export const sellerCashbackQuery = (store: string, account: string) =>
 export function useSellerCashback(store: string, account: string) {
   return useQuery(sellerCashbackQuery(store, account));
 }
-export function requestSellerExample(
+function requestSellerExample(
   store: string,
   terms: CashbackTerms,
   availableMinor: number,

@@ -14,7 +14,7 @@ export const cashbackProgram = z.object({
   published: cashbackTerms.nullable(),
 });
 export type CashbackProgram = z.infer<typeof cashbackProgram>;
-export const cashbackUnit = z.object({
+const cashbackUnit = z.object({
   id: z.string(),
   variantId: z.string(),
   unitIndex: z.number().int().nonnegative(),
@@ -25,7 +25,7 @@ export const cashbackUnit = z.object({
   promotionGroup: z.boolean().optional(),
 });
 export type CashbackUnit = z.infer<typeof cashbackUnit>;
-export const cashbackSnapshot = z.object({
+const cashbackSnapshot = z.object({
   programRevision: z.number().int().nonnegative(),
   rateBps: z.number().int(),
   limitBps: z.number().int(),
@@ -64,7 +64,7 @@ export const cashbackSelection = z.strictObject({
   withoutDiscounts: z.boolean().default(false),
 });
 export type CashbackSelection = z.infer<typeof cashbackSelection>;
-export const cashbackAccount = z.object({
+const cashbackAccount = z.object({
   currency: z.string(),
   availableMinor: minor,
   reservedMinor: minor,
@@ -72,7 +72,7 @@ export const cashbackAccount = z.object({
   revision: z.number().int(),
 });
 export type CashbackAccount = z.infer<typeof cashbackAccount>;
-export const cashbackHistoryItem = z.object({
+const cashbackHistoryItem = z.object({
   id: z.number().int(),
   orderNumber: z.number().int(),
   createdAt: z.number(),
@@ -87,4 +87,3 @@ export const cashbackBalance = z.object({
   history: z.array(cashbackHistoryItem),
   cursor: z.string().nullable(),
 });
-export type CashbackBalance = z.infer<typeof cashbackBalance>;

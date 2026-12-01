@@ -10,7 +10,7 @@ import { addMinor, allocateMinor, currencyDigits, percentageMinor } from "../../
 
 // Group allocations carry ALL participating units, including paid units and zero shares.
 // Standard allocations carry the whole actual scope, including zero rounding shares.
-export function cashbackUnits(cart: Cart): CashbackUnit[] {
+function cashbackUnits(cart: Cart): CashbackUnit[] {
   const units: CashbackUnit[] = cart.lines
     .filter((line) => line.available && line.quantity > 0)
     .toSorted((a, b) => a.variantId.localeCompare(b.variantId))

@@ -1,7 +1,7 @@
 import type { CashbackSnapshot } from "../../../src/shared/contracts/cashback";
 import { decodeCashbackJson, encodeCashbackJson } from "./encoding";
 
-export type RefundBucket = { ids: string[]; moneyMinor: number; spendMinor: number; returnedMinor: number };
+type RefundBucket = { ids: string[]; moneyMinor: number; spendMinor: number; returnedMinor: number };
 export type CashbackOrderState = {
   original: CashbackSnapshot;
   reserved: number;
