@@ -71,3 +71,29 @@ describe("CI workflow contract", () => {
     expect(classifyChanges(["e2e/catalog.spec.ts"], true).mode).toBe("full");
   });
 });
+
+it("manual demo smoke uses the full release suite on main even for a docs-only revision", () => {
+  expect(demo).toMatch(/^ {2}workflow_dispatch:/m);
+  const scope = demo.slice(demo.indexOf("  scope:\n"), demo.indexOf("  ready:\n"));
+  const guard = scope.match(/^ {4}if: (.+)$/m)?.[1];
+  const mode = scope.match(/^ {6}mode: \$\{\{ (.+) \}\}$/m)?.[1];
+  const stepGuard = scope.match(/ {6}- id: scope\n {8}if: (.+)/)?.[1];
+  expect(guard).toBeTruthy();
+  expect(mode).toBeTruthy();
+  expect(stepGuard).toBeTruthy();
+  const evaluate = (expression: string | undefined, event: string, ref: string, selectedMode: string) =>
+    Function(
+      `return (${expression
+        ?.replaceAll("github.event_name", JSON.stringify(event))
+        .replaceAll("github.ref", JSON.stringify(ref))
+        .replaceAll("steps.scope.outputs.mode", JSON.stringify(selectedMode))})`,
+    )();
+  expect(evaluate(guard, "workflow_dispatch", "refs/heads/main", "docs")).toBe(true);
+  expect(evaluate(guard, "workflow_dispatch", "refs/heads/task/other", "docs")).toBe(false);
+  expect(evaluate(guard, "workflow_dispatch", "refs/tags/main", "docs")).toBe(false);
+  expect(evaluate(mode, "workflow_dispatch", "refs/heads/main", "docs")).toBe("full");
+  expect(evaluate(mode, "push", "refs/heads/main", "docs")).toBe("docs");
+  expect(evaluate(mode, "push", "refs/heads/main", "scoped")).toBe("scoped");
+  expect(evaluate(stepGuard, "workflow_dispatch", "refs/heads/main", "docs")).toBe(false);
+  expect(evaluate(stepGuard, "push", "refs/heads/main", "docs")).toBe(true);
+});
