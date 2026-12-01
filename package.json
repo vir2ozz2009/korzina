@@ -14,6 +14,7 @@
     "check:fast": "cf workers types && tsc --noEmit && biome check . && npm run check:arch",
     "check:build": "npm run build:prod && node scripts/check-bundle.ts --prod && npm run build && node scripts/check-bundle.ts",
     "check:arch": "node scripts/check-arch.ts",
+    "canvas:diff": "node scripts/canvas-diff.ts",
     "test:related": "node scripts/test-related.ts",
     "test:e2e": "playwright test",
     "preview:upload": "node scripts/preview.ts",
