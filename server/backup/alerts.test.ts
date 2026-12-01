@@ -100,3 +100,21 @@ it("delivers a backup incident even if the backup bucket cannot be listed", asyn
   expect(messages[0].text).toContain("ошибкой");
   expect(messages[0].text).not.toContain("private bucket error");
 });
+
+it("retries a pending failed-backup alert after a fresh manifest exists, only for undelivered admins", async () => {
+  await completed(now);
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    const message = JSON.parse(String(init.body));
+    messages.push(message);
+    return Response.json({ ok: message.chat_id !== "456" });
+  });
+  await expect(monitor().backup(now, true)).rejects.toThrow("Platform alert delivery failed");
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    messages.push(JSON.parse(String(init.body)));
+    return Response.json({ ok: true });
+  });
+  await monitor().backup(now + 3600000);
+  await monitor().backup(now + 2 * 3600000);
+  expect(messages.map((message) => message.chat_id)).toEqual(["123", "456", "456"]);
+  expect(messages[2].text).toContain("ошибкой");
+});

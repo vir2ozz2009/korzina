@@ -3,6 +3,8 @@ import { beforeAll, expect, it } from "vitest";
 import type { BuyerOrder } from "../../../src/shared/contracts/buyer-order";
 import type { CompositionEdits, CompositionQuote, OrderLine } from "../../../src/shared/contracts/order-changes";
 import type { SellerOrder } from "../../../src/shared/contracts/seller-order";
+import { recoveredSnapshot } from "../../backup/recovery-snapshot";
+import { restoreShop, snapshotShop } from "../../backup/snapshot";
 import { assertSqlBudget, type SqlMetrics } from "../../metrics";
 import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { signIn, snapshot } from "../../testing/orders";
@@ -161,4 +163,36 @@ it("§14.3, §15.2 и §11.4 · передачу останавливает от
     assertSqlBudget(JSON.parse(response.headers.get("x-korzina-sql") ?? "{}") as SqlMetrics, { sql });
     await response.arrayBuffer();
   }
+});
+
+it("PF-B review: restoring a pending composition does not resend its expired buyer notification", async () => {
+  const order = await fixture([cheese]);
+  const input = { expectedVersion: 0, edits: [edits[1]] };
+  const quote = await (await order.quote(input)).json<CompositionQuote>();
+  expect((await order.propose(input, quote.quote)).status).toBe(200);
+  const expires = (await order.buyerView()).composition?.expiresAt ?? 0;
+  await catalogSql(
+    "UPDATE orders SET customer='telegram:990123',snapshot=json_set(snapshot,'$.telegramLinked',1) WHERE number=?",
+    order.number,
+  );
+  await runInDurableObject(catalogStub(), (_object, ctx) => {
+    const saved = snapshotShop(ctx.storage);
+    expireCompositionChanges(ctx.storage, expires, () => {});
+    expect(
+      ctx.storage.sql.exec("SELECT 1 FROM order_notification_outbox WHERE order_number=?", order.number).toArray(),
+    ).toHaveLength(1);
+    restoreShop(ctx.storage, recoveredSnapshot(saved));
+    expireCompositionChanges(ctx.storage, expires, () => {});
+    expect(
+      ctx.storage.sql.exec("SELECT 1 FROM order_notification_outbox WHERE order_number=?", order.number).toArray(),
+    ).toHaveLength(0);
+    expect(
+      ctx.storage.sql
+        .exec(
+          "SELECT 1 FROM workday_notice WHERE order_number=? AND recipient IS NOT NULL AND expanded=0",
+          order.number,
+        )
+        .toArray(),
+    ).toHaveLength(0);
+  });
 });

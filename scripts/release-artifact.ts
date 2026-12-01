@@ -62,11 +62,7 @@ export function assertStableArtifact(input: unknown, platform: string, restore: 
     Object.keys(artifact.manifest.modules).length !== 0 ||
     JSON.stringify(artifact.domains) !== JSON.stringify(["console.korzina.app"]) ||
     !artifact.compatibilityFlags?.includes("global_fetch_strictly_public") ||
-    JSON.stringify(artifact.triggers) !==
-      JSON.stringify([
-        { type: "scheduled", schedule: "0 1 * * *" },
-        { type: "scheduled", schedule: "15 3 * * *" },
-      ]) ||
+    JSON.stringify(artifact.triggers) !== JSON.stringify([{ type: "scheduled", schedule: "0 1 * * *" }]) ||
     env?.APP_ENV?.value !== "production" ||
     env.LOCAL_E2E?.value !== "0" ||
     env.ASSETS?.type !== "assets" ||

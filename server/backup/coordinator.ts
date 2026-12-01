@@ -28,3 +28,33 @@ export class BackupCoordinator {
     await run;
   }
 }
+
+type AlarmStorage = {
+  getAlarm(): Promise<number | null>;
+  setAlarm(time: number | Date): Promise<void>;
+};
+export class BackupWatchdog {
+  constructor(private readonly storage: AlarmStorage) {}
+  async ensure(time: number) {
+    if ((await this.storage.getAlarm()) === null) await this.storage.setAlarm(time + 3600000);
+  }
+  async backup(time: number, completed: number, task: () => Promise<void>) {
+    // Arm before backup: a rejected task must leave an independent persisted alarm.
+    await this.ensure(time);
+    await task();
+    await this.arm(time, completed);
+  }
+  async check(time: number, task: () => Promise<number | undefined>) {
+    let completed: number | undefined;
+    try {
+      completed = await task();
+    } finally {
+      // Stale copies and failed checks are retried hourly, including after eviction.
+      await this.arm(time, completed);
+    }
+  }
+  private async arm(time: number, completed?: number) {
+    const deadline = (completed ?? 0) + 26 * 3600000 + 1000;
+    await this.storage.setAlarm(completed && deadline > time ? deadline : time + 3600000);
+  }
+}

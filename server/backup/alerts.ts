@@ -49,12 +49,24 @@ export class BackupAlerts {
     } catch {
       unavailable = true;
     }
+    let pending = await this.storage.get("backup-pending-failure");
+    if (failed && !pending) {
+      pending = String(latest);
+      await this.storage.put("backup-pending-failure", pending);
+    }
+    if (pending) {
+      await this.send(
+        "backup",
+        pending,
+        "Копия Korzina: ночное резервное копирование завершилось с ошибкой. Проверьте состояние копий.",
+      );
+      await this.storage.put("backup-pending-failure", "");
+      return;
+    }
     if (!failed && !unavailable && latest && time - latest <= freshness) return;
-    const text = failed
-      ? "Копия Korzina: ночное резервное копирование завершилось с ошибкой. Проверьте состояние копий."
-      : unavailable
-        ? "Копия Korzina: не удалось проверить свежесть копий. Проверьте доступность хранилища резервных копий."
-        : "Копия Korzina: нет завершённой копии за последние 26 часов. Проверьте ночное резервное копирование.";
+    const text = unavailable
+      ? "Копия Korzina: не удалось проверить свежесть копий. Проверьте доступность хранилища резервных копий."
+      : "Копия Korzina: нет завершённой копии за последние 26 часов. Проверьте ночное резервное копирование.";
     // Failure and stale-copy checks describe one incident until a newer completed copy exists.
     await this.send("backup", String(latest), text);
   }

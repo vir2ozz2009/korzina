@@ -43,6 +43,47 @@ export function shopPlatform(snapshot: Snapshot, shop: string): Snapshot {
     selected.rows = accounts.rows.filter((r) => accountIds.has(r[accounts.columns.indexOf("id")]));
   return { ...snapshot, tables: tables.map((t) => (t.rows.length ? t : { ...t, columns: [] })) };
 }
+// Concurrency tokens and externally configured Telegram bindings cannot be rolled back.
+export function liveShopPlatform(saved: Snapshot, current: Snapshot): Snapshot {
+  const copy = structuredClone(saved);
+  const table = (name: string) => copy.tables.find((t) => t.name === name);
+  for (const name of ["shop_bots", "staff_bot_chats"]) {
+    const live = current.tables.find((t) => t.name === name),
+      target = table(name);
+    if (live && target) {
+      target.columns = live.columns;
+      target.rows = structuredClone(live.rows);
+    }
+  }
+  for (const name of ["shops", "memberships"]) {
+    const target = table(name),
+      live = current.tables.find((t) => t.name === name);
+    if (!target || !live) continue;
+    const identity = name === "shops" ? "id" : "account_id";
+    for (const row of target.rows) {
+      const previous = live.rows.find(
+        (r) => r[live.columns.indexOf(identity)] === row[target.columns.indexOf(identity)],
+      );
+      row[target.columns.indexOf("version")] =
+        Math.max(
+          Number(row[target.columns.indexOf("version")]),
+          Number(previous?.[live.columns.indexOf("version")] ?? -1),
+        ) + 1;
+      if (name === "shops")
+        row[target.columns.indexOf("bot_username")] = previous?.[live.columns.indexOf("bot_username")] ?? null;
+    }
+  }
+  const accounts = table("accounts"),
+    liveAccounts = current.tables.find((t) => t.name === "accounts");
+  if (accounts && liveAccounts)
+    for (const row of liveAccounts.rows)
+      if (!accounts.rows.some((r) => r[0] === row[0])) {
+        accounts.columns = liveAccounts.columns;
+        accounts.rows.push(structuredClone(row));
+      }
+  return copy;
+}
+
 function statements(db: D1Database, snapshot: Snapshot, shop: string) {
   const result: D1PreparedStatement[] = [db.prepare("PRAGMA defer_foreign_keys=ON")];
   for (const table of snapshot.tables.filter((t) => scopedTables.has(t.name)))
@@ -81,6 +122,7 @@ export async function applyShopPlatform(
   expected: Snapshot,
   operation: string,
 ) {
+  desired = liveShopPlatform(desired, expected);
   const marker = `shop-recovery-applied:${operation}`;
   if (await db.prepare("SELECT 1 FROM platform_settings WHERE key=?").bind(marker).first()) return;
   const guards: D1PreparedStatement[] = [];

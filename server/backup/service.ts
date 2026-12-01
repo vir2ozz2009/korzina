@@ -15,7 +15,7 @@ export type Run = {
   shops: { id: string; key: string }[];
   media: MediaEntry[];
 };
-export const canonical = (snapshot: Snapshot) =>
+const canonical = (snapshot: Snapshot) =>
   JSON.stringify({
     ...snapshot,
     tables: snapshot.tables.map((t) => ({ ...t, rows: t.rows.map((r) => JSON.stringify(r)).sort() })),

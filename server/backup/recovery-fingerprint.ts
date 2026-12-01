@@ -2,7 +2,7 @@ import type { exports as workerExports } from "cloudflare:workers";
 import { digest } from "../middleware/idempotency";
 import { allObjects } from "./media";
 import { shopPlatform } from "./recovery-platform";
-import { recoveredSnapshot, snapshotDigest } from "./recovery-snapshot";
+import { recoveryDataDigest, snapshotDigest } from "./recovery-snapshot";
 import { snapshotPlatform } from "./snapshot";
 
 export async function recoveryFingerprint(env: Env, ns: Pick<typeof workerExports, "Shop">, shop: string) {
@@ -17,7 +17,7 @@ export async function recoveryFingerprint(env: Env, ns: Pick<typeof workerExport
   return {
     shop,
     storage: await snapshotDigest(snapshot),
-    data: await snapshotDigest(recoveredSnapshot(snapshot, 0)),
+    data: await recoveryDataDigest(snapshot),
     platform: await snapshotDigest(shopPlatform(await snapshotPlatform(env.PLATFORM), shop)),
     media: await digest(JSON.stringify(media.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))))),
     mediaCount: media.length,

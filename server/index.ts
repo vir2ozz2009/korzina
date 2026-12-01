@@ -109,12 +109,7 @@ export type AppType = typeof app;
 export default {
   scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (env.APP_ENV !== "production") throw new Error("Production backup schedule only");
-    const coordinator = exports.Shop.get(exports.Shop.idFromName(backupCoordinatorId));
-    ctx.waitUntil(
-      event.cron === "15 3 * * *"
-        ? coordinator.checkBackupFreshness(event.scheduledTime)
-        : coordinator.scheduledBackup(event.scheduledTime),
-    );
+    ctx.waitUntil(exports.Shop.get(exports.Shop.idFromName(backupCoordinatorId)).scheduledBackup(event.scheduledTime));
   },
   fetch(request: Request, env: Env & AuthSecrets, ctx: ExecutionContext) {
     return new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/api"

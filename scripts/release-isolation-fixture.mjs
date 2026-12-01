@@ -12,15 +12,7 @@ export function createFixture({ folders, sourceDir, control, shopId, slug, outbo
     assert.equal(c.name, stable ? "korzina-stable" : "korzina-demo");
     assert.equal(c.env.APP_ENV.value, stable ? "production" : "demo");
     assert.equal(c.env.LOCAL_E2E.value, "0");
-    assert.deepEqual(
-      c.triggers,
-      stable
-        ? [
-            { type: "scheduled", schedule: "0 1 * * *" },
-            { type: "scheduled", schedule: "15 3 * * *" },
-          ]
-        : [],
-    );
+    assert.deepEqual(c.triggers, stable ? [{ type: "scheduled", schedule: "0 1 * * *" }] : []);
     assert.equal(
       c.env.PLATFORM.id,
       stable ? "11111111-1111-4111-8111-111111111111" : "82d6fc73-a04e-4014-bdb5-191b27caf6a5",

@@ -3,8 +3,8 @@ import { ApiError } from "../../src/shared/errors";
 import { newToken, tokenHash } from "../auth/tokens";
 import { digest } from "../middleware/idempotency";
 import { allObjects, backupRoot, type MediaEntry } from "./media";
-import { applyShopPlatform, shopPlatform, stageShopPlatform } from "./recovery-platform";
-import { canonicalSnapshot, recoveredSnapshot, snapshotDigest } from "./recovery-snapshot";
+import { applyShopPlatform, liveShopPlatform, shopPlatform, stageShopPlatform } from "./recovery-platform";
+import { canonicalSnapshot, recoveredSnapshot, recoveryDataDigest, snapshotDigest } from "./recovery-snapshot";
 import { createBackup, load, type Run } from "./service";
 import { type Snapshot, snapshotPlatform } from "./snapshot";
 
@@ -58,7 +58,10 @@ async function liveMedia(env: Env, shop: string) {
 }
 async function copyMedia(env: Env, entries: MediaEntry[], shop: string, isolated: boolean) {
   for (const e of entries) {
-    if (!e.key.startsWith(`${shop}/`) || !e.blob.startsWith(`${backupRoot}blobs/${e.source}/`))
+    if (
+      !e.key.startsWith(`${shop}/`) ||
+      e.blob !== `${backupRoot}blobs/${e.source}/${encodeURIComponent(e.key)}/${e.etag}`
+    )
       throw new Error("Wrong shop media prefix");
     const body = await env.BACKUPS.get(e.blob);
     if (!body || body.etag !== e.backupEtag || body.size !== e.size) throw new Error("Missing/corrupt backup media");
@@ -110,8 +113,8 @@ export async function prepareShopRecovery(env: Env, ns: Namespaces, shop: string
     run,
     expiresAt: prepared.expires,
     media: data.media.length,
-    dataHash: await snapshotDigest(recoveredSnapshot(data.snapshot, 0)),
-    platformHash: await snapshotDigest(data.platform),
+    dataHash: await recoveryDataDigest(data.snapshot),
+    platformHash: await snapshotDigest(liveShopPlatform(data.platform, current)),
   };
 }
 export async function applyShopRecovery(
@@ -137,7 +140,7 @@ export async function applyShopRecovery(
     await target.finishShopRecovery(shop, id);
     return operation.result;
   }
-  if (!operation.safety && operation.expires < Date.now())
+  if (!operation.safety && operation.expires < Date.now() && !(await target.shopRecoveryStatus(shop, id)).active)
     throw new ApiError("VERSION_CONFLICT", "Проверка копии устарела");
   const data = await source(env, shop, operation.run);
   if ((await digest(JSON.stringify(data))) !== operation.sourceHash)
@@ -155,7 +158,17 @@ export async function applyShopRecovery(
       await applyShopPlatform(env.PLATFORM, data.platform, shop, operation.platform, id);
     } catch (error) {
       // The atomic registry batch failed before media/Shop mutation. The shop can keep serving.
-      await target.cancelShopRecovery(shop, id);
+      try {
+        const committed =
+          operation.safety &&
+          (await env.PLATFORM.withSession("first-primary")
+            .prepare("SELECT 1 FROM platform_settings WHERE key=?")
+            .bind(`shop-recovery-applied:${id}`)
+            .first());
+        if (!committed) await target.cancelShopRecovery(shop, id);
+      } catch {
+        /* An unknown D1 commit outcome must remain closed until a retry. */
+      }
       throw error;
     }
     operation.started = true;

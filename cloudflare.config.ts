@@ -50,12 +50,7 @@ export default defineConfig(({ mode, isPreview }) => {
       compatibilityDate: "2026-11-16",
       compatibilityFlags: production ? ["global_fetch_strictly_public"] : [],
       domains: isPreview ? [] : [production ? "console.korzina.app" : "demo.korzina.app"],
-      triggers: production
-        ? [
-            { type: "scheduled", schedule: "0 1 * * *" },
-            { type: "scheduled", schedule: "15 3 * * *" },
-          ]
-        : [],
+      triggers: production ? [{ type: "scheduled", schedule: "0 1 * * *" }] : [],
       observability: {
         enabled: true,
         logs: { enabled: true, headSamplingRate: 1, invocationLogs: false },

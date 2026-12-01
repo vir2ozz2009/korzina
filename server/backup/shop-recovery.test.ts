@@ -3,6 +3,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { buy, customer, getQuote, setupCheckout } from "../modules/checkout/testing";
 import { setupPlatform } from "../testing/platform";
+import { recoveryFingerprint } from "./recovery-fingerprint";
 import { createBackup } from "./service";
 import { applyShopRecovery, prepareShopRecovery } from "./shop-recovery";
 
@@ -32,6 +33,11 @@ it("PF-B: preparation is isolated; confirmation restores only one shop, rights a
   const before = await shop().backupSnapshot();
   await runInDurableObject(shop(), async (_, ctx) => {
     ctx.storage.sql.exec("UPDATE products SET name='Changed after backup'");
+    ctx.storage.sql.exec(
+      "INSERT INTO idempotency(scope,key,fingerprint,response,created_at) VALUES('review','after-copy','hash','{}',?)",
+      Date.now(),
+    );
+    ctx.storage.sql.exec("UPDATE sqlite_sequence SET seq=seq+3 WHERE name='orders'");
   });
   await env.PLATFORM.prepare("UPDATE memberships SET role='viewer' WHERE shop_id=?").bind(id).run();
   await env.MEDIA_PUBLIC.put(`${id}/pf/photo`, "changed-photo");
@@ -45,6 +51,9 @@ it("PF-B: preparation is isolated; confirmation restores only one shop, rights a
   await expect(applyShopRecovery(env, exports, id, prepared.id, "wrong", "test-admin")).rejects.toThrow();
   const result = await applyShopRecovery(env, exports, id, prepared.id, prepared.confirmation, "test-admin");
   expect(result.ok).toBe(true);
+  const fingerprint = await recoveryFingerprint(env, exports, id);
+  expect(fingerprint.data).toBe(prepared.dataHash);
+  expect(fingerprint.platform).toBe(prepared.platformHash);
   const after = await shop().backupSnapshot();
   expect(after.tables.find((t) => t.name === "orders")?.rows).toEqual(
     before.tables.find((t) => t.name === "orders")?.rows,
