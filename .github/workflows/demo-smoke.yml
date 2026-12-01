@@ -1,5 +1,6 @@
 name: Demo smoke
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths-ignore: ['docs/**', 'AGENTS.md']
@@ -10,10 +11,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
-      mode: ${{ steps.scope.outputs.mode }}
+      mode: ${{ github.event_name == 'workflow_dispatch' && 'full' || steps.scope.outputs.mode }}
       matrix: ${{ steps.scope.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +25,7 @@ jobs:
         with:
           node-version-file: .node-version
       - id: scope
+        if: github.event_name == 'push'
         run: node scripts/ci-scope.ts
         env:
           CI_BASE_SHA: ${{ github.event.before }}
