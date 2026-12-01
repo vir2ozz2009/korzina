@@ -26,11 +26,13 @@ export function PromoWorkspace({
   account,
   permissions,
   zone,
+  cashbackAllowed = false,
 }: {
   store: string;
   account: string;
   permissions: NonNullable<ReturnType<typeof useCabinet>["data"]>["shops"][number]["permissions"];
   zone: string;
+  cashbackAllowed?: boolean;
 }) {
   const nav = useCatalogNav(store);
   const id = nav.location.pathname.split("/")[3];
@@ -185,7 +187,9 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : list) as typeof list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
-      {!id && <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />}
+      {!id && cashbackAllowed && (
+        <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />
+      )}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>

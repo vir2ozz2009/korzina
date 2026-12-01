@@ -73,7 +73,10 @@ async function openExample(page: Page, confirmed: boolean) {
 }
 
 const totals = (page: Page) => page.getByText("Итого", { exact: true }).locator("..");
-const signIn = (page: Page) => page.getByRole("button", { name: "Войти через Telegram", exact: true });
+const signIn = (page: Page) =>
+  page
+    .getByRole("region", { name: "Вход в магазин", exact: true })
+    .getByRole("button", { name: "Войти через Telegram", exact: true });
 const publicRow = (page: Page) => page.getByRole("button", { name: "Доступные акции", exact: true });
 const promoSheet = (page: Page) => page.getByRole("dialog", { name: "Промокод" });
 

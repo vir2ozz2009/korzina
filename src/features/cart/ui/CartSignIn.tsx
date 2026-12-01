@@ -4,7 +4,7 @@ import { Card } from "../../../ui/Card";
 
 export function CartSignIn({ onTelegram, onPhone }: { onTelegram?: () => void; onPhone?: () => void }) {
   return (
-    <Card className="text-center">
+    <Card role="region" aria-label="Вход в магазин" className="text-center">
       <Button full icon={<Send size={16} />} disabled={!onTelegram} onClick={onTelegram}>
         Войти через Telegram
       </Button>

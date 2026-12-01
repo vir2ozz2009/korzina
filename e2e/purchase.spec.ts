@@ -96,7 +96,11 @@ test("B10: товар, доставка и заказ наличными", async
   await page.screenshot({ path: "test-results/checkout-contact-390.png", animations: "disabled" });
   await login.getByRole("button", { name: "Сохранить и продолжить" }).click();
   await expect(login).toBeHidden();
-  await expect(page.getByRole("button", { name: "Войти через Telegram" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Вход в магазин", exact: true })).toHaveCount(0);
+  // A saved phone permits checkout; cashback still requires a verified Telegram identity.
+  const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
+  if (await cashback.count())
+    await expect(cashback.getByRole("button", { name: "Войти через Telegram" })).toBeVisible();
   const onMap = await chooseDeliveryAddress(page);
   await test.step("BL-14: после самовывоза возвращается введённый адрес", () => checkDeliveryDraft(page));
   await page.getByRole("button", { name: /^Продолжить/ }).click();

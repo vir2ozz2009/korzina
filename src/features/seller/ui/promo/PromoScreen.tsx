@@ -56,6 +56,7 @@ export function PromoScreen() {
       store={current.slug}
       account={cabinet.data?.telegramId ?? ""}
       permissions={current.permissions}
+      cashbackAllowed={current.role === "owner" || current.teamRole === "manager"}
       zone={current.timeZone ?? defaultShopTimeZone}
     />
   );

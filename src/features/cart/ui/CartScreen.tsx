@@ -91,12 +91,12 @@ export function CartScreen() {
               disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
             />
           ) : contact.data && !contact.data.telegramLinked ? (
-            <div className="space-y-2 rounded-xl bg-card p-4">
+            <section aria-label="Кэшбэк" className="space-y-2 rounded-xl bg-card p-4">
               <p>Войдите, чтобы копить и списывать кэшбэк</p>
               <Button variant="secondary" onClick={() => setContactMode("telegram")}>
                 Войти через Telegram
               </Button>
-            </div>
+            </section>
           ) : undefined
         ) : undefined
       }
