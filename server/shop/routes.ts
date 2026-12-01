@@ -3,6 +3,8 @@ import { handleError, notFound } from "../middleware/errors";
 import { requireFeature } from "../middleware/feature";
 import { customerAuth } from "../modules/auth/routes";
 import { cartRoutes } from "../modules/cart/routes";
+import { cashbackBuyerRoutes } from "../modules/cashback/buyer-routes";
+import { cashbackSellerRoutes } from "../modules/cashback/routes";
 import { catalogRoutes } from "../modules/catalog/routes";
 import { buyerOrderRoutes } from "../modules/checkout/buyer-order-routes";
 import { purchaseRoutes } from "../modules/checkout/routes";
@@ -56,6 +58,7 @@ export function shopRoutes() {
       })
       .route("/auth", customerAuth)
       .route("/cart", cartRoutes)
+      .route("/cashback", cashbackBuyerRoutes)
       .route("/receiving", receivingRoutes)
       .route("/", purchaseRoutes)
       .route("/orders/chat", buyerChatRoutes)
@@ -70,6 +73,7 @@ export function shopRoutes() {
       .route("/seller/profile", sellerProfileRoutes)
       .route("/seller/statistics", sellerSalesRoutes)
       .route("/seller/promotions", sellerPromoRoutes)
+      .route("/seller/cashback", cashbackSellerRoutes)
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)
       .route("/profile", profileRoutes)

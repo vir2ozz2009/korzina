@@ -27,7 +27,15 @@ import { mergeBuyer } from "../buyer/merge";
 import { hasBuyerOrders } from "../checkout/buyer-orders";
 import { hasTelegramProfile, initTelegramProfile, saveTelegramUsername } from "../profile/service";
 import { contactRegion, readContact, savePhone } from "./contact";
-import { createCustomer, customerTtl, logoutCustomer, prepareCustomer, readCustomer, writeCustomer } from "./service";
+import {
+  clearCashbackSelection,
+  createCustomer,
+  customerTtl,
+  logoutCustomer,
+  prepareCustomer,
+  readCustomer,
+  writeCustomer,
+} from "./service";
 import { findExchange, startExchange } from "./telegram-exchange";
 
 const limitCustomer = sessionLimiter();
@@ -181,6 +189,7 @@ export const customerAuth = new Hono<ShopEnv>()
           Date.now(),
         );
         if (!active.rowsWritten) throw new ApiError("UNAUTHORIZED", "Сессия недействительна");
+        clearCashbackSelection(c.env.db, existing.subject);
         writeCustomer(c.env.db, prepared);
         c.env.storage.sql.exec(
           `INSERT INTO carts(customer,lines,quote,updated_at)
@@ -190,7 +199,7 @@ export const customerAuth = new Hono<ShopEnv>()
           existing.subject,
         );
       });
-    } else await logoutCustomer(c.env.db, c.req.raw, c.env.shop.id);
+    } else await logoutCustomer(c.env.db, c.req.raw, c.env.shop.id, c.env.storage);
     c.header(
       "Set-Cookie",
       sessionCookie(c.req.raw, customerCookie(c.env.shop.id), prepared?.token ?? "", prepared ? customerTtl : 0),

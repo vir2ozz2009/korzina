@@ -5,9 +5,9 @@ export type FlagDefinition = {
   description: string;
 };
 
-// A4 implements cashback; F5 registers its availability only, without money or product behavior.
+// Availability does not publish a program; explicit shop overrides retain priority.
 export const flags = [
-  { key: "cashback", kind: "addon", default: false, description: "Кешбэк (A4)" },
+  { key: "cashback", kind: "addon", default: true, description: "Кэшбэк (13.2)" },
   { key: "promotions", kind: "addon", default: true, description: "Акции (12)" },
   { key: "maps", kind: "rollout", default: true, description: "Карта и геокодер витрины (B7)" },
 ] as const satisfies readonly FlagDefinition[];

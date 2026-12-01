@@ -1,0 +1,75 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { CashbackQuote } from "../../../shared/contracts/cashback";
+import { CashbackSection } from "./CashbackSection";
+
+afterEach(cleanup);
+const quote: CashbackQuote = {
+  status: "active",
+  programRevision: 1,
+  accountRevision: 1,
+  rateBps: 500,
+  limitBps: 2000,
+  availableMinor: 35000,
+  reservedMinor: 0,
+  eligibleMinor: 100000,
+  maximumMinor: 20000,
+  spendMinor: 0,
+  earnMinor: 7500,
+  requestedMinor: null,
+  withoutDiscounts: false,
+  needsConfirmation: false,
+  units: [],
+};
+
+it("keeps the switch about spending and hides earning when spending is selected", () => {
+  const toggle = vi.fn();
+  const edit = vi.fn();
+  const view = render(<CashbackSection quote={quote} currency="RUB" onToggle={toggle} onEdit={edit} />);
+  const control = screen.getByRole("switch", { name: /Списать 200/ });
+  expect(control.getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByText(/Начислим 75/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
+  fireEvent.click(control);
+  expect(toggle).toHaveBeenCalledWith(true);
+  view.rerender(
+    <CashbackSection
+      quote={{ ...quote, spendMinor: 15000, earnMinor: 0, requestedMinor: 15000 }}
+      currency="RUB"
+      onToggle={toggle}
+      onEdit={edit}
+    />,
+  );
+  expect(screen.getByRole("switch", { name: /Списать 150/ }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.queryByText(/Начислим/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Изменить сумму" }));
+  expect(edit).toHaveBeenCalledOnce();
+});
+
+it("offers comparison without enabling unavailable spending and requires explicit changed quote acceptance", () => {
+  const compare = vi.fn();
+  const confirm = vi.fn();
+  render(
+    <CashbackSection
+      quote={{ ...quote, maximumMinor: 0, eligibleMinor: 0, needsConfirmation: true }}
+      currency="RUB"
+      onToggle={vi.fn()}
+      onEdit={vi.fn()}
+      onCompare={compare}
+      onConfirm={confirm}
+    />,
+  );
+  expect((screen.getByRole("switch") as HTMLInputElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }));
+  expect(compare).toHaveBeenCalledOnce();
+  expect(confirm).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Принять расчёт" }));
+  expect(confirm).toHaveBeenCalledOnce();
+});
+
+it("preserves the paused balance wording instead of pretending it is zero", () => {
+  render(<CashbackSection quote={{ ...quote, status: "paused" }} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} />);
+  expect(screen.getByText("Программа на паузе. Ваш кэшбэк сохранён")).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByText(/Начислим/)).toBeNull();
+});

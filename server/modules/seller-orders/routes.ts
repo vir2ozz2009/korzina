@@ -3,7 +3,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { orderNumberInput } from "../../../src/shared/contracts/buyer-order";
 import { compositionEdits, compositionProposal, timeChangeInput } from "../../../src/shared/contracts/order-changes";
-import { sellerOrderCommand, sellerOrdersQuery } from "../../../src/shared/contracts/seller-order";
+import {
+  sellerOrderCommand,
+  sellerOrdersQuery,
+  sellerRefundPreviewInput,
+} from "../../../src/shared/contracts/seller-order";
 import { workdayDay, workdayMonth } from "../../../src/shared/contracts/workday";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
@@ -21,6 +25,7 @@ import { orderListRevision, sellerOrders } from "./list";
 import { sellerLiveTicket, upgradeSellerOrders } from "./live";
 import { sellerOrder } from "./order";
 import { sellerReceipt } from "./receipt";
+import { previewSellerRefund } from "./refund-preview";
 import { sellerOrderCalendar, sellerWorkday } from "./workday";
 import { sellerPacking } from "./workday-packing";
 
@@ -159,6 +164,16 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
           c.get("command"),
         ),
       ),
+  )
+  .post(
+    "/:number/refund-preview",
+    authBodyLimit,
+    params,
+    zValidator("json", sellerRefundPreviewInput, validationFailure),
+    (c) => {
+      permitted(c.get("seller"), "payments");
+      return c.json(previewSellerRefund(c.env.storage, c.req.valid("param").number, c.req.valid("json")));
+    },
   )
   .post(
     "/:number/transition",

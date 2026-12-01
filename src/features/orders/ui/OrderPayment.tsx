@@ -98,6 +98,11 @@ export function OrderPayment({
       )}
       {order.refund && (
         <>
+          {!!order.refund.cashbackMinor && (
+            <p>
+              После денежного возврата восстановится кэшбэк {formatMinor(order.refund.cashbackMinor, order.currency)}
+            </p>
+          )}
           {order.refund.details ? (
             <p>Реквизиты переданы, деньги ожидаются</p>
           ) : (

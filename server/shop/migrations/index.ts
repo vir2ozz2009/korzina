@@ -37,6 +37,7 @@ import m0035 from "./0035_promo_discounts.sql?raw";
 import m0036 from "./0036_promo_group_uses.sql?raw";
 import m0037 from "./0037_customer_refs.sql?raw";
 import m0038 from "./0038_personal_offers.sql?raw";
+import m0039 from "./0039_cashback.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -81,5 +82,6 @@ export const migrations = {
     m0036,
     m0037,
     m0038,
+    m0039,
   },
 };

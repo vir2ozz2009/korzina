@@ -52,10 +52,16 @@ export type SellerOrder = Omit<OrderResult, "paymentStatus"> &
     balance: SellerBalance;
     paymentRequired?: boolean;
     availableRefundMinor?: number;
+    cashbackReturnUnits?: { id: string; variantId: string; unitIndex: number; spendMinor: number }[];
     permissions: { assembly: boolean; payments: boolean; chat?: boolean };
   };
 
 const receiptId = z.uuid();
+export const sellerRefundPreviewInput = stageCommand.extend({
+  amountMinor: positiveAmount,
+  allocations: z.array(refundAllocationInput).min(1).max(100).optional(),
+});
+
 export const sellerOrderCommand = z.discriminatedUnion("action", [
   ...sellerTransitionInput.options,
   stageCommand.extend({ action: z.literal("setLinePacked"), line: z.string().min(1).max(200), packed: z.boolean() }),
@@ -75,7 +81,11 @@ export const sellerOrderCommand = z.discriminatedUnion("action", [
     obligationId: refundIdInput.optional(),
   }),
   stageCommand.extend({ action: z.literal("waiveDue"), reason: note }),
-  stageCommand.extend({ action: z.literal("openRefund"), amountMinor: positiveAmount }),
+  stageCommand.extend({
+    action: z.literal("openRefund"),
+    amountMinor: positiveAmount,
+    allocations: z.array(refundAllocationInput).min(1).max(100).optional(),
+  }),
   stageCommand.extend({
     action: z.literal("markRefundReturned"),
     refundId: refundIdInput.optional(),
@@ -92,6 +102,11 @@ export const sellerOrderCommand = z.discriminatedUnion("action", [
         }),
       ])
       .optional(),
+  }),
+  stageCommand.extend({
+    action: z.literal("returnCashback"),
+    unitIds: z.array(z.string().min(1).max(200)).min(1).max(1000),
+    comment: note,
   }),
   stageCommand.extend({ action: z.literal("setDeliveryFee"), amountMinor: amount }),
 ]);

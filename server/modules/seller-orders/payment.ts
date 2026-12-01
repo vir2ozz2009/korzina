@@ -60,7 +60,7 @@ export function changePayment(row: OrderRow, snapshot: ReservedOrder, finance: F
       changed = { ...finance, waivedMinor: addMinor(finance.waivedMinor, balance.debtMinor) };
       break;
     case "openRefund":
-      changed = openSellerRefund(row, snapshot, finance, input.amountMinor);
+      changed = openSellerRefund(row, snapshot, finance, input.amountMinor, input.allocations);
       details = { amountMinor: input.amountMinor };
       break;
     case "markRefundReturned":

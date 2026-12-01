@@ -7,6 +7,7 @@ import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo"
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
+import { SellerCashbackEntry } from "../../../cashback";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
@@ -184,6 +185,7 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : list) as typeof list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
+      {!id && <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>

@@ -8,6 +8,7 @@ import { formatMinor } from "../../../../shared/money";
 import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { CashbackSummary } from "../../../cashback";
 import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
 import { paymentLabel } from "./OrderPaymentSheet";
@@ -94,6 +95,17 @@ export function OrderDetails({
         )}
       </Card>
       {composition}
+      {order.cashback && (
+        <Card>
+          <CashbackSummary
+            cashback={order.cashback}
+            currency={order.currency}
+            stage={order.stage}
+            paid={order.paymentStatus === "confirmed"}
+            done
+          />
+        </Card>
+      )}
       <Card>
         <h2 className="text-title-3">Получение</h2>
         <p className="text-label">{methodLabel[receiving.mode]}</p>
@@ -177,6 +189,9 @@ export function OrderDetails({
             />
           )}
           {order.refund && <p>{order.refund.details ? "Реквизиты переданы" : "Нужны реквизиты"}</p>}
+          {!!order.refund?.cashbackMinor && (
+            <p>После выплаты восстановится кэшбэк {amount(order.refund.cashbackMinor)}</p>
+          )}
           {balance.receiptReason && order.paymentStatus === "rejected" && (
             <p>Причина отклонения · {balance.receiptReason}</p>
           )}
@@ -216,6 +231,11 @@ export function OrderDetails({
               {!!order.availableRefundMinor && (
                 <Button full variant="secondary" disabled={pending} onClick={() => action("openRefund")}>
                   Открыть возврат
+                </Button>
+              )}
+              {!!order.cashbackReturnUnits?.length && order.stage === "completed" && (
+                <Button full variant="secondary" disabled={pending} onClick={() => action("returnCashback")}>
+                  Вернуть кэшбэк
                 </Button>
               )}
             </div>

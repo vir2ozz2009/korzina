@@ -2,7 +2,7 @@ import type { OrderStage, PaymentState } from "../../../src/shared/contracts/buy
 import type { OrderSnapshot } from "../../../src/shared/contracts/checkout";
 import type { CompositionChange, TimeChange } from "../../../src/shared/contracts/order-changes";
 import type { RefundDetails, TopUpConfirmation } from "../../../src/shared/contracts/order-refund";
-import type { RecordedPayment, SalesRefund } from "../../../src/shared/contracts/seller-order";
+import type { RecordedPayment, SalesRefund, SellerOrderCommand } from "../../../src/shared/contracts/seller-order";
 import type { PaymentOption } from "../../../src/shared/contracts/seller-payments";
 import { addMinor, subtractMinor } from "../../../src/shared/money";
 
@@ -19,7 +19,13 @@ export type OrderWorkflow = {
     latestPayment?: RecordedPayment;
     returnedMinor: number;
     salesRefund?: SalesRefund;
-    refund?: { id: string; remainingMinor?: number; details?: RefundDetails; detailsAt?: number };
+    refund?: {
+      id: string;
+      remainingMinor?: number;
+      details?: RefundDetails;
+      detailsAt?: number;
+      allocations?: Extract<SellerOrderCommand, { action: "openRefund" }>["allocations"];
+    };
     waivedMinor: number;
     debtOpened: boolean;
     receiptReason?: string;

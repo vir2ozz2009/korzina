@@ -94,7 +94,7 @@ export function pricePromoCart(
   codes: PromoSelection,
   now = Date.now(),
   hasAutomatic = true,
-  source?: { maps?: boolean; timeZone?: string; deliveryContext?: DeliveryContext },
+  source?: { maps?: boolean; timeZone?: string; deliveryContext?: DeliveryContext; withoutGoodsDiscounts?: boolean },
 ) {
   if (!cart.currency) return cart;
   // The cart state already checked this shop's indexed automatic offers. Keep the no-offer hot path in budget.
@@ -153,7 +153,7 @@ export function pricePromoCart(
     : undefined;
   const priced = calculatePromo(
     cart,
-    candidates,
+    source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates,
     buyer,
     label,
     codes.code ?? undefined,
@@ -172,7 +172,7 @@ export function pricePromoCart(
     if (codes.alternative) {
       const alternate = calculatePromo(
         cart,
-        candidates,
+        source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates,
         buyer,
         label,
         codes.alternative,

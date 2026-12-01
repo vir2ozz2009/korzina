@@ -5,6 +5,14 @@ export function promoBack(input: unknown) {
   return typeof input === "string" && /^\/seller\/promotions(?:\/[^/?#]+)?(?:\?|$)/u.test(input) ? input : undefined;
 }
 export const promotionRoutes = [
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/seller/cashback",
+    validateSearch: search,
+    staticData: { template: "form", transition: "push", title: "Кэшбэк" },
+    component: lazyRouteComponent(() => import("../features/cashback/seller"), "SellerCashbackScreen"),
+  }),
+
   ...(["/seller/promotions", "/seller/promotions/$id"] as const).map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,

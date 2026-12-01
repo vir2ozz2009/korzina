@@ -8,6 +8,7 @@ export function CartContinueButton({
   disabled,
   loading,
   onClick,
+  actionLabel = "Продолжить",
 }: {
   amount: string;
   needsAddress: boolean;
@@ -15,6 +16,7 @@ export function CartContinueButton({
   disabled: boolean;
   loading?: boolean;
   onClick?: () => void;
+  actionLabel?: string;
 }) {
   const subtitle = needsAddress
     ? "Укажите адрес доставки"
@@ -24,7 +26,7 @@ export function CartContinueButton({
   return (
     <StickyFooter floating>
       <Button full size="xl" className="shadow-float" {...{ disabled, loading, subtitle, onClick }}>
-        {subtitle ? "К времени и оплате" : `Продолжить · ${amount}`}
+        {subtitle ? "К времени и оплате" : `${actionLabel} · ${amount}`}
       </Button>
     </StickyFooter>
   );

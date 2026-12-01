@@ -21,6 +21,8 @@ const eventLabel: Record<string, string> = {
   "order.rejectProof": "Чек отклонён",
   "order.waiveDue": "Долг списан",
   "order.markRefundReturned": "Возврат отмечен",
+  "order.openRefund": "Открыт возврат",
+  "order.returnCashback": "Кэшбэк возвращён",
   "order.setDeliveryFee": "Назначена стоимость доставки",
 };
 

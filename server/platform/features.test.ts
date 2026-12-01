@@ -21,15 +21,15 @@ async function set(shop: string, enabled: boolean) {
 }
 
 describe("флаги в D1 → Worker → Shop", () => {
-  it("по умолчанию закрывает прямую ссылку, передаёт флаги вместе с shop; core доступен", async () => {
+  it("13.2: по умолчанию открывает функцию без публикации программы; core доступен", async () => {
     for (const shop of ["lavka", "test2"]) {
       const response = await get("shop", shop);
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(await response.json()).toMatchObject({ features: { cashback: false } });
+      expect(await response.json()).toMatchObject({ features: { cashback: true } });
       const locked = await get("diagnostics/features/cashback", shop);
-      expect(locked.status).toBe(403);
-      expect(await locked.json()).toMatchObject({ error: { code: "FEATURE_DISABLED" } });
+      expect(locked.status).toBe(200);
+      expect(await locked.json()).toEqual({ feature: "cashback", enabled: true });
     }
   });
 
@@ -38,6 +38,7 @@ describe("флаги в D1 → Worker → Shop", () => {
     const cookie = cookieFrom(guest);
     const session = await guest.json();
     await set("lavka", true);
+    await set("test2", false);
     vi.setSystemTime(Date.now() + 30_000);
     expect((await get("diagnostics/features/cashback")).status).toBe(200);
     expect(await (await get("shop")).json()).toMatchObject({ features: { cashback: true } });
@@ -81,7 +82,7 @@ describe("флаги в D1 → Worker → Shop", () => {
     expect(denied.status).toBe(403);
     expect(await denied.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
     await expect(readFeatures(env.PLATFORM, "missing")).resolves.toEqual({
-      cashback: false,
+      cashback: true,
       maps: true,
       promotions: true,
     });

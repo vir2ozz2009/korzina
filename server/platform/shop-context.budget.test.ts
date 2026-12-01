@@ -12,6 +12,10 @@ describe("контекст магазина, изоляция и бюджет п
   it("повтор в пределах 30 с: 0 D1; on/off и тема обновляются к границе TTL, B изолирован", async () => {
     let now = Date.now();
     const cache = new ShopContextCache(() => now);
+    const explicitOff = featureStatement("lavka", "cashback", false);
+    await env.PLATFORM.prepare(explicitOff.sql)
+      .bind(...explicitOff.params)
+      .run();
     const initial = await cache.read(request("lavka"), env);
     expect(initial.features.cashback).toBe(false);
     const queries = vi.spyOn(env.PLATFORM, "prepare");
@@ -47,7 +51,7 @@ describe("контекст магазина, изоляция и бюджет п
       timeZone: "America/Los_Angeles",
     });
     expect(await cache.read(request("test2"), env)).toMatchObject({
-      features: { cashback: false },
+      features: { cashback: true },
       theme: { preset: "raspberry" },
       timeZone: "Asia/Ho_Chi_Minh",
     });
@@ -72,6 +76,6 @@ describe("контекст магазина, изоляция и бюджет п
     } finally {
       failure.mockRestore();
     }
-    expect((await cache.read(request("test2"), env)).features.cashback).toBe(false);
+    expect((await cache.read(request("test2"), env)).features.cashback).toBe(true);
   });
 });

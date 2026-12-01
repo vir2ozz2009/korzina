@@ -34,6 +34,15 @@ export function percentageMinor(amount: number, basisPoints: number, unit = 1, m
   return safe(divide(integer(amount) * integer(basisPoints), 10_000n * step, mode) * step);
 }
 
+export function proportionMinor(
+  amount: number,
+  numerator: number,
+  denominator: number,
+  mode: Rounding = "floor",
+): number {
+  return safe(divide(integer(amount) * integer(numerator), integer(denominator), mode));
+}
+
 // Largest remainder method: ties go to earlier lines; the allocations always sum to total.
 export function allocateMinor(total: number, weights: readonly number[]): number[] {
   const amount = integer(total);

@@ -9,6 +9,7 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
 import { acceptsCheckout, type ShopEnv } from "../../shop/env";
 import { removeOrderedLines } from "../cart/service";
+import { reserveCashback } from "../cashback/ledger";
 import { reserveTime } from "../fulfillment/availability";
 import { consumePromotion } from "../promo/cart";
 import type { ReservedOrder } from "./order-reservation";
@@ -88,7 +89,16 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
   return executeCommand(storage, env.db, `checkout:${subject}`, command, () => {
     if (!acceptsCheckout(env)) throw new ApiError("SHOP_CLOSED", "Магазин временно не принимает заказы");
     const previous = loadQuote(storage, subject, input.quoteRevision, now);
-    const { snapshot, cart, storedReceiving, customerName } = purchaseDraft(env, subject, actor.kind, now, false);
+    const draft = () => {
+      try {
+        return purchaseDraft(env, subject, actor.kind, now, false);
+      } catch (error) {
+        if (previous.cashback && error instanceof ApiError && error.code === "VALIDATION")
+          throw new ApiError("QUOTE_CHANGED", "Корзина изменилась. Проверьте расчёт");
+        throw error;
+      }
+    };
+    const { snapshot, cart, storedReceiving, customerName } = draft();
     const method = selectedPayment(
       snapshot.paymentSettings,
       input.payment,
@@ -104,8 +114,8 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
     if (!method) throw new ApiError("PAYMENT_METHOD_UNAVAILABLE", "Этот способ оплаты недоступен");
     const seatReserved = reserveTime(storage, snapshot.receiving.mode, snapshot.time, now);
     const { paymentSettings, ...details } = snapshot;
-    const proof = input.payment === "transfer" ? (input.proofMediaId ?? null) : null;
-    if (method.requiresReceipt && !proof) throw receiptUnavailable();
+    const proof = details.totalMinor > 0 && input.payment === "transfer" ? (input.proofMediaId ?? null) : null;
+    if (details.totalMinor > 0 && method.requiresReceipt && !proof) throw receiptUnavailable();
     const transferReview = proof ? confirmReceipt(storage, subject, proof, details.totalMinor, method, now) : undefined;
     const paymentStatus = proof ? "pending_review" : "unpaid";
     const order: OrderSnapshot = {
@@ -143,6 +153,14 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
         }),
       )
       .one();
+    if (order.cashback) {
+      reserveCashback(storage, subject, number, order.cashback, order.currency);
+      storage.sql.exec(
+        "UPDATE orders SET snapshot=json_set(snapshot,'$.cashback',json(?)) WHERE number=?",
+        JSON.stringify(order.cashback),
+        number,
+      );
+    }
     consumePromotion(
       storage,
       number,

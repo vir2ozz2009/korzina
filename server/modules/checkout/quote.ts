@@ -55,6 +55,7 @@ export function purchaseSummary(env: Shop, subject: string) {
     id: env.shop.id,
     mediaOrigin: env.media.MEDIA_PUBLIC_URL,
     promotions: env.features.promotions,
+    cashback: env.features.cashback,
     maps: env.features.maps,
     timeZone: env.timeZone,
     deliveryContext: deliveryContextFor(availability, !!unavailable.delivery),
@@ -99,6 +100,7 @@ export function purchaseDraft(env: Shop, subject: string, kind: "guest" | "teleg
     id: env.shop.id,
     mediaOrigin: env.media.MEDIA_PUBLIC_URL,
     promotions: env.features.promotions,
+    cashback: env.features.cashback,
     maps: env.features.maps,
     timeZone: env.timeZone,
     deliveryContext: deliveryContextFor(
@@ -107,6 +109,8 @@ export function purchaseDraft(env: Shop, subject: string, kind: "guest" | "teleg
     ),
     now,
   });
+  if (cart.cashback?.needsConfirmation)
+    throw new ApiError("QUOTE_CHANGED", "Условия кэшбэка изменились. Проверьте расчёт", { cart });
   if (cart.review) throw new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart });
   if (!receiving) throw new ApiError("VALIDATION", "Укажите способ получения");
   const fulfillment = requireFulfillment(settings, receiving, true);
@@ -123,7 +127,12 @@ export function purchaseDraft(env: Shop, subject: string, kind: "guest" | "teleg
   const lines = cart.lines
     .filter((line) => line.available && line.quantity > 0)
     .map(({ variantId, productId, name, unit, quantity, priceMinor, image }) => {
-      const promoSavingsMinor = savings.get(variantId) ?? 0;
+      const totalSavingsMinor = savings.get(variantId) ?? 0;
+      const promoSavingsMinor = cart.adjustments
+        .filter((part) => part.kind !== "cashback")
+        .flatMap((part) => part.allocations ?? [])
+        .filter((part) => part.variantId === variantId)
+        .reduce((sum, part) => addMinor(sum, part.amount), 0);
       return {
         variantId,
         productId,
@@ -133,7 +142,7 @@ export function purchaseDraft(env: Shop, subject: string, kind: "guest" | "teleg
         priceMinor,
         image,
         ...(promoSavingsMinor ? { promoSavingsMinor } : {}),
-        totalMinor: multiplyMinor(quantity, priceMinor) - promoSavingsMinor,
+        totalMinor: multiplyMinor(quantity, priceMinor) - totalSavingsMinor,
       };
     });
   if (!lines.length || !cart.currency) throw new ApiError("VALIDATION", "Корзина пуста");
@@ -149,10 +158,23 @@ export function purchaseDraft(env: Shop, subject: string, kind: "guest" | "teleg
       ? (cart.delivery?.feeMinor ?? fulfillment.feeMinor ?? 0)
       : 0;
   const totalMinor = addMinor(itemsMinor, deliveryMinor);
-  const free = totalMinor === 0 && cart.adjustments.some((item) => item.kind === "promotion");
+  const free =
+    totalMinor === 0 && cart.adjustments.some((item) => item.kind === "promotion" || item.kind === "cashback");
   if (!free && !paymentSettings.methods.length)
     throw new ApiError("PAYMENT_METHOD_UNAVAILABLE", "Оплата пока недоступна");
   const snapshot: PurchaseQuote = {
+    ...(cart.cashback?.status === "active" &&
+      cart.cashback.units.length && {
+        cashback: {
+          programRevision: cart.cashback.programRevision,
+          rateBps: cart.cashback.rateBps,
+          limitBps: cart.cashback.limitBps,
+          mode: cart.cashback.spendMinor > 0 ? ("spend" as const) : ("earn" as const),
+          spendMinor: cart.cashback.spendMinor,
+          earnMinor: cart.cashback.earnMinor,
+          units: cart.cashback.units,
+        },
+      }),
     revision: cart.revision,
     currency: cart.currency,
     lines,

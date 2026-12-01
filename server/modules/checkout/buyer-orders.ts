@@ -13,7 +13,9 @@ import { revisionResponse } from "../../revisions";
 import type { ShopEnv } from "../../shop/env";
 import { sessions } from "../../shop/schema";
 import { readCustomerWith } from "../auth/service";
+import { currentCashbackSnapshot } from "../cashback/state";
 import { orderComposition, orderTimeChange } from "../order-changes/state";
+import { expectedCashbackReturn } from "../seller-orders/refunds";
 import { openOrderRefund } from "./order-refund";
 import type { ReservedOrder } from "./order-reservation";
 import { orderBalance, orderFinance, orderWorkflow } from "./order-workflow";
@@ -52,14 +54,17 @@ export function unpackOrder(row: Pick<OrderRow, "snapshot">) {
   return JSON.parse(row.snapshot) as ReservedOrder;
 }
 
-export function buyerOrder(row: OrderRow): BuyerOrder {
+export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): BuyerOrder {
   const { seatReserved: _seat, reservedStock: _stock, customerNameKey: _nameKey, ...snapshot } = unpackOrder(row);
   const work = orderWorkflow(row);
   const finance = orderFinance(work, snapshot, row.payment_status);
   const { debtMinor, refundMinor } = orderBalance(finance, snapshot.totalMinor, row.status);
   const payment = snapshot.payment;
+  const refund = openOrderRefund(finance, row.number, snapshot.totalMinor, row.status);
+  if (refund && storage) refund.cashbackMinor = expectedCashbackReturn(storage, row, snapshot, finance);
   return {
     ...snapshot,
+    cashback: storage ? currentCashbackSnapshot(storage, row.number, snapshot.cashback) : snapshot.cashback,
     payment,
     number: row.number,
     createdAt: row.created_at,
@@ -78,7 +83,7 @@ export function buyerOrder(row: OrderRow): BuyerOrder {
         (debtMinor > 0 && (work.topUpPayment ? work.topUpPayment.id !== "cash" : payment === "transfer"))),
     ...(debtMinor > 0 && { debtMinor }),
     ...(refundMinor > 0 && { refundMinor }),
-    refund: openOrderRefund(finance, row.number, snapshot.totalMinor, row.status),
+    refund,
     returnedMinor: finance.returnedMinor || undefined,
   };
 }

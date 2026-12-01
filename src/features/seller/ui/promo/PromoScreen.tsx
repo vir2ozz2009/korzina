@@ -5,6 +5,7 @@ import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import { ListItem } from "../../../../ui/ListItem";
+import { SellerCashbackEntry } from "../../../cashback";
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 import { useCatalogNav } from "../catalog/navigation";
@@ -36,6 +37,13 @@ export function PromoScreen() {
   if (!current.promotions)
     return (
       <Screen template="list" header={<Header title="Продвижение" />}>
+        {(current.role === "owner" || current.teamRole === "manager") && (
+          <SellerCashbackEntry
+            store={current.slug}
+            account={cabinet.data?.telegramId ?? ""}
+            open={() => nav.open("/seller/cashback")}
+          />
+        )}
         <Card>Акции недоступны для этого магазина или вашей роли.</Card>
         {(current.role === "owner" || current.teamRole === "manager") && (
           <ListItem title="Личные предложения" onClick={() => nav.openCustomer("/seller/personal-offers")} />

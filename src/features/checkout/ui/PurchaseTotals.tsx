@@ -1,11 +1,13 @@
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import type { CartAdjustment } from "../../../shared/contracts/cart";
+import type { CashbackSnapshot } from "../../../shared/contracts/cashback";
 import type { DeliveryBenefit } from "../../../shared/contracts/promo";
 import type { ReceivingAvailability } from "../../../shared/contracts/receiving";
 import { deliveryBenefitLabel } from "../../../shared/delivery-benefit";
 import { formatMinor } from "../../../shared/money";
 import { Card } from "../../../ui/Card";
 import { Divider } from "../../../ui/Divider";
+import { CashbackSummary } from "../../cashback";
 
 export function PurchaseTotals({
   itemsMinor,
@@ -18,6 +20,8 @@ export function PurchaseTotals({
   currency,
   fulfillment,
   done = false,
+  cashback,
+  paymentStatus,
 }: {
   itemsMinor: number;
   itemsBeforeDiscountMinor?: number;
@@ -29,6 +33,8 @@ export function PurchaseTotals({
   currency: string;
   fulfillment: Extract<ReceivingAvailability, { available: true }>;
   done?: boolean;
+  cashback?: CashbackSnapshot;
+  paymentStatus?: string;
 }) {
   const amount = (minor: number) => formatMinor(minor, currency);
   const courier = fulfillment.mode === "delivery" && fulfillment.payee === "courier";
@@ -43,13 +49,19 @@ export function PurchaseTotals({
         <strong>{amount(itemsBeforeDiscountMinor ?? itemsMinor)}</strong>
       </div>
       {adjustments
-        ?.filter((item) => item.kind === "promotion")
+        ?.filter((item) => item.kind === "promotion" || (item.kind === "cashback" && item.amount !== 0))
         .map((item) => (
           <div key={item.sourceId} className="flex justify-between gap-2">
             <span>{item.label}</span>
             <strong>−{amount(-item.amount)}</strong>
           </div>
         ))}
+      {!!cashback?.spendMinor && !adjustments?.some((item) => item.sourceId === "cashback") && (
+        <div className="flex justify-between gap-2">
+          <span>Кэшбэк</span>
+          <strong>−{amount(cashback.spendMinor)}</strong>
+        </div>
+      )}
       {!courier && (
         <div className="flex justify-between gap-2">
           <span>{fulfillment.mode === "pickup" ? "Самовывоз" : "Доставка"}</span>
@@ -82,6 +94,7 @@ export function PurchaseTotals({
       {done && lateCost && !courier && (
         <p className="text-meta text-muted-foreground">Магазин свяжется с вами и уточнит стоимость.</p>
       )}
+      {cashback && <CashbackSummary {...{ cashback, currency, stage, done }} paid={paymentStatus === "confirmed"} />}
     </Card>
   );
 }
