@@ -61,3 +61,33 @@ describe("архитектурные ограничения", () => {
     expect(inspectSource({ path, content })).toEqual({ errors: [], warnings: [] });
   });
 });
+
+describe("BOT1.1: платформенный бот разрешён только эксплуатационным оповещениям", () => {
+  it.each([
+    "cloudflare.config.ts",
+    "server/auth/config.ts",
+    "server/backup/alerts.ts",
+    "server/backup/alerts.test.ts",
+    "server/backup/monitoring.test.ts",
+  ])("разрешает существующий секрет в %s", (path) => {
+    expect(inspectSource({ path, content: "const token = env.PLATFORM_BOT_TOKEN;" }).errors).toEqual([]);
+    expect(inspectSource({ path, content: "env.PLATFORM_BOT_OTHER;" }).errors).toContain(
+      `${path}: BOT1.1 · платформенный бот разрешён только для эксплуатационных оповещений`,
+    );
+    expect(inspectSource({ path, content: "env.PLATFORM_BOT_TOKEN_EXTRA;" }).errors).toHaveLength(1);
+  });
+
+  it.each([
+    "server/auth/telegram.ts",
+    "server/modules/auth/service.ts",
+    "server/modules/seller-orders/notifications.ts",
+    "server/modules/checkout/service.ts",
+    "server/backup/service.ts",
+    "server/backup/other.test.ts",
+    "server/backup/nested/alerts.ts",
+  ])("сохраняет запрет вне точного эксплуатационного списка: %s", (path) => {
+    expect(inspectSource({ path, content: "const token = env.PLATFORM_BOT_TOKEN;" }).errors).toEqual([
+      `${path}: BOT1.1 · платформенный бот разрешён только для эксплуатационных оповещений`,
+    ]);
+  });
+});

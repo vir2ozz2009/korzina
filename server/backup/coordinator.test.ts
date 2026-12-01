@@ -39,3 +39,31 @@ it("serializes duplicate and overlapping schedules, remembers success, and permi
   });
   await restarted.run(200);
 });
+
+it("runs and deduplicates the independent watchdog even when the night backup failed", async () => {
+  const saved = new Map<string, number>();
+  const storage = {
+    async get(key: string) {
+      return saved.get(key);
+    },
+    async put(key: string, time: number) {
+      saved.set(key, time);
+    },
+  };
+  let checks = 0;
+  const coordinator = new BackupCoordinator(
+    storage,
+    async () => {
+      throw new Error("backup failed");
+    },
+    async () => {
+      checks++;
+    },
+  );
+  await expect(coordinator.run(100)).rejects.toThrow("backup failed");
+  await coordinator.check(200);
+  await coordinator.check(200);
+  expect(checks).toBe(1);
+  await coordinator.check(300);
+  expect(checks).toBe(2);
+});

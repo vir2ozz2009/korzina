@@ -6,8 +6,7 @@ import type { BotChange } from "../../src/shared/contracts/admin";
 import { launchReadiness } from "../../src/shared/contracts/launch";
 import { ApiError } from "../../src/shared/errors";
 import type { AuthSecrets } from "../auth/config";
-import { BackupShop } from "../backup/BackupShop";
-import { snapshotShop } from "../backup/snapshot";
+import { RecoveryShop } from "../backup/RecoveryShop";
 import { handleError, notFound } from "../middleware/errors";
 import { extendCustomerVisit } from "../modules/auth/service";
 import { confirmBrowserBuyer, shopBuyerExchange } from "../modules/auth/telegram-exchange";
@@ -27,11 +26,12 @@ import type { ShopEnv } from "./env";
 import { cleanupShop } from "./maintenance";
 import { migrations } from "./migrations";
 import { hasPendingPlatformOrders, schedulePlatformOrders } from "./order-projection";
+import { scheduleRecoveredShop } from "./recovery-finish";
 import { handleShopRequest, type ShopRequestState } from "./request";
 import { shopRoutes } from "./routes";
 
-export class Shop extends BackupShop {
-  private readonly requestState: ShopRequestState = {};
+export class Shop extends RecoveryShop {
+  private requestState: ShopRequestState = {};
   private saleDeadline: number | null = null;
   private pendingOrders = false;
   private readonly router = new Hono<ShopEnv>()
@@ -48,6 +48,7 @@ export class Shop extends BackupShop {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       await migrate(drizzle(ctx.storage), migrations);
+      if (this.recoveryBlocked) return;
       this.saleDeadline = nextSaleDeadline(ctx.storage);
       this.pendingOrders = hasPendingPlatformOrders(ctx.storage);
       if (this.pendingOrders) await schedulePlatformOrders(ctx.storage);
@@ -64,29 +65,22 @@ export class Shop extends BackupShop {
       await scheduleCompositionDeadline(ctx.storage);
     });
   }
-
   private async scheduleSaleDeadline() {
     if (this.saleDeadline === null) return;
     const current = await this.ctx.storage.getAlarm();
     if (this.saleDeadline !== null && (current === null || current > this.saleDeadline))
       await this.ctx.storage.setAlarm(this.saleDeadline);
   }
-
   private expireSales() {
     const now = Date.now();
     if (this.saleDeadline !== null && this.saleDeadline <= now)
       this.saleDeadline = expireSalePauses(this.ctx.storage, now);
-  }
-
-  backupSnapshot() {
-    return snapshotShop(this.ctx.storage);
   }
   async launchReadiness(shop: string) {
     if (!this.ctx.exports.Shop.idFromName(shop).equals(this.ctx.id)) throw new ApiError("FORBIDDEN", "Другой магазин");
     this.expireSales();
     return (await launchSnapshot(this.ctx.storage, this.env.PLATFORM, shop)).readiness;
   }
-
   async launchDraft(shop: string, input: OpenDraftRequest): Promise<OpenResponse> {
     if (!this.ctx.exports.Shop.idFromName(shop).equals(this.ctx.id))
       return { ok: false, code: "FORBIDDEN", message: "Другой магазин" };
@@ -116,6 +110,10 @@ export class Shop extends BackupShop {
   }
 
   fetch(request: Request): Promise<Response> {
+    if (this.recoveryBlocked)
+      return Promise.resolve(
+        Response.json({ error: { code: "AUTH_UNAVAILABLE", message: "Магазин восстанавливается" } }, { status: 503 }),
+      );
     return handleShopRequest(request, this.ctx, this.env, this.router, this.requestState, {
       expireSales: () => this.expireSales(),
       orderPlaced: () => {
@@ -217,7 +215,15 @@ export class Shop extends BackupShop {
     return sendOrderNotifications(this.ctx.storage, this.env);
   }
 
+  protected override async recoveryFinished() {
+    this.requestState = {};
+    const state = await scheduleRecoveredShop(this.ctx.storage);
+    this.saleDeadline = state.saleDeadline;
+    this.pendingOrders = state.pendingOrders;
+  }
+
   async alarm() {
+    if (this.recoveryBlocked) return;
     if (this.ctx.id.equals(this.ctx.exports.Shop.idFromName(platformCleanupId))) {
       await cleanupSellers(this.env.PLATFORM, this.ctx.storage);
       return;

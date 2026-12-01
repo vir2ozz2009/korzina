@@ -10,7 +10,10 @@ const fixture = () => ({
   manifest: { type: "partial", mainModule: "index.js", modules: {} },
   domains: ["console.korzina.app"],
   compatibilityFlags: ["global_fetch_strictly_public"],
-  triggers: [{ type: "scheduled", schedule: "0 1 * * *" }],
+  triggers: [
+    { type: "scheduled", schedule: "0 1 * * *" },
+    { type: "scheduled", schedule: "15 3 * * *" },
+  ],
   env: {
     APP_ENV: { value: "production" },
     LOCAL_E2E: { value: "0" },
@@ -21,6 +24,8 @@ const fixture = () => ({
     ADDRESS_READ_TOKEN: { type: "secret" },
     ENCRYPTION_KEY: { type: "secret" },
     PLATFORM_ADMIN_TELEGRAM_IDS: { type: "secret" },
+    PLATFORM_BOT_TOKEN: { type: "secret" },
+    CLOUDFLARE_ANALYTICS_TOKEN: { type: "secret" },
     PLATFORM: { id: platform },
     RESTORE_PLATFORM: { id: restore },
     MEDIA: { name: "korzina-stable-media" },
@@ -72,4 +77,13 @@ it("rejects artifact paths that escape the approved build and workers.dev", () =
       restore,
     ),
   ).toThrow();
+});
+
+it("requires the independent freshness cron and private monitoring secrets", () => {
+  const bad = fixture();
+  bad.triggers.pop();
+  expect(() => assertStableArtifact(bad, platform, restore)).toThrow();
+  const untyped = fixture();
+  untyped.env.CLOUDFLARE_ANALYTICS_TOKEN.type = "text";
+  expect(() => assertStableArtifact(untyped, platform, restore)).toThrow();
 });

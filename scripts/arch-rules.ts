@@ -10,6 +10,14 @@ const sourceExtension = /\.(?:[cm]?[jt]sx?|css)$/;
 const restrictedUi = /^src\/(?:features|routes|ui)\//;
 const literalColor = /#[\da-f]{3,8}\b|\brgba?\s*\(/i;
 const arbitraryPixels = /\[[^\]\n]*\d(?:\.\d+)?px[^\]\n]*\]/;
+// PF-A permits the existing platform bot only for operational backup/usage alerts.
+const operationalBotFiles = new Set([
+  "cloudflare.config.ts",
+  "server/auth/config.ts",
+  "server/backup/alerts.ts",
+  "server/backup/alerts.test.ts",
+  "server/backup/monitoring.test.ts",
+]);
 const imports = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"]([^'"]+)['"]/g;
 
 function resolveImport(file: string, specifier: string): string {
@@ -29,6 +37,13 @@ export function inspectSource({ path, content }: SourceFile) {
   )
     errors.push(`${path}: стили должны быть Tailwind-классами на токенах`);
   const report = (message: string) => errors.push(`${path}: ${message}`);
+  if (
+    (path === "cloudflare.config.ts" || path.startsWith("server/")) &&
+    [...content.matchAll(/PLATFORM_BOT_\w*/gu)].some(
+      (match) => match[0] !== "PLATFORM_BOT_TOKEN" || !operationalBotFiles.has(path),
+    )
+  )
+    report("BOT1.1 · платформенный бот разрешён только для эксплуатационных оповещений");
   const lines = content.trimEnd().split("\n").length;
   const ceiling = fileLengthBaseline[path] ?? 250;
   if (lines > ceiling) report(`длина ${lines} строк, максимум ${ceiling}`);

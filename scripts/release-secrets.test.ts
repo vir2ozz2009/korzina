@@ -14,6 +14,8 @@ it("requires all stable secrets and writes them only to a private temporary file
       ADDRESS_READ_TOKEN: "private-two",
       ENCRYPTION_KEY: "private-three",
       PLATFORM_ADMIN_TELEGRAM_IDS: "456",
+      PLATFORM_BOT_TOKEN: "test-platform-bot",
+      CLOUDFLARE_ANALYTICS_TOKEN: "test-account-analytics",
     };
     const file = writeReleaseSecrets(dir, env);
     expect(statSync(file).mode & 0o777).toBe(0o600);

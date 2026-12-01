@@ -12,7 +12,15 @@ export function createFixture({ folders, sourceDir, control, shopId, slug, outbo
     assert.equal(c.name, stable ? "korzina-stable" : "korzina-demo");
     assert.equal(c.env.APP_ENV.value, stable ? "production" : "demo");
     assert.equal(c.env.LOCAL_E2E.value, "0");
-    assert.deepEqual(c.triggers, stable ? [{ type: "scheduled", schedule: "0 1 * * *" }] : []);
+    assert.deepEqual(
+      c.triggers,
+      stable
+        ? [
+            { type: "scheduled", schedule: "0 1 * * *" },
+            { type: "scheduled", schedule: "15 3 * * *" },
+          ]
+        : [],
+    );
     assert.equal(
       c.env.PLATFORM.id,
       stable ? "11111111-1111-4111-8111-111111111111" : "82d6fc73-a04e-4014-bdb5-191b27caf6a5",
@@ -67,6 +75,21 @@ export function createFixture({ folders, sourceDir, control, shopId, slug, outbo
           handler: async (req) => {
             const u = new URL(req.url);
             outbound.push({ worker: c.name, host: u.host, method: req.method });
+            if (u.host === "api.cloudflare.com" && req.method === "POST" && u.pathname.endsWith("/graphql"))
+              return Response.json({
+                data: {
+                  viewer: {
+                    accounts: [
+                      {
+                        workersInvocationsAdaptive: [{ sum: { requests: 0 } }],
+                        durableObjectsSqlStorageGroups: [],
+                        d1StorageAdaptiveGroups: [],
+                        r2StorageAdaptiveGroups: [],
+                      },
+                    ],
+                  },
+                },
+              });
             if (u.host === "api.cloudflare.com" && req.method === "GET")
               return Response.json({ success: true, result: [] });
             if (c.name === "korzina-stable" && u.host.endsWith(".korzina.app") && req.method === "GET")

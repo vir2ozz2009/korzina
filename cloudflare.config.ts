@@ -44,11 +44,18 @@ export default defineConfig(({ mode, isPreview }) => {
         ADDRESS_READ_TOKEN: production ? bindings.secret() : undefined,
         ENCRYPTION_KEY: production ? bindings.secret() : undefined,
         PLATFORM_ADMIN_TELEGRAM_IDS: production ? bindings.secret() : undefined,
+        PLATFORM_BOT_TOKEN: production ? bindings.secret() : undefined,
+        CLOUDFLARE_ANALYTICS_TOKEN: production ? bindings.secret() : undefined,
       },
       compatibilityDate: "2026-11-16",
       compatibilityFlags: production ? ["global_fetch_strictly_public"] : [],
       domains: isPreview ? [] : [production ? "console.korzina.app" : "demo.korzina.app"],
-      triggers: production ? [{ type: "scheduled", schedule: "0 1 * * *" }] : [],
+      triggers: production
+        ? [
+            { type: "scheduled", schedule: "0 1 * * *" },
+            { type: "scheduled", schedule: "15 3 * * *" },
+          ]
+        : [],
       observability: {
         enabled: true,
         logs: { enabled: true, headSamplingRate: 1, invocationLogs: false },

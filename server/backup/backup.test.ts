@@ -111,6 +111,7 @@ it("RELEASE-SIMPLE: coordinator cannot run a production schedule in demo or from
   for (const id of [backupCoordinatorId, "korzina-demo-test2"]) {
     await runInDurableObject(exports.Shop.get(exports.Shop.idFromName(id)), async (shop) => {
       await expect(shop.scheduledBackup(Date.now())).rejects.toThrow("Wrong backup coordinator");
+      await expect(shop.checkBackupFreshness(Date.now())).rejects.toThrow("Wrong backup coordinator");
     });
   }
 });
