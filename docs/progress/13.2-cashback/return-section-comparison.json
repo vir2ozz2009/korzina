@@ -1,0 +1,180 @@
+{
+  "revision": "478540517727158272",
+  "canvas": [
+    {
+      "text": "Кэшбэк",
+      "classes": "cart-cashback-title",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "[знак]",
+      "classes": "cart-cashback-mark",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(216, 36, 91)",
+      "width": "30px",
+      "padding": "3px"
+    },
+    {
+      "text": "Списать 200 ₽",
+      "classes": null,
+      "size": "14px",
+      "line": "19px",
+      "weight": "600",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "На балансе 350 ₽",
+      "classes": null,
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    },
+    {
+      "text": "Начислим 75 ₽",
+      "classes": "font-semibold",
+      "size": "14px",
+      "line": "20px",
+      "weight": "600",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "После получения и полной оплаты заказа",
+      "classes": "muted",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    }
+  ],
+  "implementation": [
+    {
+      "text": "Кэшбэк",
+      "classes": "flex items-center gap-2 text-body-lg font-bold",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "[знак]",
+      "classes": "shrink-0 rounded-pill bg-primary-soft p-1 text-primary-text size-7.5 p-0.75! text-primary-strong!",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(216, 36, 91)",
+      "width": "30px",
+      "padding": "3px"
+    },
+    {
+      "text": "Списать 200 ₽",
+      "classes": null,
+      "size": "14px",
+      "line": "19px",
+      "weight": "600",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "На балансе 350 ₽",
+      "classes": null,
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    },
+    {
+      "text": "Начислим 75 ₽",
+      "classes": "font-semibold",
+      "size": "14px",
+      "line": "20px",
+      "weight": "600",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "После получения и полной оплаты заказа",
+      "classes": "text-caption font-normal leading-4.5 text-muted-foreground",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    },
+    {
+      "text": "Лимит программы: 20% от подходящих товаров.",
+      "classes": "text-caption font-normal leading-4.5 text-muted-foreground",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    }
+  ],
+  "widths": {
+    "canvas": 334,
+    "implementation": 326
+  },
+  "zero": [
+    {
+      "text": "Кэшбэк",
+      "classes": "flex items-center gap-2 text-body-lg font-bold",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "[знак]",
+      "classes": "shrink-0 rounded-pill bg-primary-soft p-1 text-primary-text size-7.5 p-0.75! text-primary-strong!",
+      "size": "16px",
+      "line": "22px",
+      "weight": "700",
+      "color": "rgb(216, 36, 91)",
+      "width": "30px",
+      "padding": "3px"
+    },
+    {
+      "text": "Пока нет кэшбэка для списания",
+      "classes": "text-caption font-normal leading-4.5 text-muted-foreground",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    },
+    {
+      "text": "Начислим 75 ₽",
+      "classes": "font-semibold",
+      "size": "14px",
+      "line": "20px",
+      "weight": "600",
+      "color": "rgb(41, 41, 41)"
+    },
+    {
+      "text": "После получения и полной оплаты заказа",
+      "classes": "text-caption font-normal leading-4.5 text-muted-foreground",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    }
+  ],
+  "differences": [],
+  "addedRows": [
+    {
+      "text": "Лимит программы: 20% от подходящих товаров.",
+      "classes": "text-caption font-normal leading-4.5 text-muted-foreground",
+      "size": "13px",
+      "line": "18px",
+      "weight": "400",
+      "color": "rgb(119, 119, 127)"
+    }
+  ],
+  "classMapping": {
+    "cart-cashback-title": "flex items-center gap-2 text-body-lg font-bold (700 from .content h2)",
+    "cart-cashback-mark": "size-7.5 p-0.75! text-primary-strong!; shared mark shape and token background",
+    "muted": "text-caption font-normal leading-4.5 text-muted-foreground",
+    "cart-cashback-result": "mt-2.5 grid gap-0.75 border-t border-border pt-2.5 text-label font-normal leading-5"
+  }
+}

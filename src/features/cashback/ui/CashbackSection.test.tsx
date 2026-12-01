@@ -46,6 +46,41 @@ it("keeps the switch about spending and hides earning when spending is selected"
   expect(edit).toHaveBeenCalledOnce();
 });
 
+it("shows only the empty-balance caption before earning, even when every item is discounted", () => {
+  render(
+    <CashbackSection
+      quote={{ ...quote, availableMinor: 0, maximumMinor: 0, eligibleMinor: 0 }}
+      currency="RUB"
+      onToggle={vi.fn()}
+      onEdit={vi.fn()}
+      onCompare={vi.fn()}
+    />,
+  );
+  const caption = screen.getByText("Пока нет кэшбэка для списания");
+  const earning = screen.getByText(/Начислим 75/);
+  expect(caption.compareDocumentPosition(earning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText("После получения и полной оплаты заказа")).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByText(/Списать 0|На балансе|Лимит программы|только на товары без/)).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("explains the program limit only when it reduces the available spending amount", () => {
+  const view = render(<CashbackSection quote={quote} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} />);
+  expect(screen.getByText(/Лимит программы: 20%/)).toBeTruthy();
+  for (const limited of [
+    { availableMinor: 10000, maximumMinor: 10000 },
+    { availableMinor: 20000, maximumMinor: 20000 },
+    { eligibleMinor: 0, maximumMinor: 0 },
+    { limitBps: 10000, maximumMinor: 100000, availableMinor: 150000 },
+  ]) {
+    view.rerender(
+      <CashbackSection quote={{ ...quote, ...limited }} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} />,
+    );
+    expect(screen.queryByText(/Лимит программы/)).toBeNull();
+  }
+});
+
 it("offers comparison without enabling unavailable spending and requires explicit changed quote acceptance", () => {
   const compare = vi.fn();
   const confirm = vi.fn();
