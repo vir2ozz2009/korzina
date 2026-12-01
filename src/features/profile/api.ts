@@ -6,6 +6,7 @@ import { checkResponse, errorKind } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 import { clearClientSession } from "../../shared/shop-session";
 import { saveCartSnapshot } from "../cart";
+import { storeCashbackAttempt } from "../cashback";
 import { clearPurchaseSession } from "../checkout";
 import type { ReceivingState } from "../receiving";
 
@@ -148,6 +149,7 @@ export function useLogout() {
       clearClientSession();
       saveCartSnapshot();
       clearPurchaseSession();
+      storeCashbackAttempt();
       const keys = [
         "contact",
         "cart",
@@ -156,6 +158,7 @@ export function useLogout() {
         "receiving",
         "favorites",
         "profile",
+        "cashback",
         "quote",
         "purchase-summary",
       ];

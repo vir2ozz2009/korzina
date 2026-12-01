@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cashbackQuote, cashbackSelection } from "./cashback";
 import { catalogImageContract } from "./catalog";
 import { deliveryBenefitContract, promoCode, promoReasons } from "./promo";
 
@@ -9,6 +10,8 @@ const cartChangeInput = z.object({
   expectedRevision,
 });
 export const cartCommandInput = z.union([
+  z.object({ cashback: cashbackSelection, expectedRevision, confirmCashback: z.boolean().optional() }),
+  z.object({ cashbackCompare: z.literal(true), expectedRevision }),
   z.object({ personalOfferId: z.string().min(1).max(120).nullable(), expectedRevision }),
   cartChangeInput,
   z.object({
@@ -147,7 +150,8 @@ const cartIssue = z.object({
   unavailable: z.boolean().optional(),
 });
 const cartReview = z.object({ beforeMinor: money, changes: z.array(cartIssue) });
-export const cartContract = z.object({
+const baseCartContract = z.object({
+  cashback: cashbackQuote.optional(),
   revision: expectedRevision,
   currency: z.string().nullable(),
   lines: z.array(cartLine),
@@ -165,6 +169,17 @@ export const cartContract = z.object({
     .optional(),
   promo: promoResult.optional(),
   review: cartReview.optional(),
+});
+export const cartContract = baseCartContract.extend({
+  cashbackAlternative: z
+    .object({
+      cart: baseCartContract,
+      removedDiscounts: z.array(z.string()),
+      beforeMinor: money,
+      afterMinor: money,
+      deliveryUnknown: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type CartLine = z.infer<typeof cartLine>;
 export type CartAdjustment = z.infer<typeof cartAdjustment>;

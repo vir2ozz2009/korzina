@@ -21,6 +21,7 @@ export type OrderRefund = {
   id: string;
   amountMinor: number;
   needsAllocation: boolean;
+  cashbackMinor?: number;
   details?: RefundDetails;
 };
 

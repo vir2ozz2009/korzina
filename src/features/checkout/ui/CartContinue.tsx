@@ -15,12 +15,14 @@ export function CartContinue({
   disabled,
   address,
   contact,
+  actionLabel,
 }: {
   revision: number;
   summary: ReturnType<typeof usePurchaseSummary>;
   disabled: boolean;
   address: () => void;
   contact: () => void;
+  actionLabel?: string;
 }) {
   const navigate = useNavigate();
   const receiving = useReceiving();
@@ -78,6 +80,7 @@ export function CartContinue({
         </Card>
       ) : (
         <CartContinueButton
+          actionLabel={actionLabel}
           disabled={disabled || !method || !buyer.data || receiving.isFetching}
           loading={save.isPending}
           {...{ needsAddress, needsContact }}

@@ -13,6 +13,15 @@ let embeddedSession: string | undefined;
 export const sellerSessionHeaders = (): Record<string, string> =>
   embeddedSession ? { Authorization: `Bearer ${embeddedSession}` } : {};
 
+function clearCashbackCommands() {
+  try {
+    for (const key of Object.keys(sessionStorage))
+      if (key.startsWith("korzina:cashback-command:")) sessionStorage.removeItem(key);
+  } catch {
+    /* Browser storage may be unavailable. */
+  }
+}
+
 export function useCabinet(store?: string) {
   return useQuery({
     queryKey: [...cabinetKey, store],
@@ -51,7 +60,8 @@ export function useEnterCabinet() {
     },
     onSuccess: async () => {
       clearCustomerSources();
-      for (const root of ["seller-customers", "seller-personal-offers"]) {
+      clearCashbackCommands();
+      for (const root of ["seller-customers", "seller-personal-offers", "seller-cashback", "seller-cashback-example"]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
@@ -72,9 +82,14 @@ export function useSellerLogout() {
     },
     onSuccess: async () => {
       clearCustomerSources();
+      clearCashbackCommands();
       embeddedSession = undefined;
       sellerOrderSearch.clear();
       clearChatDrafts();
+      for (const root of ["seller-cashback", "seller-cashback-example"]) {
+        await client.cancelQueries({ queryKey: [root] });
+        client.removeQueries({ queryKey: [root] });
+      }
       await client.cancelQueries({ queryKey: ["seller-chat"] });
       client.removeQueries({ queryKey: ["seller-chat"] });
       client.removeQueries({ queryKey: ["chat-photo"] });

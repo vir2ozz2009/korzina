@@ -1,11 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
+import { CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
@@ -21,6 +23,7 @@ export function CartScreen() {
   const { refetch } = query;
   const [saved] = useState(cartSnapshot);
   const [opening, setOpening] = useState(true);
+  const [cashbackUnresolved, setCashbackUnresolved] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [contactMode, setContactMode] = useState<"telegram" | "phone">();
   const contact = useContact(!!query.data?.lines.length);
@@ -75,6 +78,28 @@ export function CartScreen() {
           });
       }}
       confirmed={confirm.isSuccess}
+      cashback={
+        bootstrap?.features.cashback && cart ? (
+          query.isError ? (
+            <p role="alert">
+              Не удалось загрузить кэшбэк. <Button onClick={() => void refetch()}>Повторить</Button>
+            </p>
+          ) : query.data?.cashback && contact.data?.telegramLinked ? (
+            <CartCashback
+              cart={query.data}
+              onUnresolvedChange={setCashbackUnresolved}
+              disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
+            />
+          ) : contact.data && !contact.data.telegramLinked ? (
+            <section aria-label="Кэшбэк" className="space-y-2 rounded-xl bg-card p-4">
+              <p>Войдите, чтобы копить и списывать кэшбэк</p>
+              <Button variant="secondary" onClick={() => setContactMode("telegram")}>
+                Войти через Telegram
+              </Button>
+            </section>
+          ) : undefined
+        ) : undefined
+      }
       publicOffers={{
         offers: publicQuery.isError ? [] : (publicQuery.data ?? []),
         zone: shopTimeZone,
@@ -124,9 +149,16 @@ export function CartScreen() {
       footer={
         cart && (
           <CartContinue
+            actionLabel={cart.cashback ? "Оформить заказ" : undefined}
             revision={cart.revision}
             summary={summary}
-            disabled={checking || query.isError || pendingProducts.size > 0}
+            disabled={
+              checking ||
+              query.isError ||
+              pendingProducts.size > 0 ||
+              !!cart.cashback?.needsConfirmation ||
+              cashbackUnresolved
+            }
             address={() => setAddressOpen(true)}
             contact={() => setContactMode(telegramLaunch ? "phone" : "telegram")}
           />

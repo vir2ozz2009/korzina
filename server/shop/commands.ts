@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { ApiError } from "../../src/shared/errors";
 import type { CommandIdentity } from "../middleware/idempotency";
+import { decodeCashbackJson, encodeCashbackJson } from "../modules/cashback/encoding";
 import { idempotency } from "./schema";
 
 export type CommandResult<T = unknown> = { body: T; status: number; headers?: Record<string, string> };
@@ -23,7 +24,7 @@ export function executeCommand<T>(
     if (previous) {
       if (previous.fingerprint !== identity.fingerprint)
         throw new ApiError("IDEMPOTENCY_CONFLICT", "Ключ уже использован с другим запросом");
-      return JSON.parse(previous.response) as CommandResult<T>;
+      return decodeCashbackJson<CommandResult<T>>(previous.response);
     }
     const result = execute();
     if (result.status < 200 || result.status >= 300) throw new Error("Commands must throw on failure");
@@ -32,7 +33,7 @@ export function executeCommand<T>(
         scope,
         key: identity.key,
         fingerprint: identity.fingerprint,
-        response: JSON.stringify(result),
+        response: encodeCashbackJson(result),
         createdAt: Date.now(),
       })
       .run();

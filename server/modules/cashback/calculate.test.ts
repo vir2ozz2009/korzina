@@ -1,0 +1,90 @@
+import { expect, it } from "vitest";
+import { cartTotals } from "../../../src/shared/cart-totals";
+import type { Cart, CartLine } from "../../../src/shared/contracts/cart";
+import { calculateCashback } from "./calculate";
+
+const line = (variantId: string, priceMinor: number, quantity = 1): CartLine => ({
+  variantId,
+  productId: variantId,
+  name: variantId,
+  unit: "шт",
+  priceMinor,
+  quantity,
+  stock: null,
+  available: true,
+});
+const cart = (lines: CartLine[], currency = "RUB"): Cart => ({ revision: 0, currency, ...cartTotals(lines) });
+const terms = { rateBps: 500, limitBps: 2000 };
+it("КБ-03/04: смешанная корзина сохраняет акции, списание исключает начисление всего заказа", () => {
+  const source = cart([{ ...line("sale", 50000), oldPriceMinor: 60000 }, line("regular", 100000)]);
+  expect(calculateCashback(source, terms, 35000)).toMatchObject({
+    eligibleMinor: 100000,
+    maximumMinor: 20000,
+    earnMinor: 7500,
+    spendMinor: 0,
+  });
+  const quote = calculateCashback(source, terms, 35000, { mode: "spend", amountMinor: null, withoutDiscounts: false });
+  expect(quote).toMatchObject({ spendMinor: 20000, earnMinor: 0 });
+  expect(quote.units.map(({ spendMinor }) => spendMinor)).toEqual([20000, 0]);
+});
+it("КБ-05: исключает платные единицы группы и нулевые доли общей скидки", () => {
+  const source = cart([line("group", 10000, 4)]);
+  source.adjustments = [
+    {
+      kind: "promotion",
+      sourceId: "gift",
+      label: "2+1",
+      amount: -10000,
+      groups: { type: "gift", count: 1, possible: 1 },
+      allocations: [
+        {
+          variantId: "group",
+          amount: 10000,
+          gifts: 1,
+          units: [
+            { quantity: 1, paidMinor: 0 },
+            { quantity: 2, paidMinor: 10000 },
+          ],
+        },
+      ],
+    },
+  ];
+  source.totalMinor = 30000;
+  const quote = calculateCashback(source, terms, 10000);
+  expect(quote).toMatchObject({ eligibleMinor: 10000, maximumMinor: 2000 });
+  expect(quote.units.map(({ eligible }) => eligible)).toEqual([false, false, false, true]);
+  expect(quote.units.map(({ promotionGroup }) => promotionGroup)).toEqual([true, true, true, undefined]);
+  const tiny = cart([line("a", 1), line("b", 100)]);
+  tiny.adjustments = [
+    {
+      kind: "promotion",
+      sourceId: "all",
+      label: "Общая",
+      amount: -1,
+      allocations: [
+        { variantId: "a", amount: 0 },
+        { variantId: "b", amount: 1 },
+      ],
+    },
+  ];
+  tiny.totalMinor = 100;
+  expect(calculateCashback(tiny, terms, 10000).maximumMinor).toBe(0);
+});
+it("КБ-07: целая валюта вверх для начисления, вниз для предела; дробный остаток сохраняется", () => {
+  expect(calculateCashback(cart([line("a", 24020)]), terms, 19950).earnMinor).toBe(1300);
+  expect(calculateCashback(cart([line("a", 100000)]), terms, 19950).maximumMinor).toBe(19950);
+  expect(calculateCashback(cart([line("a", 6495)]), terms, 99999).maximumMinor).toBe(1200);
+  expect(calculateCashback(cart([line("a", 24020)], "VND"), terms, 99999).earnMinor).toBe(1201);
+});
+it("КБ-06/07: стабильные доли дают исходные G/S/C, превышение и дробные minor отклонены", () => {
+  const source = cart([line("a", 60000), line("b", 40000)]);
+  const quote = calculateCashback(source, terms, 20000, { mode: "spend", amountMinor: 20000, withoutDiscounts: false });
+  expect(quote.units.map(({ spendMinor }) => spendMinor)).toEqual([12000, 8000]);
+  expect(quote.units.map(({ moneyMinor }) => moneyMinor)).toEqual([48000, 32000]);
+  expect(() =>
+    calculateCashback(source, terms, 20000, { mode: "spend", amountMinor: 20001, withoutDiscounts: false }),
+  ).toThrow();
+  expect(() =>
+    calculateCashback(source, terms, 20000, { mode: "spend", amountMinor: 1.5, withoutDiscounts: false }),
+  ).toThrow();
+});

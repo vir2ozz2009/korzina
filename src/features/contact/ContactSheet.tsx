@@ -12,6 +12,7 @@ import {
 import { Button } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
 import { SkeletonBlock } from "../../ui/SkeletonBlock";
+import { storeCashbackAttempt } from "../cashback";
 import { useContact } from "./api";
 import { PhoneForm } from "./PhoneForm";
 import { confirmBrowserMerge, finishBrowserLogin, startBrowserLogin } from "./telegram-login";
@@ -55,7 +56,17 @@ function LoginContent({
   }
 
   async function complete(signal: AbortSignal) {
-    const keys = ["buyer-orders", "order", "favorites", "profile", "receiving", "quote", "purchase-summary"];
+    storeCashbackAttempt();
+    const keys = [
+      "buyer-orders",
+      "order",
+      "favorites",
+      "profile",
+      "cashback",
+      "receiving",
+      "quote",
+      "purchase-summary",
+    ];
     const filters = {
       predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
         queryKey[0] === "shop" && queryKey[1] === shopKey && keys.includes(String(queryKey[2])),

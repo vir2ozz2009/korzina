@@ -2,6 +2,8 @@ import { ApiError } from "../../../src/shared/errors";
 import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { encodeCashbackJson } from "../cashback/encoding";
+import { syncCashbackOrder } from "../cashback/lifecycle";
 import { releasePromotion } from "../promo/cart";
 import { buyerOrder, buyerOrderRow, unpackOrder } from "./buyer-orders";
 import { releaseOrderReservation } from "./order-reservation";
@@ -40,11 +42,12 @@ export function cancelBuyerOrder(
     releaseOrderReservation(storage, snapshot, true);
     releasePromotion(storage, number);
     if (snapshot.deliveryBenefit) snapshot.deliveryBenefit.state = "released";
+    syncCashbackOrder(storage, row, snapshot, finance, "cancelled");
     const fulfillment_state = JSON.stringify({ ...work, finance, refundMinor, debtMinor: 0 });
     storage.sql.exec(
       "UPDATE orders SET status='cancelled',version=version+1,fulfillment_state=?,snapshot=? WHERE number=?",
       fulfillment_state,
-      JSON.stringify(snapshot),
+      encodeCashbackJson(snapshot),
       number,
     );
     storage.sql.exec(
@@ -69,7 +72,7 @@ export function cancelBuyerOrder(
       status: 200,
       body: buyerOrder({
         ...row,
-        snapshot: JSON.stringify(snapshot),
+        snapshot: encodeCashbackJson(snapshot),
         fulfillment_state,
         status: "cancelled",
         version: row.version + 1,

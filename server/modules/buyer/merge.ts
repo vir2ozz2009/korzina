@@ -3,6 +3,7 @@ import { cartTotals } from "../../../src/shared/cart-totals";
 import { ApiError } from "../../../src/shared/errors";
 import type { CartSource } from "../cart/quote";
 import { persistCart, readCartState } from "../cart/service";
+import { mergeCashback } from "../cashback/merge";
 import { readReceiving, writeReceiving } from "../fulfillment/service";
 
 function mergeCartLines(storage: DurableObjectStorage, guest: string, account: string, source: CartSource) {
@@ -132,6 +133,7 @@ function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, 
 export const buyerMergeSteps = [
   { tables: ["carts"], run: mergeCart },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },
+  { tables: ["cashback_accounts", "cashback_orders", "cashback_events"], run: mergeCashback },
   {
     tables: ["orders", "media", "order_receipt_history", "promo_uses", "personal_offer_links"],
     run: transferOrdersAndReceipts,
@@ -141,5 +143,10 @@ export const buyerMergeSteps = [
 // The caller also revokes the guest session and completes sign-in in the same transaction.
 export function mergeBuyer(storage: DurableObjectStorage, source: string, target: string, catalog: CartSource) {
   if (source === target) return;
+  storage.sql.exec(
+    "UPDATE carts SET cashback_selection=NULL,revision=revision+1 WHERE customer IN (?,?) AND cashback_selection IS NOT NULL",
+    source,
+    target,
+  );
   for (const { run } of buyerMergeSteps) run(storage, source, target, catalog);
 }

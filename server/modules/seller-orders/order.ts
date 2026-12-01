@@ -2,14 +2,17 @@ import type { SellerOrder, SellerOrderEvent } from "../../../src/shared/contract
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import type { Seller } from "../../auth/roles";
+import { cashbackReturnUnits } from "../cashback/returns";
+import { currentCashbackSnapshot } from "../cashback/state";
 import { type OrderRow, unpackOrder } from "../checkout/buyer-orders";
 import { openOrderRefund } from "../checkout/order-refund";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
 import { orderComposition, orderTimeChange } from "../order-changes/state";
-import { availableOrderRefund } from "./refunds";
+import { availableOrderRefund, expectedCashbackReturn } from "./refunds";
 
 const moneyEvents = new Set([
   "order.openRefund",
+  "order.returnCashback",
   "order.markRefundReturned",
   "order.refundDetails",
   "order.recordPayment",
@@ -24,6 +27,7 @@ export function withoutSellerPaymentData(order: SellerOrder): SellerOrder {
     refund: _refund,
     returnedMinor: _returned,
     availableRefundMinor: _available,
+    cashbackReturnUnits: _bonusReturn,
     transferReview: _review,
     ...safe
   } = order;
@@ -99,8 +103,11 @@ export function sellerOrder(
       row.customer,
     )
     .one();
+  const refund = openOrderRefund(finance, number, snapshot.totalMinor, row.status);
+  if (refund) refund.cashbackMinor = expectedCashbackReturn(storage, row, snapshot, finance);
   const result: SellerOrder = {
     ...snapshot,
+    cashback: currentCashbackSnapshot(storage, number, snapshot.cashback),
     customerId: contact.id,
     telegramUsername: contact.username,
     number,
@@ -123,7 +130,8 @@ export function sellerOrder(
     paymentRequired: balance.outstandingMinor > 0,
     receipts,
     ...(permissions.payments && {
-      refund: openOrderRefund(finance, number, snapshot.totalMinor, row.status),
+      refund,
+      cashbackReturnUnits: row.status === "completed" ? cashbackReturnUnits(storage, number) : undefined,
       availableRefundMinor: availableOrderRefund(row, saved, finance),
       returnedMinor: finance.returnedMinor || undefined,
     }),

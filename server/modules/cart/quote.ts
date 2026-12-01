@@ -18,6 +18,7 @@ export type CartSource = {
   id: string;
   mediaOrigin: string;
   promotions?: boolean;
+  cashback?: boolean;
   now?: number;
   maps?: boolean;
   timeZone?: string;

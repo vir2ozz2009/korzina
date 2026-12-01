@@ -1,4 +1,5 @@
 import { embeddedBuyerSession, storeBuyerToken } from "../app/cabinet-storefront";
+import { advanceBuyerSessionEpoch } from "./buyer-session-epoch";
 import { clearChatDrafts } from "./chat-drafts";
 import { checkResponse } from "./http-error";
 import { commandHeaders, shopApi, shopKey } from "./shop-api";
@@ -33,6 +34,7 @@ export function authenticateTelegram(initData: string) {
       { headers: commandHeaders() },
     );
     await checkResponse(result);
+    advanceBuyerSessionEpoch();
     if (embeddedBuyerSession && result.status === 201) storeBuyerToken((await result.json()).token);
     rememberBuyer(true);
   })();
@@ -57,6 +59,7 @@ export function hasBuyerMarker() {
 }
 
 export function clearClientSession() {
+  advanceBuyerSessionEpoch();
   storeBuyerToken();
   guest = undefined;
   telegram = undefined;

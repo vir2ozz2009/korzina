@@ -3,13 +3,14 @@ import { Copy, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import type { SellerOrder } from "../../../../shared/contracts/seller-order";
-import { deliveryBenefitLabel } from "../../../../shared/delivery-benefit";
 import { formatMinor } from "../../../../shared/money";
 import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { CashbackSummary } from "../../../cashback";
 import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
+import { OrderMoneyTotals } from "./OrderMoneyTotals";
 import { paymentLabel } from "./OrderPaymentSheet";
 import type { OrderAction } from "./order-actions";
 import { ReceiptDocument } from "./ReceiptDocument";
@@ -94,6 +95,17 @@ export function OrderDetails({
         )}
       </Card>
       {composition}
+      {order.cashback && (
+        <Card>
+          <CashbackSummary
+            cashback={order.cashback}
+            currency={order.currency}
+            stage={order.stage}
+            paid={order.paymentStatus === "confirmed"}
+            done
+          />
+        </Card>
+      )}
       <Card>
         <h2 className="text-title-3">Получение</h2>
         <p className="text-label">{methodLabel[receiving.mode]}</p>
@@ -124,41 +136,20 @@ export function OrderDetails({
       {canPay && (
         <Card>
           <h2 id="order-payment" tabIndex={-1} className="scroll-mt-24 text-title-3">
-            Оплата · {order.paymentOption?.name ?? paymentLabel[order.payment]}
+            {order.totalMinor === 0 && order.cashback?.spendMinor
+              ? "Оплата не требуется"
+              : `Оплата · ${order.paymentOption?.name ?? paymentLabel[order.payment]}`}
           </h2>
           {order.topUpPayment && <p>Способ доплаты · {order.topUpPayment.name}</p>}
-          <dl className="space-y-1">
-            <div className="flex justify-between gap-2">
-              <dt>Товары</dt>
-              <dd>{amount(order.itemsMinor)}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt>Доставка</dt>
-              <dd>{amount(order.deliveryMinor)}</dd>
-            </div>
-            <div className="flex justify-between gap-2 text-label">
-              <dt>Итого магазину</dt>
-              <dd>{amount(order.totalMinor)}</dd>
-            </div>
-          </dl>
-          {order.stage !== "cancelled" && order.deliveryBenefit && (
-            <p>
-              {deliveryBenefitLabel(order.deliveryBenefit)}
-              {order.deliveryBenefit.state === "applied" && (
-                <>
-                  {" "}
-                  · Исходная доставка {amount(order.deliveryBenefit.baseMinor ?? 0)} · скидка{" "}
-                  {amount(order.deliveryBenefit.amountMinor)} · К доплате за доставку 0 ₽
-                </>
-              )}
-            </p>
-          )}
+          <OrderMoneyTotals order={order} />
           {fulfillment.mode === "delivery" && fulfillment.payee === "courier" && (
             <p>Доставку оплачивают курьеру{fulfillment.feeMinor !== null && ` · ${amount(fulfillment.feeMinor)}`}</p>
           )}
-          <p>
-            {paymentLabel[balance.latestPayment?.method ?? order.payment]} · Получено {amount(balance.paidMinor)}
-          </p>
+          {(order.totalMinor > 0 || balance.paidMinor > 0) && (
+            <p>
+              {paymentLabel[balance.latestPayment?.method ?? order.payment]} · Получено {amount(balance.paidMinor)}
+            </p>
+          )}
           {balance.refundMinor > 0 && (
             <p className="text-label">
               {order.stage === "cancelled" || order.refund?.needsAllocation
@@ -177,6 +168,9 @@ export function OrderDetails({
             />
           )}
           {order.refund && <p>{order.refund.details ? "Реквизиты переданы" : "Нужны реквизиты"}</p>}
+          {!!order.refund?.cashbackMinor && (
+            <p>После выплаты восстановится кэшбэк {amount(order.refund.cashbackMinor)}</p>
+          )}
           {balance.receiptReason && order.paymentStatus === "rejected" && (
             <p>Причина отклонения · {balance.receiptReason}</p>
           )}
@@ -195,9 +189,11 @@ export function OrderDetails({
                     Просмотр чеков
                   </Button>
                 )}
-              <Button full variant="soft" disabled={pending} onClick={() => action("recordPayment")}>
-                Записать оплату
-              </Button>
+              {(order.totalMinor > 0 || balance.paidMinor > 0) && (
+                <Button full variant="soft" disabled={pending} onClick={() => action("recordPayment")}>
+                  Записать оплату
+                </Button>
+              )}
               {balance.latestPayment && (
                 <Button full variant="secondary" disabled={pending} onClick={() => action("correctPayment")}>
                   Исправить оплату
@@ -216,6 +212,11 @@ export function OrderDetails({
               {!!order.availableRefundMinor && (
                 <Button full variant="secondary" disabled={pending} onClick={() => action("openRefund")}>
                   Открыть возврат
+                </Button>
+              )}
+              {!!order.cashbackReturnUnits?.length && order.stage === "completed" && (
+                <Button full variant="secondary" disabled={pending} onClick={() => action("returnCashback")}>
+                  Вернуть кэшбэк
                 </Button>
               )}
             </div>

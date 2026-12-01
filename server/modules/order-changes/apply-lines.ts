@@ -1,6 +1,7 @@
 import type { CompositionLine, OrderLine } from "../../../src/shared/contracts/order-changes";
 import { orderLineKey } from "../../../src/shared/contracts/order-changes";
 import { addMinor } from "../../../src/shared/money";
+import { refreshCompositionCashback, removeCompositionCashback } from "../cashback/returns";
 import { releaseOrderReservation } from "../checkout/order-reservation";
 import { orderFinance } from "../checkout/order-workflow";
 import { releasePromotion } from "../promo/cart";
@@ -14,6 +15,7 @@ export function applyLines(
   reserved = new Set<string>(),
 ) {
   const { row, snapshot, work } = state;
+  if (snapshot.cashback) removeCompositionCashback(storage, row.number, changes);
   work.finance ??= orderFinance(work, snapshot, row.payment_status);
   const stock = new Set(snapshot.reservedStock ?? snapshot.lines.map(orderLineKey));
   const removed = new Set<string>();
@@ -83,6 +85,7 @@ export function applyLines(
       promotion.sourceId,
     );
   }
+  refreshCompositionCashback(storage, row.number, snapshot);
   snapshot.reservedStock = [...stock];
   snapshot.itemsMinor = addMinor(...lines.map(({ totalMinor }) => totalMinor));
   snapshot.totalMinor = lines.length ? addMinor(snapshot.itemsMinor, snapshot.deliveryMinor) : 0;

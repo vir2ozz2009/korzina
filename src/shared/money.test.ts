@@ -6,6 +6,7 @@ import {
   formatMinor,
   multiplyMinor,
   percentageMinor,
+  proportionMinor,
   roundMinor,
   subtractMinor,
 } from "./money";
@@ -78,4 +79,13 @@ describe("денежные значения в UI", () => {
     expect(discountPercent(0, 0)).toBe(0);
     expect(discountPercent(0, Number.MAX_SAFE_INTEGER)).toBe(100);
   });
+});
+
+it("точно вычисляет долю возврата без дробной арифметики и переполнения произведения", () => {
+  expect(proportionMinor(2000, 2000, 8000)).toBe(500);
+  expect(proportionMinor(20, 1, 3)).toBe(6);
+  expect(proportionMinor(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)).toBe(
+    Number.MAX_SAFE_INTEGER,
+  );
+  expect(() => proportionMinor(20, 1, 0)).toThrow();
 });

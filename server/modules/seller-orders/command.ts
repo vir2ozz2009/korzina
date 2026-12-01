@@ -6,6 +6,9 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { day } from "../../shop/cleanup";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { encodeCashbackJson } from "../cashback/encoding";
+import { syncCashbackOrder } from "../cashback/lifecycle";
+import { recordCashbackMoneyRefund, returnCashbackOnly } from "../cashback/returns";
 import { unpackOrder } from "../checkout/buyer-orders";
 import { releaseOrderReservation } from "../checkout/order-reservation";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
@@ -76,6 +79,9 @@ export function changeSellerOrder(
       work.handedOff ||= stage === "handed" || stage === "completed";
       work.readyForPickup ||= mode === "pickup" && (stage === "ready" || row.status === "ready");
       details = { from: row.status, to: stage };
+    } else if (input.action === "returnCashback") {
+      returnCashbackOnly(storage, number, stage, input);
+      details = { unitIds: input.unitIds, comment: input.comment };
     } else if (input.action === "setAllPacked" || input.action === "setLinePacked") {
       if (stage !== "accepted") throw new ApiError("INVALID_TRANSITION", "Заказ уже вышел из сборки");
       const lines = snapshot.lines.map(orderLineKey);
@@ -105,6 +111,8 @@ export function changeSellerOrder(
         details = { baseMinor: input.amountMinor, deliveryBenefit: benefit, deliveryMinor: snapshot.deliveryMinor };
       }
     }
+    recordCashbackMoneyRefund(storage, number, snapshot, previous, finance);
+    syncCashbackOrder(storage, row, snapshot, finance, stage);
     const balance = orderBalance(finance, snapshot.totalMinor, stage);
     if (!balance.debtMinor && (work.topUp || work.topUpPayment)) closeTopUp(storage, number, work);
     const now = Date.now();
@@ -113,7 +121,7 @@ export function changeSellerOrder(
       stage,
       status,
       JSON.stringify({ ...work, finance, debtMinor: balance.debtMinor, refundMinor: balance.refundMinor }),
-      JSON.stringify(snapshot),
+      encodeCashbackJson(snapshot),
       number,
     );
     const { id } = storage.sql

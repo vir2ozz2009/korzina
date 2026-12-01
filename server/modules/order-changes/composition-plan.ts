@@ -3,6 +3,7 @@ import { orderLineKey } from "../../../src/shared/contracts/order-changes";
 import { ApiError } from "../../../src/shared/errors";
 import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
+import { cashbackDecrease } from "../cashback/returns";
 import { retainedPromos } from "./promo-lines";
 import { type ChangeState, compositionTotals, hasPendingOrderChange, requireChangeable } from "./state";
 import { replacementLine, replacementOffers } from "./stock";
@@ -49,7 +50,10 @@ export function planComposition(env: ShopEnv["Bindings"], state: ChangeState, in
         ? {
             ...before,
             quantity: edit.quantity,
-            totalMinor: multiplyMinor(before.priceMinor, edit.quantity) - promoSavingsMinor,
+            totalMinor:
+              (snapshot.cashback
+                ? cashbackDecrease(env.storage, state.row.number, before, edit.quantity)
+                : undefined) ?? multiplyMinor(before.priceMinor, edit.quantity) - promoSavingsMinor,
             ...(before.promoSavingsMinor !== undefined && { promoSavingsMinor }),
           }
         : null;

@@ -1,3 +1,4 @@
+import { advanceBuyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import { checkResponse } from "../../shared/http-error";
 import { pollTelegramLogin } from "../../shared/poll-telegram-login";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
@@ -28,7 +29,10 @@ export async function finishBrowserLogin(exchange: string, expiresAt: number, si
       return "done" as const;
     }),
   );
-  if (result === "done") rememberBuyer(true);
+  if (result === "done") {
+    advanceBuyerSessionEpoch();
+    rememberBuyer(true);
+  }
   return result;
 }
 
@@ -43,4 +47,5 @@ export async function confirmBrowserMerge(exchange: string, signal: AbortSignal)
     return "done";
   });
   rememberBuyer(true);
+  advanceBuyerSessionEpoch();
 }

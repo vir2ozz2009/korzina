@@ -118,6 +118,12 @@ const personalData = createRoute({
   staticData: { template: "form", transition: "push", title: "Мои данные" },
   component: lazyRouteComponent(() => import("../features/profile/ui/PersonalDataScreen"), "PersonalDataScreen"),
 });
+const cashback = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/profile/cashback",
+  staticData: { template: "list", transition: "push", title: "Кэшбэк" },
+  component: lazyRouteComponent(() => import("../features/cashback/ui/CashbackScreen"), "CashbackScreen"),
+});
 const addresses = createRoute({
   getParentRoute: () => rootRoute,
   path: "/profile/addresses",
@@ -140,6 +146,7 @@ export const shopRoutes = [
   favorites,
   profile,
   profileOffers,
+  cashback,
   personalData,
   addresses,
   ...catalogRoutes,

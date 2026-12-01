@@ -15,6 +15,7 @@ import { OrderNextFooter } from "./OrderNextFooter";
 import { OrderPaymentSheet, type PaymentSheetAction } from "./OrderPaymentSheet";
 import { OrderStageSheet, type StageSheetAction } from "./OrderStageSheet";
 import { isHandoff, mainAction, type OrderAction, rollbackStage } from "./order-actions";
+import { SellerCashbackReturnSheet } from "./SellerCashbackReturnSheet";
 import { SellerOrdersShell } from "./SellerOrdersShell";
 import { SellerReceivingActions } from "./SellerReceivingActions";
 import { SellerRefundSheet } from "./SellerRefundSheet";
@@ -211,11 +212,14 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
           key={sheet}
           order={order}
           openRefund={sheet === "openRefund"}
+          store={store}
           error={error}
           pending={pending}
           close={close}
           submit={submit}
         />
+      ) : sheet === "returnCashback" ? (
+        <SellerCashbackReturnSheet order={order} error={error} pending={pending} close={close} submit={submit} />
       ) : payment ? (
         <OrderPaymentSheet
           key={sheet}

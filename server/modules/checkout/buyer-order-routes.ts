@@ -45,7 +45,7 @@ export const buyerOrderRoutes = new Hono<ShopEnv>()
   })
   .get("/:number", params, async (c) => {
     const row = buyerOrderRow(c.env.storage, await subject(c.env, c.req.raw), c.req.valid("param").number);
-    return c.json(buyerOrder(row));
+    return c.json(buyerOrder(row, c.env.storage));
   })
   .get("/:number/repeat", params, async (c) =>
     c.json(previewRepeatOrder(c.env, await subject(c.env, c.req.raw), c.req.valid("param").number)),

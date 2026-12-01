@@ -1,8 +1,14 @@
+import type { CashbackAccount, CashbackProgram, CashbackSelection } from "../../../src/shared/contracts/cashback";
 import type { CommandIdentity } from "../../middleware/idempotency";
 import { automaticPromoWhere, effectivePrice } from "../promo/cart";
 import { type CartSource, reconcileQuote, type SavedQuote, toLine } from "./quote";
 
 type CartState = {
+  cashback_program: string | null;
+  cashback_selection: string | null;
+  cashback_account: string | null;
+  cashback_fulfillment: string | null;
+  cashback_receiving: string | null;
   revision: number;
   currency: string;
   lines: string;
@@ -33,6 +39,13 @@ export function readCartState(
   const row = storage.sql
     .exec<CartState>(
       `SELECT COALESCE(c.revision,0) AS revision,s.currency,c.quote,i.fingerprint,i.response,c.promo_code,c.promo_alternative,c.selected_personal_offer,
+      ${
+        source.cashback && customer.startsWith("telegram:")
+          ? `(SELECT value FROM settings WHERE key='cashback_program') AS cashback_program,c.cashback_selection,
+      CASE WHEN EXISTS(SELECT 1 FROM settings WHERE key='cashback_program') THEN (SELECT value FROM settings WHERE key='fulfillment') END AS cashback_fulfillment,c.receiving AS cashback_receiving,
+      (SELECT json_object('availableMinor',available_minor,'reservedMinor',reserved_minor,'correctionMinor',correction_minor,'revision',revision,'currency',currency) FROM cashback_accounts WHERE customer=?) AS cashback_account,`
+          : `NULL AS cashback_program,${customer.startsWith("telegram:") ? "c.cashback_selection" : "NULL"} AS cashback_selection,NULL AS cashback_account,NULL AS cashback_fulfillment,NULL AS cashback_receiving,`
+      }
       ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))})` : "0"} AS has_automatic,
       (SELECT json_group_array(json_object(
         'variantId',w.variant_id,'productId',p.id,'name',p.name,'unit',v.name,'quantity',w.quantity,
@@ -48,6 +61,7 @@ export function readCartState(
       )) AND m.ready=1 AND m.status='attached') AS lines
       FROM catalog_state s LEFT JOIN carts c ON c.customer=?
       LEFT JOIN idempotency i ON i.scope=? AND i.key=? WHERE s.id=1`,
+      ...(source.cashback && customer.startsWith("telegram:") ? [customer] : []),
       ...(batch ? [JSON.stringify(variantIds)] : [variantId, variantId]),
       customer,
       `cart:${customer}`,
@@ -66,6 +80,15 @@ export function readCartState(
     saved,
   );
   return {
+    cashbackState: {
+      fulfillment: row.cashback_fulfillment,
+      receiving: row.cashback_receiving,
+      program: row.cashback_program ? (JSON.parse(row.cashback_program) as CashbackProgram) : null,
+      saved: row.cashback_selection
+        ? (JSON.parse(row.cashback_selection) as { selection: CashbackSelection; accepted: string })
+        : null,
+      account: row.cashback_account ? (JSON.parse(row.cashback_account) as CashbackAccount) : null,
+    },
     ...current,
     codes: {
       code: row.promo_code,

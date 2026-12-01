@@ -35,6 +35,7 @@ type Props = {
   publicOffers?: PublicOffers;
   personalOffersEnabled?: boolean;
   before?: ReactNode;
+  cashback?: ReactNode;
   after?: ReactNode;
   footer?: ReactNode;
 };
@@ -57,6 +58,7 @@ export function CartView({
   publicOffers,
   personalOffersEnabled,
   before,
+  cashback,
   after,
   footer,
 }: Props) {
@@ -190,6 +192,7 @@ export function CartView({
                 deliveryMinor={total?.deliveryMinor ?? undefined}
               />
             )}
+            {cashback}
             <div className="flex items-baseline justify-between gap-2">
               <span>Товары</span>
               <strong>{formatMinor(cart.itemsMinor ?? cart.totalMinor, currency)}</strong>

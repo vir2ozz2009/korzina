@@ -11,7 +11,11 @@ export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) 
   const origin = new URL(c.env.APP_ENV === "production" ? `https://${store}.korzina.app/` : "http://localhost/");
   if (c.env.APP_ENV !== "production") origin.searchParams.set("shop", store);
   const shop = await shopContexts.read(new Request(origin), c.env);
-  if (c.req.path.startsWith("/api/seller/promotions") || c.req.path.startsWith("/api/seller/personal-offers")) {
+  if (
+    c.req.path.startsWith("/api/seller/promotions") ||
+    c.req.path.startsWith("/api/seller/personal-offers") ||
+    c.req.path.startsWith("/api/seller/cashback")
+  ) {
     return forwardToShop(c, { ...shop, features: await readFeatures(c.env.PLATFORM, shop.id) });
   }
   return forwardToShop(c, shop);

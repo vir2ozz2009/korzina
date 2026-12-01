@@ -13,6 +13,7 @@ import { Card } from "../../../ui/Card";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
 import { useOpenAdmin } from "../../admin";
+import { CashbackProfileLink } from "../../cashback";
 import { ContactSheet, useContact } from "../../contact";
 import { useEnterCabinet } from "../../seller";
 import { useLogout, usePersonalOffers, useProfile, useProfilePublicOffers } from "../api";
@@ -73,6 +74,7 @@ export function ProfileScreen() {
                     icon={<User size={22} />}
                     onClick={() => void navigate({ to: "/profile/data" })}
                   />
+                  <CashbackProfileLink confirmed={person.telegramLinked} />
                   <ListItem
                     title="Мои адреса"
                     icon={<MapPin size={22} />}

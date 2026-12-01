@@ -7,6 +7,7 @@ import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo"
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
+import { SellerCashbackEntry } from "../../../cashback";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
@@ -25,11 +26,13 @@ export function PromoWorkspace({
   account,
   permissions,
   zone,
+  cashbackAllowed = false,
 }: {
   store: string;
   account: string;
   permissions: NonNullable<ReturnType<typeof useCabinet>["data"]>["shops"][number]["permissions"];
   zone: string;
+  cashbackAllowed?: boolean;
 }) {
   const nav = useCatalogNav(store);
   const id = nav.location.pathname.split("/")[3];
@@ -184,6 +187,9 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : list) as typeof list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
+      {!id && cashbackAllowed && (
+        <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />
+      )}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>
