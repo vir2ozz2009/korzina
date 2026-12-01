@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { classifyChanges } from "./ci-scope";
 
@@ -30,6 +30,34 @@ function selected(workflow: string, job: string, scope: ReturnType<typeof classi
 }
 
 describe("CI workflow contract", () => {
+  it("external Actions use a full commit SHA with a version comment", () => {
+    const directory = ".github/workflows";
+    for (const file of readdirSync(directory).filter((name) => /\.ya?ml$/.test(name))) {
+      const workflow = readFileSync(`${directory}/${file}`, "utf8");
+      for (const match of workflow.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)([^\n]*)$/gm)) {
+        const [, action, comment] = match;
+        if (action.startsWith("./")) continue;
+        expect(action, `${file}: ${action}`).toMatch(/^[\w.-]+\/[\w./-]+@[a-f0-9]{40}$/);
+        expect(comment.trim(), `${file}: ${action} version`).toMatch(/^# v\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
+      }
+    }
+  });
+  it("task and Dependabot PRs select the same mandatory checks", () => {
+    const guard = check.match(/^ {4}if: (.+)$/m)?.[1];
+    expect(guard).toBeTruthy();
+    const evaluate = (branch: string, draft: boolean) =>
+      Function(
+        "startsWith",
+        `return (${guard
+          ?.replaceAll("github.event.pull_request.draft", String(draft))
+          .replaceAll("github.head_ref", JSON.stringify(branch))})`,
+      )((value: string, prefix: string) => value.startsWith(prefix));
+    for (const branch of ["task/SUPPLY-CHAIN", "dependabot/npm_and_yarn/npm-dependencies-123"]) {
+      expect(evaluate(branch, false)).toBe(true);
+      expect(evaluate(branch, true)).toBe(false);
+    }
+    expect(evaluate("unrelated/branch", false)).toBe(false);
+  });
   it.each(cases)("%s: selected jobs and failure propagation", (_, paths) => {
     const scope = classifyChanges([...paths]);
     const runtime = scope.mode === "full" || scope.mode === "scoped";
