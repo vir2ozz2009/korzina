@@ -113,7 +113,10 @@ export async function sendOrderNotifications(storage: DurableObjectStorage, env:
             event.attempts + 1,
           );
         } else {
-          console.warn("Не удалось подтвердить доставку уведомления о заказе");
+          console.warn("Не удалось подтвердить доставку уведомления о заказе", {
+            errorClass: error instanceof Error ? error.constructor.name : typeof error,
+            ...(error instanceof TelegramRequestError && { ...error.failure, ...error.telegram }),
+          });
         }
       }
     }

@@ -24,3 +24,44 @@ it("stable seller notification opens the stable platform redirect", async () => 
     );
   });
 });
+
+it.each([
+  ["", "", "Сегодня, 2 декабря"],
+  ["   ", "", "Сегодня, 2 декабря"],
+  ["", "Europe/Moscow", "Завтра, 2 декабря"],
+  [null, null, "Сегодня, 2 декабря"],
+  ["America/Los_Angeles", "Asia/Ho_Chi_Minh", "Завтра, 2 декабря"],
+])("PF-D-D01: dated order with schedule zone %j and legacy zone %j", async (scheduleZone, adminZone, day) => {
+  const number = await placeFixtureOrder("fixture-buyer", await proof("fixture-buyer", "attached"));
+  await runInDurableObject(catalogStub(), (_instance, { storage }) => {
+    for (const [key, timeZone] of [
+      ["receiving_schedule", scheduleZone],
+      ["admin_settings", adminZone],
+    ])
+      storage.sql.exec("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", key, JSON.stringify({ timeZone }));
+    storage.sql.exec(
+      "UPDATE orders SET snapshot=json_set(snapshot,'$.time',json(?)) WHERE number=?",
+      JSON.stringify({ date: "2026-12-02", slotId: "15:00-17:00" }),
+      number,
+    );
+    const message = telegramMessage(
+      storage,
+      notificationOrigin("production"),
+      "fixture-shop",
+      {
+        kind: "new",
+        order_number: number,
+        recipient: "990000001",
+        amount: 10000,
+        currency: "RUB",
+      },
+      Date.parse("2026-12-01T18:30:00Z"),
+    );
+    expect(message.text).toContain(`${day} · 15:00 · Самовывоз`);
+    expect(message.text).toContain(`Новый заказ №${number}`);
+    // Reading legacy settings must not rewrite shop data.
+    expect(
+      storage.sql.exec<{ value: string }>("SELECT value FROM settings WHERE key='receiving_schedule'").one().value,
+    ).toBe(JSON.stringify({ timeZone: scheduleZone }));
+  });
+});
