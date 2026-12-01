@@ -13,15 +13,7 @@ import { CashbackAmountSheet } from "./ui/CashbackAmountSheet";
 import { CashbackMark } from "./ui/CashbackMark";
 import { CashbackSection } from "./ui/CashbackSection";
 
-export function SellerCashbackExample({
-  store,
-  terms,
-  publish,
-  label,
-  busy,
-  back,
-  notices,
-}: {
+type Props = {
   store: string;
   terms: CashbackTerms;
   publish: () => void;
@@ -29,7 +21,8 @@ export function SellerCashbackExample({
   busy: boolean;
   back: () => void;
   notices: ReactNode;
-}) {
+};
+export function SellerCashbackExample({ store, terms, publish, label, busy, back, notices }: Props) {
   const [balance, setBalance] = useState("");
   const [selection, setSelection] = useState<CashbackSelection>({
     mode: "earn",
