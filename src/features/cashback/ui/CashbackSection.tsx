@@ -1,7 +1,6 @@
 import type { CashbackQuote } from "../../../shared/contracts/cashback";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { Divider } from "../../../ui/Divider";
 import { Switch } from "../../../ui/Switch";
 import { CashbackMark } from "./CashbackMark";
 
@@ -24,63 +23,73 @@ export function CashbackSection({
   onConfirm?: () => void;
   pending?: boolean;
 }) {
+  const caption = "text-caption font-normal leading-4.5 text-muted-foreground";
   const money = (value: number) => formatMinor(value, currency);
-  const spending = quote.spendMinor > 0 || quote.requestedMinor !== null;
+  const hasBalance = quote.availableMinor > 0;
+  const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
+  const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   return (
-    <section aria-label="Кэшбэк" className="space-y-3">
-      <div className="flex items-center gap-2 text-title-3">
-        <CashbackMark />
-        <h2>Кэшбэк</h2>
-      </div>
+    <section aria-label="Кэшбэк" className="min-w-0 [&>label]:min-h-10">
+      <h2 className="flex items-center gap-2 text-body-lg font-bold">
+        <CashbackMark className="size-7.5 p-0.75! text-primary-strong!" />
+        Кэшбэк
+      </h2>
       {quote.status !== "active" ? (
-        <p className="text-small text-muted-foreground">
+        <p className={caption}>
           {quote.status === "paused" ? "Программа на паузе. Ваш кэшбэк сохранён" : "Программа ещё не опубликована"}
         </p>
       ) : (
         <>
-          <Switch
-            label={`Списать ${money(spending ? quote.spendMinor : quote.maximumMinor)}`}
-            checked={spending}
-            disabled={pending || (!spending && quote.maximumMinor === 0)}
-            onChange={(event) => onToggle(event.target.checked)}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-small">
-            <p className="text-muted-foreground">На балансе {money(quote.availableMinor)}</p>
-            {spending && (
-              <Button variant="ghost" disabled={pending} onClick={onEdit}>
-                Изменить сумму
-              </Button>
-            )}
-          </div>
-          <Divider />
-          {spending ? (
+          {hasBalance ? (
             <>
-              <p className="text-label">На товары без скидки</p>
-              <p className="text-small text-muted-foreground">При списании кэшбэк не начисляется</p>
+              <Switch
+                label={`Списать ${money(spending ? quote.spendMinor : quote.maximumMinor)}`}
+                checked={spending}
+                disabled={pending || (!spending && quote.maximumMinor === 0)}
+                onChange={(event) => onToggle(event.target.checked)}
+              />
+              <div className="flex min-h-6 items-center justify-between gap-2 text-caption font-normal leading-4.5 text-muted-foreground [&>span]:min-w-0">
+                <span>На балансе {money(quote.availableMinor)}</span>
+                {spending && (
+                  <button
+                    type="button"
+                    className="min-h-9 shrink-0 text-right text-caption font-normal text-primary-strong disabled:opacity-40"
+                    disabled={pending}
+                    onClick={onEdit}
+                  >
+                    Изменить сумму
+                  </button>
+                )}
+              </div>
             </>
           ) : (
-            <>
-              <p className="text-label text-primary-text">Начислим {money(quote.earnMinor)}</p>
-              <p className="text-small text-muted-foreground">После получения и полной оплаты заказа</p>
-            </>
+            <p className={caption}>Пока нет кэшбэка для списания</p>
           )}
-          {quote.availableMinor === 0 && (
-            <p className="text-small text-muted-foreground">Пока нет кэшбэка для списания</p>
-          )}
-          {quote.eligibleMinor === 0 && (
-            <p className="text-small text-muted-foreground">
-              Кэшбэк можно списать только на товары без применённых скидок
-            </p>
-          )}
-          <p className="text-small text-muted-foreground">
-            Лимит программы: {fromBasisPoints(quote.limitBps)}% от подходящих товаров.
-          </p>
+          <div className="mt-2.5 grid gap-0.75 border-t border-border pt-2.5 text-label font-normal leading-5">
+            {spending ? (
+              <>
+                <p className="font-semibold">На товары без скидки</p>
+                <p className={caption}>При списании кэшбэк не начисляется</p>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">Начислим {money(quote.earnMinor)}</p>
+                <p className={caption}>После получения и полной оплаты заказа</p>
+              </>
+            )}
+            {hasBalance && quote.eligibleMinor === 0 && (
+              <p className={caption}>Кэшбэк можно списать только на товары без применённых скидок</p>
+            )}
+            {limited && (
+              <p className={caption}>Лимит программы: {fromBasisPoints(quote.limitBps)}% от подходящих товаров.</p>
+            )}
+          </div>
           {onCompare && !quote.withoutDiscounts && quote.eligibleMinor === 0 && quote.availableMinor > 0 && (
             <Button full variant="secondary" disabled={pending} onClick={onCompare}>
               Посмотреть вариант с кэшбэком
             </Button>
           )}
-          {quote.withoutDiscounts && onRestore && (
+          {hasBalance && quote.withoutDiscounts && onRestore && (
             <Button full variant="secondary" disabled={pending} onClick={onRestore}>
               Вернуть обычный вариант
             </Button>
