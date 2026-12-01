@@ -102,6 +102,10 @@ jobs:
     if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    # Preview-версии делят данные demo (магазин test2): одна группа сценариев одновременно для всех PR.
+    concurrency:
+      group: preview-e2e-${{ matrix.suite.name }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
