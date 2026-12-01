@@ -26,6 +26,8 @@ export default defineConfig({
         test: {
           name: "api",
           include: ["server/**/*.test.ts"],
+          // В CI Vitest идёт параллельно со сборками (check-parallel): запуск Workers-изоляции дольше 5 с.
+          testTimeout: 15_000,
           // Bundle the dependencies used by each isolated Workers test file.
           deps: {
             optimizer: {
