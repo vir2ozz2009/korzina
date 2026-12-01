@@ -1,0 +1,40 @@
+{
+  "builds": {
+    "stable": "508f43bf178cd9cd7bfd223d4b000b83f1a8ef91",
+    "demoBefore": "508f43bf178cd9cd7bfd223d4b000b83f1a8ef91",
+    "demoAfter": "c783de27e380929552241ef4ced2d73336d2770b"
+  },
+  "checks": [
+    "baseline UI/API use B with independent stable Shop data",
+    "Demo B -> C and Demo data/schema namespace remain independent of stable B UI/API/Shop snapshot",
+    "new shop created through actual stable admin API while Demo C runs is stable B with its own ID",
+    "actual stable Shop.alarm runs against stable storage without touching Demo or schema",
+    "stable scheduled handler writes completed backup + verified restore to local stable R2 only",
+    "actual stable webhook uses stable D1 and origin/shop ID; Demo rejects the stable bot secret"
+  ],
+  "snapshotHash": "635d40a0c6490c346310ca65fa707ec4b3d0fd1f0ebf8ff30947fd055e38893e",
+  "localShopId": "release-isolation",
+  "localCreatedShopId": "e3bb4200-8d8c-47f2-990f-ffa2f19f7fb1",
+  "restore": {
+    "ok": true,
+    "shops": 2,
+    "media": 0
+  },
+  "outboundIntercepted": 5,
+  "networkRequestsSent": 0,
+  "completedAt": "2026-12-01T05:00:50.236Z",
+  "negativeControl": {
+    "expectedFailure": true,
+    "exitCode": 1,
+    "reason": "Stable Shop snapshot changed after Demo update"
+  },
+  "runtime": {
+    "node": "24.22.1",
+    "miniflare": "5.20261116.0-beta"
+  },
+  "scriptSha256": {
+    "scripts/release-isolation-drill.mjs": "54ba8dc57d83af6da3ca505aeb93ac62f389e3293bcfec3adaf4464a46ed530a",
+    "scripts/release-isolation-fixture.mjs": "fc6b3e36ad5e14da97e866f485a33f4e8e83208587de3d50ed7bc9d30d1d68b2"
+  },
+  "scope": "Local synthetic fixtures only; no external network requests, live Prod operations or real Telegram messages."
+}
