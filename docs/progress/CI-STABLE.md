@@ -17,3 +17,13 @@
 Check [46812611740, attempt 1](https://github.com/vir2ozz2009/korzina/actions/runs/46812611740/attempts/1): `code` 243 с; `npm run check` 198 с, check:fast около 12 с, Knip около 2 с, Vitest 182,36 с, сборки параллельно с ним около 18 с; Chromium 9 с; seed+smoke 6 с. UI demo-сборки 5/7 с. Общее время от начала scope до итогового check 264 с; критический путь scope → code → check. Итог красный из-за HTML вместо JS в purchase; это исходный замер, не успешная приёмка.
 
 Telegram: [Check 46704231811](https://github.com/vir2ozz2009/korzina/actions/runs/46704231811), [артефакт первого падения](https://github.com/vir2ozz2009/korzina/actions/runs/46704231811/artifacts/15518450516). В trace: GET cabinet 401 (17:36:08.119 UTC, 232 мс), start 200, finish 202, второй GET cabinet 401 (17:36:08.569 UTC, 50 мс); после появления «Открыть Telegram» поздний 401 возвращает экран «Вход», click остаётся ждать до 70 с. Фикстура до signedIn вызывает route.fallback() и обращается к реальному backend; остальные ответы входа подменены.
+
+## Локальные проверки до Ready
+
+- `check:fast`, Knip, diff-check — PASS.
+- `test:related` (изменена Vite-конфигурация, поэтому штатно полный Vitest): 232 файла, 817 тестов PASS, 132 с.
+- Отрицательные Playwright-пробы: HTML вместо lazy JS немедленно завершает сценарий с инфраструктурной меткой в default/manual context, без ожидания selector timeout.
+- Собранное demo: customer-cart с однократной перезагрузкой, сохранением реальной localStorage-корзины и cookie, без API-записей — PASS; Telegram buyer — PASS. Telegram seller в штатном локальном E2E Worker, включая приглашение/отзыв сборщика — PASS (36,9 с). Первый запуск seller на built-demo дошёл до служебного маршрута и получил 405, поскольку этот маршрут существует только в E2E Worker; причина исправлена выбором предусмотренной среды, код/проверка не ослаблялись.
+- Независимый read-only review: подтверждённых дефектов не найдено; передача артефакта UI остаётся условной до замера критического пути.
+
+Базовые опубликованные версии до изменения: demo `ed8d0c1c9c9d6822bf49f3924de4412323ed4bc4`, prod `51343695b64a5ab52fa5c0ec9f0c673ee6deefe9`. Адреса старых entry JS/CSS сохранены для сравнения после выпуска demo; Prod только читается.
