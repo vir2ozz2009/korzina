@@ -7,12 +7,12 @@ import { useToast } from "../../../app/shell/ToastProvider";
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import { orderLineKey } from "../../../shared/contracts/order-changes";
 import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
-import { favoriteLine } from "../../../shared/favorite-line";
 import { errorKind, HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
+import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
 import { ListItem } from "../../../ui/ListItem";
 import { ProductRow } from "../../../ui/ProductRow";
 import { StatusPill } from "../../../ui/StatusPill";
@@ -142,27 +142,25 @@ export function OrderScreen() {
               }
             />
           )}
-          <Card className="favorite-order-snapshot space-y-3">
-            <h2 className="text-title-3">Состав заказа</h2>
-            {order.lines.map((line) => (
-              <ProductRow
-                key={orderLineKey(line)}
-                name={line.name}
-                unit={line.unit}
-                image={line.image ?? undefined}
-                quantity={line.quantity}
-                {...favoriteLine(line, order.adjustments, order.currency)}
-                amountMinor={line.totalMinor}
-                currency={order.currency}
-                variant="order"
-              />
-            ))}
-            {order.adjustments?.some((a) => a.kind === "favorite_product") && (
-              <p className="favorite-muted">
-                Условия сохранены при оформлении. Новые проценты программы этот заказ не меняют.
-              </p>
-            )}
-          </Card>
+          {order.adjustments?.some((a) => a.kind === "favorite_product") ? (
+            <FavoriteOrderSnapshot order={order} />
+          ) : (
+            <Card className="space-y-3">
+              <h2 className="text-title-3">Состав заказа</h2>
+              {order.lines.map((line) => (
+                <ProductRow
+                  key={orderLineKey(line)}
+                  name={line.name}
+                  unit={line.unit}
+                  image={line.image ?? undefined}
+                  quantity={line.quantity}
+                  amountMinor={line.totalMinor}
+                  currency={order.currency}
+                  variant="order"
+                />
+              ))}
+            </Card>
+          )}
           <PurchaseTotals {...order} done />
           <OrderPayment
             order={order}

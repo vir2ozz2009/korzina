@@ -127,12 +127,13 @@
   .favorite-field-choices input,
   .favorite-pack-option input {
     @apply size-5 shrink-0 accent-primary;
+    font-size: 1rem;
   }
   .favorite-field-choices legend {
-    @apply mb-1.5 text-label;
+    @apply mb-1.5 text-label leading-5;
   }
   .favorite-text-link {
-    @apply min-h-11 text-left text-label text-primary-strong;
+    @apply min-h-11 text-left text-label leading-5 text-primary-strong;
   }
   .favorite-badge,
   .favorite-product-row {
@@ -186,4 +187,11 @@
   .favorite-price-preview {
     @apply grid gap-2 rounded-md bg-background p-3;
   }
+}
+
+.favorite-picker-search input {
+  font-size: 1rem;
+}
+[data-vaul-drawer]:has(.favorite-confirmation) {
+  padding-inline: 1rem;
 }

@@ -154,6 +154,7 @@ export function orderFixture() {
   ]);
   return {
     ...cart,
+    lines: cart.lines.map((line) => (line.productId === "kefir" ? { ...line, name: "Кефир" } : line)),
     cashback: undefined,
     number: 104,
     revision: 1,

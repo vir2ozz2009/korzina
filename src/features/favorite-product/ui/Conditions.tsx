@@ -60,7 +60,9 @@ export function Conditions({
       <Row
         name="Начало"
         value={
-          a ? dateAt(a.startAt, a.timeZone) + (a.terms.startMode === "immediate" ? " · сразу" : "") : shortStart(t)
+          a
+            ? dateAt(a.startAt, a.timeZone).replace(" г.,", ",") + (a.terms.startMode === "immediate" ? " · сразу" : "")
+            : shortStart(t)
         }
       />
       <Row
