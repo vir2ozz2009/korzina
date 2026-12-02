@@ -175,7 +175,7 @@ export function CartView({
       {cart && currency && cart.lines.length > 0 && (
         <>
           {before}
-          <Card size="lg" className="[&>.cart-favorite-prompt]:-mx-5">
+          <Card size="lg">
             <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
               Ваш заказ
             </h2>
@@ -203,7 +203,9 @@ export function CartView({
                 deliveryMinor={total?.deliveryMinor ?? undefined}
               />
             )}
-            {favorite}
+            <div className="empty:hidden has-[>.cart-favorite-prompt]:-mx-5 has-[>.cart-favorite-prompt]:bg-background">
+              {favorite}
+            </div>
             {cashback}
             <div className="flex items-baseline justify-between gap-2">
               <span>Товары</span>
