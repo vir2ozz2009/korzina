@@ -1,25 +1,6 @@
-import { htmlFixture } from "./favorite-product-data";
-import { favoriteFixture } from "./favorite-product-fixture";
+import { setup } from "./favorite-product-page";
 import { expect, type Page, test } from "./test";
 
-async function setup(page: Page, scene = "first") {
-  const f = favoriteFixture(scene);
-  await page.route("**/*", async (route) => {
-    const req = route.request(),
-      url = new URL(req.url());
-    if (url.pathname.startsWith("/api/")) {
-      const data = f.route(url, req.postData() ? req.postDataJSON() : undefined, req.headers()["idempotency-key"]);
-      if (data !== undefined) return route.fulfill({ json: data });
-      return route.fulfill({ status: 404, json: { error: { message: "Нет данных" } } });
-    }
-    if (req.resourceType() === "document") {
-      const resp = await route.fetch();
-      return route.fulfill({ response: resp, body: htmlFixture(await resp.text(), f.published) });
-    }
-    return route.continue();
-  });
-  return f;
-}
 test("13.3 продавец сохраняет черновик и публикует из примера", async ({ page }) => {
   const f = await setup(page);
   await page.goto("/seller/promotions?store=test2");

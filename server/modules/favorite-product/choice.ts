@@ -189,6 +189,8 @@ function confirmation(
     future,
     participation,
     reason,
+    refreshAt: earliest(state.nextChangeAt, shopDayStart(calendarDate(shopDateTime(now, timeZone).date, 1), timeZone)),
+    changeAllowedAt: state.changeAllowedAt,
     canConfirm: reason === null,
     canRenew,
   };

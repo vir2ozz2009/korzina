@@ -72,14 +72,15 @@ function asAssignment(
   images: Options["images"],
   replacedAt?: number,
 ) {
+  const visible = value && item?.suitable && assortmentContains(terms, value.productId) ? item : null;
   return (
     value && {
       ...value,
       effectiveEndAt: replacedAt === undefined ? value.endAt : Math.min(value.endAt ?? Infinity, replacedAt),
-      ...(images && { variantId: item?.variantId ?? null, soldOut: !!item?.soldOut }),
-      name: item?.name ?? null,
-      image: item && images ? catalogImage(item.photo, images.shopId, images.origin) : null,
-      unavailable: !item?.suitable || !assortmentContains(terms, value.productId),
+      ...(images && visible && { variantId: visible.variantId ?? null, soldOut: !!visible.soldOut }),
+      name: visible?.name ?? null,
+      image: visible && images ? catalogImage(visible.photo, images.shopId, images.origin) : null,
+      unavailable: !visible,
     }
   );
 }

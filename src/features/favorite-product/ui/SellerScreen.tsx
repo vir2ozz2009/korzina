@@ -14,7 +14,7 @@ export function SellerScreen() {
     cabinet = useCabinet(slug),
     current = cabinet.data?.current,
     tried = useRef(false);
-  if (!current || !cabinet.data) {
+  if (!current || !cabinet.data || cabinet.error) {
     const login = cabinet.error instanceof HttpError && cabinet.error.status === 401;
     return (
       <Screen

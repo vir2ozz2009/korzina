@@ -15,7 +15,7 @@ export function fieldsOf(p: SellerFavoriteProgram) {
     purchases: !!t.threshold,
     minimum: t.threshold?.amountMinor ? minorInput(t.threshold.amountMinor, p.currency) : "",
     window: n(t.threshold?.windowDays),
-    finite: t.durationDays !== null && t.durationDays !== undefined,
+    finite: t.durationDays !== null && (t.durationDays !== undefined || p.draft?.durationMode === "finite"),
     days: n(t.durationDays ?? undefined),
     change: n(t.changeDays),
   };
@@ -31,6 +31,7 @@ export function draftOf(f: Fields, currency: string): FavoriteProductDraft {
     startMode: f.start,
     threshold: f.purchases ? { amountMinor: amount || undefined, windowDays: day(f.window) } : null,
     durationDays: f.finite ? day(f.days) : null,
+    ...(f.finite && !f.days && { durationMode: "finite" as const }),
     changeDays: day(f.change),
   };
 }
@@ -38,7 +39,7 @@ export function invalidDraft(f: Fields, t: FavoriteProductDraft) {
   return (
     (f.rate && !t.rateBps) ||
     (f.change && !t.changeDays) ||
-    (f.finite && !t.durationDays) ||
+    (f.finite && f.days && !t.durationDays) ||
     (f.purchases && ((f.minimum && !t.threshold?.amountMinor) || (f.window && !t.threshold?.windowDays)))
   );
 }

@@ -22,6 +22,7 @@ export const favoriteProductTerms = z.strictObject({
   changeDays: days.describe("Не чаще одного раза в указанное число календарных дней"),
 });
 export const favoriteProductDraft = favoriteProductTerms.partial().extend({
+  durationMode: z.literal("finite").optional(),
   threshold: favoriteProductTerms.shape.threshold.unwrap().partial().nullable().optional(),
 });
 export type FavoriteProductTerms = z.infer<typeof favoriteProductTerms>;
@@ -164,6 +165,8 @@ export type FavoriteConfirmation = {
   future: FavoriteAssignmentView | null;
   participation: FavoriteParticipation | null;
   reason: FavoriteChoiceReason;
+  refreshAt: number | null;
+  changeAllowedAt: number | null;
   canConfirm: boolean;
   canRenew: boolean;
 };
@@ -179,11 +182,13 @@ export const favoriteExampleInput = z.strictObject({
     .max(50)
     .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length),
   code: z.string().max(120).optional(),
+  personalRateBps: z.number().int().min(1).max(10000).optional(),
   receiving: z.enum(["pickup", "delivery"]).optional(),
   cashback: z
     .strictObject({
       balanceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
       spend: z.boolean(),
+      withoutDiscounts: z.boolean().optional(),
       amountMinor: z.number().int().nonnegative().nullable(),
     })
     .optional(),

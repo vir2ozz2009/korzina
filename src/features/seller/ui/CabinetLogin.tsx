@@ -63,6 +63,7 @@ export function CabinetLogin({
         const telegram = await loadTelegram();
         if (!telegram?.initData) throw new Error("Откройте кабинет из Telegram");
         await enter({ initData: telegram.initData, store: loginStore });
+        if (!request.signal.aborted) ready();
       } else {
         setExchange(await startCabinetLogin(request.signal, loginStore));
       }
@@ -71,7 +72,7 @@ export function CabinetLogin({
     } finally {
       if (!request.signal.aborted) setStarting(false);
     }
-  }, [enter, loginStore]);
+  }, [enter, loginStore, ready]);
   useEffect(() => {
     if (!telegramLaunch || automaticLoginAttempted.current) return;
     automaticLoginAttempted.current = true;

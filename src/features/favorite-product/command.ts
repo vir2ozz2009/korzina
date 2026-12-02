@@ -3,7 +3,7 @@ import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import { HttpError } from "../../shared/http-error";
 import { RateLimit } from "./api";
 
-import { clearFavoriteAttempt, keyFor, recalled } from "./attempt";
+import { clearFavoriteAttempt, favoriteSessionGeneration, keyFor, recalled } from "./attempt";
 
 type Request = <T>(path: string, body?: unknown, key?: string) => Promise<T>;
 export function useFavoriteCommand<I, O>(scope: string, request: Request, success: (result: O, input: I) => void) {
@@ -12,7 +12,8 @@ export function useFavoriteCommand<I, O>(scope: string, request: Request, succes
   const [busy, setBusy] = useState(false),
     [wait, setWait] = useState(() => (pending?.retryAt ?? 0) > Date.now());
   const lock = useRef(false),
-    mounted = useRef(false);
+    mounted = useRef(false),
+    pendingGeneration = useRef(favoriteSessionGeneration(scope));
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -32,7 +33,16 @@ export function useFavoriteCommand<I, O>(scope: string, request: Request, succes
     if (lock.current || denied || wait || (pending?.retryAt ?? 0) > Date.now() || !scope || (!pending && !input))
       return;
     const attempt = pending ?? { input: input!, key: crypto.randomUUID() };
-    const epoch = buyerSessionEpoch();
+    if (pending && pendingGeneration.current !== favoriteSessionGeneration(scope)) {
+      setPending(undefined);
+      setError(undefined);
+      return;
+    }
+    const epoch = buyerSessionEpoch(),
+      generation = favoriteSessionGeneration(scope);
+    const stale = () =>
+      epoch !== buyerSessionEpoch() || generation !== favoriteSessionGeneration(scope) || !mounted.current;
+    pendingGeneration.current = generation;
     lock.current = true;
     setBusy(true);
     setError(undefined);
@@ -42,15 +52,15 @@ export function useFavoriteCommand<I, O>(scope: string, request: Request, succes
       } catch {}
       let value = pending ? (await request<{ result: O | null }>("/result", { key: attempt.key })).result : null;
       if (!value) {
-        if (epoch !== buyerSessionEpoch() || !mounted.current) return;
+        if (stale()) return;
         value = await request<O>("", attempt.input, attempt.key);
       }
-      if (epoch !== buyerSessionEpoch() || !mounted.current) return;
+      if (stale()) return;
       clearFavoriteAttempt(scope);
       setPending(undefined);
       success(value, attempt.input);
     } catch (e) {
-      if (epoch !== buyerSessionEpoch() || !mounted.current) return;
+      if (stale()) return;
       if (e instanceof RateLimit) {
         const delayed = { ...attempt, retryAt: e.until };
         setPending(delayed);
@@ -75,8 +85,8 @@ export function useFavoriteCommand<I, O>(scope: string, request: Request, succes
     wait,
     denied,
     conflict,
-    clear: () => {
-      if (!denied) setError(undefined);
+    clear: (authenticated = false) => {
+      if (!denied || (authenticated && error instanceof HttpError && error.status === 401)) setError(undefined);
     },
     perform,
   };

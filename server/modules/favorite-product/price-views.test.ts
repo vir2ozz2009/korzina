@@ -58,5 +58,40 @@ it("ЛТ-18/20 персональные цены одной проекцией, 
     deliveryMinor: 0,
     assignment: { productId: "product-01" },
   });
+  await catalogSql(
+    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+  );
+  const example = (withoutDiscounts: boolean) =>
+    postAuth(
+      "/api/seller/favorite-product/example?store=lavka",
+      {
+        terms,
+        productId: "product-01",
+        selected: true,
+        participates: true,
+        lines: [
+          { variantId: "sku-01", quantity: 2 },
+          { variantId: regular, quantity: 1 },
+        ],
+        receiving: "delivery",
+        personalRateBps: 1000,
+        cashback: { balanceMinor: 35000, spend: true, amountMinor: null, withoutDiscounts },
+      },
+      owner.headers,
+    );
+  const normal = await example(false);
+  expect(await normal.json()).toMatchObject({
+    deliveryMinor: 3000,
+    assignment: { productId: "product-01" },
+    cart: { adjustments: expect.arrayContaining([expect.objectContaining({ sourceId: "favorite-example:personal" })]) },
+  });
+  const alternative = await example(true);
+  expect(alternative.status).toBe(200);
+  expect(await alternative.json()).toMatchObject({
+    deliveryMinor: 3000,
+    totalMinor: 27000,
+    quote: { spendMinor: 6000, withoutDiscounts: true },
+    assignment: { productId: "product-01" },
+  });
   expect(await read()).toMatchObject({ totalMinor: 16000, favoriteProduct: { programRevision: 1, choiceRevision: 1 } });
 });

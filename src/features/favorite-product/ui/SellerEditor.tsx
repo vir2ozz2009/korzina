@@ -45,7 +45,9 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
       setProgram(next);
       if (command.action === "save" || command.action === "publish") {
         setSaved(fieldsOf(next));
-        setFields(fieldsOf(next));
+        setFields((current) =>
+          JSON.stringify(draftOf(current, next.currency)) === JSON.stringify(command.terms) ? fieldsOf(next) : current,
+        );
       }
       setSheet(undefined);
       setExample(false);
@@ -111,8 +113,7 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
         void q.refetch().then((r) => {
           if (r.data && !r.error) {
             setProgram(r.data);
-            cmd.clear();
-            if (cmd.conflict && valid) setSheet("summary");
+            cmd.clear(true);
           }
         })
       }
@@ -131,7 +132,8 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
     return (
       <>
         <SellerExample
-          {...{ store, account, program, tabs, busy, notices }}
+          {...{ store, account, tabs, busy, notices }}
+          program={{ ...program, selectedNames: names }}
           terms={draft}
           publish={() => submit("publish")}
           back={() => setExample(false)}
@@ -226,7 +228,7 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
         >
           {notices}
           <PublishSummary
-            {...program}
+            {...{ ...program, selectedNames: names }}
             terms={draft}
             submit={() => submit("publish")}
             back={() => setSheet(undefined)}

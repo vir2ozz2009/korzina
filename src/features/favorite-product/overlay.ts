@@ -3,8 +3,10 @@ import { useEffect } from "react";
 import { bootstrap } from "../../app/bootstrap";
 import { HttpError } from "../../shared/http-error";
 import { fromBasisPoints } from "../../shared/money";
+import { shopKey } from "../../shared/shop-api";
 import { useContact } from "../contact";
 import { favoriteKey, type Prices, RateLimit, useFavoritePrices, usePublicTerms } from "./api";
+import { observeFavoriteScope } from "./attempt";
 
 export function useFavoriteRefresh(boundary: number | null | undefined, enabled: boolean, listen = true) {
   const client = useQueryClient();
@@ -40,6 +42,13 @@ export function useFavoriteRefresh(boundary: number | null | undefined, enabled:
   }, [client, boundary, enabled, listen]);
 }
 export function useShopPrices(enabled: boolean) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (enabled && observeFavoriteScope("buyer", shopKey))
+      qc.removeQueries({
+        predicate: (q) => q.queryKey[0] === "shop" && q.queryKey[1] !== shopKey && q.queryKey[2] === "favorite-product",
+      });
+  }, [enabled, qc]);
   const terms = usePublicTerms(enabled);
   const published = enabled && !!terms.data?.program && !terms.isError;
   const contact = useContact(published);

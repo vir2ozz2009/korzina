@@ -1,18 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import { useToast } from "../../../app/shell/ToastProvider";
+import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { FavoriteChoiceInput, FavoriteProductStatus } from "../../../shared/contracts/favorite-product";
 import { fromBasisPoints } from "../../../shared/money";
 import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { Price } from "../../../ui/Price";
 import { SearchField } from "../../../ui/SearchField";
 import { Sheet } from "../../../ui/Sheet";
+import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { ContactSheet, useContact } from "../../contact";
 import {
   buyerRequest,
@@ -23,10 +23,11 @@ import {
   useFavoriteStatus,
   usePublicTerms,
 } from "../api";
-import { useChoiceBack } from "../buyer-return";
+import { noteChoiceSuccess, useChoiceBack } from "../buyer-return";
 import { useFavoriteCommand } from "../command";
 import { FavoriteTermsSheet } from "./BuyerEntry";
-import { Photo, Progress, shortDuration } from "./Conditions";
+import { ChoiceRow } from "./ChoiceRow";
+import { Progress, shortDuration } from "./Conditions";
 import { Confirmation } from "./Confirmation";
 import { Feedback } from "./Feedback";
 export function FavoritePicker() {
@@ -34,8 +35,15 @@ export function FavoritePicker() {
     terms = usePublicTerms(),
     actor = useFavoriteActor(!!contact.data?.telegramLinked);
   const [login, setLogin] = useState(true);
-  if (terms.data?.program && contact.data?.telegramLinked && actor.data)
-    return <Picker key={actor.data} account={actor.data} />;
+  if (
+    terms.data?.program &&
+    !terms.error &&
+    !contact.error &&
+    !actor.error &&
+    contact.data?.telegramLinked &&
+    actor.data
+  )
+    return <Picker key={actor.data + ":" + buyerSessionEpoch()} account={actor.data} />;
   const err = contact.error ? contact : actor.error ? actor : terms;
   return (
     <Screen template="list" header={<Header title="Выберите любимый товар" />}>
@@ -43,7 +51,7 @@ export function FavoritePicker() {
         <Feedback error={err.error} retry={() => void err.refetch()} />
       ) : terms.data && !terms.data.program ? (
         <Card>Программа отключена</Card>
-      ) : contact.data && !contact.data.telegramLinked ? (
+      ) : contact.data && (!contact.data.telegramLinked || actor.data === null) ? (
         <>
           <Card>
             <p>Войдите через Telegram, чтобы выбрать любимый товар</p>
@@ -52,15 +60,24 @@ export function FavoritePicker() {
           <ContactSheet mode={login ? "link" : undefined} close={() => setLogin(false)} />
         </>
       ) : (
-        <Card aria-busy="true">Загружаем условия…</Card>
+        <Card aria-busy="true" aria-label="Загружаем условия">
+          <SkeletonBlock className="h-16" />
+        </Card>
       )}
     </Screen>
   );
 }
 function Picker({ account }: { account: string }) {
   const { variant, renew } = useSearch({ from: "/favorite-product/choose" });
-  const [id, setId] = useState(variant),
-    [text, setText] = useState(""),
+  const id = variant;
+  const setId = (next: string | undefined) =>
+    void nav({
+      to: "/favorite-product/choose",
+      search: (prev) => ({ shop: prev.shop, renew, variant: next }),
+      replace: true,
+      resetScroll: false,
+    });
+  const [text, setText] = useState(""),
     [termsOpen, setTermsOpen] = useState(false),
     [dismissed, setDismissed] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
@@ -75,7 +92,9 @@ function Picker({ account }: { account: string }) {
   const cmd = useFavoriteCommand<FavoriteChoiceInput, FavoriteProductStatus>(
     `${shopKey}:${account}`,
     buyerRequest,
-    () => {
+    (next) => {
+      noteChoiceSuccess();
+      client.setQueryData([...favoriteKey, "self", buyerSessionEpoch()], next);
       void client.invalidateQueries({ queryKey: favoriteKey });
       void client.invalidateQueries({ queryKey: ["shop", shopKey, "cart"] });
       void client.invalidateQueries({ queryKey: ["shop", shopKey, "purchase-summary"] });
@@ -131,41 +150,18 @@ function Picker({ account }: { account: string }) {
         </Card>
       ) : (
         <div className="selection-list grid gap-2">
-          {items.map((p) => {
-            const v = p.variants.find((v) => v.available) ?? p.variants[0];
-            return (
-              v &&
-              list.data && (
-                <button
-                  type="button"
-                  key={p.productId}
-                  className="w-full rounded-xl bg-card p-3 text-left"
-                  onClick={(e) => {
-                    trigger.current = e.currentTarget;
-                    setId(v.id);
-                  }}
-                >
-                  <div className="favorite-product-row">
-                    <Photo image={p.image} name={p.name} />
-                    <div>
-                      <h3>{p.name}</h3>
-                      <p className="favorite-muted">{v.name} · пример цены</p>
-                      <Price
-                        amountMinor={v.expectedMinor}
-                        oldMinor={v.baseMinor}
-                        currency={list.data.pages[0].currency}
-                        size="title-3"
-                      />
-                      <p className="favorite-muted">
-                        {v.available ? "В наличии" : "Временно нет в наличии · выбрать можно"}
-                      </p>
-                    </div>
-                    <ChevronRight size={18} />
-                  </div>
-                </button>
-              )
-            );
-          })}
+          {list.data &&
+            items.map((p) => (
+              <ChoiceRow
+                key={p.productId}
+                p={p}
+                currency={list.data.pages[0].currency}
+                choose={(id, button) => {
+                  trigger.current = button;
+                  setId(id);
+                }}
+              />
+            ))}
         </div>
       )}
       {list.hasNextPage && (
@@ -227,7 +223,9 @@ function Picker({ account }: { account: string }) {
               submit={() => void cmd.perform(confirmation.data?.input)}
             />
           ) : (
-            <p aria-busy="true">Загружаем условия…</p>
+            <div role="status" aria-busy="true" aria-label="Загружаем условия">
+              <SkeletonBlock className="h-24" />
+            </div>
           )}
         </Sheet>
       )}

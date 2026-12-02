@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
+import { useEffect } from "react";
 import { bootstrap } from "../../app/bootstrap";
 import { buyerStorefrontHeaders } from "../../app/cabinet-storefront";
 import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
@@ -65,13 +66,28 @@ export function usePublicTerms(enabled = true) {
     queryFn: ({ signal }) => buyerRequest<PublicTerms>("/terms", undefined, undefined, signal),
   });
 }
+function useServerBoundary(at: number | null | undefined, refresh: () => Promise<unknown>) {
+  useEffect(() => {
+    if (!at) return;
+    let id: number;
+    const tick = () => {
+      const delay = at - Date.now() + 100;
+      if (delay > 0) id = window.setTimeout(tick, Math.min(2147483647, delay));
+      else if (document.visibilityState === "visible") void refresh();
+    };
+    tick();
+    return () => clearTimeout(id);
+  }, [at, refresh]);
+}
 export function useFavoriteStatus(enabled: boolean) {
-  return useQuery({
+  const q = useQuery({
     queryKey: [...favoriteKey, "self", buyerSessionEpoch()],
     enabled,
     retry: false,
     queryFn: ({ signal }) => buyerRequest<FavoriteProductStatus>("", undefined, undefined, signal),
   });
+  useServerBoundary(enabled && !q.error ? q.data?.nextChangeAt : null, q.refetch);
+  return q;
 }
 export function useFavoritePrices(enabled: boolean) {
   return useQuery({
@@ -103,7 +119,7 @@ export function useConfirmation(
   action: FavoriteChoiceInput["action"],
   enabled: boolean,
 ) {
-  return useQuery({
+  const q = useQuery({
     queryKey: [...favoriteKey, "confirmation", buyerSessionEpoch(), variantId, action],
     enabled: enabled && !!variantId,
     retry: false,
@@ -115,6 +131,8 @@ export function useConfirmation(
         signal,
       ),
   });
+  useServerBoundary(enabled && !q.error ? q.data?.refreshAt : null, q.refetch);
+  return q;
 }
 export function useFavoriteActor(enabled: boolean) {
   return useQuery({

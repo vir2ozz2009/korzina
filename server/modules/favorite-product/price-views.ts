@@ -7,7 +7,6 @@ import { addMinor, subtractMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
 import { calculateCashback } from "../cashback/calculate";
 import { checkFulfillment, readFulfillment } from "../fulfillment/service";
-import { pricePromoCart } from "../promo/cart";
 import { deliveryContextFor } from "../promo/delivery-calculation";
 import { readExampleCart } from "../promo/example-cart";
 import { exampleReceiving } from "../promo/example-selection";
@@ -15,6 +14,7 @@ import { favoriteProductById } from "./assortment";
 import { selectionCalendar } from "./calendar";
 import { favoriteCartState } from "./cart-context";
 import { favoriteShopContext } from "./context";
+import { priceExample } from "./example-promo";
 import { assortmentContains, validateFavoriteTerms } from "./program";
 import { projectFavoriteProduct } from "./projection";
 
@@ -73,17 +73,16 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
  (SELECT value FROM settings WHERE key='cashback_program') AS cashback`)
     .one();
   const minimumMinor = config.minimum ?? 0;
-  const priced = pricePromoCart(
-    env.storage,
-    "favorite-example",
-    true,
-    cart,
-    { code: env.features.promotions ? (input.code ?? null) : null, alternative: null },
-    now,
-    env.features.promotions,
-    { deliveryContext, minimumMinor },
-  );
   const program = env.features.cashback && config.cashback ? cashbackProgram.parse(JSON.parse(config.cashback)) : null;
+  const without = !!input.cashback?.withoutDiscounts && program?.status === "active" && !!program.published;
+  const priced = priceExample(env.storage, cart, currency, now, {
+    promotions: env.features.promotions,
+    code: env.features.promotions ? input.code : undefined,
+    personalRateBps: input.personalRateBps,
+    without,
+    delivery: deliveryContext,
+    minimum: minimumMinor,
+  });
   const quote =
     program?.status === "active" && program.published
       ? calculateCashback(
@@ -93,7 +92,7 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
           {
             mode: input.cashback?.spend ? "spend" : "earn",
             amountMinor: input.cashback?.amountMinor ?? null,
-            withoutDiscounts: false,
+            withoutDiscounts: without,
           },
           true,
         )
@@ -106,6 +105,7 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
     deliveryMinor,
     totalMinor,
     receiving: receiving?.mode ?? null,
+    offersEnabled: env.features.promotions,
     canPickup: !!settings.pickup,
     canDeliver: !!settings.delivery,
     product: item,

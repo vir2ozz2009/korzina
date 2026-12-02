@@ -4,9 +4,19 @@ import { canGoBack } from "../../app/shell/navigation";
 import { useBack } from "../../app/shell/useBack";
 
 const key = "korzina:favorite-return";
+let trigger = "";
+export function noteChoiceSuccess() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (saved) sessionStorage.setItem(key, JSON.stringify({ ...saved, committed: true }));
+  } catch {}
+}
 export function saveChoiceOrigin() {
   try {
-    sessionStorage.setItem(key, JSON.stringify({ href: location.pathname + location.search, top: window.scrollY }));
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ href: location.pathname + location.search, top: window.scrollY, trigger }),
+    );
   } catch {}
 }
 export function useChoiceBack() {
@@ -36,7 +46,15 @@ export function useChoiceBack() {
 }
 export function useChoiceReturn() {
   useEffect(() => {
-    let saved: { href: string; top: number } | null = null;
+    const record = (e: Event) => {
+      const control = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-favorite-trigger]") : null;
+      if (control) trigger = control.dataset.favoriteTrigger ?? "";
+    };
+    document.addEventListener("click", record, true);
+    return () => document.removeEventListener("click", record, true);
+  }, []);
+  useEffect(() => {
+    let saved: { href: string; top: number; trigger?: string; committed?: boolean } | null = null;
     try {
       saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
     } catch {}
@@ -44,9 +62,12 @@ export function useChoiceReturn() {
     const top = saved.top;
     // Wait for the original page's query boundary to mount the content after history navigation.
     const restore = () => {
-      const target = document.querySelector<HTMLElement>(
-        "[data-favorite-trigger]:not(:disabled),[data-favorite-return-row]",
-      );
+      const target =
+        (!saved?.committed || location.pathname !== "/cart"
+          ? Array.from(document.querySelectorAll<HTMLElement>("[data-favorite-trigger]:not(:disabled)")).find(
+              (el) => el.dataset.favoriteTrigger === saved?.trigger,
+            )
+          : null) ?? (saved?.committed ? document.querySelector<HTMLElement>("[data-favorite-return-row]") : null);
       if (!target) return false;
       target.focus({ preventScroll: true });
       window.scrollTo({ top, behavior: "instant" });

@@ -73,8 +73,16 @@ export function Confirmation({
           </p>
         </div>
       )}
-      <Conditions terms={c.program} timeZone={a.timeZone} currency={currency} assignment={a} />
-      {c.participation && <Progress value={c.participation} currency={currency} />}
+      <Conditions
+        terms={c.program}
+        timeZone={a.timeZone}
+        currency={currency}
+        assignment={a}
+        changeAllowedAt={c.reason === "change-too-early" ? c.changeAllowedAt : undefined}
+      />
+      {c.participation && (c.participation.missingMinor !== 0 || c.canConfirm) && (
+        <Progress value={c.participation} currency={currency} />
+      )}
       {c.current && c.current.productId !== product.productId && (
         <div className="favorite-notice">
           {tomorrow
@@ -86,7 +94,23 @@ export function Confirmation({
             : "Новый товар заменит текущий сразу после подтверждения."}
         </div>
       )}
-      {!c.canConfirm && !c.participation && <p className="favorite-muted">Выбор временно недоступен</p>}
+      {!c.canConfirm && (!c.participation || c.participation.missingMinor === 0) && (
+        <p className="favorite-muted">
+          {c.reason === "change-too-early" && c.changeAllowedAt
+            ? "Можно изменить " + dateAt(c.changeAllowedAt, a.timeZone)
+            : c.reason === "not-renewable"
+              ? "Продление пока недоступно"
+              : "Выбор временно недоступен"}
+        </p>
+      )}
+      {c.future && c.future.productId !== product.productId && (
+        <p className="favorite-muted">
+          {c.future.unavailable
+            ? "Будущий выбор недоступен"
+            : "Уже выбран товар с " + dateAt(c.future.startAt, c.future.timeZone)}
+          {c.canConfirm ? ". Новый выбор заменит его после подтверждения." : "."}
+        </p>
+      )}
       <Button full size="lg" disabled={!c.canConfirm || busy} onClick={submit}>
         {renew ? "Продлить" : tomorrow ? "Подтвердить выбор на завтра" : "Подтвердить выбор"}
       </Button>

@@ -3,11 +3,11 @@ import { formatMinor, parseMinorInput } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { Input } from "../../../ui/Input";
-import { Sheet } from "../../../ui/Sheet";
 import { CashbackAmountSheet, CashbackSection } from "../../cashback";
 import { type ExampleInput, useExample } from "../seller-api";
 import { Prompt } from "./BuyerEntry";
 import { dateAt, Row } from "./Conditions";
+import { CompareExample, ExampleCode, ExampleOffers } from "./ExampleBenefits";
 import { ExampleLines } from "./ExampleLines";
 import { Feedback } from "./Feedback";
 import type { ExampleProps } from "./SellerExample";
@@ -28,14 +28,16 @@ export function ExampleCart({
     [id, setId] = useState<string | null>(null),
     [selected, setSelected] = useState(false),
     [participates, setParticipates] = useState(true),
-    [sheet, setSheet] = useState<"lines" | "choose" | "code" | "amount">();
+    [sheet, setSheet] = useState<"lines" | "choose" | "code" | "amount" | "offers" | "compare">();
   const [code, setCode] = useState(""),
     [receiving, setReceiving] = useState<"delivery" | "pickup">("delivery"),
     [balance, setBalance] = useState(""),
     [spend, setSpend] = useState(false),
     [amount, setAmount] = useState<number | null>(null);
+  const [personalRateBps, setRate] = useState<number>();
+  const [without, setWithout] = useState(false);
   const balanceMinor = parseMinorInput(balance || "0", program.currency);
-  const query = useExample(store, account, {
+  const input: ExampleInput = {
     terms,
     lines,
     selected,
@@ -43,8 +45,10 @@ export function ExampleCart({
     productId: id,
     code,
     receiving,
-    cashback: { balanceMinor: balanceMinor ?? 0, spend, amountMinor: amount },
-  });
+    personalRateBps,
+    cashback: { balanceMinor: balanceMinor ?? 0, spend, amountMinor: amount, withoutDiscounts: without },
+  };
+  const query = useExample(store, account, input);
   const data = query.data,
     money = (n: number) => formatMinor(n, program.currency);
   const close = () => setSheet(undefined);
@@ -79,15 +83,11 @@ export function ExampleCart({
             >
               Получение · {data.receiving === "delivery" ? "Доставка" : "Самовывоз"}
             </button>
-            <Row
-              name="Доступные предложения"
-              value={
-                data.cart.adjustments
-                  .filter((a) => a.kind === "promotion")
-                  .map((a) => a.label)
-                  .join(", ") || "Автоматически"
-              }
-            />
+            {data.offersEnabled && (
+              <Button full variant="secondary" onClick={() => setSheet("offers")}>
+                Доступные предложения · {personalRateBps ? "Моё личное предложение" : "Автоматически"}
+              </Button>
+            )}
             <Button full variant="secondary" onClick={() => setSheet("code")}>
               {code ? `Код: ${code}` : "Промокод или сертификат"}
             </Button>
@@ -101,8 +101,16 @@ export function ExampleCart({
             <CashbackSection
               currency={program.currency}
               quote={data.quote}
+              favoriteApplied={data.cart.adjustments.some((a) => a.kind === "favorite_product")}
+              onCompare={() => setSheet("compare")}
+              onRestore={() => {
+                setWithout(false);
+                setSpend(false);
+                setAmount(null);
+              }}
               onToggle={(v) => {
                 setSpend(v);
+                if (!v) setWithout(false);
                 setAmount(null);
               }}
               onEdit={() => setSheet("amount")}
@@ -170,6 +178,29 @@ export function ExampleCart({
           busy={busy || !data || balanceMinor === undefined}
         />
       </Card>
+      {sheet === "offers" && (
+        <ExampleOffers
+          rate={personalRateBps}
+          initial={terms.rateBps}
+          close={close}
+          save={(n) => {
+            setRate(n);
+            close();
+          }}
+        />
+      )}
+      {sheet === "compare" && data && (
+        <CompareExample
+          {...{ store, account, input, close }}
+          base={data}
+          apply={() => {
+            setWithout(true);
+            setAmount(null);
+            setSpend(true);
+            close();
+          }}
+        />
+      )}
       {sheet === "lines" && (
         <SellerProducts
           {...{ store, account, close }}
@@ -194,20 +225,7 @@ export function ExampleCart({
           onSelect={setId}
         />
       )}
-      {sheet === "code" && (
-        <Sheet
-          open
-          title="Промокод или сертификат"
-          onOpenChange={(o) => {
-            if (!o) close();
-          }}
-        >
-          <Input label="Код" value={code} onChange={(e) => setCode(e.target.value)} />
-          <Button full onClick={close}>
-            Готово
-          </Button>
-        </Sheet>
-      )}
+      {sheet === "code" && <ExampleCode {...{ code, setCode, close }} />}
       {sheet === "amount" && data?.quote && (
         <CashbackAmountSheet
           currency={program.currency}

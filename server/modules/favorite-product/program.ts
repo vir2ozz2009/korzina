@@ -83,11 +83,17 @@ export function validateFavoriteTerms(
 
 export function sellerFavoriteProgram(storage: DurableObjectStorage, resetRevision?: number): SellerFavoriteProgram {
   const program = readFavoriteProgram(storage, undefined, resetRevision);
-  const scope = (program.draft ?? program.published)?.assortment;
+  const ids = [
+    ...new Set(
+      [program.draft?.assortment, program.published?.assortment].flatMap((scope) =>
+        scope?.mode === "selected" ? scope.productIds : [],
+      ),
+    ),
+  ];
   return {
     ...program,
     defaults: favoriteProductDefaults,
-    ...sellerFavoriteContext(storage, scope?.mode === "selected" ? scope.productIds : []),
+    ...sellerFavoriteContext(storage, ids),
   };
 }
 

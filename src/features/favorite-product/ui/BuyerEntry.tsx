@@ -6,6 +6,7 @@ import { Button } from "../../../ui/Button";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
+import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useContact } from "../../contact";
 import { type PublicTerms, useFavoriteStatus, usePublicTerms } from "../api";
 import { saveChoiceOrigin, useChoiceReturn } from "../buyer-return";
@@ -42,16 +43,23 @@ export function FavoriteTermsSheet({
       }}
     >
       <div className="grid gap-4">
-        {terms.program && <Conditions {...terms} terms={terms.program} />}
-        <p>
-          Скидка на один выбранный товар. На одну единицу применяется одна товарная скидка — наиболее выгодная
-          допустимая.
-        </p>
-        <p className="favorite-muted">
-          Цена может измениться к моменту покупки. Выбор не добавляет товар в корзину. Избранное сохраняется отдельно.
-        </p>
-        <Button full variant="secondary" onClick={begin ?? close}>
-          {label ?? "Понятно"}
+        {!terms.program ? (
+          <p>Программа отключена</p>
+        ) : (
+          <>
+            <Conditions {...terms} terms={terms.program} />
+            <p>
+              Скидка на один выбранный товар. На одну единицу применяется одна товарная скидка — наиболее выгодная
+              допустимая.
+            </p>
+            <p className="favorite-muted">
+              Цена может измениться к моменту покупки. Выбор не добавляет товар в корзину. Избранное сохраняется
+              отдельно.
+            </p>
+          </>
+        )}
+        <Button full variant="secondary" onClick={terms.program ? (begin ?? close) : close}>
+          {terms.program ? (label ?? "Понятно") : "Понятно"}
         </Button>
       </div>
     </Sheet>
@@ -60,7 +68,8 @@ export function FavoriteTermsSheet({
 export function FavoriteProfileLink() {
   const q = usePublicTerms(),
     navigate = useNavigate();
-  return q.data?.program && !q.isError ? (
+  if (q.error) return <Feedback error={q.error} retry={() => void q.refetch()} />;
+  return q.data?.program ? (
     <ListItem
       title="Любимый товар"
       icon={<FavoriteMark />}
@@ -85,7 +94,7 @@ export function Prompt({
     <section className="cart-favorite-prompt" aria-label="Предложение выбора любимого товара">
       <div className="cart-favorite-heading">
         <FavoriteMark />
-        <button type="button" data-favorite-trigger className="cart-favorite-title" onClick={begin}>
+        <button type="button" data-favorite-trigger="cart-choose" className="cart-favorite-title" onClick={begin}>
           Выберите любимый товар <ChevronRight size={18} />
         </button>
       </div>
@@ -93,7 +102,7 @@ export function Prompt({
         (guest ? (
           <>
             <p className="favorite-muted">Войдите через Telegram, чтобы выбрать любимый товар</p>
-            <button type="button" className="favorite-text-link" onClick={begin}>
+            <button type="button" data-favorite-trigger="cart-login" className="favorite-text-link" onClick={begin}>
               Войти через Telegram
             </button>
           </>
@@ -114,13 +123,18 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
   const start = useStartChoice(),
     navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  if (terms.error) return <Feedback error={terms.error} retry={() => void terms.refetch()} />;
+  if (open && terms.data && !terms.data.program)
+    return <FavoriteTermsSheet terms={terms.data} close={() => setOpen(false)} />;
   if (assigned || !terms.data?.program || (linked && status.data?.hasSelection) || terms.isError) return null;
   if (!contact.data || (linked && !status.data)) {
     const q = contact.error ? contact : status;
     return q.error ? (
       <Feedback error={q.error} retry={() => void q.refetch()} />
     ) : (
-      <section className="cart-favorite-prompt" aria-busy="true" aria-label="Загрузка предложения любимого товара" />
+      <section className="cart-favorite-prompt" aria-busy="true" aria-label="Загрузка предложения любимого товара">
+        <SkeletonBlock className="h-10" />
+      </section>
     );
   }
   const t = terms.data.program;
@@ -161,7 +175,9 @@ export function ProductFavorite({
     [open, setOpen] = useState(false),
     start = useStartChoice();
   const t = terms.data?.program;
-  if (!t || terms.isError || (t.assortment.mode === "selected" && !t.assortment.productIds.includes(id))) return null;
+  if (terms.error) return <Feedback error={terms.error} retry={() => void terms.refetch()} />;
+  if (open && terms.data && !t) return <FavoriteTermsSheet terms={terms.data} close={() => setOpen(false)} />;
+  if (!t || (t.assortment.mode === "selected" && !t.assortment.productIds.includes(id))) return null;
   return (
     <section className="favorite-product-entry grid gap-3">
       <div className="favorite-badge">
@@ -178,7 +194,7 @@ export function ProductFavorite({
           </p>
         </div>
       </div>
-      <Button data-favorite-trigger full variant="soft" onClick={() => setOpen(true)}>
+      <Button data-favorite-trigger="product-choose" full variant="soft" onClick={() => setOpen(true)}>
         {selected ? "Условия любимого товара" : "Выбрать любимым"}
       </Button>
       {open && (

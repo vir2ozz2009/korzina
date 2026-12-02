@@ -9,7 +9,6 @@ import { Card } from "../../../ui/Card";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
-import { useFavoriteRefresh } from "../overlay";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
 import { dateAt, Photo, Progress, shortDuration, shortStart, zoneLabel } from "./Conditions";
 import { Feedback } from "./Feedback";
@@ -23,7 +22,6 @@ export function FavoriteProfile() {
     nav = useNavigate();
   const s = linked ? query.data : undefined,
     t = linked ? s?.program : terms.data?.program;
-  useFavoriteRefresh(s?.nextChangeAt, !!s?.nextChangeAt, false);
   const current = s?.current,
     future = s?.future,
     expired = !!current && !current.unavailable && current.productId !== s.activeProductId;
@@ -114,7 +112,7 @@ export function FavoriteProfile() {
               <Button
                 full
                 variant={blocked ? "secondary" : "soft"}
-                data-favorite-trigger
+                data-favorite-trigger="profile-choose"
                 disabled={!!blocked}
                 onClick={() => setSheet("choose")}
               >
@@ -128,14 +126,19 @@ export function FavoriteProfile() {
               </Button>
             )}
             {s?.canRenew && s.canChange && (
-              <Button full variant="secondary" onClick={() => start()}>
+              <Button data-favorite-trigger="profile-change" full variant="secondary" onClick={() => start()}>
                 Изменить
               </Button>
             )}
             {expired && future && (
               <p className="favorite-muted">Продление недоступно: уже подтверждён будущий выбор.</p>
             )}
-            <button type="button" data-favorite-trigger className="favorite-text-link" onClick={() => setSheet("view")}>
+            <button
+              type="button"
+              data-favorite-trigger="profile-terms"
+              className="favorite-text-link"
+              onClick={() => setSheet("view")}
+            >
               Условия программы <ChevronRight className="inline" size={16} />
             </button>
           </section>

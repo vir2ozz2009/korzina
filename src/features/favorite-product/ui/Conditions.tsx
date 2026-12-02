@@ -42,11 +42,13 @@ export function Conditions({
   currency,
   timeZone,
   assignment: a,
+  changeAllowedAt,
 }: {
   terms: FavoriteProductTerms;
   currency: string;
   timeZone: string;
   assignment?: FavoriteAssignment;
+  changeAllowedAt?: number | null;
 }) {
   return (
     <div className="conditions favorite-conditions">
@@ -83,7 +85,7 @@ export function Conditions({
       />
       <Row
         name={a ? "Следующая смена" : "Можно менять"}
-        value={a ? dateAt(a.nextChangeAt, a.timeZone) : `Раз в ${t.changeDays} дн.`}
+        value={a ? dateAt(changeAllowedAt ?? a.nextChangeAt, a.timeZone) : `Раз в ${t.changeDays} дн.`}
       />
       <p className="favorite-muted">Время магазина · {zoneLabel(timeZone, a?.startAt)}</p>
     </div>

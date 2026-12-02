@@ -63,9 +63,13 @@ it("ЛТ-03/06/07/13/15/16: versioned self selection, future boundary, replay, u
   await catalogSql("UPDATE products SET visible=0 WHERE id='product-01'");
   expect(await (await get("", c)).json()).toMatchObject({
     canChange: true,
-    current: { unavailable: true },
+    current: { unavailable: true, name: null, image: null },
     future: { productId: "product-05", unavailable: false },
   });
+  const closed = (await (await get("/confirmation/sku-09", c)).json<{ current: Record<string, unknown> }>()).current;
+  expect(closed).toMatchObject({ name: null, image: null, unavailable: true });
+  expect(closed.variantId).toBeUndefined();
+  expect(closed.soldOut).toBeUndefined();
   const third = await post("", await confirm("sku-09", c), c);
   expect(third.status).toBe(200);
   expect(await third.json()).toMatchObject({

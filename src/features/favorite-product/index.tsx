@@ -1,7 +1,7 @@
 import { type ComponentProps, lazy, Suspense } from "react";
 
 export { usePublicTerms } from "./api";
-export { clearFavoriteAttempt } from "./attempt";
+export { clearFavoriteAttempt, observeFavoriteScope } from "./attempt";
 export { favoriteOffer, useShopPrices } from "./overlay";
 
 const CartEntry = lazy(() => import("./ui/BuyerEntry").then((m) => ({ default: m.CartFavorite })));

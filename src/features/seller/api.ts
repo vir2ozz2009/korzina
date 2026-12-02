@@ -4,6 +4,7 @@ import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
+import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product";
 
 import { sellerOrderSearch } from "./order-search";
 
@@ -23,6 +24,7 @@ function clearCashbackCommands() {
 }
 
 export function useCabinet(store?: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: [...cabinetKey, store],
     queryFn: async ({ signal }) => {
@@ -31,7 +33,13 @@ export function useCabinet(store?: string) {
         { headers: sellerSessionHeaders(), init: { signal } },
       );
       await checkResponse(response);
-      return response.json();
+      const data = await response.json();
+      if (data.current && !signal.aborted && observeFavoriteScope("seller", data.current.slug + ":" + data.telegramId))
+        client.removeQueries({
+          queryKey: ["seller-favorite"],
+          predicate: (q) => q.queryKey[1] !== data.current?.slug || q.queryKey[2] !== data.telegramId,
+        });
+      return data;
     },
     retry: false,
   });
@@ -61,7 +69,14 @@ export function useEnterCabinet() {
     onSuccess: async () => {
       clearCustomerSources();
       clearCashbackCommands();
-      for (const root of ["seller-customers", "seller-personal-offers", "seller-cashback", "seller-cashback-example"]) {
+      clearFavoriteAttempt("seller:");
+      for (const root of [
+        "seller-customers",
+        "seller-personal-offers",
+        "seller-cashback",
+        "seller-cashback-example",
+        "seller-favorite",
+      ]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
@@ -83,10 +98,11 @@ export function useSellerLogout() {
     onSuccess: async () => {
       clearCustomerSources();
       clearCashbackCommands();
+      clearFavoriteAttempt("seller:");
       embeddedSession = undefined;
       sellerOrderSearch.clear();
       clearChatDrafts();
-      for (const root of ["seller-cashback", "seller-cashback-example"]) {
+      for (const root of ["seller-cashback", "seller-cashback-example", "seller-favorite"]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }

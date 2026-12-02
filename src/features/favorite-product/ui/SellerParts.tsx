@@ -1,13 +1,12 @@
 import { ChevronRight } from "lucide-react";
 import type { FavoriteProductTerms, FavoriteProgram } from "../../../shared/contracts/favorite-product";
 import { HttpError } from "../../../shared/http-error";
-import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { StatusPill } from "../../../ui/StatusPill";
 import { useProgram } from "../seller-api";
-import { Conditions, Row } from "./Conditions";
+import { ChangedTerms } from "./ChangedTerms";
+import { Conditions } from "./Conditions";
 import { Feedback } from "./Feedback";
 export function Heading({ program: p }: { program: FavoriteProgram }) {
   return (
@@ -28,7 +27,7 @@ export function Heading({ program: p }: { program: FavoriteProgram }) {
 }
 export function SellerFavoriteEntry({ store, account, open }: { store: string; account: string; open: () => void }) {
   const q = useProgram(store, account);
-  if (q.error instanceof HttpError && [401, 403, 404].includes(q.error.status)) return null;
+  if (q.error instanceof HttpError && [403, 404].includes(q.error.status)) return null;
   return q.error ? (
     <Feedback error={q.error} retry={() => void q.refetch()} />
   ) : q.data ? (
@@ -45,6 +44,7 @@ export function SellerFavoriteEntry({ store, account, open }: { store: string; a
 export function PublishSummary({
   terms,
   published,
+  selectedNames,
   currency,
   timeZone,
   submit,
@@ -53,27 +53,16 @@ export function PublishSummary({
 }: {
   terms: FavoriteProductTerms;
   published: FavoriteProductTerms | null;
+  selectedNames?: Record<string, string>;
   currency: string;
   timeZone: string;
   submit: () => void;
   back: () => void;
   busy: boolean;
 }) {
-  const scope = (t: FavoriteProductTerms) =>
-    t.assortment.mode === "all" ? "Все" : `${t.assortment.productIds.length} товара`;
   return (
     <div className="favorite-summary">
-      {published && (
-        <Card>
-          <h3 className="text-title-3">Было → станет</h3>
-          <Row name="Скидка" value={`${fromBasisPoints(published.rateBps)}% → ${fromBasisPoints(terms.rateBps)}%`} />
-          <Row name="Ассортимент" value={`${scope(published)} → ${scope(terms)}`} />
-          <p className="favorite-muted">
-            Начало, условие участия, срок и смена применятся при следующем подтверждении покупателя. Уже обещанные даты
-            сохранятся.
-          </p>
-        </Card>
-      )}
+      {published && <ChangedTerms before={published} after={terms} currency={currency} names={selectedNames} />}
       <div className="my-4">
         <Conditions {...{ terms, currency, timeZone }} />
       </div>
