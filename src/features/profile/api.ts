@@ -8,6 +8,7 @@ import { clearClientSession } from "../../shared/shop-session";
 import { saveCartSnapshot } from "../cart";
 import { storeCashbackAttempt } from "../cashback";
 import { clearPurchaseSession } from "../checkout";
+import { clearFavoriteAttempt } from "../favorite-product";
 import type { ReceivingState } from "../receiving";
 
 const profileKey = ["shop", shopKey, "profile"] as const;
@@ -150,6 +151,7 @@ export function useLogout() {
       saveCartSnapshot();
       clearPurchaseSession();
       storeCashbackAttempt();
+      clearFavoriteAttempt();
       const keys = [
         "contact",
         "cart",
@@ -159,12 +161,17 @@ export function useLogout() {
         "favorites",
         "profile",
         "cashback",
+        "favorite-product",
+        "live-session",
         "quote",
         "purchase-summary",
       ];
       const filters = {
         predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
-          queryKey[0] === "shop" && queryKey[1] === shopKey && keys.includes(String(queryKey[2])),
+          queryKey[0] === "shop" &&
+          queryKey[1] === shopKey &&
+          keys.includes(String(queryKey[2])) &&
+          !(queryKey[2] === "favorite-product" && queryKey[3] === "terms"),
       };
       await Promise.all([client.cancelQueries(filters), client.cancelQueries({ queryKey: ["admin"] })]);
       client.removeQueries(filters);

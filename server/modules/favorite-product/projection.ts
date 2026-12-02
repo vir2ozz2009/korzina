@@ -37,7 +37,14 @@ export function persistChoice(storage: DurableObjectStorage, customer: string, {
   );
 }
 
-type Product = { id: string; name: string; suitable: number; photo: string | null };
+type Product = {
+  id: string;
+  name: string;
+  suitable: number;
+  variantId?: string;
+  soldOut?: number;
+  photo: string | null;
+};
 type Options = {
   enabled: boolean;
   resetRevision?: number;
@@ -69,6 +76,7 @@ function asAssignment(
     value && {
       ...value,
       effectiveEndAt: replacedAt === undefined ? value.endAt : Math.min(value.endAt ?? Infinity, replacedAt),
+      ...(images && { variantId: item?.variantId ?? null, soldOut: !!item?.soldOut }),
       name: item?.name ?? null,
       image: item && images ? catalogImage(item.photo, images.shopId, images.origin) : null,
       unavailable: !item?.suitable || !assortmentContains(terms, value.productId),
@@ -86,6 +94,7 @@ export function projectFavoriteProduct(
   if (status !== "active" || !published || publishedRevision === null) return null;
   const item = (path: "current" | "future") => `(
     SELECT json_object('id',p.id,'name',p.name,'suitable',p.published AND p.visible AND p.has_catalog_offer,
+      ${images ? "'soldOut',p.catalog_sold_out,'variantId',(SELECT v.id FROM variants v WHERE v.product_id=p.id AND v.visible=1 ORDER BY (v.sale_pause IS NULL AND NOT v.product_paused AND (v.stock IS NULL OR v.stock>0)) DESC,v.position,v.id LIMIT 1)," : ""}
       'photo',${images ? "(SELECT media_id FROM product_photos WHERE product_id=p.id ORDER BY position LIMIT 1)" : "NULL"})
     FROM products p WHERE p.id=json_extract(c.state,'$.${path}.productId')
   )`;
@@ -124,4 +133,18 @@ export function projectFavoriteProduct(
     changeAllowedAt: choice.changeAllowedAt,
     currentReplacementUsed: choice.currentReplacementUsed,
   };
+}
+
+export function withoutDisplay(assignment: FavoriteAssignmentView | null): FavoriteAssignment | null {
+  if (!assignment) return null;
+  const {
+    variantId: _variant,
+    soldOut: _stock,
+    name: _name,
+    image: _image,
+    unavailable: _unavailable,
+    effectiveEndAt: _end,
+    ...value
+  } = assignment;
+  return value;
 }

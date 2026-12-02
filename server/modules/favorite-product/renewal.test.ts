@@ -21,6 +21,7 @@ it("ЛТ-06/18: renewal waits for expiry, repeats participation, preserves chang
   const key = crypto.randomUUID();
   expect((await post("", original, { ...customer, "Idempotency-Key": key })).status).toBe(200);
   expect(await (await get("", customer)).json()).toMatchObject({
+    current: { variantId: "sku-01", soldOut: false },
     canRenew: false,
     nextChangeAt: Date.parse("2026-12-02T17:00:00Z"),
     changeAllowedAt: Date.parse("2026-12-04T17:00:00Z"),
@@ -43,6 +44,10 @@ it("ЛТ-06/18: renewal waits for expiry, repeats participation, preserves chang
   );
   const renew = await post("", await confirm("sku-01", customer, "renew"), customer);
   expect(renew.status).toBe(200);
+  expect(await (await get("/prices", customer)).json()).toMatchObject({
+    futureStartAt: Date.parse("2026-12-03T17:00:00Z"),
+    futureUnavailable: false,
+  });
   expect(await renew.json()).toMatchObject({
     choiceRevision: 2,
     changeAllowedAt: Date.parse("2026-12-04T17:00:00Z"),

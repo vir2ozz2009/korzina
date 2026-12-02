@@ -147,6 +147,22 @@ export const shopRoutes = [
   profile,
   profileOffers,
   cashback,
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/profile/favorite-product",
+    staticData: { template: "form", transition: "push", title: "Любимый товар" },
+    component: lazyRouteComponent(() => import("../features/favorite-product/ui/FavoriteProfile"), "FavoriteProfile"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/favorite-product/choose",
+    validateSearch: (s: Record<string, unknown>) => ({
+      variant: typeof s.variant === "string" ? s.variant : undefined,
+      renew: s.renew === true || undefined,
+    }),
+    staticData: { template: "list", transition: "push", title: "Выберите любимый товар" },
+    component: lazyRouteComponent(() => import("../features/favorite-product/ui/FavoritePicker"), "FavoritePicker"),
+  }),
   personalData,
   addresses,
   ...catalogRoutes,

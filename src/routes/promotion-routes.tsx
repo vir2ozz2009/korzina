@@ -7,6 +7,13 @@ export function promoBack(input: unknown) {
 export const promotionRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
+    path: "/seller/favorite-product",
+    validateSearch: search,
+    staticData: { template: "form", transition: "push", title: "Любимый товар" },
+    component: lazyRouteComponent(() => import("../features/favorite-product/ui/SellerScreen"), "SellerScreen"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: "/seller/cashback",
     validateSearch: search,
     staticData: { template: "form", transition: "push", title: "Кэшбэк" },

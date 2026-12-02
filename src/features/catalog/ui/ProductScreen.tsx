@@ -16,6 +16,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { Price } from "../../../ui/Price";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useAddPromoItems, useCart } from "../../cart";
+import { favoriteOffer, ProductFavorite } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
 import { useProduct } from "../product-api";
 import { ProductGroupOffers } from "./ProductGroupOffers";
@@ -30,11 +31,11 @@ export function ProductScreen() {
   const toast = useToast();
   const addPromoItems = useAddPromoItems(toast);
   const { variant: preferred } = useSearch({ from: "/p/$id" });
-  const [selected, setSelected] = useState<string>();
   const [variantSheet, setVariantSheet] = useState<string>();
   const data = query.data;
   const offer = data ? selectOffer(data.variants, cart.query.data?.lines ?? [], id) : undefined;
-  const variant = data?.variants.find((item) => item.id === (selected ?? preferred)) ?? offer?.variant;
+  const variant = data?.variants.find((item) => item.id === preferred) ?? offer?.variant;
+  const favorite = favoriteOffer(cart.favoritePrices, id, variant?.id ?? "");
   const value = cart.query.data?.lines.find((line) => line.variantId === variant?.id)?.quantity ?? 0;
   const name = data?.name ?? "Товар";
   const unavailable = query.error instanceof HttpError && query.error.status === 404;
@@ -138,8 +139,11 @@ export function ProductScreen() {
                   currency={data.currency}
                   amountMinor={variant.priceMinor}
                   oldMinor={variant.oldPriceMinor ?? undefined}
+                  {...favorite.price}
                   size="display"
                 />
+                {favorite.reason && <p className="favorite-muted">{favorite.reason}</p>}
+                <ProductFavorite id={id} variant={variant.id} selected={favorite.selected} reason={favorite.reason} />
                 {data.variants.length > 1 && (
                   <fieldset aria-label="Фасовка" className="flex min-w-0 flex-wrap gap-2">
                     {data.variants.map((item) => (
@@ -147,7 +151,14 @@ export function ProductScreen() {
                         key={item.id}
                         selected={item.id === variant.id}
                         className="max-w-full whitespace-normal wrap-anywhere py-2 text-left"
-                        onClick={() => setSelected(item.id)}
+                        onClick={() => {
+                          void navigate({
+                            to: ".",
+                            search: (prev) => ({ ...prev, variant: item.id }),
+                            replace: true,
+                            resetScroll: false,
+                          });
+                        }}
                       >
                         {item.name}
                       </Chip>
@@ -210,7 +221,7 @@ export function ProductScreen() {
                 disabled={!cart.query.data}
                 loading={cart.pendingProducts.has(id)}
               >
-                Добавить · {formatMinor(variant.priceMinor, data.currency)}
+                Добавить · {formatMinor(favorite.price?.amountMinor ?? variant.priceMinor, data.currency)}
               </Button>
             )
           ) : (

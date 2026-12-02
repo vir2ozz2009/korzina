@@ -133,6 +133,7 @@ it("validates all IDs without limiting selected assortment to 500 short products
   expect((await postAuth(path, { action: "save", expectedRevision: 0, terms: chosen }, owner.headers)).status).toBe(
     200,
   );
+  expect(await (await getAuth(path, owner.headers)).json()).toMatchObject({ selectedNames: { lot500: "Test" } });
   expect((await postAuth(path, { action: "publish", expectedRevision: 1, terms: chosen }, owner.headers)).status).toBe(
     200,
   );

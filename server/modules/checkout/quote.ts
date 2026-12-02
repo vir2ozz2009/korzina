@@ -145,7 +145,7 @@ export function purchaseDraft(
     savings.set(part.variantId, addMinor(savings.get(part.variantId) ?? 0, part.amount));
   const lines = cart.lines
     .filter((line) => line.available && line.quantity > 0)
-    .map(({ variantId, productId, name, unit, quantity, priceMinor, image }) => {
+    .map(({ variantId, productId, name, unit, quantity, priceMinor, oldPriceMinor, image }) => {
       const totalSavingsMinor = savings.get(variantId) ?? 0;
       const promoSavingsMinor = cart.adjustments
         .filter((part) => part.kind !== "cashback")
@@ -159,6 +159,7 @@ export function purchaseDraft(
         unit,
         quantity,
         priceMinor,
+        ...(oldPriceMinor && oldPriceMinor > priceMinor ? { oldPriceMinor } : {}),
         image,
         ...(promoSavingsMinor ? { promoSavingsMinor } : {}),
         totalMinor: multiplyMinor(quantity, priceMinor) - totalSavingsMinor,

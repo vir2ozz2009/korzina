@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Screen } from "../../../app/shell/Screen";
 import type { Cart, CartLine } from "../../../shared/contracts/cart";
 import type { ReceivingAvailability } from "../../../shared/contracts/receiving";
+import { favoriteLine } from "../../../shared/favorite-line";
 import { formatMinor, multiplyMinor } from "../../../shared/money";
 import { Card } from "../../../ui/Card";
 import { Divider } from "../../../ui/Divider";
@@ -36,6 +37,7 @@ type Props = {
   publicOffers?: PublicOffers;
   personalOffersEnabled?: boolean;
   before?: ReactNode;
+  favorite?: ReactNode;
   cashback?: ReactNode;
   after?: ReactNode;
   footer?: ReactNode;
@@ -60,6 +62,7 @@ export function CartView({
   publicOffers,
   personalOffersEnabled,
   before,
+  favorite,
   cashback,
   after,
   footer,
@@ -99,13 +102,17 @@ export function CartView({
           max={line.stock ?? 999}
           currency={currency}
           amountMinor={line.available ? (line.totalMinor ?? amount) : amount}
-          previous={
-            previous != null
-              ? formatMinor(multiplyMinor(previous, line.quantity), currency)
-              : savings
-                ? formatMinor(amount, currency)
-                : undefined
+          oldMinor={previous != null ? multiplyMinor(previous, line.quantity) : savings ? amount : undefined}
+          priceReason={
+            cart?.favoriteProduct?.activeProductId === line.productId
+              ? (cart.adjustments.find(
+                  (a) =>
+                    a.kind === "promotion" &&
+                    a.allocations?.some((part) => part.variantId === line.variantId && part.amount > 0),
+                )?.label ?? (line.oldPriceMinor && line.oldPriceMinor > line.priceMinor ? "Цена по акции" : undefined))
+              : undefined
           }
+          {...favoriteLine(line, cart?.adjustments, currency)}
           note={
             !line.available
               ? "Не учитывается"
@@ -169,7 +176,9 @@ export function CartView({
         <>
           {before}
           <Card size="lg">
-            <h2 className="text-title-2">Ваш заказ</h2>
+            <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
+              Ваш заказ
+            </h2>
             {available.length > 0 && (
               <>
                 <ul className="space-y-4">{available.map((line) => row(line, currency))}</ul>
@@ -194,6 +203,7 @@ export function CartView({
                 deliveryMinor={total?.deliveryMinor ?? undefined}
               />
             )}
+            {favorite}
             {cashback}
             <div className="flex items-baseline justify-between gap-2">
               <span>Товары</span>

@@ -9,7 +9,7 @@ import {
 } from "../../../src/shared/contracts/favorite-product";
 import { ApiError } from "../../../src/shared/errors";
 import { participationWindow, selectionCalendar } from "./calendar";
-import { favoriteShopContext } from "./context";
+import { sellerFavoriteContext } from "./context";
 
 export const favoriteProgramSetting = "favorite_product_program";
 export const publishedProduct = "p.published=1 AND p.visible=1 AND p.has_catalog_offer=1";
@@ -82,10 +82,12 @@ export function validateFavoriteTerms(
 }
 
 export function sellerFavoriteProgram(storage: DurableObjectStorage, resetRevision?: number): SellerFavoriteProgram {
+  const program = readFavoriteProgram(storage, undefined, resetRevision);
+  const scope = (program.draft ?? program.published)?.assortment;
   return {
-    ...readFavoriteProgram(storage, undefined, resetRevision),
+    ...program,
     defaults: favoriteProductDefaults,
-    ...favoriteShopContext(storage),
+    ...sellerFavoriteContext(storage, scope?.mode === "selected" ? scope.productIds : []),
   };
 }
 
@@ -97,7 +99,7 @@ export function writeFavoriteProgram(
   resetRevision = 0,
 ): SellerFavoriteProgram {
   const current = sellerFavoriteProgram(storage, resetRevision);
-  const { defaults, currency, timeZone, ...previous } = current;
+  const { defaults, currency, timeZone, selectedNames: _selectedNames, ...previous } = current;
   if (previous.revision !== input.expectedRevision)
     throw new ApiError("VERSION_CONFLICT", "Условия изменились. Проверьте сводку", current);
   const next: FavoriteProgram = { ...previous, revision: previous.revision + 1 };

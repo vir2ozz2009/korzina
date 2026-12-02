@@ -1,8 +1,11 @@
 import type { z } from "zod";
 import type { Cart } from "../../../src/shared/contracts/cart";
+import { cashbackProgram } from "../../../src/shared/contracts/cashback";
 import type { favoriteExampleInput } from "../../../src/shared/contracts/favorite-product";
 import { ApiError } from "../../../src/shared/errors";
+import { addMinor, subtractMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
+import { calculateCashback } from "../cashback/calculate";
 import { checkFulfillment, readFulfillment } from "../fulfillment/service";
 import { pricePromoCart } from "../promo/cart";
 import { deliveryContextFor } from "../promo/delivery-calculation";
@@ -27,7 +30,15 @@ export function favoritePrices(env: Env, subject: string, now = Date.now()) {
   const product = favoriteProduct?.activeProductId
     ? favoriteProductById(env, favoriteProduct.activeProductId, favoriteProduct.rateBps, currency, now)
     : null;
-  return { currency, favoriteProduct: favoriteProduct ?? null, product };
+  return {
+    currency,
+    futureStartAt: projection?.future?.startAt ?? null,
+    timeZone: projection?.future?.timeZone ?? null,
+    currentUnavailable: !!projection?.current?.unavailable,
+    futureUnavailable: !!projection?.future?.unavailable,
+    favoriteProduct: favoriteProduct ?? null,
+    product,
+  };
 }
 export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleInput>, now = Date.now()) {
   const { terms, productId } = input;
@@ -53,14 +64,15 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
     nextChangeAt: active ? active.endAt : (assignment?.startAt ?? null),
   };
   const settings = readFulfillment(env.storage, env.features.maps);
-  const receiving = settings.pickup ? { mode: "pickup" as const } : exampleReceiving(settings);
+  const receiving =
+    settings.pickup && input.receiving !== "delivery" ? { mode: "pickup" as const } : exampleReceiving(settings);
   const deliveryContext = deliveryContextFor(receiving ? checkFulfillment(settings, receiving) : null);
-  const minimumMinor =
-    env.storage.sql
-      .exec<{ v: number | null }>(
-        "SELECT json_extract(value,'$.minimumMinor') AS v FROM settings WHERE key='purchase_payment'",
-      )
-      .toArray()[0]?.v ?? 0;
+  const config = env.storage.sql
+    .exec<{ minimum: number | null; cashback: string | null }>(`SELECT
+ (SELECT json_extract(value,'$.minimumMinor') FROM settings WHERE key='purchase_payment') AS minimum,
+ (SELECT value FROM settings WHERE key='cashback_program') AS cashback`)
+    .one();
+  const minimumMinor = config.minimum ?? 0;
   const priced = pricePromoCart(
     env.storage,
     "favorite-example",
@@ -71,5 +83,36 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
     env.features.promotions,
     { deliveryContext, minimumMinor },
   );
-  return { cart: priced, product: item, assignment, participates: eligible, currency, timeZone, terms };
+  const program = env.features.cashback && config.cashback ? cashbackProgram.parse(JSON.parse(config.cashback)) : null;
+  const quote =
+    program?.status === "active" && program.published
+      ? calculateCashback(
+          priced,
+          program.published,
+          input.cashback?.balanceMinor ?? 0,
+          {
+            mode: input.cashback?.spend ? "spend" : "earn",
+            amountMinor: input.cashback?.amountMinor ?? null,
+            withoutDiscounts: false,
+          },
+          true,
+        )
+      : null;
+  const deliveryMinor = deliveryContext.applicable ? (priced.delivery?.feeMinor ?? deliveryContext.feeMinor) : 0;
+  const totalMinor = addMinor(subtractMinor(priced.totalMinor, quote?.spendMinor ?? 0), deliveryMinor ?? 0);
+  return {
+    cart: priced,
+    quote,
+    deliveryMinor,
+    totalMinor,
+    receiving: receiving?.mode ?? null,
+    canPickup: !!settings.pickup,
+    canDeliver: !!settings.delivery,
+    product: item,
+    assignment,
+    participates: eligible,
+    currency,
+    timeZone,
+    terms,
+  };
 }

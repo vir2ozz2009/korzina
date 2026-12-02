@@ -3,12 +3,11 @@ import { beforeAll, expect, it, vi } from "vitest";
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { OrderResult } from "../../../src/shared/contracts/checkout";
 import { featureStatement } from "../../platform/features";
-import { getAuth, postAuth } from "../../testing/auth";
+import { getAuth } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
 import { catalogSql } from "../catalog/testing";
 import { buy, getQuote } from "../checkout/testing";
 import { favoritePricingFixture as fixture } from "./pricing-fixture";
-import { get, terms } from "./testing";
 
 beforeAll(setupPlatform);
 it("ЛТ-13/14 сохраняет версии и доли заказа, рост и off/on требуют нового расчёта до резерва", async () => {
@@ -52,42 +51,6 @@ it("ЛТ-13/14 сохраняет версии и доли заказа, рос�
   });
   expect(await catalogSql("SELECT order_number FROM promo_uses WHERE order_number=?", order.number)).toEqual([]);
 });
-it("ЛТ-18/20 персональные цены одной проекцией, пример работает с полями черновика без записи", async () => {
-  const { actor, owner, read } = await fixture();
-  const prices = await get("/prices", actor);
-  expect(prices.status).toBe(200);
-  expect(prices.headers.get("Cache-Control")).toContain("no-store");
-  expect(await prices.json()).toMatchObject({
-    favoriteProduct: { currentProductId: "product-01" },
-    product: {
-      productId: "product-01",
-      variants: expect.arrayContaining([
-        expect.objectContaining({ id: "sku-01", expectedMinor: 8000, reason: "favorite" }),
-      ]),
-    },
-  });
-  const catalog = "/api/catalog/products/product-01?shop=lavka";
-  const anonymous = await getAuth(catalog);
-  const personalized = await getAuth(catalog, actor);
-  expect(anonymous.status).toBe(200);
-  expect(await personalized.json()).toEqual(await anonymous.json());
-  expect((await get("/prices")).status).toBe(401);
-  const sample = await postAuth(
-    "/api/seller/favorite-product/example?store=lavka",
-    {
-      terms: { ...terms, rateBps: 3000 },
-      productId: "product-01",
-      lines: [{ variantId: "sku-01", quantity: 2 }],
-      participates: true,
-      selected: true,
-    },
-    owner.headers,
-  );
-  expect(sample.status).toBe(200);
-  expect(await sample.json()).toMatchObject({ cart: { totalMinor: 14000 }, assignment: { productId: "product-01" } });
-  expect(await read()).toMatchObject({ totalMinor: 16000, favoriteProduct: { programRevision: 1, choiceRevision: 1 } });
-});
-
 it("после полуночи истёкший выбор инвалидирует quote даже если сумма акционной фасовки не изменилась", async () => {
   vi.useFakeTimers({ now: new Date("2026-12-02T16:59:00Z"), toFake: ["Date"] });
   try {

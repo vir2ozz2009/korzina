@@ -8,6 +8,7 @@ import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import { SellerCashbackEntry } from "../../../cashback";
+import { SellerFavoriteEntry } from "../../../favorite-product";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
@@ -20,7 +21,6 @@ import { PromoResults } from "./PromoResults";
 import { usePromoPersonalFlow } from "./promo-personal-flow";
 import { usePromoListState } from "./usePromoListState";
 import { validatedPromo } from "./validate";
-
 export function PromoWorkspace({
   store,
   account,
@@ -48,7 +48,6 @@ export function PromoWorkspace({
   const operation = useRef<{ key: string; signature: string }>(undefined);
   const base = ["seller-promotions", store, account] as const;
   const listState = usePromoListState(store, account, nav);
-  const list = listState.list;
   const detail = useQuery({
     queryKey: [...base, "offer", id],
     queryFn: () => promoRequest<PromoOffer & { currency?: string; timeZone?: string }>(store, `/${id}`),
@@ -62,8 +61,8 @@ export function PromoWorkspace({
     retry: false,
   });
   const current = id ? detail.data : undefined;
-  const currency = current?.currency ?? list.data?.currency ?? "RUB";
-  const storeZone = current?.timeZone ?? list.data?.timeZone ?? zone;
+  const currency = current?.currency ?? listState.list.data?.currency ?? "RUB";
+  const storeZone = current?.timeZone ?? listState.list.data?.timeZone ?? zone;
   const personalFlow = usePromoPersonalFlow(store, account, storeZone);
   const openProduct = (id: string, variant?: string) =>
     nav.open(`/seller/products/${id}`, { back: nav.location.href, variant });
@@ -161,7 +160,7 @@ export function PromoWorkspace({
   }
   if (
     revoked ||
-    [list.error, detail.error, catalog.error, mutation.error].some(
+    [listState.list.error, detail.error, catalog.error, mutation.error].some(
       (failure) => failure instanceof HttpError && [401, 403].includes(failure.status),
     )
   )
@@ -184,11 +183,14 @@ export function PromoWorkspace({
     <Screen
       template="list"
       header={<Header title={id ? "Акция" : "Продвижение"} headingLevel={1} onBack={id ? openList : undefined} />}
-      state={{ query: (id ? detail : list) as typeof list }}
+      state={{ query: (id ? detail : listState.list) as typeof listState.list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
       {!id && cashbackAllowed && (
         <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />
+      )}
+      {!id && cashbackAllowed && (
+        <SellerFavoriteEntry store={store} account={account} open={() => nav.open("/seller/favorite-product")} />
       )}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (

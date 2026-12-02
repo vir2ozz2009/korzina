@@ -42,7 +42,6 @@ export function BuyerOrderUpdates() {
     };
     function received(signal: Signal, broadcast: boolean) {
       if (signal?.topic === "pricing") {
-        void client.invalidateQueries({ queryKey: ["shop", shopKey, "favorite-product"] });
         window.dispatchEvent(new Event("korzina:pricing"));
       } else if (signal?.topic === "orders") refresh(signal.id);
       else return;

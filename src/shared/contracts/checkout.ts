@@ -41,6 +41,7 @@ type PurchaseLine = Pick<CartLine, "variantId" | "productId" | "name" | "unit" |
   lineId?: string;
   totalMinor: number;
   promoSavingsMinor?: number;
+  oldPriceMinor?: CartLine["oldPriceMinor"];
   image?: CartLine["image"];
 };
 export type PurchaseQuote = {

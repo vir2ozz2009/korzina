@@ -1,6 +1,5 @@
 import type {
   FavoriteAssignment,
-  FavoriteAssignmentView,
   FavoriteChoiceInput,
   FavoriteChoiceReason,
   FavoriteConfirmation,
@@ -14,16 +13,10 @@ import { favoriteProductByVariant } from "./assortment";
 import { selectionCalendar } from "./calendar";
 import { favoriteShopContext } from "./context";
 import { assortmentContains } from "./program";
-import { persistChoice, projectFavoriteProduct } from "./projection";
+import { persistChoice, projectFavoriteProduct, withoutDisplay } from "./projection";
 import { favoriteParticipation } from "./purchases";
 
 type Env = ShopEnv["Bindings"];
-function withoutDisplay(assignment: FavoriteAssignmentView | null): FavoriteAssignment | null {
-  if (!assignment) return null;
-  const { name: _name, image: _image, unavailable: _unavailable, effectiveEndAt: _end, ...value } = assignment;
-  return value;
-}
-
 const earliest = (...values: (number | null)[]) => {
   const next = Math.min(...values.map((value) => value ?? Infinity));
   return Number.isFinite(next) ? next : null;
@@ -179,6 +172,7 @@ function confirmation(
   ]);
   const reason = actionReason(state, product.productId, action, noop, now);
   const response: FavoriteConfirmation = {
+    program,
     product,
     currency,
     input: {

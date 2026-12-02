@@ -58,6 +58,7 @@ export type FavoriteProgram = {
   published: FavoriteProductTerms | null;
 };
 export type SellerFavoriteProgram = FavoriteProgram & {
+  selectedNames?: Record<string, string>;
   defaults: FavoriteProductTerms;
   timeZone: string;
   currency: string;
@@ -74,6 +75,8 @@ export type FavoriteAssignment = {
 };
 export type FavoriteAssignmentView = FavoriteAssignment & {
   unavailable: boolean;
+  variantId?: string | null;
+  soldOut?: boolean;
   effectiveEndAt: number | null;
   name: string | null;
   image: CatalogImage | null;
@@ -152,6 +155,7 @@ export const favoriteChoiceInput = z.strictObject({
 });
 export type FavoriteChoiceInput = z.infer<typeof favoriteChoiceInput>;
 export type FavoriteConfirmation = {
+  program: FavoriteProductTerms;
   product: FavoriteProductItem;
   currency: string;
   input: FavoriteChoiceInput;
@@ -175,4 +179,12 @@ export const favoriteExampleInput = z.strictObject({
     .max(50)
     .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length),
   code: z.string().max(120).optional(),
+  receiving: z.enum(["pickup", "delivery"]).optional(),
+  cashback: z
+    .strictObject({
+      balanceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+      spend: z.boolean(),
+      amountMinor: z.number().int().nonnegative().nullable(),
+    })
+    .optional(),
 });

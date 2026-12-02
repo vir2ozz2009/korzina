@@ -74,6 +74,9 @@ it("минимум заказа использует любимую цену, п
     expect(latest.revision).toBe(accepted.revision);
     expect(latest.review).toBeUndefined();
   }
+  expect(await (await buy("quote", {}, actor.Cookie)).json()).toMatchObject({
+    lines: [{ priceMinor: 9000, oldPriceMinor: 10000, totalMinor: 16000 }],
+  });
   await catalogSql("UPDATE settings SET value=json_set(value,'$.minimumMinor',17000) WHERE key='purchase_payment'");
   const quote = await buy("quote", {}, actor.Cookie);
   expect(quote.status).toBe(409);

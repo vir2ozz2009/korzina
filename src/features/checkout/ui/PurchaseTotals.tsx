@@ -1,15 +1,20 @@
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import type { CartAdjustment } from "../../../shared/contracts/cart";
 import type { CashbackSnapshot } from "../../../shared/contracts/cashback";
+import type { PurchaseQuote } from "../../../shared/contracts/checkout";
 import type { DeliveryBenefit } from "../../../shared/contracts/promo";
 import type { ReceivingAvailability } from "../../../shared/contracts/receiving";
 import { deliveryBenefitLabel } from "../../../shared/delivery-benefit";
-import { formatMinor } from "../../../shared/money";
+import { favoriteLine } from "../../../shared/favorite-line";
+import { formatMinor, multiplyMinor } from "../../../shared/money";
 import { Card } from "../../../ui/Card";
 import { Divider } from "../../../ui/Divider";
+import { ProductRow } from "../../../ui/ProductRow";
 import { CashbackSummary } from "../../cashback";
+import { usePublicTerms } from "../../favorite-product";
 
 export function PurchaseTotals({
+  lines,
   itemsMinor,
   itemsBeforeDiscountMinor,
   adjustments,
@@ -23,6 +28,7 @@ export function PurchaseTotals({
   cashback,
   paymentStatus,
 }: {
+  lines?: PurchaseQuote["lines"];
   itemsMinor: number;
   itemsBeforeDiscountMinor?: number;
   adjustments?: CartAdjustment[];
@@ -36,6 +42,7 @@ export function PurchaseTotals({
   cashback?: CashbackSnapshot;
   paymentStatus?: string;
 }) {
+  const terms = usePublicTerms(!done);
   const amount = (minor: number) => formatMinor(minor, currency);
   const courier = fulfillment.mode === "delivery" && fulfillment.payee === "courier";
   const benefit = stage === "cancelled" ? undefined : deliveryBenefitLabel(deliveryBenefit);
@@ -44,12 +51,45 @@ export function PurchaseTotals({
     benefit ?? (lateCost ? "Согласуем после заказа" : deliveryMinor ? amount(deliveryMinor) : "Бесплатно");
   return (
     <Card>
+      {!done && (terms.data?.program || adjustments?.some((a) => a.kind === "favorite_product")) && (
+        <div className="favorite-checkout-lines grid gap-3">
+          <h2 className="text-title-3">Ваш заказ</h2>
+          {lines?.map((line) => (
+            <ProductRow
+              key={line.variantId}
+              {...line}
+              image={line.image ?? undefined}
+              amountMinor={line.totalMinor}
+              oldMinor={
+                line.oldPriceMinor
+                  ? multiplyMinor(line.quantity, line.oldPriceMinor)
+                  : line.promoSavingsMinor
+                    ? multiplyMinor(line.quantity, line.priceMinor)
+                    : undefined
+              }
+              currency={currency}
+              priceReason={
+                adjustments?.find(
+                  (a) =>
+                    a.kind === "promotion" && a.allocations?.some((p) => p.variantId === line.variantId && p.amount),
+                )?.label ?? (line.oldPriceMinor ? "Цена по акции" : "Обычная цена")
+              }
+              {...favoriteLine(line, adjustments, currency)}
+            />
+          ))}
+        </div>
+      )}
       <div className="flex justify-between gap-2">
         <span>Товары</span>
         <strong>{amount(itemsBeforeDiscountMinor ?? itemsMinor)}</strong>
       </div>
       {adjustments
-        ?.filter((item) => item.kind === "promotion" || (item.kind === "cashback" && item.amount !== 0))
+        ?.filter(
+          (item) =>
+            item.kind === "promotion" ||
+            item.kind === "favorite_product" ||
+            (item.kind === "cashback" && item.amount !== 0),
+        )
         .map((item) => (
           <div key={item.sourceId} className="flex justify-between gap-2">
             <span>{item.label}</span>

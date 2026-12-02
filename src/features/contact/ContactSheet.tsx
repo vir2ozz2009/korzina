@@ -13,6 +13,7 @@ import { Button } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
 import { SkeletonBlock } from "../../ui/SkeletonBlock";
 import { storeCashbackAttempt } from "../cashback";
+import { clearFavoriteAttempt } from "../favorite-product";
 import { useContact } from "./api";
 import { PhoneForm } from "./PhoneForm";
 import { confirmBrowserMerge, finishBrowserLogin, startBrowserLogin } from "./telegram-login";
@@ -57,19 +58,25 @@ function LoginContent({
 
   async function complete(signal: AbortSignal) {
     storeCashbackAttempt();
+    clearFavoriteAttempt();
     const keys = [
       "buyer-orders",
       "order",
       "favorites",
       "profile",
       "cashback",
+      "favorite-product",
+      "live-session",
       "receiving",
       "quote",
       "purchase-summary",
     ];
     const filters = {
       predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
-        queryKey[0] === "shop" && queryKey[1] === shopKey && keys.includes(String(queryKey[2])),
+        queryKey[0] === "shop" &&
+        queryKey[1] === shopKey &&
+        keys.includes(String(queryKey[2])) &&
+        !(queryKey[2] === "favorite-product" && queryKey[3] === "terms"),
     };
     // The old guest cookie may already be revoked while a contact request is still in flight.
     await Promise.all([
