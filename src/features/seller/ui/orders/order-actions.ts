@@ -1,4 +1,5 @@
 import type { OrderStage } from "../../../../shared/contracts/buyer-order";
+import type { TopUpConfirmation } from "../../../../shared/contracts/order-refund";
 import type { SellerOrderCommand } from "../../../../shared/contracts/seller-order";
 
 export type Handoff = "handOver" | "markPickedUp" | "complete";
@@ -43,6 +44,7 @@ export function noMoneyRefund(order: {
   totalMinor: number;
   paymentStatus: string;
   returnedMinor?: number;
+  topUp?: TopUpConfirmation;
   balance: { paidMinor: number; refundMinor: number };
 }) {
   return (
@@ -50,6 +52,7 @@ export function noMoneyRefund(order: {
     order.balance.paidMinor === 0 &&
     order.balance.refundMinor === 0 &&
     !order.returnedMinor &&
+    order.topUp?.status !== "pending_review" &&
     order.paymentStatus !== "pending_review" &&
     order.paymentStatus !== "confirmed"
   );

@@ -112,3 +112,21 @@ it.each([true, false])("respects payments=%s when explaining the cancellation be
   );
   expect(screen.queryByText(notice) !== null).toBe(payments);
 });
+
+it("does not rule out a money refund while the top-up proof is awaiting review", () => {
+  render(
+    <OrderStageSheet
+      order={{
+        ...cancelled,
+        stage: "completed",
+        topUp: { id: "top-up-18", status: "pending_review" },
+        balance: { ...cancelled.balance, outstandingMinor: 80000, debtMinor: 80000 },
+      }}
+      action="cancel"
+      pending={false}
+      close={() => {}}
+      submit={() => {}}
+    />,
+  );
+  expect(screen.queryByText(notice)).toBeNull();
+});

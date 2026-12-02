@@ -21,4 +21,7 @@ describe("noMoneyRefund · D-13.2-01", () => {
     expect(noMoneyRefund(order({ paymentStatus: "confirmed" }))).toBe(false);
     expect(noMoneyRefund(order({ totalMinor: 0 }))).toBe(false);
   });
+  it("чек доплаты на проверке — без утверждения об отсутствии оплаты", () => {
+    expect(noMoneyRefund({ ...order(), topUp: { id: "top-up-18", status: "pending_review" } })).toBe(false);
+  });
 });
