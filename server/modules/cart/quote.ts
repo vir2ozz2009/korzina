@@ -11,7 +11,7 @@ export type SavedLine = Pick<
 export type SavedQuote = {
   lines: SavedLine[];
   review?: CartReview;
-  favorite?: { state: Cart["favoriteProduct"]; payable: number; goodsMinor?: number; revision?: number };
+  favorite?: { state: Cart["favoriteProduct"]; payable: number; goodsMinor?: number };
 };
 type LiveLine = Omit<CartLine, "image" | "productId" | "available"> & {
   productId: string | null;
@@ -90,15 +90,16 @@ export function reconcileQuote(revision: number, currency: string, lines: CartLi
   return { cart, changed };
 }
 
+export const cartPayable = (cart: Cart) => cart.totalMinor + (cart.delivery?.feeMinor ?? 0);
+
 export function savedQuote(cart: Cart): SavedQuote {
   return {
     review: cart.review,
     ...(cart.lines.length && {
       favorite: {
         state: cart.favoriteProduct,
-        revision: cart.revision,
         goodsMinor: cart.totalMinor,
-        payable: cart.totalMinor + (cart.delivery?.feeMinor ?? 0),
+        payable: cartPayable(cart),
       },
     }),
     lines: cart.lines.map(

@@ -8,7 +8,8 @@ import { botFixtureKey, setShopBot } from "../../testing/shop-bot";
 import { catalogSql, catalogStub } from "../catalog/testing";
 import { buyerOrdersPage } from "../checkout/buyer-orders";
 import { favoriteIds, mergeFavoriteIds } from "../favorites/service";
-import { readReceiving, saveReceiving, writeReceiving } from "../fulfillment/service";
+import { saveReceiving } from "../fulfillment/save-receiving";
+import { readReceiving, writeReceiving } from "../fulfillment/service";
 import { customerAuth } from "./routes";
 import { confirmBrowserBuyer } from "./telegram-exchange";
 

@@ -1,7 +1,8 @@
 import type { Cart } from "../../../src/shared/contracts/cart";
 import { priceCart } from "../cashback/cart-pricing";
+import type { DeliveryContext } from "../promo/delivery-calculation";
 import { readCartState } from "./cart-state";
-import { type CartSource, type SavedQuote, savedQuote } from "./quote";
+import { type CartSource, cartPayable, type SavedQuote, savedQuote } from "./quote";
 
 export function persistCart(storage: DurableObjectStorage, customer: string, cart: Cart) {
   const lines = cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
@@ -21,23 +22,37 @@ export function readCart(
   customer: string,
   source: CartSource,
   inTransaction = false,
+  previousDelivery?: DeliveryContext,
 ): Cart {
   const read = () => {
     const state = readCartState(storage, customer, source);
-    const price = (cart: Cart) =>
+    const price = (cart: Cart, deliveryContext = source.deliveryContext) =>
       priceCart(
         storage,
         customer,
-        { ...source, minimumMinor: state.minimumMinor },
+        { ...source, minimumMinor: state.minimumMinor, deliveryContext },
         cart,
         state.codes,
         state.hasAutomatic,
         state.cashbackState,
       );
-    const baseline = previousFavoritePrice(state, price);
+    const baseline = previousFavoritePrice(state, (cart) => price(cart, previousDelivery ?? source.deliveryContext));
     const priced = price(state.cart);
-    const updated = reconcileFavoritePrice(priced, baseline);
-    if (state.changed || state.initial || (updated && priced.lines.length)) persistCart(storage, customer, priced);
+    // On an explicit receiving change, establish the external change against the
+    // former method at current prices, then accept only the chosen method's difference.
+    const before =
+      previousDelivery && (containsFavorite(priced) || baseline?.state?.activeProductId)
+        ? price(state.cart, previousDelivery)
+        : priced;
+    // The buyer may also select a cheaper method which eliminates the external rise.
+    const comparison = cartPayable(before) < cartPayable(priced) ? before : priced;
+    const updated = reconcileFavoritePrice(comparison, baseline);
+    if (comparison !== priced) {
+      priced.review = comparison.review;
+      priced.revision = comparison.revision;
+    }
+    if (state.changed || state.initial || ((updated || before !== priced) && priced.lines.length))
+      persistCart(storage, customer, priced);
     return priced;
   };
   return inTransaction ? read() : storage.transactionSync(read);
@@ -48,7 +63,7 @@ export function readCart(
 export function previousFavoritePrice(state: ReturnType<typeof readCartState>, price: (cart: Cart) => Cart) {
   if (!state.legacyPrices) return state.savedFavorite;
   const previous = price({ ...state.cart, favoriteProduct: undefined });
-  return { state: undefined, payable: previous.totalMinor + (previous.delivery?.feeMinor ?? 0) };
+  return { state: undefined, payable: cartPayable(previous) };
 }
 
 export function containsFavorite(cart: Cart) {
@@ -58,14 +73,11 @@ export function containsFavorite(cart: Cart) {
 
 export function reconcileFavoritePrice(cart: Cart, saved: SavedQuote["favorite"]) {
   const stateChanged = JSON.stringify(saved?.state) !== JSON.stringify(cart.favoriteProduct);
-  const payable = cart.totalMinor + (cart.delivery?.feeMinor ?? 0);
+  const payable = cartPayable(cart);
   if (!stateChanged && !containsFavorite(cart)) return false;
   const goodsChanged = saved?.goodsMinor !== undefined && saved.goodsMinor !== cart.totalMinor;
   if (!stateChanged && saved?.payable === payable && !goodsChanged) return false;
-  // The receiving command increments the cart revision. Its new tariff is the buyer's
-  // own change; with an unchanged revision even a delivery-only price increase is external.
-  const receivingOnly = !stateChanged && saved?.revision !== cart.revision && saved?.goodsMinor === cart.totalMinor;
-  if (saved && !receivingOnly && payable > saved.payable) {
+  if (saved && payable > saved.payable) {
     cart.review = {
       beforeMinor: cart.review?.includesDelivery ? cart.review.beforeMinor : saved.payable,
       includesDelivery: true,
