@@ -9,7 +9,12 @@ import type { AuthSecrets } from "../auth/config";
 import { RequestMetrics } from "../metrics";
 import { publicMediaOrigin } from "../modules/media/public-origin";
 import { scheduleCompositionDeadline } from "../modules/order-changes/deadline";
-import { signalBuyerOrders } from "../modules/order-chat/live";
+import {
+  favoriteFlags,
+  signalBuyerOrders,
+  signalBuyerPricing,
+  signalChangedFavoriteFlags,
+} from "../modules/order-chat/live";
 import { signalSellerOrders } from "../modules/seller-orders/live";
 import { applyAdminSettings } from "./admin-settings";
 import { ShopChanges } from "./changes";
@@ -18,7 +23,7 @@ import type { ShopEnv } from "./env";
 import { schedulePlatformOrders } from "./order-projection";
 import { settings } from "./schema";
 
-export type ShopRequestState = { identity?: string; settingsSignature?: string };
+export type ShopRequestState = { identity?: string; settingsSignature?: string; favoriteFlags?: string };
 type RequestEffects = {
   expireSales: () => void;
   orderPlaced: () => void;
@@ -67,6 +72,15 @@ export async function handleShopRequest(
         applyAdminSettings(storage, configured);
         state.settingsSignature = signature;
         ctx.waitUntil(refreshSaleDeadline(storage));
+      }
+    }
+    // The flag CLI reads public terms once after committing D1; the gateway supplies
+    // a strict snapshot on this route. Dormant sockets retain their last observed epoch.
+    if (new URL(request.url).pathname === "/api/favorite-product/terms" && context.success) {
+      const flags = favoriteFlags(context.data.favoriteProduct, data.favoriteProductReset);
+      if (state.favoriteFlags !== flags) {
+        signalChangedFavoriteFlags(ctx, flags);
+        state.favoriteFlags = flags;
       }
     }
     expireSales();
@@ -118,6 +132,12 @@ export async function handleShopRequest(
     }
     if (changes.orders.size) await schedulePlatformOrders(ctx.storage);
     const wrote = (request.method === "POST" || request.method === "PUT") && metric.rowsWritten > 0;
+    if (
+      changes.pricingCustomer !== undefined ||
+      changes.catalogChanged ||
+      (wrote && /^\/api\/seller\/(promotions|receiving|payments)(\/|$)/u.test(route))
+    )
+      signalBuyerPricing(ctx, changes.pricingCustomer);
     if (!changes.placed && (changes.orders.size || changes.catalogChanged || changes.settingsChanged || wrote))
       await scheduleCleanup(ctx.storage);
     if (

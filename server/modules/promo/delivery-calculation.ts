@@ -11,11 +11,20 @@ export function deliveryContextFor(availability: ReceivingAvailability | null, p
 }
 
 // Groups change the price of positions; an order-wide discount does not change this threshold.
-function deliveryBase(cart: Cart) {
+export function positionSubtotal(cart: Cart) {
   return subtractMinor(
     cart.itemsMinor ?? cart.totalMinor,
-    addMinor(...cart.adjustments.filter((item) => item.groups).map((item) => -item.amount)),
+    addMinor(
+      ...cart.adjustments.filter((item) => item.groups || item.kind === "favorite_product").map((item) => -item.amount),
+    ),
   );
+}
+
+export function orderMinimumBase(cart: Cart) {
+  return cart.favoriteProduct?.activeProductId &&
+    cart.lines.some((line) => line.available && line.productId === cart.favoriteProduct?.activeProductId)
+    ? positionSubtotal(cart)
+    : (cart.itemsMinor ?? cart.totalMinor);
 }
 
 export function priceDelivery(
@@ -28,7 +37,7 @@ export function priceDelivery(
 ): Cart {
   const entered = code ? candidates.find(({ terms }) => terms.kind === "code" && terms.code === code) : undefined;
   const source = cart.lines.filter((line) => line.available && line.quantity > 0);
-  const base = deliveryBase(cart);
+  const base = positionSubtotal(cart);
   if (!delivery?.applicable) {
     const result = entered?.terms.delivery ? assess(entered, source, buyer, base) : undefined;
     const reason =

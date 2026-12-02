@@ -1,5 +1,6 @@
-import type { CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
+import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
+import { favoriteUnitPrice } from "../favorite-product/prices";
 import type { Candidate, calculatePromo } from "./calculate";
 
 type Allocation = NonNullable<CartAdjustment["allocations"]>[number];
@@ -111,11 +112,46 @@ export function priceOffer(
 
 // Enumerate every feasible consumption, including partial bundles and gifts on cheaper SKUs.
 // Zero is represented by leaving this offer unused in the search.
-export function* priceOptions(offer: Candidate, lines: CartLine[], label: Parameters<typeof calculatePromo>[3]) {
+export function* priceOptions(
+  offer: Candidate,
+  lines: CartLine[],
+  label: Parameters<typeof calculatePromo>[3],
+  independent?: Cart,
+) {
   const maximum = priceOffer(offer, lines, label);
   if (!maximum) return;
-  yield maximum;
   const group = offer.terms.group;
+  if (independent?.favoriteProduct && independent.currency && group?.type === "gift") {
+    // With a constant delivery fee, no minimum and no competing basket/group offer,
+    // each complete gift contributes a fixed marginal saving. The limit takes the largest.
+    const choice = independent.favoriteProduct,
+      currency = independent.currency,
+      size = group.buy + group.gift;
+    const ranked = lines
+      .map((line) => {
+        const favorite =
+          line.productId === choice.activeProductId
+            ? favoriteUnitPrice(line.oldPriceMinor ?? line.priceMinor, choice.rateBps, currency)
+            : line.priceMinor;
+        const gain = size * Math.min(line.priceMinor, favorite) - group.buy * line.priceMinor;
+        return { line, gain };
+      })
+      .sort(
+        (a, b) =>
+          b.gain - a.gain || b.line.priceMinor - a.line.priceMinor || a.line.variantId.localeCompare(b.line.variantId),
+      );
+    let available = group.limit ?? Infinity;
+    const counts = new Map<string, number>();
+    for (const { line, gain } of ranked) {
+      const count = gain < 0 ? 0 : Math.min(available, Math.floor(line.quantity / size));
+      counts.set(line.variantId, count);
+      available -= count;
+    }
+    const priced = priceOffer(offer, lines, label, counts);
+    if (priced) yield priced;
+    return;
+  }
+  yield maximum;
   if (group?.type === "bundle") {
     for (let count = (maximum.adjustment.groups?.count ?? 0) - 1; count > 0; count--) {
       const priced = priceOffer(offer, lines, label, undefined, count);

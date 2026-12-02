@@ -242,5 +242,6 @@ export function writeFavoriteChoice(env: Env, subject: string, input: FavoriteCh
     currentReplacementUsed: pending && (currentReplacementUsed || state.current?.unavailable) ? true : undefined,
     event: { action: input.action, reason: state.reason === "unavailable" ? "unavailable" : null, at: now },
   });
+  env.changes.pricingCustomer = subject;
   return favoriteStatus(env, subject, now);
 }

@@ -164,3 +164,15 @@ export type FavoriteConfirmation = {
   canRenew: boolean;
 };
 export const favoriteResultInput = z.strictObject({ key: z.string().regex(/^[\x21-\x7e]{1,128}$/u) });
+
+export const favoriteExampleInput = z.strictObject({
+  terms: favoriteProductTerms,
+  productId: id.nullable(),
+  selected: z.boolean(),
+  participates: z.boolean(),
+  lines: z
+    .array(z.strictObject({ variantId: id, quantity: z.number().int().min(1).max(999) }))
+    .max(50)
+    .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length),
+  code: z.string().max(120).optional(),
+});

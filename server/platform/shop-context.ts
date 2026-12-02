@@ -69,6 +69,7 @@ export class ShopContextCache {
       timeZone: settings.timeZone,
       theme: settings.theme,
       ...featureSnapshot,
+      favoriteProductPublished: settings.favoriteProductPublished,
       adminSettings,
       mediaOrigin,
     });

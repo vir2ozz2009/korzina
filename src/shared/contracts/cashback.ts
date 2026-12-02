@@ -23,6 +23,7 @@ const cashbackUnit = z.object({
   moneyMinor: minor,
   eligible: z.boolean(),
   promotionGroup: z.boolean().optional(),
+  favoriteProduct: z.literal(true).optional(),
 });
 export type CashbackUnit = z.infer<typeof cashbackUnit>;
 const cashbackSnapshot = z.object({

@@ -31,13 +31,49 @@ function retainAllocation(
   return { ...part, amount, units, gifts: gifts || undefined };
 }
 
-export function retainedPromos(snapshot: OrderSnapshot, line: OrderLine, quantity: number) {
+export function retainedPromos(
+  snapshot: Pick<OrderSnapshot, "adjustments" | "favoriteProduct">,
+  line: OrderLine,
+  quantity: number,
+) {
+  const hasFavorite =
+    snapshot.favoriteProduct?.activeProductId || snapshot.adjustments?.some((item) => item.kind === "favorite_product");
   const parts =
-    snapshot.adjustments?.flatMap(
-      ({ allocations }) => allocations?.filter(({ variantId }) => variantId === line.variantId) ?? [],
-    ) ?? [];
+    snapshot.adjustments
+      ?.filter((item) => !hasFavorite || item.kind !== "cashback")
+      .flatMap(({ allocations }) => allocations?.filter(({ variantId }) => variantId === line.variantId) ?? []) ?? [];
   const ungrouped =
     line.quantity - parts.flatMap(({ units }) => units ?? []).reduce((sum, unit) => sum + unit.quantity, 0);
+  if (hasFavorite) {
+    const kept = new Map<Allocation, Allocation>();
+    let remaining = Math.max(0, quantity - ungrouped);
+    // Match cashbackDecrease: ordinary units first, then the highest original paid
+    // shares across every positional benefit. Stable ties follow the saved unit order.
+    const runs = parts
+      .flatMap((part) => (part.units ?? []).map((unit) => ({ part, unit })))
+      .sort((a, b) => b.unit.paidMinor - a.unit.paidMinor);
+    for (const part of parts) {
+      if (part.units) {
+        kept.set(part, { ...part, amount: 0, units: [], gifts: undefined });
+        continue;
+      }
+      const count = Math.min(ungrouped, quantity);
+      const low = ungrouped ? Math.floor(part.amount / ungrouped) : 0;
+      const lowCount = ungrouped ? ungrouped - (part.amount % ungrouped) : 0;
+      kept.set(part, { ...part, amount: low * count + Math.max(0, count - lowCount) });
+    }
+    for (const { part, unit } of runs) {
+      const count = Math.min(remaining, unit.quantity);
+      if (!count) break;
+      remaining -= count;
+      const allocation = kept.get(part);
+      if (!allocation) throw new Error("Missing original allocation");
+      allocation.units?.push({ ...unit, quantity: count });
+      allocation.amount += multiplyMinor(line.priceMinor - unit.paidMinor, count);
+      if (part.gifts && unit.paidMinor === 0) allocation.gifts = (allocation.gifts ?? 0) + count;
+    }
+    return kept;
+  }
   const remaining = { value: Math.max(0, quantity - ungrouped) };
   return new Map(parts.map((part) => [part, retainAllocation(part, line, quantity, ungrouped, remaining)]));
 }
@@ -57,7 +93,7 @@ export function updateOrderPromos(
     }
   }
   snapshot.adjustments = snapshot.adjustments?.flatMap((item) => {
-    if (item.kind !== "promotion") return [item];
+    if (item.kind !== "promotion" && item.kind !== "favorite_product") return [item];
     const allocations = (item.allocations ?? []).flatMap((part) => {
       const kept = retained.get(part);
       return kept && (kept.amount || kept.units?.length) ? [kept] : [];
@@ -82,12 +118,13 @@ export function updateOrderPromos(
         : Number.isFinite(remainingBundles)
           ? remainingBundles
           : 0;
-    storage.sql.exec(
-      "UPDATE promo_uses SET amount_minor=? WHERE order_number=? AND offer_id=?",
-      savings,
-      number,
-      item.sourceId,
-    );
+    if (item.kind === "promotion")
+      storage.sql.exec(
+        "UPDATE promo_uses SET amount_minor=? WHERE order_number=? AND offer_id=?",
+        savings,
+        number,
+        item.sourceId,
+      );
     return savings
       ? [
           {

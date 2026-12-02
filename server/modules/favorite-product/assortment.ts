@@ -137,3 +137,8 @@ export function favoriteProductByVariant(
   if (!row) return;
   return itemOf(env, row, currency, terms.rateBps);
 }
+
+export function favoriteProductById(env: Env, productId: string, rateBps: number, currency: string, now: number) {
+  const row = env.storage.sql.exec<Item>(`${productSql(env, now)} AND p.id=?`, productId).toArray()[0];
+  return row ? itemOf(env, row, currency, rateBps) : null;
+}

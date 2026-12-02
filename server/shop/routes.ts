@@ -42,7 +42,7 @@ export function shopRoutes() {
       .onError(handleError)
       // Public ingress is rate-limited by the Worker. A catalog page may make several private Shop reads.
       .get("/shop", async (c) => {
-        const settings = readPublicSettings(c.env.db);
+        const settings = readPublicSettings(c.env.db, c.env.features.favoriteProduct, c.env.favoriteProductReset);
         const fulfillment = resolveFulfillment(settings.fulfillment, c.env.features.maps);
         const now = Date.now();
         const receiving =
@@ -58,6 +58,7 @@ export function shopRoutes() {
           profile: settings.profile,
           orderBanners: banners.length ? banners : undefined,
           receiving,
+          favoriteProductPublished: settings.favoriteProductPublished,
           features: c.env.features,
         });
       })

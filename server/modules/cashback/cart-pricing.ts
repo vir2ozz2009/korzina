@@ -20,6 +20,7 @@ export type CartCashbackState = {
 export function cashbackFingerprint(cart: Cart) {
   const q = cart.cashback;
   return encodeCashbackJson({
+    favoriteProduct: cart.favoriteProduct,
     programRevision: q?.programRevision,
     spendMinor: q?.spendMinor,
     earnMinor: q?.earnMinor,
@@ -41,7 +42,9 @@ export function priceCart(
   const selection = state.saved?.selection ?? { mode: "earn", amountMinor: null, withoutDiscounts: false };
   const without = !!source.cashback && state.program?.status === "active" && selection.withoutDiscounts;
   const settings =
-    state.program?.published && state.fulfillment ? resolveFulfillment(state.fulfillment, source.maps ?? true) : null;
+    (state.program?.published || cart.favoriteProduct) && state.fulfillment
+      ? resolveFulfillment(state.fulfillment, source.maps ?? true)
+      : null;
   const receiving = settings ? currentSelection(parseSelection(state.receiving ?? null), settings).receiving : null;
   const deliveryContext =
     source.deliveryContext ??
@@ -50,17 +53,31 @@ export function priceCart(
     ? {
         ...cart,
         ...cartTotals(
-          cart.lines.map(({ oldPriceMinor, ...line }) => ({ ...line, priceMinor: oldPriceMinor ?? line.priceMinor })),
+          cart.lines.map(({ oldPriceMinor, ...line }) => ({
+            ...line,
+            ...(oldPriceMinor && { catalogPriceMinor: line.priceMinor }),
+            priceMinor: oldPriceMinor ?? line.priceMinor,
+          })),
         ),
       }
     : cart;
-  const priced = source.promotions
-    ? pricePromoCart(storage, subject, subject.startsWith("telegram:"), input, codes, source.now, hasAutomatic, {
-        ...source,
-        deliveryContext,
-        withoutGoodsDiscounts: without,
-      })
-    : input;
+  const priced =
+    source.promotions || (input.favoriteProduct && !without)
+      ? pricePromoCart(
+          storage,
+          subject,
+          subject.startsWith("telegram:"),
+          input,
+          source.promotions ? codes : { code: null, alternative: null },
+          source.now,
+          hasAutomatic,
+          {
+            ...source,
+            deliveryContext,
+            withoutGoodsDiscounts: without,
+          },
+        )
+      : input;
   if (!source.cashback && state.saved && (selection.mode === "spend" || selection.withoutDiscounts))
     return {
       ...priced,

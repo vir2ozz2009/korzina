@@ -8,7 +8,11 @@ export type SavedLine = Pick<
   CartLine,
   "variantId" | "productId" | "name" | "unit" | "priceMinor" | "quantity" | "available"
 >;
-export type SavedQuote = { lines: SavedLine[]; review?: CartReview };
+export type SavedQuote = {
+  lines: SavedLine[];
+  review?: CartReview;
+  favorite?: { state: Cart["favoriteProduct"]; payable: number };
+};
 type LiveLine = Omit<CartLine, "image" | "productId" | "available"> & {
   productId: string | null;
   available: 0 | 1;
@@ -19,6 +23,9 @@ export type CartSource = {
   mediaOrigin: string;
   promotions?: boolean;
   cashback?: boolean;
+  favoriteProduct?: boolean;
+  favoriteProductReset?: number;
+  minimumMinor?: number;
   now?: number;
   maps?: boolean;
   timeZone?: string;
@@ -77,7 +84,7 @@ export function reconcileQuote(revision: number, currency: string, lines: CartLi
           cartTotals(saved?.lines.map((line) => ({ ...line, stock: null })) ?? lines).totalMinor,
         changes: [...issues.values()],
       }
-    : undefined;
+    : saved?.review;
   const cart: Cart = { revision: revision + Number(changed), currency, ...cartTotals(current), review };
   return { cart, changed };
 }
@@ -85,14 +92,19 @@ export function reconcileQuote(revision: number, currency: string, lines: CartLi
 export function savedQuote(cart: Cart): SavedQuote {
   return {
     review: cart.review,
-    lines: cart.lines.map(({ variantId, productId, name, unit, priceMinor, quantity, available }) => ({
-      variantId,
-      productId,
-      name,
-      unit,
-      priceMinor,
-      quantity,
-      available,
-    })),
+    ...(cart.lines.length && {
+      favorite: { state: cart.favoriteProduct, payable: cart.totalMinor + (cart.delivery?.feeMinor ?? 0) },
+    }),
+    lines: cart.lines.map(
+      ({ variantId, productId, name, unit, priceMinor, catalogPriceMinor, quantity, available }) => ({
+        variantId,
+        productId,
+        name,
+        unit,
+        priceMinor: catalogPriceMinor ?? priceMinor,
+        quantity,
+        available,
+      }),
+    ),
   };
 }

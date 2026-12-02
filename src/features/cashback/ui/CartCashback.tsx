@@ -74,6 +74,7 @@ export function CartCashback({
     <div className="space-y-3">
       <CashbackSection
         quote={quote}
+        favoriteApplied={cart.adjustments.some((part) => part.kind === "favorite_product")}
         currency={currency}
         pending={disabled || mutation.isPending || !!attempt}
         onToggle={(checked) =>
@@ -159,11 +160,14 @@ export function CartCashback({
                   full
                   loading={mutation.isPending}
                   onClick={() =>
-                    send({
-                      mode: "spend",
-                      amountMinor: comparison.cart.cashback?.spendMinor ?? null,
-                      withoutDiscounts: true,
-                    })
+                    send(
+                      {
+                        mode: "spend",
+                        amountMinor: comparison.cart.cashback?.spendMinor ?? null,
+                        withoutDiscounts: true,
+                      },
+                      true,
+                    )
                   }
                 >
                   Выбрать этот вариант

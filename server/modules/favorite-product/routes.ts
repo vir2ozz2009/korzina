@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   type FavoriteProductStatus,
   favoriteChoiceInput,
+  favoriteExampleInput,
   favoriteListInput,
   favoriteProgramCommand,
   favoriteResultInput,
@@ -20,6 +21,7 @@ import { readCustomer } from "../auth/service";
 import { favoriteProducts } from "./assortment";
 import { favoriteConfirmation, favoriteStatus, writeFavoriteChoice } from "./choice";
 import { favoriteShopContext } from "./context";
+import { favoriteExample, favoritePrices } from "./price-views";
 import { readFavoriteProgram, sellerFavoriteProgram, writeFavoriteProgram } from "./program";
 
 const buyerScope = (customer: string) => `favorite-product-choice:${customer}`;
@@ -54,6 +56,9 @@ export const favoriteProductSellerRoutes = new Hono<ProgramEnv>()
     c.set("actor", seller.accountId);
     await next();
   })
+  .post("/example", authBodyLimit, zValidator("json", favoriteExampleInput, validation), (c) =>
+    c.json(favoriteExample(c.env, c.req.valid("json"))),
+  )
   .get("/", (c) => c.json(sellerFavoriteProgram(c.env.storage, c.env.favoriteProductReset)))
   .get("/products", zValidator("query", favoriteListInput, validation), (c) =>
     c.json(favoriteProducts(c.env, c.req.valid("query"), null)),
@@ -69,6 +74,7 @@ export const favoriteProductSellerRoutes = new Hono<ProgramEnv>()
         c.env.favoriteProductReset,
       );
       c.env.changes.settings();
+      if (c.req.valid("json").action !== "save") c.env.changes.pricingCustomer = null;
       return { status: 200, body };
     });
     return c.json(result.body);
@@ -85,6 +91,7 @@ export const favoriteProductBuyerRoutes = new Hono<ShopEnv>()
     c.header("Cache-Control", "private, no-store");
     await next();
   })
+  .get("/prices", async (c) => c.json(favoritePrices(c.env, await telegramCustomer(c.env, c.req.raw))))
   .get("/", async (c) => c.json(favoriteStatus(c.env, await telegramCustomer(c.env, c.req.raw))))
   .get("/products", zValidator("query", favoriteListInput, validation), async (c) => {
     await telegramCustomer(c.env, c.req.raw);

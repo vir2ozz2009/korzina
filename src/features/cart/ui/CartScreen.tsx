@@ -45,7 +45,7 @@ export function CartScreen() {
   const confirm = useConfirmCart(toast);
   const addPromoItems = useAddPromoItems(toast);
   const cart = confirmedCart ?? saved;
-  usePromoRefresh(cart?.promo, refetch);
+  usePromoRefresh(cart?.promo, refetch, !!cart?.favoriteProduct);
   const checking = opening || query.isFetching || mutating;
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];

@@ -124,3 +124,23 @@ it("lets the buyer accept a paused program's changed quote without being trapped
   fireEvent.click(screen.getByRole("button", { name: "Принять расчёт без кэшбэка" }));
   expect(confirm).toHaveBeenCalledOnce();
 });
+
+it("ЛТ-12 предлагает явное сравнение смешанной корзины при фактической любимой скидке", () => {
+  const compare = vi.fn();
+  const view = render(
+    <CashbackSection
+      quote={quote}
+      currency="RUB"
+      onToggle={vi.fn()}
+      onEdit={vi.fn()}
+      onCompare={compare}
+      favoriteApplied
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }));
+  expect(compare).toHaveBeenCalledOnce();
+  view.rerender(
+    <CashbackSection quote={quote} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} onCompare={compare} />,
+  );
+  expect(screen.queryByRole("button", { name: "Посмотреть вариант с кэшбэком" })).toBeNull();
+});

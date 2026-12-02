@@ -10,6 +10,7 @@ export function CashbackSection({
   onToggle,
   onEdit,
   onCompare,
+  favoriteApplied = false,
   onRestore,
   onConfirm,
   pending = false,
@@ -18,6 +19,7 @@ export function CashbackSection({
   currency: string;
   onToggle: (checked: boolean) => void;
   onEdit: () => void;
+  favoriteApplied?: boolean;
   onCompare?: () => void;
   onRestore?: () => void;
   onConfirm?: () => void;
@@ -101,11 +103,14 @@ export function CashbackSection({
               <p className={caption}>Лимит программы: {fromBasisPoints(quote.limitBps)}% от подходящих товаров.</p>
             )}
           </div>
-          {onCompare && !quote.withoutDiscounts && quote.eligibleMinor === 0 && quote.availableMinor > 0 && (
-            <Button full variant="secondary" disabled={pending} onClick={onCompare}>
-              Посмотреть вариант с кэшбэком
-            </Button>
-          )}
+          {onCompare &&
+            !quote.withoutDiscounts &&
+            (quote.eligibleMinor === 0 || favoriteApplied) &&
+            quote.availableMinor > 0 && (
+              <Button full variant="secondary" disabled={pending} onClick={onCompare}>
+                Посмотреть вариант с кэшбэком
+              </Button>
+            )}
           {hasBalance && quote.withoutDiscounts && onRestore && (
             <Button full variant="secondary" disabled={pending} onClick={onRestore}>
               Вернуть обычный вариант

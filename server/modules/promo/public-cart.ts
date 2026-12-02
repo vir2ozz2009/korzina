@@ -1,5 +1,6 @@
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { PublicPromo } from "../../../src/shared/contracts/promo";
+import { regularOfferLines } from "../favorite-product/prices";
 import { assess, type Buyer, type Candidate } from "./calculate";
 import { promoContext } from "./cart";
 
@@ -23,7 +24,7 @@ export function publicCartPromos(
 }
 
 export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buyer: Buyer, includeIneligible = false) {
-  const lines = cart.lines.filter((line) => line.available && line.quantity > 0);
+  const lines = regularOfferLines(cart).filter((line) => line.available && line.quantity > 0);
   return candidates.flatMap((offer) => {
     if (
       includeIneligible &&

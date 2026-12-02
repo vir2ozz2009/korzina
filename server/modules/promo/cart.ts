@@ -94,7 +94,13 @@ export function pricePromoCart(
   codes: PromoSelection,
   now = Date.now(),
   hasAutomatic = true,
-  source?: { maps?: boolean; timeZone?: string; deliveryContext?: DeliveryContext; withoutGoodsDiscounts?: boolean },
+  source?: {
+    maps?: boolean;
+    timeZone?: string;
+    deliveryContext?: DeliveryContext;
+    withoutGoodsDiscounts?: boolean;
+    minimumMinor?: number;
+  },
 ) {
   if (!cart.currency) return cart;
   // The cart state already checked this shop's indexed automatic offers. Keep the no-offer hot path in budget.
@@ -151,8 +157,9 @@ export function pricePromoCart(
         now,
       )
     : undefined;
+  const pricingCart = source?.withoutGoodsDiscounts ? { ...cart, favoriteProduct: undefined } : cart;
   const priced = calculatePromo(
-    cart,
+    pricingCart,
     source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates,
     buyer,
     label,
@@ -160,18 +167,21 @@ export function pricePromoCart(
     parts,
     delivery,
     codes.selectedPersonalId ?? undefined,
+    source?.minimumMinor,
   );
+  if (cart.favoriteProduct) priced.favoriteProduct = cart.favoriteProduct;
   if (priced.promo) {
     priced.promo.selectedPersonalId = codes.selectedPersonalId ?? null;
     if (personalSelectionUnavailable) priced.promo.personalSelectionUnavailable = true;
     const nextPriceAt = Math.min(
       ...cart.lines.flatMap((line) => (line.nextPriceAt ? [line.nextPriceAt] : [])),
       nextChangeAt ?? Infinity,
+      cart.favoriteProduct?.nextChangeAt ?? Infinity,
     );
     if (Number.isFinite(nextPriceAt)) priced.promo.nextChangeAt = nextPriceAt;
     if (codes.alternative) {
       const alternate = calculatePromo(
-        cart,
+        pricingCart,
         source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates,
         buyer,
         label,
@@ -179,6 +189,7 @@ export function pricePromoCart(
         parts,
         delivery,
         codes.selectedPersonalId ?? undefined,
+        source?.minimumMinor,
       );
       priced.promo.alternative = {
         code: codes.alternative,

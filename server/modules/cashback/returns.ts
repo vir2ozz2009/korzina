@@ -20,7 +20,7 @@ function retainedUnits(state: CashbackOrderState, line: OrderLine, quantity: num
   return activeUnits(state, line)
     .toSorted(
       (a, b) =>
-        Number(!!a.promotionGroup) - Number(!!b.promotionGroup) ||
+        Number(!!(a.promotionGroup || a.favoriteProduct)) - Number(!!(b.promotionGroup || b.favoriteProduct)) ||
         b.goodsMinor - a.goodsMinor ||
         a.unitIndex - b.unitIndex,
     )

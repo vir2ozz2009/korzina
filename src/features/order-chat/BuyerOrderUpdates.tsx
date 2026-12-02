@@ -7,7 +7,7 @@ import { hasBuyerMarker } from "../../shared/shop-session";
 import { useContact } from "../contact";
 import { buyerChangeOrdersKey, buyerChatKey, orderRequest } from "../order-changes";
 
-type Signal = { topic: "orders"; id?: number };
+type Signal = { topic: "orders"; id?: number } | { topic: "pricing" };
 export function BuyerOrderUpdates() {
   const client = useQueryClient();
   const contact = useContact(false);
@@ -41,8 +41,11 @@ export function BuyerOrderUpdates() {
       });
     };
     function received(signal: Signal, broadcast: boolean) {
-      if (signal?.topic !== "orders") return;
-      refresh(signal.id);
+      if (signal?.topic === "pricing") {
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "favorite-product"] });
+        window.dispatchEvent(new Event("korzina:pricing"));
+      } else if (signal?.topic === "orders") refresh(signal.id);
+      else return;
       if (broadcast) channel?.postMessage(signal);
     }
     if (channel)
@@ -69,6 +72,7 @@ export function BuyerOrderUpdates() {
         await new Promise<void>((resolve) => {
           const timeout = setTimeout(() => connection.close(), 8_000);
           connection.onopen = () => {
+            if (delay > 1000) received({ topic: "pricing" }, true);
             clearTimeout(timeout);
             clearInterval(poll);
             poll = undefined;

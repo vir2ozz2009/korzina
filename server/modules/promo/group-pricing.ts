@@ -5,9 +5,13 @@ import type { BundleComponent } from "./group-catalog";
 import { groupHints } from "./group-hints";
 import { priceOffer, priceOptions } from "./group-offer";
 import { inScope } from "./group-terms";
+import { offerRank } from "./personal-tie";
 
-export type PriceScorer = (cart: Cart) => { total: number; usesCode: boolean };
+export type PriceScorer = ((cart: Cart) => { total: number; usesCode: boolean; valid?: boolean }) & {
+  positionIndependent?: boolean;
+};
 
+type Finish = (cart: Cart, lines: CartLine[], groups: CartAdjustment[]) => Cart;
 const manual = (offer: Candidate) => offer.terms.kind === "code";
 const unresolved = (lines: CartLine[], consumed: Map<string, number>) =>
   lines.flatMap((line) => {
@@ -25,13 +29,17 @@ function resolveGroups(
   standard: typeof calculatePromo,
   assessOffer: typeof assess,
   score?: PriceScorer,
+  finish?: Finish,
 ) {
   const source = cart.lines
     .filter((line) => line.available && line.quantity > 0)
-    .map((line) => ({ ...line, quantity: Math.min(line.quantity, line.stock ?? line.quantity) }))
+    .map((line) => ({
+      ...line,
+      quantity: Math.min(line.quantity, line.stock ?? line.quantity),
+    }))
     .filter((line) => line.quantity > 0)
     .sort((a, b) => a.variantId.localeCompare(b.variantId));
-  const initial = standard(cart, standardOffers, buyer, label, code);
+  const initial = finish ? finish(cart, source, []) : standard(cart, standardOffers, buyer, label, code);
   const active = groups
     .filter((offer) => !manual(offer) || offer.terms.code === code)
     .filter((offer) => !assessOffer(offer, source, buyer).reason)
@@ -40,15 +48,9 @@ function resolveGroups(
   const priority = (adjustments: CartAdjustment[]) =>
     Math.min(
       4,
-      ...adjustments.map((item) => {
+      ...adjustments.flatMap((item) => {
         const candidate = candidatesById.get(item.sourceId);
-        return candidate?.terms.kind === "code"
-          ? 3
-          : !candidate?.personal
-            ? 0
-            : candidate.personal.goal === "permanent"
-              ? 1
-              : 2;
+        return candidate ? [offerRank(candidate)] : [];
       }),
     );
   const initialScore = score?.(initial) ?? {
@@ -59,6 +61,8 @@ function resolveGroups(
     total: initial.totalMinor,
     adjustments: initial.adjustments,
     paid: initialScore.total,
+    valid: initialScore.valid !== false,
+    favorite: initial.adjustments.some((item) => item.kind === "favorite_product"),
     usesCode: initialScore.usesCode,
     priority: priority(initial.adjustments),
   };
@@ -73,24 +77,29 @@ function resolveGroups(
     if ((signatures.get(signature) ?? -1) >= savings) return;
     signatures.set(signature, savings);
     const legacy =
-      applied.length && standardOffers.length
+      applied.length && standardOffers.length && !finish
         ? standard({ ...cart, lines }, standardOffers, buyer, label, code)
         : undefined;
     if (applied.length) {
-      const adjustments = [...applied, ...(legacy?.adjustments ?? [])];
+      const adjustments = finish
+        ? finish(cart, lines, applied).adjustments
+        : [...applied, ...(legacy?.adjustments ?? [])];
       const total = (initial.itemsMinor ?? 0) + adjustments.reduce((sum, { amount }) => sum + amount, 0);
       const ranked = score?.({ ...cart, itemsMinor: initial.itemsMinor, totalMinor: total, adjustments }) ?? {
         total,
         usesCode: adjustments.some((item) => !!item.code),
       };
       const rank = priority(adjustments);
-      if (
-        ranked.total < best.paid ||
-        (ranked.total === best.paid &&
-          (Number(ranked.usesCode) < Number(best.usesCode) ||
-            (ranked.usesCode === best.usesCode && rank < best.priority)))
-      )
-        best = { total, adjustments, paid: ranked.total, usesCode: ranked.usesCode, priority: rank };
+      const valid = ranked.valid !== false;
+      const favorite = adjustments.some((item) => item.kind === "favorite_product");
+      const comparison =
+        Number(best.valid) - Number(valid) ||
+        ranked.total - best.paid ||
+        Number(favorite) - Number(best.favorite) ||
+        Number(ranked.usesCode) - Number(best.usesCode) ||
+        rank - best.priority;
+      if (comparison < 0)
+        best = { valid, favorite, total, adjustments, paid: ranked.total, usesCode: ranked.usesCode, priority: rank };
     }
     const choices = offers
       .flatMap((offer) => {
@@ -121,12 +130,20 @@ function resolveGroups(
     );
     const upper =
       savings + groupUpper - (legacy ?? initial).adjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
-    if (subtotal - upper > best.paid || (subtotal - upper === best.paid && !best.usesCode && best.priority === 0))
+    if (
+      !finish &&
+      (subtotal - upper > best.paid || (subtotal - upper === best.paid && !best.usesCode && best.priority === 0))
+    )
       return;
     for (const { offer } of choices) {
       const assessment = assessOffer(offer, lines, buyer);
-      for (const priced of priceOptions(offer, assessment.lines ?? [], label)) {
-        if (subtotal - upper === best.paid && !best.usesCode && best.priority === 0) return;
+      for (const priced of priceOptions(
+        offer,
+        assessment.lines ?? [],
+        label,
+        finish && score?.positionIndependent && choices.length === 1 && !standardOffers.length ? cart : undefined,
+      )) {
+        if (!finish && subtotal - upper === best.paid && !best.usesCode && best.priority === 0) return;
         search(
           unresolved(lines, priced.consumed),
           offers.filter((other) => other !== offer),
@@ -150,6 +167,7 @@ export function priceGroups(
   assessOffer: typeof assess,
   components?: ReadonlyMap<string, BundleComponent>,
   score?: PriceScorer,
+  finish?: Finish,
 ): Cart {
   const standardOffers = candidates.filter(({ terms }) => !terms.group);
   const groups = candidates.filter(({ terms }) => terms.group);
@@ -169,6 +187,7 @@ export function priceGroups(
         standard,
         assessOffer,
         score,
+        finish,
       );
       resolved.set(key, result);
     }

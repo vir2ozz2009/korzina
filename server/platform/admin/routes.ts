@@ -72,6 +72,8 @@ export const adminRoutes = new Hono<{
       result = await changeShop(c.env.PLATFORM, mutation, input, c.env, locked);
     }
     shopContexts.invalidate(id);
+    if (input.action === "feature" && input.key === "favoriteProduct")
+      await exports.Shop.get(exports.Shop.idFromName(id)).invalidateBuyerPricing();
     if (current) {
       const changedAddress = input.action === "data" && input.slug && input.slug !== current.slug;
       await Promise.all([

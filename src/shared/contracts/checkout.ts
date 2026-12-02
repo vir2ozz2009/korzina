@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CartAdjustment, CartLine } from "./cart";
+import type { Cart, CartAdjustment, CartLine } from "./cart";
 import type { CashbackSnapshot } from "./cashback";
 import type { DeliveryBenefit } from "./promo";
 import type { Receiving, ReceivingAvailability } from "./receiving";
@@ -44,6 +44,7 @@ type PurchaseLine = Pick<CartLine, "variantId" | "productId" | "name" | "unit" |
   image?: CartLine["image"];
 };
 export type PurchaseQuote = {
+  favoriteProduct?: Cart["favoriteProduct"];
   cashback?: CashbackSnapshot;
   revision: number;
   currency: string;
