@@ -175,7 +175,7 @@ export function CartView({
       {cart && currency && cart.lines.length > 0 && (
         <>
           {before}
-          <Card size="lg">
+          <Card size="lg" className="[&>.cart-favorite-prompt]:-mx-5">
             <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
               Ваш заказ
             </h2>
