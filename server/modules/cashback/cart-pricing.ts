@@ -15,6 +15,7 @@ export type CartCashbackState = {
   account: CashbackAccount | null;
   saved: { selection: CashbackSelection; accepted: string } | null;
   fulfillment?: string | null;
+  favoriteDelivery?: boolean;
   receiving?: string | null;
 };
 export function cashbackFingerprint(cart: Cart) {
@@ -42,7 +43,7 @@ export function priceCart(
   const selection = state.saved?.selection ?? { mode: "earn", amountMinor: null, withoutDiscounts: false };
   const without = !!source.cashback && state.program?.status === "active" && selection.withoutDiscounts;
   const settings =
-    (state.program?.published || cart.favoriteProduct) && state.fulfillment
+    (state.program?.published || state.favoriteDelivery) && state.fulfillment
       ? resolveFulfillment(state.fulfillment, source.maps ?? true)
       : null;
   const receiving = settings ? currentSelection(parseSelection(state.receiving ?? null), settings).receiving : null;
@@ -62,7 +63,7 @@ export function priceCart(
       }
     : cart;
   const priced =
-    source.promotions || (input.favoriteProduct && !without)
+    source.promotions || (input.favoriteProduct && !without) || (state.favoriteDelivery && deliveryContext?.applicable)
       ? pricePromoCart(
           storage,
           subject,

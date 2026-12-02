@@ -21,6 +21,7 @@ export function priceFavoriteRemainder(
   standard: typeof calculatePromo,
   assessOffer: typeof assess,
   score: PriceScorer,
+  minimumMinor: number,
 ): Cart {
   const choice = cart.favoriteProduct;
   if (!choice?.activeProductId || !cart.currency) throw new Error("Missing favorite price context");
@@ -126,7 +127,12 @@ export function priceFavoriteRemainder(
       groupTotal,
       counts,
       (lowerBound, minFavorite) => {
-        if (!best?.valid) return false;
+        if (!best) return false;
+        // Every descendant retains at least this much positional favorite discount.
+        // An impossible subtree competes only with other invalid results.
+        const couldMeetMinimum = groupTotal - minFavorite >= minimumMinor;
+        if (best.valid && !couldMeetMinimum) return true;
+        if (!best.valid && couldMeetMinimum) return false;
         const paid = lowerBound + bestDelivery;
         if (paid > best.paid) return true;
         // The zero-favorite extreme was evaluated first. Once the same basket offer

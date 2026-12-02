@@ -154,7 +154,11 @@ const cartIssue = z.object({
   remaining: z.number().int().nonnegative().optional(),
   unavailable: z.boolean().optional(),
 });
-const cartReview = z.object({ beforeMinor: money, changes: z.array(cartIssue) });
+const cartReview = z.object({
+  beforeMinor: money,
+  includesDelivery: z.literal(true).optional(),
+  changes: z.array(cartIssue),
+});
 const baseCartContract = z.object({
   favoriteProduct: z
     .object({

@@ -95,6 +95,7 @@ export function calculatePromo(
             calculateStandard,
             assess,
             score,
+            minimumMinor,
           )
       : undefined;
   return priceDelivery(

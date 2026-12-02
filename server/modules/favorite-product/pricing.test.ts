@@ -198,3 +198,38 @@ it("ЛТ-12 списывает только с обычных товаров, п
     favoriteProduct: { choiceRevision: 1 },
   });
 });
+
+it("FIX1 при выключении сохраняет известную доставку, предупреждает о росте с 110 до 130", async () => {
+  const { actor, read } = await fixture();
+  await catalogSql("DELETE FROM settings WHERE key='cashback_program'");
+  await catalogSql(
+    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+  );
+  const receiving = {
+    mode: "delivery",
+    point: { lat: 10.7769, lon: 106.7009 },
+    address: "Учебный дом",
+    apartment: "1",
+  };
+  expect((await buy("receiving", { receiving, expectedRevision: 2, complete: true }, actor.Cookie)).status).toBe(200);
+  const one = await (
+    await buy("cart", { variantId: "sku-01", quantity: 1, expectedRevision: 3 }, actor.Cookie)
+  ).json<Cart>();
+  expect(one).toMatchObject({ totalMinor: 8000, delivery: { feeMinor: 3000 } });
+  const old = await getQuote(actor.Cookie);
+  const statement = featureStatement("lavka", "favoriteProduct", false);
+  await env.PLATFORM.prepare(statement.sql)
+    .bind(...statement.params)
+    .run();
+  const current = await read();
+  expect(current).toMatchObject({
+    totalMinor: 10000,
+    delivery: { feeMinor: 3000 },
+    review: { beforeMinor: 11000, includesDelivery: true },
+    lines: [{ quantity: 1 }],
+  });
+  expect((await buy("checkout", { payment: "cash", quoteRevision: old.quoteRevision }, actor.Cookie)).status).toBe(409);
+  expect((await buy("quote", {}, actor.Cookie)).status).toBe(409);
+  expect((await buy("cart", { confirm: true, expectedRevision: current.revision }, actor.Cookie)).status).toBe(200);
+  expect(await getQuote(actor.Cookie)).toMatchObject({ totalMinor: 13000 });
+});

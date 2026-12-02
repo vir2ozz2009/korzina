@@ -51,11 +51,26 @@ export function previousFavoritePrice(state: ReturnType<typeof readCartState>, p
   return { state: undefined, payable: previous.totalMinor + (previous.delivery?.feeMinor ?? 0) };
 }
 
+export function containsFavorite(cart: Cart) {
+  const activeProductId = cart.favoriteProduct?.activeProductId;
+  return !!activeProductId && cart.lines.some((line) => line.available && line.productId === activeProductId);
+}
+
 export function reconcileFavoritePrice(cart: Cart, saved: SavedQuote["favorite"]) {
-  if (JSON.stringify(saved?.state) === JSON.stringify(cart.favoriteProduct)) return false;
+  const stateChanged = JSON.stringify(saved?.state) !== JSON.stringify(cart.favoriteProduct);
   const payable = cart.totalMinor + (cart.delivery?.feeMinor ?? 0);
-  if (saved && payable > saved.payable) {
-    cart.review ??= { beforeMinor: saved.payable, changes: [] };
+  if (!stateChanged && !containsFavorite(cart)) return false;
+  const goodsChanged = saved?.goodsMinor !== undefined && saved.goodsMinor !== cart.totalMinor;
+  if (!stateChanged && saved?.payable === payable && !goodsChanged) return false;
+  // The receiving command increments the cart revision. Its new tariff is the buyer's
+  // own change; with an unchanged revision even a delivery-only price increase is external.
+  const receivingOnly = !stateChanged && saved?.revision !== cart.revision && saved?.goodsMinor === cart.totalMinor;
+  if (saved && !receivingOnly && payable > saved.payable) {
+    cart.review = {
+      beforeMinor: cart.review?.includesDelivery ? cart.review.beforeMinor : saved.payable,
+      includesDelivery: true,
+      changes: cart.review?.changes ?? [],
+    };
     cart.revision++;
   }
   return true;

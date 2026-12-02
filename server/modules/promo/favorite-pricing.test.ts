@@ -4,6 +4,7 @@ import { calculateCashback } from "../cashback/calculate";
 import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
 import { retainedPromos } from "../order-changes/promo-lines";
 import { calculatePromo } from "./calculate";
+import { orderMinimumBase } from "./delivery-calculation";
 import { calc, line, offer } from "./favorite-pricing-fixture";
 
 it("ЛТ-02/08/17 применяет процент к каждой фасовке от обычной цены с округлением вверх, акция выигрывает равенство", () => {
@@ -189,4 +190,15 @@ it("набор сохраняет вес акционных фасовок и о
     lines: [{ totalMinor: 4000 }, { totalMinor: 8000 }],
     adjustments: [{ amount: -3000 }],
   });
+});
+
+it("FIX1 недостижимый минимум не перебирает 21^5 распределений, достижимый минимум сохраняет допустимый вариант", () => {
+  const lines = Array.from({ length: 5 }, (_, i) => line(String(i), (100 + i) * 100, 20, { productId: "a" }));
+  const auto = offer("automatic", { discount: { type: "percent", value: 1000 } });
+  const start = performance.now();
+  const result = calc(lines, [auto], "RUB", 2000000);
+  expect(result.totalMinor).toBe(812000);
+  expect(2000000 - orderMinimumBase(result)).toBe(1188000);
+  expect(performance.now() - start).toBeLessThan(500);
+  expect(calc([line("a", 10000, 2)], [auto], "RUB", 19000).totalMinor).toBe(18000);
 });

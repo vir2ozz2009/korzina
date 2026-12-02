@@ -42,6 +42,8 @@ export function readCartState(
   const cashback = source.cashback && customer.startsWith("telegram:");
   const fulfillmentPrograms = [
     favorite && "fp.value IS NOT NULL",
+    customer.startsWith("telegram:") &&
+      "(json_type(c.quote,'$.favorite.state')='object' OR json_extract(c.quote,'$.favorite.payable')>json_extract(c.quote,'$.favorite.goodsMinor'))",
     cashback && "EXISTS(SELECT 1 FROM settings WHERE key='cashback_program')",
   ]
     .filter(Boolean)
@@ -107,6 +109,10 @@ export function readCartState(
     legacyPrices: !!saved?.lines.length && !saved.favorite && !!favoriteProduct?.activeProductId,
     minimumMinor: source.minimumMinor ?? row.minimum_minor ?? 0,
     cashbackState: {
+      favoriteDelivery:
+        !!favoriteProduct ||
+        !!saved?.favorite?.state ||
+        (saved?.favorite?.goodsMinor !== undefined && saved.favorite.payable > saved.favorite.goodsMinor),
       fulfillment: row.cashback_fulfillment,
       receiving: row.cashback_receiving,
       program: row.cashback_program ? (JSON.parse(row.cashback_program) as CashbackProgram) : null,

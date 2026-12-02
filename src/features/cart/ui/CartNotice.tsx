@@ -38,7 +38,12 @@ export function CartNotice({
         <p className="text-label">В корзине изменились условия</p>
         <p className="text-body">
           Итог: <del>{formatMinor(cart.review.beforeMinor, cart.currency)}</del> →{" "}
-          <strong>{formatMinor(cart.totalMinor, cart.currency)}</strong>
+          <strong>
+            {formatMinor(
+              cart.totalMinor + (cart.review.includesDelivery ? (cart.delivery?.feeMinor ?? 0) : 0),
+              cart.currency,
+            )}
+          </strong>
         </p>
       </Card>
     );

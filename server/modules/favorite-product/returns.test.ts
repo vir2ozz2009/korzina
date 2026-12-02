@@ -1,10 +1,11 @@
 import { beforeAll, expect, it } from "vitest";
 import type { OrderResult } from "../../../src/shared/contracts/checkout";
-import type { CompositionQuote } from "../../../src/shared/contracts/order-changes";
+import type { CompositionEdits, CompositionQuote } from "../../../src/shared/contracts/order-changes";
 import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
 import { catalogSql } from "../catalog/testing";
 import { buy, getQuote, setupCheckout } from "../checkout/testing";
+import { favoritePricingFixture } from "./pricing-fixture";
 import { buyer, confirm, post, sellerPath, shop, terms } from "./testing";
 
 beforeAll(setupPlatform);
@@ -73,5 +74,42 @@ it("ЛТ-14 оплаченные 290 ₽ → возвращаем исходны
     totalMinor: 21000,
     deliveryMinor: 3000,
     adjustments: [{ rateBps: 2000, amount: -2000, allocations: [{ units: [{ quantity: 1, paidMinor: 8000 }] }] }],
+  });
+});
+
+it("FIX1 согласованная новая строка того же SKU сохраняет 2×100 отдельно от исходных 2×80, возврат 100", async () => {
+  await catalogSql("UPDATE products SET sale_pause=NULL WHERE id='product-01'");
+  const { actor, owner } = await favoritePricingFixture();
+  const quote = await getQuote(actor.Cookie);
+  const placed = await buy("checkout", { quoteRevision: quote.quoteRevision, payment: "cash" }, actor.Cookie);
+  const order = await placed.json<OrderResult>();
+  expect(order.totalMinor).toBe(16000);
+  await catalogSql("UPDATE orders SET status='accepted',payment_status='confirmed' WHERE number=?", order.number);
+  const path = `/api/seller/orders/${order.number}/composition`;
+  const propose = async (input: CompositionEdits) => {
+    const preview = await (await postAuth(`${path}/quote?store=lavka`, input, owner.headers)).json<CompositionQuote>();
+    const h = { ...owner.headers, "Idempotency-Key": crypto.randomUUID() };
+    const apply = () => postAuth(`${path}?store=lavka`, { ...input, quote: preview.quote }, h);
+    const saved = await (await apply()).json<{ composition: { id: string } }>();
+    expect(await (await apply()).json()).toEqual(saved);
+    return { preview, saved };
+  };
+  const added = await propose({ expectedVersion: 0, edits: [{ kind: "add", variantId: "sku-01", quantity: 2 }] });
+  const result = await postAuth(
+    `/api/orders/${order.number}/composition?shop=lavka`,
+    { expectedVersion: 1, changeId: added.saved.composition.id, lineId: "add:sku-01", decision: "accept" },
+    actor,
+  );
+  expect(result.status).toBe(200);
+  const reduced = await propose({
+    expectedVersion: 2,
+    edits: [{ kind: "unavailable", lineId: "add:sku-01", quantity: 1 }],
+  });
+  expect(reduced.preview.lines[0]).toMatchObject({ deltaMinor: -10000, after: { totalMinor: 10000 } });
+  const current = await (await getAuth(`/api/checkout/orders/${order.number}?shop=lavka`, actor)).json<OrderResult>();
+  expect(current).toMatchObject({
+    totalMinor: 26000,
+    lines: [{ totalMinor: 16000 }, { totalMinor: 10000 }],
+    adjustments: [{ amount: -4000, allocations: [{ units: [{ quantity: 2, paidMinor: 8000 }] }] }],
   });
 });

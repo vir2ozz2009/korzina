@@ -12,7 +12,7 @@ import { publicCartPromos } from "../promo/public-cart";
 import { readCartState } from "./cart-state";
 import { changePersonalSelection } from "./personal-selection";
 import { type CartSource, savedQuote } from "./quote";
-import { persistCart, previousFavoritePrice, reconcileFavoritePrice } from "./read";
+import { containsFavorite, persistCart, previousFavoritePrice, reconcileFavoritePrice } from "./read";
 
 export { readCartState } from "./cart-state";
 
@@ -82,10 +82,12 @@ export function changeCart(
     } = current;
     const reprice = (value: Cart) => priceCart(storage, customer, source, value, codes, current.hasAutomatic, cash);
     const baseline = previousFavoritePrice(current, reprice);
-    if (baseline && JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct)) {
+    if (
+      baseline &&
+      (containsFavorite(cart) || JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
+    ) {
       const priced = reprice(cart);
-      reconcileFavoritePrice(priced, baseline);
-      if (priced.review) {
+      if (reconcileFavoritePrice(priced, baseline) && priced.review) {
         persistCart(storage, customer, priced);
         return new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart: priced });
       }

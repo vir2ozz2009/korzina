@@ -36,6 +36,7 @@ export function retainedPromos(
   line: OrderLine,
   quantity: number,
 ) {
+  if (orderLineKey(line) !== line.variantId) return new Map<Allocation, Allocation>();
   const hasFavorite =
     snapshot.favoriteProduct?.activeProductId || snapshot.adjustments?.some((item) => item.kind === "favorite_product");
   const parts =
