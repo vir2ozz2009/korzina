@@ -12,7 +12,7 @@ import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
 import { OrderMoneyTotals } from "./OrderMoneyTotals";
 import { paymentLabel } from "./OrderPaymentSheet";
-import type { OrderAction } from "./order-actions";
+import { noMoneyRefund, type OrderAction } from "./order-actions";
 import { ReceiptDocument } from "./ReceiptDocument";
 
 export function OrderDetails({
@@ -145,10 +145,14 @@ export function OrderDetails({
           {fulfillment.mode === "delivery" && fulfillment.payee === "courier" && (
             <p>Доставку оплачивают курьеру{fulfillment.feeMinor !== null && ` · ${amount(fulfillment.feeMinor)}`}</p>
           )}
-          {(order.totalMinor > 0 || balance.paidMinor > 0) && (
-            <p>
-              {paymentLabel[balance.latestPayment?.method ?? order.payment]} · Получено {amount(balance.paidMinor)}
-            </p>
+          {order.stage === "cancelled" && noMoneyRefund(order) ? (
+            <p>Оплата не получена — возврата денег нет</p>
+          ) : (
+            (order.totalMinor > 0 || balance.paidMinor > 0) && (
+              <p>
+                {paymentLabel[balance.latestPayment?.method ?? order.payment]} · Получено {amount(balance.paidMinor)}
+              </p>
+            )
           )}
           {balance.refundMinor > 0 && (
             <p className="text-label">

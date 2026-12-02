@@ -37,3 +37,20 @@ export function rollbackStage(stage: OrderStage, delivery: boolean): OrderStage 
 export function isHandoff(action: OrderAction): action is Handoff {
   return action === "handOver" || action === "markPickedUp" || action === "complete";
 }
+
+/** Неоплаченный заказ к отмене/отменённый: деньги не получены, денежного возврата нет (cashback §2 «Заказ · отмена»). */
+export function noMoneyRefund(order: {
+  totalMinor: number;
+  paymentStatus: string;
+  returnedMinor?: number;
+  balance: { paidMinor: number; refundMinor: number };
+}) {
+  return (
+    order.totalMinor > 0 &&
+    order.balance.paidMinor === 0 &&
+    order.balance.refundMinor === 0 &&
+    !order.returnedMinor &&
+    order.paymentStatus !== "pending_review" &&
+    order.paymentStatus !== "confirmed"
+  );
+}
