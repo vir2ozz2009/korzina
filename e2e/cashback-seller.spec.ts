@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import type { CashbackProgram } from "../src/shared/contracts/cashback";
+import { expect, type Page, test } from "./test";
 
 async function capture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);

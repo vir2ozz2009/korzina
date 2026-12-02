@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { checkPromoReportRevocation } from "./promo-report-revocation";
+import { expect, test } from "./test";
 
 test("12.1 §1 · M4: промокод закрывает шторку Mini App даже без завершения анимации", async ({ page }) => {
   await page.addInitScript(() => {

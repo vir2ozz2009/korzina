@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ page }, testInfo) => {
   const shop = {

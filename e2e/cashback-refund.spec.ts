@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { cashbackRefundFixture } from "./cashback-refund-fixture";
+import { expect, test } from "./test";
 
 test("13.2 seller previews both refund shares and confirms the later money payment separately", async ({ page }) => {
   const fixture = await cashbackRefundFixture(page);

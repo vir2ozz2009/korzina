@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { exampleFixture, storefrontFixture } from "./promo-cart-fixture";
+import { expect, type Page, test } from "./test";
 
 const money = (value: number) => new RegExp(`${value.toLocaleString("ru-RU").replace(/\s/gu, "\\s")}\\s*₽`);
 

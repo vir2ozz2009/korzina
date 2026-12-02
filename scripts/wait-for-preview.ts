@@ -35,7 +35,7 @@ while (true) {
       const revision = /<meta[^>]*name="build-revision"[^>]*content="([a-f0-9]+)"/.exec(html)?.[1];
       console.log(`Preview revision: ${revision ?? "missing"}; expected ${PR_HEAD_SHA}`);
       if (!page.ok || revision !== PR_HEAD_SHA) continue;
-      if (!(await publishedAssetsReady(documentUrl, html))) {
+      if (!(await publishedAssetsReady(documentUrl, html, PR_HEAD_SHA, deadline))) {
         console.log("Preview static files are still publishing.");
         continue;
       }

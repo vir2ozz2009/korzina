@@ -23,10 +23,10 @@ jobs:
       ui: ${{ steps.scope.outputs.ui }}
       localFiles: ${{ steps.scope.outputs.localFiles }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - id: scope
@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -52,30 +52,75 @@ jobs:
           test -f scripts/check-arch.ts
       - run: npm run check:fast
       - run: npx vitest run --project unit scripts/arch-rules.test.ts
-  code:
+  fast:
     needs: scope
     if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run check:fast
+      - run: npx knip
+  vitest:
+    needs: scope
+    if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+        if: needs.scope.outputs.mode == 'full'
+      - run: npm run test:related
+        if: needs.scope.outputs.mode == 'scoped'
+        env:
+          TEST_BASE_REF: ${{ github.event.pull_request.base.sha }}
+  builds:
+    needs: scope
+    if: needs.scope.outputs.builds == 'true' || needs.scope.outputs.ui != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      - run: npm run check
-        if: needs.scope.outputs.mode == 'full'
-      - run: npm run check:fast && npx knip && npm run test:related
-        if: needs.scope.outputs.mode == 'scoped'
-        env:
-          TEST_BASE_REF: ${{ github.event.pull_request.base.sha }}
-      - run: npm run check:build
-        if: needs.scope.outputs.mode == 'scoped' && needs.scope.outputs.builds == 'true'
+      - run: npm run build:prod
+        if: needs.scope.outputs.builds == 'true'
+      - run: node scripts/check-bundle.ts --prod
+        if: needs.scope.outputs.builds == 'true'
+      - run: npm run build
+      - run: node scripts/check-bundle.ts
+        if: needs.scope.outputs.builds == 'true'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.scope.outputs.ui != '[]'
+        with:
+          name: demo-build-${{ github.event.pull_request.head.sha }}
+          path: .cloudflare/output/
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
       - run: npm run platform:setup -- --local --seed
+        if: needs.scope.outputs.builds == 'true'
+      - run: node scripts/check-asset-guard.ts
         if: needs.scope.outputs.builds == 'true'
       - run: node scripts/built-demo-smoke.ts
         if: needs.scope.outputs.builds == 'true'
@@ -87,8 +132,8 @@ jobs:
     outputs:
       url: ${{ steps.preview.outputs.url }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - id: preview
@@ -116,8 +161,8 @@ jobs:
       CI_BROWSER_REPORT: '1'
       CI_REQUIRED_IMAGES: ${{ (matrix.suite.name == 'core' || contains(matrix.suite.files, 'e2e/smoke')) && 'home-390.png,product-390.png,category-kit-360-0.png,category-kit-360-1.png,category-kit-360-2.png,category-kit-360-3.png,category-kit-390-0.png,category-kit-390-1.png,category-kit-390-2.png,category-kit-390-3.png,category-kit-412-0.png,category-kit-412-1.png,category-kit-412-2.png,category-kit-412-3.png' || '' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -128,7 +173,7 @@ jobs:
         timeout-minutes: 6
         env:
           SMOKE_FILES: ${{ matrix.suite.files }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pr-browser-result-${{ matrix.suite.name }}
@@ -136,7 +181,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   ui:
-    needs: scope
+    needs: [scope, builds]
     if: needs.scope.outputs.ui != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -148,20 +193,23 @@ jobs:
       E2E_BUILT: '1'
       CI_BROWSER_REPORT: '1'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      - run: npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-build-${{ github.event.pull_request.head.sha }}
+          path: .cloudflare/output/
       - run: npm run platform:setup -- --local --seed
       - run: npm run test:e2e -- "$SMOKE_FILES"
         timeout-minutes: 5
         env:
           SMOKE_FILES: ${{ matrix.suite.files }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pr-browser-result-${{ matrix.suite.name }}
@@ -176,8 +224,8 @@ jobs:
     env:
       CI_BROWSER_REPORT: '1'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -189,7 +237,7 @@ jobs:
         timeout-minutes: 4
         env:
           SMOKE_FILES: ${{ needs.scope.outputs.localFiles }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pr-browser-result-local
@@ -198,7 +246,7 @@ jobs:
           if-no-files-found: error
   check:
     if: always() && github.event.pull_request.draft == false
-    needs: [scope, tooling, code, preview, browser, ui, local]
+    needs: [scope, tooling, fast, vitest, builds, preview, browser, ui, local]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
@@ -207,7 +255,10 @@ jobs:
           MODE: ${{ needs.scope.outputs.mode }}
           SCOPE: ${{ needs.scope.result }}
           TOOLING: ${{ needs.tooling.result }}
-          CODE: ${{ needs.code.result }}
+          FAST: ${{ needs.fast.result }}
+          VITEST: ${{ needs.vitest.result }}
+          BUILDS: ${{ needs.builds.result }}
+          RUN_BUILDS: ${{ needs.scope.outputs.builds }}
           PREVIEW: ${{ needs.preview.result }}
           BROWSER: ${{ needs.browser.result }}
           LOCAL: ${{ needs.local.result }}
@@ -223,13 +274,20 @@ jobs:
           fi
           case "$MODE" in
             docs)
-              test "$TOOLING/$CODE/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped/skipped ;;
+              test "$TOOLING/$FAST/$VITEST/$BUILDS/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped/skipped/skipped/skipped ;;
             tooling)
               test "$TOOLING" = success
-              test "$CODE/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped ;;
+              test "$FAST/$VITEST/$BUILDS/$PREVIEW/$BROWSER/$LOCAL" = skipped/skipped/skipped/skipped/skipped/skipped ;;
             full|scoped)
               test "$TOOLING" = skipped
-              test "$CODE" = success
+              test "$FAST" = success
+              test "$VITEST" = success
+              case "$RUN_BUILDS" in
+                true) test "$BUILDS" = success ;;
+                false)
+                  if [ "$UI_MATRIX" = '[]' ]; then test "$BUILDS" = skipped; else test "$BUILDS" = success; fi ;;
+                *) exit 1 ;;
+              esac
               test "$PREVIEW" = success
               test "$BROWSER" = success
               case "$RUN_LOCAL" in

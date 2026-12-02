@@ -63,13 +63,19 @@ describe("CI workflow contract", () => {
     const runtime = scope.mode === "full" || scope.mode === "scoped";
     expect(selected(demo, "ready", scope)).toBe(runtime);
     expect(selected(demo, "browser", scope)).toBe(runtime);
+    expect(selected(check, "fast", scope)).toBe(runtime);
+    expect(selected(check, "vitest", scope)).toBe(runtime);
+    expect(selected(check, "builds", scope)).toBe(scope.builds || scope.ui.length > 0);
     expect(selected(check, "local", scope)).toBe(scope.local);
     expect(selected(check, "ui", scope)).toBe(scope.ui.length > 0);
     const env: Record<string, string> = {
       MODE: scope.mode,
       SCOPE: "success",
       TOOLING: scope.mode === "tooling" ? "success" : "skipped",
-      CODE: runtime ? "success" : "skipped",
+      FAST: runtime ? "success" : "skipped",
+      VITEST: runtime ? "success" : "skipped",
+      BUILDS: scope.builds || scope.ui.length ? "success" : "skipped",
+      RUN_BUILDS: String(scope.builds),
       PREVIEW: runtime ? "success" : "skipped",
       BROWSER: runtime ? "success" : "skipped",
       UI: scope.ui.length ? "success" : "skipped",
@@ -78,7 +84,7 @@ describe("CI workflow contract", () => {
       RUN_LOCAL: String(scope.local),
     };
     expect(runGate(env)).toBe(0);
-    for (const job of ["SCOPE", "TOOLING", "CODE", "PREVIEW", "BROWSER", "UI", "LOCAL"]) {
+    for (const job of ["SCOPE", "TOOLING", "FAST", "VITEST", "BUILDS", "PREVIEW", "BROWSER", "UI", "LOCAL"]) {
       for (const result of ["success", "failure", "cancelled", "skipped"])
         if (result !== env[job]) expect(runGate({ ...env, [job]: result }), `${job}=${result}`).not.toBe(0);
     }
@@ -124,4 +130,13 @@ it("manual demo smoke uses the full release suite on main even for a docs-only r
   expect(evaluate(mode, "push", "refs/heads/main", "scoped")).toBe("scoped");
   expect(evaluate(stepGuard, "workflow_dispatch", "refs/heads/main", "docs")).toBe(false);
   expect(evaluate(stepGuard, "push", "refs/heads/main", "docs")).toBe(true);
+});
+
+it("UI consumes the single emitted demo build and does not rebuild it", () => {
+  const ui = check.slice(check.indexOf("  ui:\n"), check.indexOf("  local:\n"));
+  expect(ui).toContain("needs: [scope, builds]");
+  expect(ui).toContain("actions/download-artifact@");
+  expect(ui).toContain("path: .cloudflare/output/");
+  expect(ui).not.toContain("run: npm run build");
+  expect(check).toContain("node scripts/check-asset-guard.ts");
 });

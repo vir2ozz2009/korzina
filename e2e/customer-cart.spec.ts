@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: buyer can select a smaller personal discount and restore automatic choice", async ({ page }) => {
   let selected: string | null = null;
@@ -79,4 +79,37 @@ test("13.1: buyer can select a smaller personal discount and restore automatic c
   await expect(page.getByRole("radio", { name: /5%/u })).toBeChecked();
   await page.getByRole("radio", { name: "Выгоднее автоматически" }).click();
   await expect(page.getByRole("radio", { name: "Выгоднее автоматически" })).toBeChecked();
+  await test.step("CI-STABLE: one preload recovery preserves the cart and session", async () => {
+    const snapshot = await page.evaluate(() =>
+      Object.entries(localStorage).filter(([key]) => key.startsWith("korzina/cart/v1/")),
+    );
+    expect(snapshot).toHaveLength(1);
+    const cookies = (await page.context().cookies()).map(({ name, value }) => ({ name, value }));
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/")) writes.push(request.url());
+    });
+    let navigations = 0;
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) navigations++;
+    });
+    await Promise.all([
+      page.waitForEvent("domcontentloaded"),
+      page.evaluate(() => window.dispatchEvent(new Event("vite:preloadError", { cancelable: true }))),
+    ]);
+    await expect(page.getByText("Учебный товар", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("korzina:preload-reloaded"))).toBe("1");
+    expect(
+      await page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("korzina/cart/v1/"))),
+    ).toEqual(snapshot);
+    expect((await page.context().cookies()).map(({ name, value }) => ({ name, value }))).toEqual(cookies);
+    expect(await page.evaluate(() => window.dispatchEvent(new Event("vite:preloadError", { cancelable: true })))).toBe(
+      true,
+    );
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    expect(navigations).toBe(1);
+    expect(writes).toEqual([]);
+  });
 });

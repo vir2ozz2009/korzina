@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: buyer sees personal offers in profile", async ({ page }) => {
   await page.route(/\/api\/profile\/offers(?:\?|$)/u, (route) =>

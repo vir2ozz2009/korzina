@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: group result opens an offer and Back restores the result", async ({ page }, testInfo) => {
   const shop = {

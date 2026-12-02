@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { cashbackFixture } from "./cashback-fixture";
+import { expect, test } from "./test";
 
 test("13.2 buyer spends, edits and restores the amount; comparison requires explicit selection", async ({
   page,

@@ -5,8 +5,12 @@
     "cloudflare.config.ts",
     "e2e/worker.ts",
     "scripts/l2-drill/repeat-worker.ts",
-    "scripts/l1-drill/worker.ts"
+    "scripts/l1-drill/worker.ts",
+    "scripts/fixtures/asset-guard.config.ts",
+    "scripts/fixtures/asset-guard.probe.ts"
   ],
   "project": ["src/**/*.{ts,tsx,css}", "server/**/*.ts", "scripts/**/*.ts", "*.ts", "e2e/**/*.ts"],
-  "drizzle": { "config": ["drizzle.*.config.ts"] }
+  "drizzle": {
+    "config": ["drizzle.*.config.ts"]
+  }
 }

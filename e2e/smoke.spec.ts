@@ -1,7 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
 import { checkContent } from "./content";
 import { cartClick } from "./home-cart";
 import { expectCategoryFrames, expectSquarePhotos } from "./photo-frames";
+import { expect, type Page, test } from "./test";
 
 async function checkWidths(page: Page, screen?: "home" | "product") {
   if (screen) await checkContent(page, screen);

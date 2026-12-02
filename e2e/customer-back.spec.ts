@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: order opens customer and Back returns to the same order", async ({ page }, testInfo) => {
   const shop = {

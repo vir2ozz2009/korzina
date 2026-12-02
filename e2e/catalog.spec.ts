@@ -1,7 +1,7 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { browseCatalog, searchCatalog, shopByList } from "./catalog-journeys";
 import { freshPage } from "./fresh-page";
 import { captureApi, cartClick, openCart, openHome } from "./home-cart";
+import { type APIRequestContext, expect, type Page, test } from "./test";
 
 test("13.1-IPH-01: native product link preserves the shop after returning from profile", async ({ page }) => {
   await page.goto("/?shop=test2");
