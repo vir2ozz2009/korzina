@@ -1,4 +1,5 @@
 import type { OrderStage } from "../../../../shared/contracts/buyer-order";
+import type { TopUpConfirmation } from "../../../../shared/contracts/order-refund";
 import type { SellerOrderCommand } from "../../../../shared/contracts/seller-order";
 
 export type Handoff = "handOver" | "markPickedUp" | "complete";
@@ -36,4 +37,23 @@ export function rollbackStage(stage: OrderStage, delivery: boolean): OrderStage 
 }
 export function isHandoff(action: OrderAction): action is Handoff {
   return action === "handOver" || action === "markPickedUp" || action === "complete";
+}
+
+/** Неоплаченный заказ к отмене/отменённый: деньги не получены, денежного возврата нет (cashback §2 «Заказ · отмена»). */
+export function noMoneyRefund(order: {
+  totalMinor: number;
+  paymentStatus: string;
+  returnedMinor?: number;
+  topUp?: TopUpConfirmation;
+  balance: { paidMinor: number; refundMinor: number };
+}) {
+  return (
+    order.totalMinor > 0 &&
+    order.balance.paidMinor === 0 &&
+    order.balance.refundMinor === 0 &&
+    !order.returnedMinor &&
+    order.topUp?.status !== "pending_review" &&
+    order.paymentStatus !== "pending_review" &&
+    order.paymentStatus !== "confirmed"
+  );
 }

@@ -5,7 +5,7 @@ import { Radio } from "../../../../ui/Radio";
 import { Sheet } from "../../../../ui/Sheet";
 import { TextArea } from "../../../../ui/TextArea";
 import { methodLabel, stageLabel } from "./OrderIndicators";
-import { type Handoff, mainAction, rollbackStage } from "./order-actions";
+import { type Handoff, mainAction, noMoneyRefund, rollbackStage } from "./order-actions";
 
 export type StageSheetAction = Handoff | "markReady" | "cancel" | "rollback" | "waiveDue" | "markRefundReturned";
 export function OrderStageSheet({
@@ -71,6 +71,9 @@ export function OrderStageSheet({
             Заказ №{order.number} · {methodLabel[order.receiving.mode]}
             {order.time && ` · ${order.time.date} ${order.time.slotId ?? ""}`}
           </p>
+        )}
+        {action === "cancel" && order.permissions.payments && noMoneyRefund(order) && (
+          <p className="text-meta text-muted-foreground">Оплата не получена — возврата денег нет</p>
         )}
         {withReason && (
           <TextArea
