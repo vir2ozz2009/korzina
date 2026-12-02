@@ -5,6 +5,7 @@ export class ShopChanges {
   compositionDueAt?: number;
   catalogChanged = false;
   settingsChanged = false;
+  pricingCustomer?: string | null;
 
   order(number: number) {
     this.orders.add(number);

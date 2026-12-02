@@ -1,9 +1,13 @@
 import type { CashbackAccount, CashbackProgram, CashbackSelection } from "../../../src/shared/contracts/cashback";
 import type { CommandIdentity } from "../../middleware/idempotency";
+import { favoriteCartState } from "../favorite-product/cart-context";
+import { projectFavoriteProduct } from "../favorite-product/projection";
 import { automaticPromoWhere, effectivePrice } from "../promo/cart";
 import { type CartSource, reconcileQuote, type SavedQuote, toLine } from "./quote";
 
 type CartState = {
+  favorite_program: string | null;
+  minimum_minor: number | null;
   cashback_program: string | null;
   cashback_selection: string | null;
   cashback_account: string | null;
@@ -34,17 +38,30 @@ export function readCartState(
     ? `'nextPriceAt',CASE WHEN v.promo_starts_at>${now} THEN v.promo_starts_at
           WHEN v.promo_ends_at>${now} THEN v.promo_ends_at END,`
     : "";
+  const favorite = !!source.favoriteProduct && customer.startsWith("telegram:");
+  const cashback = source.cashback && customer.startsWith("telegram:");
+  const fulfillmentPrograms = [
+    favorite && "fp.value IS NOT NULL",
+    customer.startsWith("telegram:") &&
+      "(json_type(c.quote,'$.favorite.state')='object' OR json_extract(c.quote,'$.favorite.payable')>json_extract(c.quote,'$.favorite.goodsMinor'))",
+    cashback && "EXISTS(SELECT 1 FROM settings WHERE key='cashback_program')",
+  ]
+    .filter(Boolean)
+    .join(" OR ");
   const variantId = variantIds[0] ?? "";
   const batch = variantIds.length > 1;
   const row = storage.sql
     .exec<CartState>(
       `SELECT COALESCE(c.revision,0) AS revision,s.currency,c.quote,i.fingerprint,i.response,c.promo_code,c.promo_alternative,c.selected_personal_offer,
+      ${favorite ? "fp.value" : "NULL"} AS favorite_program,
+      ${favorite && source.minimumMinor === undefined ? "CASE WHEN fp.value IS NOT NULL THEN (SELECT json_extract(value,'$.minimumMinor') FROM settings WHERE key='purchase_payment') END" : "NULL"} AS minimum_minor,
+      ${fulfillmentPrograms && !source.deliveryContext ? `CASE WHEN ${fulfillmentPrograms} THEN (SELECT value FROM settings WHERE key='fulfillment') END` : "NULL"} AS cashback_fulfillment,
+      c.receiving AS cashback_receiving,
       ${
-        source.cashback && customer.startsWith("telegram:")
+        cashback
           ? `(SELECT value FROM settings WHERE key='cashback_program') AS cashback_program,c.cashback_selection,
-      CASE WHEN EXISTS(SELECT 1 FROM settings WHERE key='cashback_program') THEN (SELECT value FROM settings WHERE key='fulfillment') END AS cashback_fulfillment,c.receiving AS cashback_receiving,
       (SELECT json_object('availableMinor',available_minor,'reservedMinor',reserved_minor,'correctionMinor',correction_minor,'revision',revision,'currency',currency) FROM cashback_accounts WHERE customer=?) AS cashback_account,`
-          : `NULL AS cashback_program,${customer.startsWith("telegram:") ? "c.cashback_selection" : "NULL"} AS cashback_selection,NULL AS cashback_account,NULL AS cashback_fulfillment,NULL AS cashback_receiving,`
+          : `NULL AS cashback_program,${customer.startsWith("telegram:") ? "c.cashback_selection" : "NULL"} AS cashback_selection,NULL AS cashback_account,`
       }
       ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))})` : "0"} AS has_automatic,
       (SELECT json_group_array(json_object(
@@ -59,7 +76,7 @@ export function readCartState(
       LEFT JOIN media m ON m.id=COALESCE(v.photo_id, (
         SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY pp.position LIMIT 1
       )) AND m.ready=1 AND m.status='attached') AS lines
-      FROM catalog_state s LEFT JOIN carts c ON c.customer=?
+      FROM catalog_state s ${favorite ? "LEFT JOIN settings fp ON fp.key='favorite_product_program'" : ""} LEFT JOIN carts c ON c.customer=?
       LEFT JOIN idempotency i ON i.scope=? AND i.key=? WHERE s.id=1`,
       ...(source.cashback && customer.startsWith("telegram:") ? [customer] : []),
       ...(batch ? [JSON.stringify(variantIds)] : [variantId, variantId]),
@@ -79,8 +96,23 @@ export function readCartState(
     rows.filter((line) => line.quantity > 0),
     saved,
   );
+  const projection = projectFavoriteProduct(storage, customer, {
+    enabled: favorite,
+    resetRevision: source.favoriteProductReset,
+    now,
+    program: row.favorite_program,
+  });
+  const favoriteProduct = favoriteCartState(projection);
+  if (favoriteProduct) current.cart.favoriteProduct = favoriteProduct;
   return {
+    savedFavorite: saved?.favorite,
+    legacyPrices: !!saved?.lines.length && !saved.favorite && !!favoriteProduct?.activeProductId,
+    minimumMinor: source.minimumMinor ?? row.minimum_minor ?? 0,
     cashbackState: {
+      favoriteDelivery:
+        !!favoriteProduct ||
+        !!saved?.favorite?.state ||
+        (saved?.favorite?.goodsMinor !== undefined && saved.favorite.payable > saved.favorite.goodsMinor),
       fulfillment: row.cashback_fulfillment,
       receiving: row.cashback_receiving,
       program: row.cashback_program ? (JSON.parse(row.cashback_program) as CashbackProgram) : null,

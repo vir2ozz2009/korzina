@@ -10,6 +10,7 @@ import { StickyFooter } from "../../../ui/StickyFooter";
 import { CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
+import { CartFavorite } from "../../favorite-product";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
 import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
@@ -45,7 +46,7 @@ export function CartScreen() {
   const confirm = useConfirmCart(toast);
   const addPromoItems = useAddPromoItems(toast);
   const cart = confirmedCart ?? saved;
-  usePromoRefresh(cart?.promo, refetch);
+  usePromoRefresh(cart?.promo, refetch, !!cart?.favoriteProduct);
   const checking = opening || query.isFetching || mutating;
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
@@ -81,6 +82,13 @@ export function CartScreen() {
           });
       }}
       confirmed={confirm.isSuccess}
+      favorite={
+        cart && (
+          <CartFavorite
+            assigned={!!(cart.favoriteProduct?.currentProductId || cart.favoriteProduct?.futureProductId)}
+          />
+        )
+      }
       cashback={
         bootstrap?.features.cashback && cart ? (
           query.isError ? (

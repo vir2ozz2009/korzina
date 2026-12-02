@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { AddToCart, type AddToCartProps } from "./AddToCart";
 import { DiscountBadge } from "./DiscountBadge";
@@ -5,6 +6,8 @@ import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { imageSource, type ProductImageValue } from "./product-image";
 export interface ProductTileProps extends PriceProps {
+  favoriteLabel?: string;
+  priceReason?: string;
   name: string;
   unit: string;
   image?: ProductImageValue;
@@ -19,6 +22,8 @@ export interface ProductTileProps extends PriceProps {
 }
 export function ProductTile({
   name,
+  favoriteLabel,
+  priceReason,
   unit,
   image,
   href,
@@ -58,6 +63,12 @@ export function ProductTile({
       </a>
       {action && <div className="absolute right-1 top-1">{action}</div>}
       <div className="space-y-1 p-2.5">
+        {favoriteLabel && (
+          <span className="favorite-label">
+            <Star size={12} />
+            {favoriteLabel}
+          </span>
+        )}
         <a href={href} onClick={onOpen} className="line-clamp-2 min-h-9 text-caption">
           {name}
         </a>
@@ -75,6 +86,7 @@ export function ProductTile({
             <span className="text-micro font-normal text-subtle-foreground">{stock} осталось</span>
           )}
         </div>
+        {priceReason && <p className="favorite-muted">{priceReason}</p>}
         {cart.max > 0 || cart.value > 0 ? (
           <AddToCart {...cart} />
         ) : (

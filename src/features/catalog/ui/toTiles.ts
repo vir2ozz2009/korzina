@@ -3,6 +3,7 @@ import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
 import { selectOffer } from "../../../shared/catalog/offer";
 import type { useCart } from "../../cart";
+import { favoriteOffer } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
 import type { HomeViewProps } from "./HomeView";
 
@@ -32,6 +33,7 @@ export function toTiles({
     // Native link previews/open-in-new-tab bypass ShopNavigation's click handler.
     const search = new URLSearchParams(manual ? { variant: manual.id } : undefined);
     if (bootstrap) search.set("shop", bootstrap.slug);
+    const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
     return {
       ...(group && {
         promotion:
@@ -48,6 +50,9 @@ export function toTiles({
       stock: multiple ? undefined : variant.stock,
       amountMinor: variant.priceMinor,
       oldMinor: variant.oldPriceMinor ?? undefined,
+      ...favorite.price,
+      favoriteLabel: favorite.selected,
+      priceReason: favorite.reason,
       currency,
       cart: {
         value,

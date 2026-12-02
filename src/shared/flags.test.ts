@@ -10,7 +10,7 @@ function Entry() {
 
 describe("реестр функций и клиент", () => {
   it("NEW_FEATURE §3: default применяется независимо от типа, индивидуальный off имеет приоритет", () => {
-    const defaults = { cashback: true, maps: true, promotions: true };
+    const defaults = { favoriteProduct: true, cashback: true, maps: true, promotions: true };
     expect(resolveFeatures([])).toEqual(defaults);
     expect(resolveFeatures([{ key: "promotions", enabled: false }])).toEqual({ ...defaults, promotions: false });
     expect(flags.some((flag) => String(flag.key) === "catalog")).toBe(false);
@@ -44,7 +44,10 @@ describe("реестр функций и клиент", () => {
             shop:
               enabled === undefined
                 ? undefined
-                : { id: enabled ? "a" : "b", features: { cashback: enabled, maps: true, promotions: false } },
+                : {
+                    id: enabled ? "a" : "b",
+                    features: { favoriteProduct: true, cashback: enabled, maps: true, promotions: false },
+                  },
           },
           createElement(Entry),
         ),

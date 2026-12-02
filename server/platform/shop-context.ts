@@ -3,7 +3,7 @@ import { ApiError } from "../../src/shared/errors";
 import { publicMediaOrigin } from "../modules/media/public-origin";
 import { forwardToShop } from "../shop/forward";
 import { applyDemoSeed } from "./demo-seed";
-import { readFeatures } from "./features";
+import { readFeatureSnapshot } from "./features";
 import { resolveShop } from "./resolve-shop";
 
 const CONTEXT_TTL = 30_000;
@@ -48,14 +48,16 @@ export class ShopContextCache {
       this.entries.delete(shop.id);
       await applyDemoSeed(env.PLATFORM, env.APP_ENV, shop.id);
     }
-    const features = usable ? hit.value.features : await readFeatures(env.PLATFORM, shop.id);
+    const featureSnapshot = usable
+      ? { features: hit.value.features, favoriteProductReset: hit.value.favoriteProductReset }
+      : await readFeatureSnapshot(env.PLATFORM, shop.id);
     const response = await forwardToShop(
       {
         req: {
           raw: new Request(includeReceiving ? "https://internal/api/shop?receiving=1" : "https://internal/api/shop"),
         },
       },
-      { ...shop, features, adminSettings },
+      { ...shop, ...featureSnapshot, adminSettings },
     );
     if (!response.ok) throw new ApiError("INTERNAL", "Не удалось загрузить оформление магазина");
     const settings = shopContextContract.parse(await response.json());
@@ -66,7 +68,8 @@ export class ShopContextCache {
       orderBanners: settings.orderBanners,
       timeZone: settings.timeZone,
       theme: settings.theme,
-      features,
+      ...featureSnapshot,
+      favoriteProductPublished: settings.favoriteProductPublished,
       adminSettings,
       mediaOrigin,
     });

@@ -14,7 +14,7 @@ import { expireSalePauses, nextSaleDeadline } from "../modules/catalog/sale-paus
 import { type OpenDraftRequest, type OpenResponse, openDraft } from "../modules/launch/open";
 import { launchSnapshot } from "../modules/launch/readiness";
 import { expireCompositionChanges, scheduleCompositionDeadline } from "../modules/order-changes/deadline";
-import { signalBuyerOrders } from "../modules/order-chat/live";
+import { signalBuyerOrders, signalBuyerPricing } from "../modules/order-chat/live";
 import { signalSellerOrders } from "../modules/seller-orders/live";
 import { sendOrderNotifications } from "../modules/seller-orders/notifications";
 import { botCoordinator, changeShopBot } from "../platform/admin/shop-bot";
@@ -125,6 +125,9 @@ export class Shop extends RecoveryShop {
         },
       }),
     );
+  }
+  invalidateBuyerPricing() {
+    signalBuyerPricing(this.ctx);
   }
   closeSellerOrderSubscription(accountId: string) {
     for (const socket of this.ctx.getWebSockets(`seller:${accountId}`)) {

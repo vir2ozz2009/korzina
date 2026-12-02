@@ -12,35 +12,11 @@ import { publicCartPromos } from "../promo/public-cart";
 import { readCartState } from "./cart-state";
 import { changePersonalSelection } from "./personal-selection";
 import { type CartSource, savedQuote } from "./quote";
+import { containsFavorite, persistCart, previousFavoritePrice, reconcileFavoritePrice } from "./read";
 
 export { readCartState } from "./cart-state";
 
-export function persistCart(storage: DurableObjectStorage, customer: string, cart: Cart) {
-  const lines = cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
-  storage.sql.exec(
-    `INSERT INTO carts(customer,revision,lines,quote,updated_at) VALUES(?,?,?,?,?)
-     ON CONFLICT(customer) DO UPDATE SET revision=excluded.revision,lines=excluded.lines,quote=excluded.quote,updated_at=excluded.updated_at`,
-    customer,
-    cart.revision,
-    JSON.stringify(lines),
-    JSON.stringify(savedQuote(cart)),
-    Date.now(),
-  );
-}
-
-export function readCart(
-  storage: DurableObjectStorage,
-  customer: string,
-  source: CartSource,
-  inTransaction = false,
-): Cart {
-  const read = () => {
-    const { cart, changed, initial, codes, hasAutomatic, cashbackState } = readCartState(storage, customer, source);
-    if (changed || initial) persistCart(storage, customer, cart);
-    return priceCart(storage, customer, source, cart, codes, hasAutomatic, cashbackState);
-  };
-  return inTransaction ? read() : storage.transactionSync(read);
-}
+export { persistCart, readCart } from "./read";
 
 export function removeOrderedLines(
   storage: DurableObjectStorage,
@@ -89,6 +65,7 @@ export function changeCart(
           ? [input.variantId]
           : [];
     const current = readCartState(storage, customer, source, requested, identity);
+    source = { ...source, minimumMinor: current.minimumMinor };
     cashbackCart.checkCashbackAccess(customer, source, input);
     if (current.previous) {
       if (current.fingerprint !== identity.fingerprint)
@@ -104,6 +81,17 @@ export function changeCart(
       cashbackState: cash,
     } = current;
     const reprice = (value: Cart) => priceCart(storage, customer, source, value, codes, current.hasAutomatic, cash);
+    const baseline = previousFavoritePrice(current, reprice);
+    if (
+      baseline &&
+      (containsFavorite(cart) || JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
+    ) {
+      const priced = reprice(cart);
+      if (reconcileFavoritePrice(priced, baseline) && priced.review) {
+        persistCart(storage, customer, priced);
+        return new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart: priced });
+      }
+    }
     if (cart.revision !== input.expectedRevision) {
       if (changed || initial) persistCart(storage, customer, cart);
       return new ApiError("VERSION_CONFLICT", "Корзина изменилась. Попробуйте ещё раз.", { cart: reprice(cart) });
@@ -225,14 +213,14 @@ export function changeCart(
         next = { ...cart, revision: cart.revision + 1, ...totals, review };
       }
     }
-    if (
+    const shouldPersist =
       !("cashback" in input) &&
       !("promoAction" in input) &&
       !("personalOfferId" in input) &&
-      (next !== cart || initial)
-    )
-      persistCart(storage, customer, next);
+      (next !== cart || initial);
     next = reprice(next);
+    if (shouldPersist || (next.favoriteProduct && next.revision !== cart.revision))
+      persistCart(storage, customer, next);
     storage.sql.exec(
       "INSERT INTO idempotency(scope,key,fingerprint,response,created_at) VALUES(?,?,?,?,?)",
       `cart:${customer}`,

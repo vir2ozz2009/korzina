@@ -7,7 +7,8 @@ import { mergeBuyer } from "../buyer/merge";
 import { removeOrderedLines } from "../cart/service";
 import { catalogSql, catalogStub } from "../catalog/testing";
 import { currentSelection } from "./current-selection";
-import { parseSelection, readFulfillment, readReceiving, saveReceiving } from "./service";
+import { saveReceiving } from "./save-receiving";
+import { parseSelection, readFulfillment, readReceiving } from "./service";
 
 beforeAll(setupPlatform);
 const shop = "korzina-demo-lavka";

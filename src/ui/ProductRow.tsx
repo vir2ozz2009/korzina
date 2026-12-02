@@ -15,6 +15,7 @@ export interface ProductRowProps extends PriceProps {
   onChange?: (value: number) => void;
   onRemove?: () => void;
   onOpen?: () => void;
+  priceReason?: string;
   note?: string;
   unavailable?: boolean;
   disabled?: boolean;
@@ -32,6 +33,7 @@ export function ProductRow({
   onRemove,
   onOpen,
   note,
+  priceReason,
   unavailable,
   disabled,
   removeDisabled,
@@ -80,13 +82,16 @@ export function ProductRow({
           )}
           {variant === "cart" ? (
             <span className={`ml-auto flex flex-col items-end ${unavailable ? "text-muted-foreground" : ""}`}>
-              {previous && <del className="whitespace-nowrap text-small text-subtle-foreground">{previous}</del>}
+              {previous && price.oldMinor === undefined && (
+                <del className="whitespace-nowrap text-small text-subtle-foreground">{previous}</del>
+              )}
               <Price {...price} size="title-3" />
             </span>
           ) : (
             <Price {...price} size="title-3" />
           )}
         </div>
+        {priceReason && <p className="favorite-muted">{priceReason}</p>}
         {note && <p className="text-small text-status-warning-foreground">{note}</p>}
       </div>
     </div>

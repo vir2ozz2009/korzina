@@ -60,6 +60,7 @@ export const featureOverrides = sqliteTable(
       .references(() => shops.id),
     key: text("key").notNull(),
     enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    resetRevision: integer("reset_revision").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.shopId, table.key] })],
 );

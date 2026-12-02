@@ -1,4 +1,5 @@
 import type { Cart } from "../../../src/shared/contracts/cart";
+import { regularOfferLines } from "../favorite-product/prices";
 import { assess } from "../promo/calculate";
 import { promoContext } from "../promo/cart";
 import { discountAmount } from "../promo/discount-amount";
@@ -6,7 +7,7 @@ import { discountAmount } from "../promo/discount-amount";
 export function personalCartOffers(storage: DurableObjectStorage, subject: string, cart: Cart, now: number) {
   if (!subject.startsWith("telegram:") || !cart.currency) return [];
   const { candidates, buyer } = promoContext(storage, subject, true, { code: null, alternative: null }, now);
-  const lines = cart.lines.filter((line) => line.available && line.quantity > 0);
+  const lines = regularOfferLines(cart).filter((line) => line.available && line.quantity > 0);
   return candidates.flatMap((candidate) => {
     if (!candidate.personal || candidate.terms.kind !== "automatic" || candidate.status !== "active") return [];
     const result = assess(candidate, lines, buyer);

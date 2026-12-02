@@ -4,7 +4,7 @@ import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
 
 type Shop = ShopEnv["Bindings"];
-type Subscription = { subject: string; session: string };
+type Subscription = { subject: string; session: string; favoriteFlags?: string };
 const liveTag = "buyer-orders";
 const accountTag = (subject: string) => `buyer-orders:${subject}`;
 
@@ -45,7 +45,10 @@ export async function upgradeBuyerOrders(env: Shop, request: Request) {
   const { 0: client, 1: socket } = new WebSocketPair();
   const tag = accountTag(account.subject);
   env.object.acceptWebSocket(socket, [liveTag, tag]);
-  socket.serializeAttachment(account);
+  socket.serializeAttachment({
+    ...account,
+    favoriteFlags: favoriteFlags(env.features.favoriteProduct, env.favoriteProductReset),
+  });
   socket.send(JSON.stringify({ topic: "orders" }));
   return new Response(null, { status: 101, webSocket: client });
 }
@@ -64,5 +67,25 @@ export function signalBuyerOrders(ctx: DurableObjectState, number: number) {
       .toArray();
     if (!allowed) socket.close(1008, "Access expired");
     else socket.send(JSON.stringify({ topic: "orders", id: number, cursor: row.version }));
+  }
+}
+
+// This signal carries no customer data or price. Clients reread through normal authorization.
+export function signalBuyerPricing(ctx: DurableObjectState, customer?: string | null) {
+  for (const socket of ctx.getWebSockets(customer ? accountTag(customer) : liveTag))
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ topic: "pricing" }));
+}
+
+export function favoriteFlags(enabled: boolean, reset = 0) {
+  return JSON.stringify([enabled, reset]);
+}
+
+export function signalChangedFavoriteFlags(ctx: DurableObjectState, flags: string) {
+  for (const socket of ctx.getWebSockets(liveTag)) {
+    if (socket.readyState !== WebSocket.OPEN) continue;
+    const prior = socket.deserializeAttachment() as Subscription;
+    if (prior.favoriteFlags === flags) continue;
+    socket.serializeAttachment({ ...prior, favoriteFlags: flags });
+    socket.send(JSON.stringify({ topic: "pricing" }));
   }
 }

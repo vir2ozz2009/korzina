@@ -83,6 +83,7 @@ describe("флаги в D1 → Worker → Shop", () => {
     expect(await denied.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
     await expect(readFeatures(env.PLATFORM, "missing")).resolves.toEqual({
       cashback: true,
+      favoriteProduct: true,
       maps: true,
       promotions: true,
     });
@@ -112,6 +113,7 @@ describe("флаги в D1 → Worker → Shop", () => {
     try {
       expect(await readFeatures(env.PLATFORM, "korzina-demo-lavka")).toEqual({
         cashback: false,
+        favoriteProduct: true,
         maps: true,
         promotions: true,
       });

@@ -1,19 +1,32 @@
 import { useEffect } from "react";
 import type { Cart } from "../../../shared/contracts/cart";
 
-export function usePromoRefresh(promo: Cart["promo"], refetch: (options: { cancelRefetch: boolean }) => unknown) {
+export function usePromoRefresh(
+  promo: Cart["promo"],
+  refetch: (options: { cancelRefetch: boolean }) => unknown,
+  favoriteProgram: boolean,
+) {
+  const nextChangeAt = promo?.nextChangeAt;
+  const legacyPoll = !!promo && !favoriteProgram;
   useEffect(() => {
-    if (!promo) return;
     const refresh = () => {
       if (document.visibilityState === "visible") void refetch({ cancelRefetch: false });
     };
-    const timer = window.setInterval(refresh, 30_000);
-    const boundary = promo.nextChangeAt
-      ? window.setTimeout(refresh, Math.min(2 ** 31 - 1, Math.max(250, promo.nextChangeAt - Date.now() + 100)))
-      : undefined;
+    window.addEventListener("korzina:pricing", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    let boundary: number | undefined;
+    function schedule(at: number) {
+      const delay = Math.max(250, at - Date.now() + 100);
+      const maxDelay = 2 ** 31 - 1;
+      boundary = delay > maxDelay ? window.setTimeout(() => schedule(at), maxDelay) : window.setTimeout(refresh, delay);
+    }
+    if (nextChangeAt) schedule(nextChangeAt);
+    const interval = legacyPoll ? window.setInterval(refresh, 30_000) : undefined;
     return () => {
-      window.clearInterval(timer);
+      window.removeEventListener("korzina:pricing", refresh);
+      document.removeEventListener("visibilitychange", refresh);
       window.clearTimeout(boundary);
+      window.clearInterval(interval);
     };
-  }, [promo, refetch]);
+  }, [legacyPoll, nextChangeAt, refetch]);
 }

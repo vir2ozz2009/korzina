@@ -26,7 +26,7 @@ function cashbackUnits(cart: Cart): CashbackUnit[] {
       })),
     );
   const grouped = new Set<string>();
-  for (const adjustment of cart.adjustments.filter((part) => part.groups)) {
+  for (const adjustment of cart.adjustments.filter((part) => part.groups || part.kind === "favorite_product")) {
     for (const allocation of adjustment.allocations ?? []) {
       const remaining = units.filter((unit) => unit.variantId === allocation.variantId && !grouped.has(unit.id));
       let index = 0;
@@ -36,13 +36,16 @@ function cashbackUnits(cart: Cart): CashbackUnit[] {
           if (!unit) throw new ApiError("VALIDATION", "Некорректные доли скидки");
           unit.goodsMinor = part.paidMinor;
           unit.eligible = false;
-          unit.promotionGroup = true;
+          if (adjustment.groups) unit.promotionGroup = true;
+          else unit.favoriteProduct = true;
           grouped.add(unit.id);
         }
       }
     }
   }
-  for (const adjustment of cart.adjustments.filter((part) => !part.groups && part.kind !== "cashback")) {
+  for (const adjustment of cart.adjustments.filter(
+    (part) => !part.groups && part.kind !== "cashback" && part.kind !== "favorite_product",
+  )) {
     for (const allocation of adjustment.allocations ?? []) {
       const scoped = units.filter((unit) => unit.variantId === allocation.variantId && !grouped.has(unit.id));
       const shares = allocateMinor(

@@ -2,8 +2,9 @@ import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import type { PromoReason, PromoStatus, PromoTerms } from "../../../src/shared/contracts/promo";
 import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
-import { priceDelivery } from "./delivery-calculation";
+import { positionSubtotal, priceDelivery } from "./delivery-calculation";
 import { discountAmount } from "./discount-amount";
+import { priceFavoriteRemainder } from "./favorite-pricing";
 import type { BundleComponent } from "./group-catalog";
 import { type PriceScorer, priceGroups } from "./group-pricing";
 import { inScope } from "./group-terms";
@@ -28,6 +29,7 @@ export function calculatePromo(
   components?: ReadonlyMap<string, BundleComponent>,
   delivery?: { feeMinor: number | null; applicable: boolean },
   selectedPersonalId?: string,
+  minimumMinor = 0,
 ): Cart {
   const selected = candidates.find(
     (offer) => offer.id === selectedPersonalId && offer.personal && offer.terms.kind === "automatic",
@@ -50,7 +52,10 @@ export function calculatePromo(
     }
   }
   const goods = candidates.filter(({ terms }) => !terms.delivery);
-  const score: PriceScorer | undefined =
+  const favorite =
+    cart.favoriteProduct?.activeProductId &&
+    cart.lines.some((line) => line.productId === cart.favoriteProduct?.activeProductId);
+  const competingDelivery =
     delivery?.applicable &&
     candidates.some(
       (candidate) =>
@@ -63,17 +68,38 @@ export function calculatePromo(
             buyer,
             cart.itemsMinor ?? cart.totalMinor,
           ),
-    )
+    );
+  const score: PriceScorer | undefined =
+    favorite || competingDelivery
       ? (value) => {
           const result = priceDelivery(value, candidates, buyer, code, delivery, assess);
           return {
+            valid: !favorite || positionSubtotal(value) >= minimumMinor,
             total: addMinor(result.totalMinor, result.delivery?.feeMinor ?? 0),
             usesCode: result.adjustments.some((item) => !!item.code) || !!result.delivery?.benefit?.code,
           };
         }
       : undefined;
+  if (score) score.positionIndependent = !minimumMinor && !competingDelivery;
+  const finish =
+    favorite && score
+      ? (source: Cart, lines: CartLine[], groups: CartAdjustment[]) =>
+          priceFavoriteRemainder(
+            source,
+            lines,
+            groups,
+            goods.filter(({ terms }) => !terms.group),
+            buyer,
+            label,
+            code,
+            calculateStandard,
+            assess,
+            score,
+            minimumMinor,
+          )
+      : undefined;
   return priceDelivery(
-    calculateGoods(cart, goods, buyer, label, code, components, score),
+    calculateGoods(cart, goods, buyer, label, code, components, score, finish),
     candidates,
     buyer,
     code,
@@ -81,26 +107,7 @@ export function calculatePromo(
     assess,
   );
 }
-export function promoLabel(terms: PromoTerms, money: (amount: number) => string) {
-  if (terms.delivery)
-    return terms.kind === "code" ? `Бесплатная доставка по коду ${terms.code}` : "Бесплатная доставка от суммы";
-  if (terms.group?.type === "gift") return `${terms.group.buy + terms.group.gift} по цене ${terms.group.buy}`;
-  if (terms.group?.type === "bundle") return terms.name;
-  if (terms.kind === "code") return `По промокоду ${terms.code}`;
-  const purchase = terms.purchase;
-  const label =
-    purchase?.mode === "exact"
-      ? purchase.number === 1
-        ? "Первый заказ"
-        : `Заказ №${purchase.number}`
-      : purchase
-        ? `С заказа №${purchase.number}`
-        : terms.name;
-  const discount = terms.discount;
-  return discount.type === "fixed"
-    ? `${label} · ${money(discount.value)}`
-    : `${label} · ${discount.value / 100}%${discount.capMinor ? `, до ${money(discount.capMinor)}` : ""}`;
-}
+export { promoLabel } from "./discount-amount";
 
 export function assess(candidate: Candidate, lines: CartLine[], buyer: Buyer, baseMinor?: number) {
   const { terms, status, used, personalUsed } = candidate;
@@ -139,10 +146,11 @@ function calculateGoods(
   code?: string,
   components?: ReadonlyMap<string, BundleComponent>,
   score?: PriceScorer,
+  finish?: (cart: Cart, lines: CartLine[], groups: CartAdjustment[]) => Cart,
 ): Cart {
   if (!cart.currency || !candidates.some(({ terms }) => terms.group))
-    return calculateStandard(cart, candidates, buyer, label, code);
-  return priceGroups(cart, candidates, buyer, label, code, calculateStandard, assess, components, score);
+    return finish ? finish(cart, cart.lines, []) : calculateStandard(cart, candidates, buyer, label, code);
+  return priceGroups(cart, candidates, buyer, label, code, calculateStandard, assess, components, score, finish);
 }
 
 function calculateStandard(

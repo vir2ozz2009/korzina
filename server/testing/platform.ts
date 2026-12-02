@@ -13,6 +13,7 @@ import telegramReturnMigration from "../platform/migrations/0010_telegram_return
 import staffMigration from "../platform/migrations/0011_staff.sql?raw";
 import staffNotificationMigration from "../platform/migrations/0012_staff-notifications.sql?raw";
 import shopBotLoginMigration from "../platform/migrations/0013_shop-bot-login.sql?raw";
+import favoriteProductResetMigration from "../platform/migrations/0014_favorite_product_reset.sql?raw";
 import { demoSeedShopIds, seedStatements } from "../platform/seed";
 
 const migrations = [
@@ -30,6 +31,7 @@ const migrations = [
   staffMigration,
   staffNotificationMigration,
   shopBotLoginMigration,
+  favoriteProductResetMigration,
 ].flatMap((file) => file.split("--> statement-breakpoint"));
 
 export async function setupPlatformDatabase() {

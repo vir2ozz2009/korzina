@@ -7,6 +7,19 @@ import { idempotency } from "./schema";
 
 export type CommandResult<T = unknown> = { body: T; status: number; headers?: Record<string, string> };
 
+function storedCommand(db: DrizzleSqliteDODatabase, scope: string, key: string) {
+  return db
+    .select({ fingerprint: idempotency.fingerprint, response: idempotency.response })
+    .from(idempotency)
+    .where(and(eq(idempotency.scope, scope), eq(idempotency.key, key)))
+    .get();
+}
+
+export function readCommandResult<T>(db: DrizzleSqliteDODatabase, scope: string, key: string) {
+  const previous = storedCommand(db, scope, key);
+  return previous ? decodeCashbackJson<CommandResult<T>>(previous.response) : null;
+}
+
 // The caller supplies a VERIFIED actor/session scope, never a request header. No external I/O in execute.
 export function executeCommand<T>(
   storage: DurableObjectStorage,
@@ -16,11 +29,7 @@ export function executeCommand<T>(
   execute: () => CommandResult<T>,
 ): CommandResult<T> {
   return storage.transactionSync(() => {
-    const previous = db
-      .select({ fingerprint: idempotency.fingerprint, response: idempotency.response })
-      .from(idempotency)
-      .where(and(eq(idempotency.scope, scope), eq(idempotency.key, identity.key)))
-      .get();
+    const previous = storedCommand(db, scope, identity.key);
     if (previous) {
       if (previous.fingerprint !== identity.fingerprint)
         throw new ApiError("IDEMPOTENCY_CONFLICT", "Ключ уже использован с другим запросом");

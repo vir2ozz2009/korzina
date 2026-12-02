@@ -6,18 +6,19 @@ import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { readPricingCustomer } from "../favorite-product/cart-context";
 import { bindReceipt, placeOrder, readOrder } from "./order";
 import { createQuote, purchaseSummary } from "./quote";
 
-async function authenticated(env: ShopEnv["Bindings"], request: Request) {
-  const actor = await readCustomer(env.db, request, env.shop.id);
+async function authenticated(env: ShopEnv["Bindings"], request: Request, pricing = false) {
+  const actor = pricing ? await readPricingCustomer(env, request) : await readCustomer(env.db, request, env.shop.id);
   if (!actor) throw new ApiError("UNAUTHORIZED", "Сначала войдите в магазин");
   return actor;
 }
 
 export const purchaseRoutes = new Hono<ShopEnv>()
   .get("/checkout/summary", async (c) => {
-    const actor = await readCustomer(c.env.db, c.req.raw, c.env.shop.id);
+    const actor = await readPricingCustomer(c.env, c.req.raw);
     return c.json(purchaseSummary(c.env, actor?.subject ?? ""));
   })
   .get("/checkout/support", (c) => {
@@ -27,11 +28,11 @@ export const purchaseRoutes = new Hono<ShopEnv>()
     return c.json(row ? shopContactsInput.parse(JSON.parse(row.value)) : []);
   })
   .post("/quote", authBodyLimit, authCommand, zValidator("json", emptyInput, validationFailure), async (c) => {
-    const actor = await authenticated(c.env, c.req.raw);
+    const actor = await authenticated(c.env, c.req.raw, true);
     return c.json(createQuote(c.env, actor.subject, actor.kind));
   })
   .post("/checkout", authBodyLimit, authCommand, zValidator("json", checkoutInput, validationFailure), async (c) => {
-    const actor = await authenticated(c.env, c.req.raw);
+    const actor = await authenticated(c.env, c.req.raw, true);
     const result = placeOrder(c.env, actor, c.req.valid("json"), c.get("command"));
     return c.json(result.body, 201);
   })

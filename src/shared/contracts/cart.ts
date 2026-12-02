@@ -48,6 +48,7 @@ const cartLine = z.object({
   unit: z.string(),
   quantity: z.number().int().positive(),
   priceMinor: money,
+  catalogPriceMinor: money.optional(),
   oldPriceMinor: money.nullable().optional(),
   categoryId: z.string().nullable().optional(),
   nextPriceAt: z.number().nullable().optional(),
@@ -62,6 +63,9 @@ const cartAdjustment = z.object({
   label: z.string(),
   amount: money,
   sourceRevision: z.number().optional(),
+  rateBps: money.optional(),
+  productId: z.string().optional(),
+  choiceRevision: expectedRevision.optional(),
   code: z.string().optional(),
   minimumMinor: money.optional(),
   purchase: z.object({ mode: z.enum(["exact", "from"]), number: z.number() }).optional(),
@@ -92,6 +96,7 @@ const cartAdjustment = z.object({
       z.object({
         variantId: z.string(),
         amount: money,
+        baseMinor: money.optional(),
         units: z.array(z.object({ quantity: z.number().int().positive(), paidMinor: money })).optional(),
         gifts: z.number().int().positive().optional(),
       }),
@@ -149,8 +154,23 @@ const cartIssue = z.object({
   remaining: z.number().int().nonnegative().optional(),
   unavailable: z.boolean().optional(),
 });
-const cartReview = z.object({ beforeMinor: money, changes: z.array(cartIssue) });
+const cartReview = z.object({
+  beforeMinor: money,
+  includesDelivery: z.literal(true).optional(),
+  changes: z.array(cartIssue),
+});
 const baseCartContract = z.object({
+  favoriteProduct: z
+    .object({
+      activeProductId: z.string().nullable(),
+      currentProductId: z.string().nullable(),
+      futureProductId: z.string().nullable(),
+      rateBps: money,
+      programRevision: expectedRevision,
+      choiceRevision: expectedRevision,
+      nextChangeAt: money.nullable(),
+    })
+    .optional(),
   cashback: cashbackQuote.optional(),
   revision: expectedRevision,
   currency: z.string().nullable(),

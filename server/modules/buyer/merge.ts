@@ -4,6 +4,7 @@ import { ApiError } from "../../../src/shared/errors";
 import type { CartSource } from "../cart/quote";
 import { persistCart, readCartState } from "../cart/service";
 import { mergeCashback } from "../cashback/merge";
+import { mergeFavoriteProduct } from "../favorite-product/merge";
 import { readReceiving, writeReceiving } from "../fulfillment/service";
 
 function mergeCartLines(storage: DurableObjectStorage, guest: string, account: string, source: CartSource) {
@@ -133,6 +134,7 @@ function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, 
 export const buyerMergeSteps = [
   { tables: ["carts"], run: mergeCart },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },
+  { tables: ["favorite_product_choices", "favorite_product_purchases"], run: mergeFavoriteProduct },
   { tables: ["cashback_accounts", "cashback_orders", "cashback_events"], run: mergeCashback },
   {
     tables: ["orders", "media", "order_receipt_history", "promo_uses", "personal_offer_links"],

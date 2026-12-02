@@ -3,9 +3,11 @@ import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { type CompositionEdits, type OrderLine, orderLineKey } from "../../../shared/contracts/order-changes";
 import type { SellerOrder } from "../../../shared/contracts/seller-order";
+import { favoriteLine } from "../../../shared/favorite-line";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { Checkbox } from "../../../ui/Checkbox";
+import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
 import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
 import { ProductRow } from "../../../ui/ProductRow";
@@ -53,8 +55,11 @@ export function SellerComposition({
     close();
   }
 
+  const hasFavorite = order.adjustments?.some((a) => a.kind === "favorite_product");
+  if (hasFavorite && order.stage === "completed")
+    return <FavoriteOrderSnapshot order={order} headingId="order-packing" />;
   return (
-    <Card>
+    <Card className="favorite-order-snapshot">
       <h2 id="order-packing" tabIndex={-1} className="scroll-mt-24 text-title-3">
         Состав заказа
       </h2>
@@ -80,6 +85,7 @@ export function SellerComposition({
                   unit={item.unit}
                   image={item.image ?? undefined}
                   quantity={item.quantity}
+                  {...favoriteLine(item, order.adjustments, order.currency)}
                   amountMinor={item.totalMinor}
                   currency={order.currency}
                   onOpen={editable && !locked && !send.isPending ? open : undefined}
@@ -117,6 +123,11 @@ export function SellerComposition({
           </div>
         );
       })}
+      {hasFavorite && (
+        <p className="favorite-muted">
+          Условия сохранены при оформлении. Новые проценты программы этот заказ не меняют.
+        </p>
+      )}
       {packing && order.packed.length < order.lines.length && (
         <Button variant="soft" full disabled={pending} onClick={packAll}>
           Отметить все собранными

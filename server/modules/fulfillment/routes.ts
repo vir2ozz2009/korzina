@@ -14,9 +14,13 @@ import { authBodyLimit, validationFailure } from "../../auth/request";
 import { sessionLimiter } from "../../auth/session-limit";
 import { acceptsCheckout, type ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { readCart } from "../cart/read";
+import { readPricingCustomer } from "../favorite-product/cart-context";
+import { deliveryContextFor } from "../promo/delivery-calculation";
 import { readAvailability, saveTime } from "./availability";
 import { currentSelection } from "./current-selection";
 import { lookupShopAddress } from "./geocoder";
+import { saveReceiving } from "./save-receiving";
 import {
   checkFulfillment,
   emptySelection,
@@ -24,7 +28,6 @@ import {
   readFulfillment,
   readReceiving,
   requireFulfillment,
-  saveReceiving,
 } from "./service";
 import { storefrontReceiving } from "./storefront-receiving";
 
@@ -82,9 +85,39 @@ export const receivingRoutes = new Hono<ShopEnv>()
     return c.json({ point });
   })
   .post("/", authBodyLimit, zValidator("json", receiveCommandInput, validationFailure), async (c) => {
-    const session = await readCustomer(c.env.db, c.req.raw, c.env.shop.id);
+    const session = await readPricingCustomer(c.env, c.req.raw);
     if (!session) throw new ApiError("UNAUTHORIZED", "Нужна сессия покупателя");
     if (!acceptsCheckout(c.env)) throw new ApiError("FORBIDDEN", "Магазин временно закрыт");
-    const saved = saveReceiving(c.env.storage, session.subject, c.req.valid("json"), c.env.features.maps);
+    const saved = saveReceiving(
+      c.env.storage,
+      session.subject,
+      c.req.valid("json"),
+      c.env.features.maps,
+      session.configured
+        ? (previous, selected) => {
+            const before = deliveryContextFor(previous);
+            const after = deliveryContextFor(selected);
+            if (before.applicable === after.applicable && before.feeMinor === after.feeMinor) return;
+            return readCart(
+              c.env.storage,
+              session.subject,
+              {
+                id: c.env.shop.id,
+                mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
+                promotions: c.env.features.promotions,
+                cashback: c.env.features.cashback,
+                maps: c.env.features.maps,
+                favoriteProduct: c.env.features.favoriteProduct,
+                now: Date.now(),
+                favoriteProductReset: c.env.favoriteProductReset,
+                timeZone: c.env.timeZone,
+                deliveryContext: after,
+              },
+              true,
+              before,
+            ).revision;
+          }
+        : undefined,
+    );
     return c.json({ ...saved, ...currentSelection(saved, readFulfillment(c.env.storage, c.env.features.maps)) });
   });

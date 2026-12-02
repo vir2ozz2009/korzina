@@ -13,6 +13,7 @@ import { unpackOrder } from "../checkout/buyer-orders";
 import { releaseOrderReservation } from "../checkout/order-reservation";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
 import { closeTopUp, reviewTopUp } from "../checkout/top-up-proof";
+import { syncFavoritePurchase } from "../favorite-product/purchases";
 import { pendingComposition } from "../order-changes/state";
 import { releasePromotion } from "../promo/cart";
 import { correctMoneyOperation, recordMoneyOperation } from "../seller-money/ledger";
@@ -116,6 +117,7 @@ export function changeSellerOrder(
     const balance = orderBalance(finance, snapshot.totalMinor, stage);
     if (!balance.debtMinor && (work.topUp || work.topUpPayment)) closeTopUp(storage, number, work);
     const now = Date.now();
+    syncFavoritePurchase(storage, row, snapshot, finance, stage, now);
     storage.sql.exec(
       "UPDATE orders SET status=?,payment_status=?,version=version+1,fulfillment_state=?,snapshot=? WHERE number=?",
       stage,

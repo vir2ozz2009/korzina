@@ -4,6 +4,7 @@ import { AddToCart } from "../../../ui/AddToCart";
 import { Price } from "../../../ui/Price";
 import { Sheet } from "../../../ui/Sheet";
 import { useCart } from "../../cart";
+import { favoriteOffer } from "../../favorite-product";
 import { useProduct } from "../product-api";
 
 export function VariantsSheet({ id, onClose }: { id: string; onClose?: () => void }) {
@@ -39,6 +40,7 @@ export function VariantsSheet({ id, onClose }: { id: string; onClose?: () => voi
                       currency={data.currency}
                       amountMinor={variant.priceMinor}
                       oldMinor={variant.oldPriceMinor ?? undefined}
+                      {...favoriteOffer(cart.favoritePrices, id, variant.id).price}
                     />
                   </div>
                   {variant.available || value > 0 ? (

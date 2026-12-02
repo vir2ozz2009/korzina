@@ -61,7 +61,7 @@ export function allocateMinor(total: number, weights: readonly number[]): number
   return shares.map(safe);
 }
 
-export function formatMinor(amount: number, currency: string): string {
+export function formatMinor(amount: number, currency: string, fixedFraction = false): string {
   const minor = integer(amount);
   const formatter = new Intl.NumberFormat("ru-RU", { style: "currency", currency });
   const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
@@ -69,7 +69,7 @@ export function formatMinor(amount: number, currency: string): string {
   const fraction = minor % scale;
   // Format the whole part as BigInt so even MAX_SAFE_INTEGER keeps its last kopeck.
   const whole = new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 0 });
-  const suffix = fraction ? `,${fraction.toString().padStart(digits, "0")}` : "";
+  const suffix = fraction || (fixedFraction && digits) ? `,${fraction.toString().padStart(digits, "0")}` : "";
   const parts = whole.formatToParts(minor / scale);
   const lastInteger = parts.findLastIndex((part) => part.type === "integer");
   return parts.map((part, index) => part.value + (index === lastInteger ? suffix : "")).join("");

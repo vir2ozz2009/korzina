@@ -6,7 +6,12 @@ import type { FeatureState } from "../../src/shared/flags";
 type ForwardRequest = { req: { raw: Request }; res?: Response };
 export async function forwardToShop(
   c: ForwardRequest,
-  context: ShopInfo & { features: FeatureState; adminSettings?: ShopContext["adminSettings"]; teamPreview?: boolean },
+  context: ShopInfo & {
+    features: FeatureState;
+    adminSettings?: ShopContext["adminSettings"];
+    teamPreview?: boolean;
+    favoriteProductReset?: number;
+  },
 ) {
   const headers = new Headers(c.req.raw.headers);
   headers.delete("x-korzina-preview-session");

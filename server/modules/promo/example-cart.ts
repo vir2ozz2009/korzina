@@ -45,29 +45,7 @@ export function exampleCart(
   const { currency } = env.storage.sql
     .exec<{ currency: string }>("SELECT currency FROM catalog_state WHERE id=1")
     .one();
-  const effective = effectivePrice("v.", true, now);
-  const rows = env.storage.sql
-    .exec<Omit<Parameters<typeof toLine>[0], "photo"> & { photo: string | null }>(
-      `SELECT j.key, v.id AS variantId,p.id AS productId,p.category_id AS categoryId,p.name,v.name AS unit,
-      ${effective.price} AS priceMinor,${effective.old} AS oldPriceMinor,v.stock,
-      MIN(CAST(json_extract(j.value,'$.quantity') AS INTEGER),COALESCE(NULLIF(v.stock,0),999)) AS quantity,
-      (v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL AND
-       (v.stock IS NULL OR v.stock>0)) AS available,
-      CASE WHEN m.id IS NOT NULL THEN json_object('id',m.id,'edgeColor',m.edge_color,'cropPosition',json(m.crop_position)) END AS photo
-      FROM json_each(?) j JOIN variants v ON v.id=json_extract(j.value,'$.variantId')
-      JOIN products p ON p.id=v.product_id
-      LEFT JOIN media m ON m.id=COALESCE(v.photo_id, (
-        SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY pp.position LIMIT 1
-      )) AND m.ready=1 AND m.status='attached' GROUP BY v.id ORDER BY j.key`,
-      JSON.stringify(lines),
-    )
-    .toArray();
-  const source = { id: env.shop.id, mediaOrigin: env.media.MEDIA_PUBLIC_URL };
-  const cart = {
-    revision: 0,
-    currency,
-    ...cartTotals(rows.map((row) => toLine({ ...row, photo: row.photo ? JSON.parse(row.photo) : null }, source))),
-  };
+  const cart = readExampleCart(env, lines, currency, now, true);
   // The isolated seller example illustrates the draft on current prices, even for sale items.
   const examplePriceCart = personal?.draftOnly
     ? { ...cart, lines: cart.lines.map((line) => ({ ...line, oldPriceMinor: null })) }
@@ -141,5 +119,37 @@ export function exampleCart(
     method,
     deliveryMinor,
     payableMinor: addMinor(priced.totalMinor, deliveryMinor ?? 0),
+  };
+}
+
+export function readExampleCart(
+  env: ShopEnv["Bindings"],
+  lines: { variantId: string; quantity: number }[],
+  currency: string,
+  now: number,
+  promotions: boolean,
+) {
+  const effective = effectivePrice("v.", promotions, now);
+  const rows = env.storage.sql
+    .exec<Omit<Parameters<typeof toLine>[0], "photo"> & { photo: string | null }>(
+      `SELECT j.key, v.id AS variantId,p.id AS productId,p.category_id AS categoryId,p.name,v.name AS unit,
+      ${effective.price} AS priceMinor,${effective.old} AS oldPriceMinor,v.stock,
+      MIN(CAST(json_extract(j.value,'$.quantity') AS INTEGER),COALESCE(NULLIF(v.stock,0),999)) AS quantity,
+      (v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL AND
+       (v.stock IS NULL OR v.stock>0)) AS available,
+      CASE WHEN m.id IS NOT NULL THEN json_object('id',m.id,'edgeColor',m.edge_color,'cropPosition',json(m.crop_position)) END AS photo
+      FROM json_each(?) j JOIN variants v ON v.id=json_extract(j.value,'$.variantId')
+      JOIN products p ON p.id=v.product_id
+      LEFT JOIN media m ON m.id=COALESCE(v.photo_id, (
+        SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY pp.position LIMIT 1
+      )) AND m.ready=1 AND m.status='attached' GROUP BY v.id ORDER BY j.key`,
+      JSON.stringify(lines),
+    )
+    .toArray();
+  const source = { id: env.shop.id, mediaOrigin: env.media.MEDIA_PUBLIC_URL };
+  return {
+    revision: 0,
+    currency,
+    ...cartTotals(rows.map((row) => toLine({ ...row, photo: row.photo ? JSON.parse(row.photo) : null }, source))),
   };
 }

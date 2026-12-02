@@ -12,6 +12,7 @@ export type ShopEnv = {
     teamPreview?: boolean;
     timeZone?: string;
     features: FeatureState;
+    favoriteProductReset?: number;
     db: DrizzleSqliteDODatabase;
     storage: DurableObjectStorage;
     object: DurableObjectState;

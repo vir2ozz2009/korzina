@@ -10,7 +10,7 @@ import { readAvailability } from "../fulfillment/availability";
 import { currentSelection } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, requireFulfillment, resolveFulfillment } from "../fulfillment/service";
-import { deliveryContextFor } from "../promo/delivery-calculation";
+import { deliveryContextFor, orderMinimumBase } from "../promo/delivery-calculation";
 import { checkoutPayments } from "./payment-settings";
 
 type Shop = ShopEnv["Bindings"];
@@ -57,6 +57,9 @@ export function purchaseSummary(env: Shop, subject: string) {
     mediaOrigin: env.media.MEDIA_PUBLIC_URL,
     promotions: env.features.promotions,
     cashback: env.features.cashback,
+    favoriteProduct: env.features.favoriteProduct,
+    favoriteProductReset: env.favoriteProductReset,
+    minimumMinor: paymentSettings.minimumMinor,
     maps: env.features.maps,
     timeZone: env.timeZone,
     deliveryContext: deliveryContextFor(availability, !!unavailable.delivery),
@@ -75,7 +78,7 @@ export function purchaseSummary(env: Shop, subject: string) {
     deliveryMinor,
     totalMinor: addMinor(cart.totalMinor, deliveryMinor),
     minimumMinor: paymentSettings.minimumMinor,
-    shortMinor: Math.max(0, paymentSettings.minimumMinor - (cart.itemsMinor ?? cart.totalMinor)),
+    shortMinor: Math.max(0, paymentSettings.minimumMinor - orderMinimumBase(cart)),
     acceptingOrders: acceptingOrders && acceptsCheckout(env),
     closedMessage,
     unavailable,
@@ -112,6 +115,9 @@ export function purchaseDraft(
       mediaOrigin: env.media.MEDIA_PUBLIC_URL,
       promotions: env.features.promotions,
       cashback: env.features.cashback,
+      favoriteProduct: env.features.favoriteProduct,
+      favoriteProductReset: env.favoriteProductReset,
+      minimumMinor: paymentSettings.minimumMinor,
       maps: env.features.maps,
       timeZone: env.timeZone,
       deliveryContext: deliveryContextFor(
@@ -139,7 +145,7 @@ export function purchaseDraft(
     savings.set(part.variantId, addMinor(savings.get(part.variantId) ?? 0, part.amount));
   const lines = cart.lines
     .filter((line) => line.available && line.quantity > 0)
-    .map(({ variantId, productId, name, unit, quantity, priceMinor, image }) => {
+    .map(({ variantId, productId, name, unit, quantity, priceMinor, oldPriceMinor, image }) => {
       const totalSavingsMinor = savings.get(variantId) ?? 0;
       const promoSavingsMinor = cart.adjustments
         .filter((part) => part.kind !== "cashback")
@@ -153,6 +159,7 @@ export function purchaseDraft(
         unit,
         quantity,
         priceMinor,
+        ...(oldPriceMinor && oldPriceMinor > priceMinor ? { oldPriceMinor } : {}),
         image,
         ...(promoSavingsMinor ? { promoSavingsMinor } : {}),
         totalMinor: multiplyMinor(quantity, priceMinor) - totalSavingsMinor,
@@ -161,9 +168,10 @@ export function purchaseDraft(
   if (!lines.length || !cart.currency) throw new ApiError("VALIDATION", "Корзина пуста");
   const beforeDiscount = cart.itemsMinor ?? cart.totalMinor;
   const itemsMinor = cart.totalMinor;
-  if (beforeDiscount < paymentSettings.minimumMinor)
+  const minimumBase = orderMinimumBase(cart);
+  if (minimumBase < paymentSettings.minimumMinor)
     throw new ApiError("MIN_ORDER_SUM", "Добавьте товары до минимальной суммы", {
-      itemsMinor: beforeDiscount,
+      itemsMinor: minimumBase,
       minimumMinor: paymentSettings.minimumMinor,
     });
   const deliveryMinor =
@@ -172,7 +180,10 @@ export function purchaseDraft(
       : 0;
   const totalMinor = addMinor(itemsMinor, deliveryMinor);
   const free =
-    totalMinor === 0 && cart.adjustments.some((item) => item.kind === "promotion" || item.kind === "cashback");
+    totalMinor === 0 &&
+    cart.adjustments.some(
+      (item) => item.kind === "promotion" || item.kind === "favorite_product" || item.kind === "cashback",
+    );
   if (!free && !paymentSettings.methods.length)
     throw new ApiError("PAYMENT_METHOD_UNAVAILABLE", "Оплата пока недоступна");
   const snapshot: PurchaseQuote = {
@@ -188,6 +199,7 @@ export function purchaseDraft(
           units: cart.cashback.units,
         },
       }),
+    ...(cart.favoriteProduct && { favoriteProduct: cart.favoriteProduct }),
     revision: cart.revision,
     currency: cart.currency,
     lines,

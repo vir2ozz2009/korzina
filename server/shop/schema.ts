@@ -14,6 +14,11 @@ export {
   orders,
   sellerOrderIndex,
 } from "../modules/checkout/schema";
+export {
+  favoriteProductChoices,
+  favoriteProductProgramEvents,
+  favoriteProductPurchases,
+} from "../modules/favorite-product/schema";
 export { favorites } from "../modules/favorites/schema";
 export { media, mediaUsage } from "../modules/media/schema";
 export {

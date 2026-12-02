@@ -99,6 +99,13 @@
       "when": 1795453423373,
       "tag": "0013_shop-bot-login",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796212421259,
+      "tag": "0014_favorite_product_reset",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,11 @@ import { purchaseRoutes } from "../modules/checkout/routes";
 import { sellerPaymentRoutes } from "../modules/checkout/seller-payment-routes";
 import { customerRoutes } from "../modules/customers/routes";
 import { diagnostics } from "../modules/diagnostics/routes";
+import {
+  favoriteProductBuyerRoutes,
+  favoriteProductPublicRoutes,
+  favoriteProductSellerRoutes,
+} from "../modules/favorite-product/routes";
 import { favoritesRoutes } from "../modules/favorites/routes";
 import { pauseStatus } from "../modules/fulfillment/pause";
 import { receivingRoutes } from "../modules/fulfillment/routes";
@@ -37,7 +42,7 @@ export function shopRoutes() {
       .onError(handleError)
       // Public ingress is rate-limited by the Worker. A catalog page may make several private Shop reads.
       .get("/shop", async (c) => {
-        const settings = readPublicSettings(c.env.db);
+        const settings = readPublicSettings(c.env.db, c.env.features.favoriteProduct, c.env.favoriteProductReset);
         const fulfillment = resolveFulfillment(settings.fulfillment, c.env.features.maps);
         const now = Date.now();
         const receiving =
@@ -53,12 +58,15 @@ export function shopRoutes() {
           profile: settings.profile,
           orderBanners: banners.length ? banners : undefined,
           receiving,
+          favoriteProductPublished: settings.favoriteProductPublished,
           features: c.env.features,
         });
       })
       .route("/auth", customerAuth)
       .route("/cart", cartRoutes)
       .route("/cashback", cashbackBuyerRoutes)
+      .route("/favorite-product", favoriteProductBuyerRoutes)
+      .route("/favorite-product/terms", favoriteProductPublicRoutes)
       .route("/receiving", receivingRoutes)
       .route("/", purchaseRoutes)
       .route("/orders/chat", buyerChatRoutes)
@@ -74,6 +82,7 @@ export function shopRoutes() {
       .route("/seller/statistics", sellerSalesRoutes)
       .route("/seller/promotions", sellerPromoRoutes)
       .route("/seller/cashback", cashbackSellerRoutes)
+      .route("/seller/favorite-product", favoriteProductSellerRoutes)
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)
       .route("/profile", profileRoutes)

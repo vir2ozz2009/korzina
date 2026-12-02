@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { catalogSpec } from "./catalog-spec.ts";
+import { favoriteProductDraft } from "./favorite-product.ts";
 import { mediaSpec } from "./media.ts";
 import { promoTerms } from "./promo.ts";
 import { saveReceivingHours } from "./seller-receiving.ts";
@@ -22,6 +23,11 @@ export const shopSpec = z.object({
     .optional()
     .describe(
       "Предложения Продвижения. Базовый тариф хранится отдельно в настройках получения; порог и срок доставки — в одной записи акции",
+    ),
+  favoriteProduct: favoriteProductDraft
+    .optional()
+    .describe(
+      "Неопубликованные условия любимого товара. При копии перепривязать productId; не переносить выборы и покупки.",
     ),
   receivingHours: saveReceivingHours
     .omit({ expectedRevision: true })

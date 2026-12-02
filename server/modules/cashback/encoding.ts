@@ -9,6 +9,7 @@ type Run = [
   money: number,
   eligible: boolean,
   promotionGroup?: boolean,
+  favoriteProduct?: true,
 ];
 type PackedUnits = { encoding: "cashback-units-v1"; runs: (Run | CashbackUnit)[] };
 function isCashbackUnit(value: unknown): value is CashbackUnit {
@@ -41,7 +42,8 @@ function packUnits(units: CashbackUnit[]): PackedUnits {
       previous[4] === unit.spendMinor &&
       previous[5] === unit.moneyMinor &&
       previous[6] === unit.eligible &&
-      previous[7] === unit.promotionGroup
+      previous[7] === (unit.favoriteProduct || unit.promotionGroup) &&
+      previous[8] === unit.favoriteProduct
     ) {
       previous[2] += 1;
     } else {
@@ -54,7 +56,8 @@ function packUnits(units: CashbackUnit[]): PackedUnits {
         unit.moneyMinor,
         unit.eligible,
       ];
-      if (unit.promotionGroup !== undefined) run.push(unit.promotionGroup);
+      if (unit.favoriteProduct) run.push(true, true);
+      else if (unit.promotionGroup !== undefined) run.push(unit.promotionGroup);
       runs.push(run);
     }
   }
@@ -123,7 +126,8 @@ export function decodeCashbackJson<T>(raw: string): T {
     const packed = part as PackedUnits;
     return packed.runs.flatMap((run) => {
       if (!Array.isArray(run)) return [run];
-      const [variantId, start, count, goodsMinor, spendMinor, moneyMinor, eligible, promotionGroup] = run;
+      const [variantId, start, count, goodsMinor, spendMinor, moneyMinor, eligible, promotionGroup, favoriteProduct] =
+        run;
       return Array.from({ length: count }, (_, index) => ({
         id: `${variantId}:${start + index}`,
         variantId,
@@ -132,7 +136,7 @@ export function decodeCashbackJson<T>(raw: string): T {
         spendMinor,
         moneyMinor,
         eligible,
-        ...(promotionGroup !== undefined ? { promotionGroup } : {}),
+        ...(favoriteProduct ? { favoriteProduct } : promotionGroup !== undefined ? { promotionGroup } : {}),
       }));
     });
   }) as T;
