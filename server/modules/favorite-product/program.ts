@@ -22,14 +22,24 @@ const draftProgram: FavoriteProgram = {
   published: null,
 };
 
-export function readFavoriteProgram(storage: DurableObjectStorage, encoded?: string | null): FavoriteProgram {
+type StoredProgram = FavoriteProgram & { activatedAtReset?: number };
+
+export function readFavoriteProgram(
+  storage: DurableObjectStorage,
+  encoded?: string | null,
+  resetRevision = 0,
+): FavoriteProgram {
   const value =
     encoded === undefined
       ? storage.sql
           .exec<{ value: string }>("SELECT value FROM settings WHERE key=?", favoriteProgramSetting)
           .toArray()[0]?.value
       : encoded;
-  return value ? (JSON.parse(value) as FavoriteProgram) : draftProgram;
+  if (!value) return draftProgram;
+  const { activatedAtReset = 0, ...program } = JSON.parse(value) as StoredProgram;
+  return program.status === "active" && activatedAtReset !== resetRevision
+    ? { ...program, status: "disabled" }
+    : program;
 }
 
 export function assortmentContains(terms: FavoriteProductTerms, productId: string) {
@@ -71,8 +81,12 @@ export function validateFavoriteTerms(
   return terms;
 }
 
-export function sellerFavoriteProgram(storage: DurableObjectStorage): SellerFavoriteProgram {
-  return { ...readFavoriteProgram(storage), defaults: favoriteProductDefaults, ...favoriteShopContext(storage) };
+export function sellerFavoriteProgram(storage: DurableObjectStorage, resetRevision?: number): SellerFavoriteProgram {
+  return {
+    ...readFavoriteProgram(storage, undefined, resetRevision),
+    defaults: favoriteProductDefaults,
+    ...favoriteShopContext(storage),
+  };
 }
 
 export function writeFavoriteProgram(
@@ -80,8 +94,9 @@ export function writeFavoriteProgram(
   input: z.infer<typeof favoriteProgramCommand>,
   actor: string,
   now = Date.now(),
+  resetRevision = 0,
 ): SellerFavoriteProgram {
-  const current = sellerFavoriteProgram(storage);
+  const current = sellerFavoriteProgram(storage, resetRevision);
   const { defaults, currency, timeZone, ...previous } = current;
   if (previous.revision !== input.expectedRevision)
     throw new ApiError("VERSION_CONFLICT", "Условия изменились. Проверьте сводку", current);
@@ -103,7 +118,10 @@ export function writeFavoriteProgram(
   storage.sql.exec(
     "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
     favoriteProgramSetting,
-    JSON.stringify(next),
+    JSON.stringify({
+      ...next,
+      activatedAtReset: next.status === "active" ? resetRevision : undefined,
+    } satisfies StoredProgram),
   );
   storage.sql.exec(
     "INSERT INTO favorite_product_program_events(revision,actor,action,created_at,state) VALUES(?,?,?,?,?)",

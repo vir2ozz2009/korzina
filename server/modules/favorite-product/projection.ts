@@ -37,6 +37,7 @@ export function persistChoice(storage: DurableObjectStorage, customer: string, {
 type Product = { id: string; name: string; suitable: number; photo: string | null };
 type Options = {
   enabled: boolean;
+  resetRevision?: number;
   now: number;
   /** Supply the value of the favorite_product_program setting already read by cart state; null means absent. */
   program?: string | null;
@@ -74,10 +75,10 @@ function asAssignment(
 export function projectFavoriteProduct(
   storage: DurableObjectStorage,
   subject: string,
-  { enabled, now, program, images }: Options,
+  { enabled, resetRevision, now, program, images }: Options,
 ): FavoriteProductProjection | null {
   if (!enabled) return null;
-  const { published, status, publishedRevision } = readFavoriteProgram(storage, program);
+  const { published, status, publishedRevision } = readFavoriteProgram(storage, program, resetRevision);
   if (status !== "active" || !published || publishedRevision === null) return null;
   const item = (path: "current" | "future") => `(
     SELECT json_object('id',p.id,'name',p.name,'suitable',p.published AND p.visible AND p.has_catalog_offer,

@@ -120,3 +120,47 @@ it("ЛТ-04/05: settlement order, minor units, refunds, reversal, original day a
     await catalogSql("SELECT number,qualified_at,amount_minor FROM favorite_product_purchases WHERE number=1"),
   ).toEqual([{ number: 1, qualified_at: Date.parse("2026-12-02T05:00:00Z"), amount_minor: 35000 }]);
 });
+
+it("counts proven legacy purchases in fully containing windows and reports ambiguous boundary separately", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-03T04:59:00Z"), toFake: ["Date"] });
+  const a = await buyer(73295);
+  const owner = await sellerFixture(shop);
+  const old = Date.parse("2026-12-02T04:59:00Z");
+  await catalogSql(
+    "INSERT INTO favorite_product_purchases(number,customer,qualified_at,amount_minor,qualified_from,qualified_through) VALUES(99,'telegram:73295',NULL,50000,?,?)",
+    old,
+    Date.now(),
+  );
+  const publish = (expectedRevision: number, windowDays: number) =>
+    postAuth(
+      sellerPath,
+      { action: "publish", expectedRevision, terms: { ...terms, threshold: { amountMinor: 50000, windowDays } } },
+      owner.headers,
+    );
+  const current = await catalogSql(
+    "SELECT json_extract(value,'$.revision') AS revision FROM settings WHERE key='favorite_product_program'",
+  );
+  const revision = Number(current[0]?.revision ?? 0);
+  expect((await publish(revision, 2)).status).toBe(200);
+  expect(await (await get("", a)).json()).toMatchObject({
+    participation: { countedMinor: 50000, uncertainMinor: 0, missingMinor: 0 },
+    canChoose: true,
+  });
+  expect((await publish(revision + 1, 1)).status).toBe(200);
+  expect(await (await get("", a)).json()).toMatchObject({
+    participation: { countedMinor: 0, uncertainMinor: 50000, missingMinor: null },
+    canChoose: false,
+    reason: "purchases-uncertain",
+  });
+  expect(await (await post("", await confirm("sku-01", a), a)).json()).toMatchObject({
+    error: { code: "FAVORITE_PURCHASES_UNCERTAIN" },
+  });
+  await catalogSql(
+    "INSERT INTO favorite_product_purchases(number,customer,qualified_at,amount_minor) VALUES(100,'telegram:73295',?,50000)",
+    Date.now(),
+  );
+  expect(await (await get("", a)).json()).toMatchObject({
+    participation: { countedMinor: 50000, uncertainMinor: 50000, missingMinor: 0 },
+    canChoose: true,
+  });
+});

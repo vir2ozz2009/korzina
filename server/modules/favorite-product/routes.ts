@@ -54,14 +54,20 @@ export const favoriteProductSellerRoutes = new Hono<ProgramEnv>()
     c.set("actor", seller.accountId);
     await next();
   })
-  .get("/", (c) => c.json(sellerFavoriteProgram(c.env.storage)))
+  .get("/", (c) => c.json(sellerFavoriteProgram(c.env.storage, c.env.favoriteProductReset)))
   .get("/products", zValidator("query", favoriteListInput, validation), (c) =>
     c.json(favoriteProducts(c.env, c.req.valid("query"), null)),
   )
   .post("/", authBodyLimit, authCommand, zValidator("json", favoriteProgramCommand, validation), (c) => {
     const actor = c.get("actor");
     const result = executeCommand(c.env.storage, c.env.db, sellerScope(actor), c.get("command"), () => {
-      const body = writeFavoriteProgram(c.env.storage, c.req.valid("json"), actor);
+      const body = writeFavoriteProgram(
+        c.env.storage,
+        c.req.valid("json"),
+        actor,
+        Date.now(),
+        c.env.favoriteProductReset,
+      );
       c.env.changes.settings();
       return { status: 200, body };
     });
@@ -82,7 +88,11 @@ export const favoriteProductBuyerRoutes = new Hono<ShopEnv>()
   .get("/", async (c) => c.json(favoriteStatus(c.env, await telegramCustomer(c.env, c.req.raw))))
   .get("/products", zValidator("query", favoriteListInput, validation), async (c) => {
     await telegramCustomer(c.env, c.req.raw);
-    const { status, published, publishedRevision } = readFavoriteProgram(c.env.storage);
+    const { status, published, publishedRevision } = readFavoriteProgram(
+      c.env.storage,
+      undefined,
+      c.env.favoriteProductReset,
+    );
     if (!c.env.features.favoriteProduct || status !== "active" || !published || publishedRevision === null)
       throw new ApiError("FEATURE_DISABLED", "Программа отключена");
     return c.json(favoriteProducts(c.env, c.req.valid("query"), { terms: published, revision: publishedRevision }));
@@ -122,7 +132,9 @@ export const favoriteProductBuyerRoutes = new Hono<ShopEnv>()
 
 export const favoriteProductPublicRoutes = new Hono<ShopEnv>().get("/", (c) => {
   c.header("Cache-Control", "no-store");
-  const program = c.env.features.favoriteProduct ? readFavoriteProgram(c.env.storage) : null;
+  const program = c.env.features.favoriteProduct
+    ? readFavoriteProgram(c.env.storage, undefined, c.env.favoriteProductReset)
+    : null;
   return c.json({
     ...favoriteShopContext(c.env.storage),
     program: program?.status === "active" ? program.published : null,

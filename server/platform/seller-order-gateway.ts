@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { ApiError } from "../../src/shared/errors";
 import { forwardToShop } from "../shop/forward";
-import { readFeatures } from "./features";
+import { readFeatureSnapshot } from "./features";
 import { shopContexts } from "./shop-context";
 
 export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) => {
@@ -17,7 +17,7 @@ export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) 
     c.req.path.startsWith("/api/seller/cashback") ||
     c.req.path.startsWith("/api/seller/favorite-product")
   ) {
-    return forwardToShop(c, { ...shop, features: await readFeatures(c.env.PLATFORM, shop.id) });
+    return forwardToShop(c, { ...shop, ...(await readFeatureSnapshot(c.env.PLATFORM, shop.id)) });
   }
   return forwardToShop(c, shop);
 });

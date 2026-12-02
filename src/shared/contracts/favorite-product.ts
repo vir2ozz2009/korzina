@@ -6,7 +6,7 @@ const days = z.number().int().min(1).max(3_652_058);
 const revision = z.number().int().nonnegative();
 const assortment = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("all") }),
-  z.strictObject({ mode: z.literal("selected"), productIds: z.array(id).max(500) }),
+  z.strictObject({ mode: z.literal("selected"), productIds: z.array(id) }),
 ]);
 export const favoriteProductTerms = z.strictObject({
   rateBps: z.number().int().min(1).max(10_000).describe("Ставка скидки в сотых долях процента, 1–10000"),
@@ -44,7 +44,7 @@ export const favoriteProgramCommand = z.discriminatedUnion("action", [
     terms: favoriteProductTerms.extend({
       assortment: z.discriminatedUnion("mode", [
         z.strictObject({ mode: z.literal("all") }),
-        z.strictObject({ mode: z.literal("selected"), productIds: z.array(id).min(1).max(500) }),
+        z.strictObject({ mode: z.literal("selected"), productIds: z.array(id).min(1) }),
       ]),
     }),
   }),
@@ -84,11 +84,13 @@ export type FavoriteParticipation = NonNullable<FavoriteProductTerms["threshold"
   fromDate: string;
   toDate: string;
   countedMinor: number;
-  missingMinor: number;
+  missingMinor: number | null;
+  uncertainMinor: number;
 };
 export type FavoriteChoiceReason =
   | "program-disabled"
   | "purchases-required"
+  | "purchases-uncertain"
   | "change-too-early"
   | "not-renewable"
   | "unavailable"

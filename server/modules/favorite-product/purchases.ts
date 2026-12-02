@@ -16,20 +16,36 @@ export function favoriteParticipation(
 ): FavoriteParticipation | null {
   if (!threshold) return null;
   const window = participationWindow(now, timeZone, threshold.windowDays);
-  const { countedMinor } = storage.sql
-    .exec<{ countedMinor: number }>(
-      `SELECT MIN(9007199254740991,TOTAL(amount_minor)) AS countedMinor FROM favorite_product_purchases
-     WHERE customer=? AND qualified_at>=? AND qualified_at<=?`,
+  const { countedMinor, uncertainMinor } = storage.sql
+    .exec<{ countedMinor: number; uncertainMinor: number }>(
+      `WITH legacy AS (
+        SELECT TOTAL(CASE WHEN qualified_from>=? AND qualified_through<=? THEN amount_minor ELSE 0 END) AS certain,
+          TOTAL(CASE WHEN qualified_from>=? AND qualified_through<=? THEN 0 ELSE amount_minor END) AS uncertain
+        FROM favorite_product_purchases WHERE customer=? AND qualified_at IS NULL AND amount_minor>0
+          AND qualified_from<=? AND qualified_through>=?
+      )
+      SELECT MIN(9007199254740991,certain+(SELECT TOTAL(amount_minor) FROM favorite_product_purchases
+        WHERE customer=? AND qualified_at>=? AND qualified_at<=?)) AS countedMinor,
+        MIN(9007199254740991,uncertain) AS uncertainMinor FROM legacy`,
+      window.fromAt,
+      now,
+      window.fromAt,
+      now,
+      subject,
+      now,
+      window.fromAt,
       subject,
       window.fromAt,
       now,
     )
     .one();
+  const remaining = subtractMinor(threshold.amountMinor, Math.min(threshold.amountMinor, countedMinor));
   return {
     ...threshold,
     ...window,
     countedMinor,
-    missingMinor: subtractMinor(threshold.amountMinor, Math.min(threshold.amountMinor, countedMinor)),
+    uncertainMinor,
+    missingMinor: remaining && uncertainMinor ? null : remaining,
   };
 }
 
@@ -54,8 +70,9 @@ export function syncFavoritePurchase(
     if (!unresolvedDelivery && subtractMinor(finance.paidMinor, finance.returnedMinor) >= revenueMinor) {
       storage.sql.exec(
         `INSERT INTO favorite_product_purchases(number,customer,qualified_at,amount_minor) VALUES(?,?,?,?)
-         ON CONFLICT(number) DO UPDATE SET amount_minor=excluded.amount_minor
-         WHERE favorite_product_purchases.qualified_at IS NOT NULL AND amount_minor IS NOT excluded.amount_minor`,
+         ON CONFLICT(number) DO UPDATE SET amount_minor=excluded.amount_minor,
+           qualified_through=CASE WHEN qualified_at IS NULL THEN COALESCE(qualified_through,excluded.qualified_at) END
+         WHERE amount_minor IS NOT excluded.amount_minor OR (qualified_at IS NULL AND qualified_through IS NULL)`,
         row.number,
         row.customer,
         now,

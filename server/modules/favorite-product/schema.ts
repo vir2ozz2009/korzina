@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const favoriteProductChoices = sqliteTable("favorite_product_choices", {
@@ -20,7 +21,14 @@ export const favoriteProductPurchases = sqliteTable(
     number: integer("number").primaryKey(),
     customer: text("customer").notNull(),
     qualifiedAt: integer("qualified_at"),
+    qualifiedFrom: integer("qualified_from"),
+    qualifiedThrough: integer("qualified_through"),
     amountMinor: integer("amount_minor").notNull(),
   },
-  (t) => [index("favorite_product_purchase_window").on(t.customer, t.qualifiedAt, t.amountMinor)],
+  (t) => [
+    index("favorite_product_purchase_window").on(t.customer, t.qualifiedAt, t.amountMinor),
+    index("favorite_product_purchase_uncertain")
+      .on(t.customer, t.qualifiedThrough, t.qualifiedFrom, t.amountMinor)
+      .where(sql`${t.qualifiedAt} IS NULL AND ${t.amountMinor}>0`),
+  ],
 );

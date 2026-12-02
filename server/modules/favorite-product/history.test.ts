@@ -1,6 +1,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, it } from "vitest";
-import migration from "../../shop/migrations/0040_favorite_product.sql?raw";
+import previousMigration from "../../shop/migrations/0040_favorite_product.sql?raw";
+import migration from "../../shop/migrations/0041_favorite_product_purchase_history.sql?raw";
 import { snapshot } from "../../testing/orders";
 import { setupPlatform } from "../../testing/platform";
 import { catalogStub } from "../catalog/testing";
@@ -10,7 +11,7 @@ beforeAll(setupPlatform);
 it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates unverifiable purchases at deployment", async () => {
   await runInDurableObject(catalogStub(), (_instance, { storage }) => {
     storage.transactionSync(() => {
-      for (const number of [1, 2, 3, 4, 5, 6, 7]) {
+      for (const number of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
         storage.sql.exec(
           "INSERT INTO orders(number,customer,created_at,status,payment_status,snapshot) VALUES(?,'telegram:100',1,'completed','confirmed',?)",
           number,
@@ -77,10 +78,78 @@ it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates un
       event(7, "order.complete", 100, complete);
       pay(7, 120, 59000);
       event(7, "order.setDeliveryFee", 140);
+      // A paid-out overpayment consumes real cash, even though it does not reduce the invoice.
+      const setFinance = (number: number, paidMinor: number, returnedMinor = 0, salesRefund?: object) =>
+        storage.sql.exec(
+          "UPDATE orders SET fulfillment_state=? WHERE number=?",
+          JSON.stringify({
+            finance: { paidMinor, returnedMinor, salesRefund },
+          }),
+          number,
+        );
+      const returned = (number: number, at: number, amount: number, kind: "items" | "overpayment") =>
+        storage.sql.exec(
+          "INSERT INTO seller_money_operations(id,number,occurred_at,currency,kind,amount_minor) VALUES(?,?,?,'VND','returned',?)",
+          event(
+            number,
+            "order.markRefundReturned",
+            at,
+            JSON.stringify({ amountMinor: amount, allocations: [{ kind, amountMinor: amount }] }),
+          ),
+          number,
+          at,
+          amount,
+        );
+      pay(8, 10, 49000);
+      returned(8, 20, 10000, "overpayment");
+      correction(8, 30, 59000, 49000);
+      event(8, "order.markPickedUp", 40, complete);
+      pay(8, 50, 10000);
+      setFinance(8, 59000, 10000);
+
+      pay(9, 10, null);
+      event(9, "order.markPickedUp", 20, complete);
+      event(9, "order.rollback", 30, '{ "from": "completed", "to": "ready" }');
+      pay(9, 40, null);
+      event(9, "order.markPickedUp", 50, complete);
+      setFinance(9, 78400);
+
+      pay(10, 10, 49000);
+      event(10, "order.markPickedUp", 20, complete);
+      returned(10, 30, 10000, "items");
+      setFinance(10, 49000, 10000, { itemsMinor: 10000, deliveryMinor: 0 });
+      pay(11, 10, 49000);
+      event(11, "order.markPickedUp", 20, complete);
+      event(11, "order.rollback", 30, '{ "from": "completed", "to": "ready" }');
+      event(
+        11,
+        "composition.applied",
+        40,
+        JSON.stringify({
+          lines: [{ status: "applied", deltaMinor: -10000, before: { totalMinor: 10000 }, after: null }],
+        }),
+      );
+      event(11, "order.markPickedUp", 50, complete);
+      setFinance(11, 49000);
+      pay(12, 10, null);
+      event(12, "order.markPickedUp", 20, complete);
+      event(12, "order.rollback", 30, '{ "from": "completed", "to": "ready" }');
+      event(
+        12,
+        "composition.applied",
+        40,
+        JSON.stringify({
+          lines: [{ status: "applied", deltaMinor: -10000, before: { totalMinor: 10000 }, after: null }],
+        }),
+      );
+      event(12, "order.markPickedUp", 50, complete);
+      setFinance(12, 49000);
       // The constructor already migrated the database. Apply just the historical data step to the legacy fixture.
-      const dataStep = migration.split("--> statement-breakpoint").at(-1);
-      if (!dataStep) throw new Error("Missing migration data step");
-      storage.sql.exec(dataStep);
+      for (const raw of [previousMigration, migration]) {
+        const dataStep = raw.split("--> statement-breakpoint").at(-1);
+        if (!dataStep) throw new Error("Missing migration data step");
+        storage.sql.exec(dataStep);
+      }
     });
     expect(
       storage.sql
@@ -89,11 +158,26 @@ it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates un
     ).toEqual([
       { number: 1, qualified_at: 140, amount_minor: 49000 },
       { number: 2, qualified_at: 120, amount_minor: 49000 },
-      { number: 3, qualified_at: null, amount_minor: 0 },
+      { number: 3, qualified_at: null, amount_minor: 49000 },
       { number: 4, qualified_at: 120, amount_minor: 49000 },
       { number: 5, qualified_at: 140, amount_minor: 49000 },
       { number: 6, qualified_at: 140, amount_minor: 49000 },
       { number: 7, qualified_at: 140, amount_minor: 49000 },
+      { number: 8, qualified_at: 50, amount_minor: 49000 },
+      { number: 9, qualified_at: null, amount_minor: 49000 },
+      { number: 10, qualified_at: 20, amount_minor: 39000 },
+      { number: 11, qualified_at: 50, amount_minor: 49000 },
+      { number: 12, qualified_at: 50, amount_minor: 49000 },
     ]);
+    expect(
+      storage.sql.exec("SELECT qualified_from,qualified_through FROM favorite_product_purchases WHERE number=9").one(),
+    ).toEqual({ qualified_from: 20, qualified_through: 50 });
+    expect(
+      storage.sql
+        .exec<{ qualified_from: number; qualified_through: number }>(
+          "SELECT qualified_from,qualified_through FROM favorite_product_purchases WHERE number=3",
+        )
+        .one(),
+    ).toMatchObject({ qualified_from: 100, qualified_through: expect.any(Number) });
   });
 });

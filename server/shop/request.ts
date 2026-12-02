@@ -75,6 +75,10 @@ export async function handleShopRequest(
       changes,
       teamPreview: data.teamPreview === true && shop.status === "draft",
       timeZone,
+      favoriteProductReset:
+        Number.isSafeInteger(data.favoriteProductReset) && data.favoriteProductReset > 0
+          ? data.favoriteProductReset
+          : undefined,
       // Malformed internal feature metadata cannot enable promotions.
       features: context.success ? context.data : resolveFeatures([{ key: "promotions", enabled: false }]),
       db,

@@ -13,6 +13,7 @@ it("ЛТ-03/06/07/13/15/16: versioned self selection, future boundary, replay, u
   const owner = await sellerFixture(shop);
   const a = await buyer(12346);
   const b = await buyer(12347);
+  const c = await buyer(12348);
   const guest = await signIn("+84912345678");
   const publish = (expectedRevision: number, fields: object = {}) =>
     postAuth(sellerPath, { action: "publish", expectedRevision, terms: { ...terms, ...fields } }, owner.headers);
@@ -38,6 +39,7 @@ it("ЛТ-03/06/07/13/15/16: versioned self selection, future boundary, replay, u
   expect(await (await replay(key)).json()).toEqual(saved.result);
   expect(await (await post("/result", { key }, b)).json()).toEqual({ result: null });
   expect(await (await get("", b)).json()).toMatchObject({ current: null, future: null });
+  expect((await post("", await confirm("sku-01", c), c)).status).toBe(200);
   const same = await confirm("sku-01", a);
   expect(await (await post("", same, a)).json()).toMatchObject({ choiceRevision: 1, current: expectedCurrent });
   expect((await publish(1, { rateBps: 1000, startMode: "next-day", durationDays: 7, changeDays: 3 })).status).toBe(200);
@@ -57,6 +59,21 @@ it("ЛТ-03/06/07/13/15/16: versioned self selection, future boundary, replay, u
     },
     activeProductId: "product-01",
   });
+  expect((await post("", await confirm("sku-05", c), c)).status).toBe(200);
+  await catalogSql("UPDATE products SET visible=0 WHERE id='product-01'");
+  expect(await (await get("", c)).json()).toMatchObject({
+    canChange: true,
+    current: { unavailable: true },
+    future: { productId: "product-05", unavailable: false },
+  });
+  const third = await post("", await confirm("sku-09", c), c);
+  expect(third.status).toBe(200);
+  expect(await third.json()).toMatchObject({
+    activeProductId: null,
+    current: { productId: "product-01", unavailable: true },
+    future: { productId: "product-09" },
+  });
+  await catalogSql("UPDATE products SET visible=1 WHERE id='product-01'");
   await catalogSql("UPDATE variants SET stock=0 WHERE product_id='product-05'");
   await catalogSql("UPDATE catalog_state SET hide_out_of_stock=1 WHERE id=1");
   expect(await (await get("", a)).json()).toMatchObject({ future: { productId: "product-05", unavailable: false } });

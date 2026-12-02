@@ -35,6 +35,7 @@ export const shopContextContract = z.extend(shopContract, {
       telegram: z.optional(z.string()),
     }),
   ),
+  favoriteProductReset: z.optional(z.number()),
   features: z.pipe(
     z.record(z.string(), z.boolean()),
     z.transform((values) => resolveFeatures(Object.entries(values).map(([key, enabled]) => ({ key, enabled })))),

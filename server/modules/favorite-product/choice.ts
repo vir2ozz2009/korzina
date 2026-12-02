@@ -33,6 +33,7 @@ export function favoriteStatus(env: Env, subject: string, now = Date.now()): Fav
   const context = favoriteShopContext(env.storage);
   const projection = projectFavoriteProduct(env.storage, subject, {
     enabled: env.features.favoriteProduct,
+    resetRevision: env.favoriteProductReset,
     now,
     images: { shopId: env.shop.id, origin: env.media.MEDIA_PUBLIC_URL },
   });
@@ -63,8 +64,9 @@ export function favoriteStatus(env: Env, subject: string, now = Date.now()): Fav
     now,
   );
   const hasSelection = !!(current || future);
-  const canChoose = !participation?.missingMinor;
-  const unavailable = !!(future?.unavailable || (!future && current?.unavailable));
+  const participationReason = purchaseReason(participation);
+  const canChoose = participationReason === null;
+  const unavailable = !!(future?.unavailable || current?.unavailable);
   const awaiting = changeAllowedAt !== null && changeAllowedAt > now;
   const midnight = participation
     ? shopDayStart(calendarDate(shopDateTime(now, context.timeZone).date, 1), context.timeZone)
@@ -79,12 +81,17 @@ export function favoriteStatus(env: Env, subject: string, now = Date.now()): Fav
     canRenew:
       canChoose && !!current && !future && !current.unavailable && current.endAt !== null && current.endAt <= now,
     nextChangeAt: earliest(projection.nextChangeAt, awaiting ? changeAllowedAt : null, midnight),
-    reason: !canChoose ? "purchases-required" : unavailable ? "unavailable" : awaiting ? "change-too-early" : null,
+    reason: participationReason ?? (unavailable ? "unavailable" : awaiting ? "change-too-early" : null),
   };
 }
 
 const variantPriceRevision = (variant: FavoriteVariant, currency: string) =>
   JSON.stringify([currency, variant.id, variant.baseMinor, variant.priceMinor, variant.expectedMinor, variant.reason]);
+
+function purchaseReason(participation: FavoriteProductStatus["participation"]) {
+  if (!participation || participation.missingMinor === 0) return null;
+  return participation.missingMinor === null ? "purchases-uncertain" : "purchases-required";
+}
 
 function actionReason(
   state: FavoriteProductStatus,
@@ -102,7 +109,8 @@ function actionReason(
       (state.current?.endAt ?? Infinity) > now)
   )
     return "not-renewable";
-  if (state.participation?.missingMinor) return "purchases-required";
+  const participationReason = purchaseReason(state.participation);
+  if (participationReason) return participationReason;
   if (
     action === "choose" &&
     state.current?.productId === productId &&
@@ -208,6 +216,8 @@ export function writeFavoriteChoice(env: Env, subject: string, input: FavoriteCh
     throw new ApiError("PRICE_CHANGED", "Цена изменилась. Проверьте сводку", response);
   if (response.input.calendarRevision !== input.calendarRevision)
     throw new ApiError("VERSION_CONFLICT", "Даты изменились. Проверьте сводку", response);
+  if (response.reason === "purchases-uncertain")
+    throw new ApiError("FAVORITE_PURCHASES_UNCERTAIN", "Не удалось точно проверить давние покупки", response);
   if (response.reason === "purchases-required")
     throw new ApiError("FAVORITE_PURCHASES_REQUIRED", "Сначала совершите покупки на необходимую сумму", response);
   if (response.reason === "change-too-early")

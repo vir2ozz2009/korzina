@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
-import { catalogSql } from "../catalog/testing";
+import { catalogSql, shopCatalogSql } from "../catalog/testing";
 import { buyer, get, sellerPath, shop, terms } from "./testing";
 
 beforeAll(setupPlatform);
@@ -110,5 +110,30 @@ it("ЛТ-01/13/15/16: owner/manager publish separately from partial drafts, vers
   expect(await (await get("/terms")).json()).toMatchObject({ program: null });
   expect(await catalogSql("SELECT action FROM favorite_product_program_events ORDER BY revision")).toEqual(
     ["save", "publish", "save", "disable", "enable"].map((action) => ({ action })),
+  );
+});
+
+it("validates all IDs without limiting selected assortment to 500 short products", async () => {
+  const id = "korzina-demo-test2";
+  const path = "/api/seller/favorite-product?store=test2";
+  const owner = await sellerFixture(id);
+  await shopCatalogSql(
+    `WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM ids WHERE n<500)
+     INSERT INTO products(id,name,category_id) SELECT 'lot'||n,'Test','bakery' FROM ids`,
+    [],
+    id,
+  );
+  const chosen = {
+    ...terms,
+    assortment: {
+      mode: "selected",
+      productIds: ["product-01", ...Array.from({ length: 500 }, (_, i) => `lot${i + 1}`)],
+    },
+  };
+  expect((await postAuth(path, { action: "save", expectedRevision: 0, terms: chosen }, owner.headers)).status).toBe(
+    200,
+  );
+  expect((await postAuth(path, { action: "publish", expectedRevision: 1, terms: chosen }, owner.headers)).status).toBe(
+    200,
   );
 });

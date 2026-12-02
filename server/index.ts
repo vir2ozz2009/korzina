@@ -19,7 +19,7 @@ import { sellerAccess } from "./platform/auth/access-routes";
 import { cabinetRoutes } from "./platform/auth/cabinet-routes";
 import { platformAuth } from "./platform/auth/routes";
 import { shopWebhook } from "./platform/auth/shop-webhook";
-import { readFeatures } from "./platform/features";
+import { readFeatureSnapshot } from "./platform/features";
 import { launchRoutes } from "./platform/launch-routes";
 import { resolveShop } from "./platform/resolve-shop";
 import { sellerOrderGateway } from "./platform/seller-order-gateway";
@@ -40,11 +40,11 @@ const forwarding = createMiddleware<{ Bindings: Env }>(async (c) => {
     return notFound(c);
   }
   const shop = await shopContexts.read(c.req.raw, c.env, c.req.path === "/api/checkout" && c.req.method === "POST");
-  const features = c.req.path.startsWith("/api/favorite-product")
-    ? await readFeatures(c.env.PLATFORM, shop.id)
-    : shop.features;
+  const featureSnapshot = c.req.path.startsWith("/api/favorite-product")
+    ? await readFeatureSnapshot(c.env.PLATFORM, shop.id)
+    : undefined;
   const teamPreview = await authorizeBuyerShop(c.req.raw, c.env.PLATFORM, shop);
-  return forwardToShop(c, { ...shop, features, teamPreview });
+  return forwardToShop(c, { ...shop, ...featureSnapshot, teamPreview });
 });
 
 // Routing and validation types come from the SAME DO router; no manually duplicated RPC signatures.
