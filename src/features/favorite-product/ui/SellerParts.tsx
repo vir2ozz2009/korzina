@@ -50,6 +50,7 @@ export function PublishSummary({
   submit,
   back,
   busy,
+  example = false,
 }: {
   terms: FavoriteProductTerms;
   published: FavoriteProductTerms | null;
@@ -59,11 +60,12 @@ export function PublishSummary({
   submit: () => void;
   back: () => void;
   busy: boolean;
+  example?: boolean;
 }) {
   return (
     <div className="favorite-summary">
       {published && <ChangedTerms before={published} after={terms} currency={currency} names={selectedNames} />}
-      <div className="my-4">
+      <div className={example ? "mb-4 mt-3" : "my-4"}>
         <Conditions {...{ terms, currency, timeZone }} />
       </div>
       {published && published.rateBps !== terms.rateBps && (
@@ -72,12 +74,12 @@ export function PublishSummary({
           сохранятся, оформленные заказы не изменятся
         </div>
       )}
-      <div className="mt-4 grid gap-2">
+      <div className={example ? "mt-4 grid gap-3" : "mt-4 grid gap-2"}>
         <Button full size="lg" disabled={busy} onClick={submit}>
           {published ? "Опубликовать новые условия" : "Опубликовать"}
         </Button>
         <Button full variant="secondary" onClick={back}>
-          Назад
+          {example ? "Вернуться к настройкам" : "Назад"}
         </Button>
       </div>
     </div>

@@ -171,6 +171,7 @@ export function ExampleCart({
       <Card className="favorite-summary">
         <h2 className="text-title-3">Условия черновика</h2>
         <PublishSummary
+          example
           terms={terms}
           {...program}
           submit={publish}
