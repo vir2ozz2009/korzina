@@ -6,5 +6,6 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   reporter: "json",
+  captureGitInfo: { commit: false, diff: false },
   use: { launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } },
 });

@@ -13,9 +13,11 @@ for (const manual of ["0", "1"]) {
   );
   assert.equal(result.error, undefined);
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /ИНФРАСТРУКТУРА: ассет не опубликован/);
-  assert.doesNotMatch(result.stdout, /TimeoutError/);
   const report = JSON.parse(result.stdout);
+  const probe = report.suites[0].specs[0].tests[0].results[0];
+  assert.equal(probe.status, "failed");
+  assert.match(probe.error.message, /ИНФРАСТРУКТУРА: ассет не опубликован/);
+  assert.doesNotMatch(probe.error.message, /TimeoutError/);
   assert.equal(report.stats.unexpected, 1);
   assert(report.stats.duration < 10_000);
 }
