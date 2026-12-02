@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("Telegram BackButton survives reload and returns through catalog screens", async ({ page }) => {
   await page.route("https://telegram.org/js/telegram-web-app.js", (route) =>

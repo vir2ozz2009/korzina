@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("13.1: personal offers appear in the common promotions list and filter", async ({ page }, testInfo) => {
   const shop = {

@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { PromoOffer, PromoTerms } from "../src/shared/contracts/promo";
 import { checkCartRowPrices, exerciseVariantSave } from "./promo-variant-save";
+import { expect, type Locator, type Page, test } from "./test";
 
 const draft: PromoOffer = {
   id: "weekend",

@@ -1,5 +1,5 @@
-import { type BrowserContext, expect, test } from "@playwright/test";
 import { checkCategorySettings } from "./category-recheck";
+import { type BrowserContext, expect, test } from "./test";
 
 test("Блок 6: товар с новой категорией сохраняется, витрина обновляется, пауза сохраняет остаток", async ({
   browser,

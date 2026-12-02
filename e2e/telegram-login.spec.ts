@@ -1,9 +1,9 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { expect, type Page, test } from "@playwright/test";
 import { freshPage } from "./fresh-page";
 import { checkStaffInvite } from "./team-invite";
 import { checkBrowserLogin } from "./telegram-browser-login";
+import { expect, type Page, test } from "./test";
 
 const miniAppInitData = "telegram-init-data-fixture";
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 for (const orders of [true, false]) {
   test(`13.1: personal offer detail shows its terms and respects orders permission (${orders})`, async ({ page }) => {

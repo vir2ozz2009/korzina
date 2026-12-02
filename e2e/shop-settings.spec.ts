@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
 import { checkSales } from "./seller-statistics";
 import { checkShopHours } from "./shop-hours";
+import { expect, type Page, test } from "./test";
 
 const query = "shop=test2&store=test2";
 const fixtureShop = {

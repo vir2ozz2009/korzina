@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { publishedAssetsReady } from "./published-assets.ts";
 
 // Check the emitted demo, including its actual chunk graph, rather than Vite dev.
 const baseURL = "http://127.0.0.1:4173";
@@ -23,6 +24,9 @@ try {
     await setTimeout(100);
   }
   assert(ready, "Собранный demo не запустился");
+  const html = await (await fetch(`${baseURL}/?shop=test2`)).text();
+  const revision = /name="build-revision" content="([a-f0-9]{40})"/.exec(html)?.[1];
+  assert(revision && (await publishedAssetsReady(baseURL, html, revision)), "Манифест сборки или JS/CSS недоступны");
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

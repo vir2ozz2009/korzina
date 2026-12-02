@@ -15,7 +15,7 @@ for (;;) {
     if (
       response.ok &&
       html.includes(`name="build-revision" content="${expected}"`) &&
-      (await publishedAssetsReady(documentUrl, html))
+      (await publishedAssetsReady(documentUrl, html, expected, deadline))
     ) {
       const search = await fetch("https://demo.korzina.app/api/catalog/search?shop=test2&q=молко", {
         cache: "no-store",

@@ -48,7 +48,9 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
       storefrontUrl: new URL("/?shop=test2", baseURL).href,
     };
     await context.route(/\/api\/seller\/cabinet(?:\?|$)/, (route) =>
-      signedIn ? route.fulfill({ json: { telegramId: "100", current: shop, shops: [shop] } }) : route.fallback(),
+      signedIn
+        ? route.fulfill({ json: { telegramId: "100", current: shop, shops: [shop] } })
+        : route.fulfill({ status: 401, json: { error: { code: "UNAUTHORIZED" } } }),
     );
   } else {
     await context.route(/\/api\/auth\/contact(?:\?|$)/, async (route) => {

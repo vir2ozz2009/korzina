@@ -1,4 +1,3 @@
-import { expect, type Page, test } from "@playwright/test";
 import type { OrderResult } from "../src/shared/contracts/checkout";
 import type { StorefrontReceiving } from "../src/shared/contracts/receiving-time";
 import type { SellerOrder } from "../src/shared/contracts/seller-order";
@@ -6,6 +5,7 @@ import { calendarDate, formatShopDay } from "../src/shared/datetime";
 import { freshPage } from "./fresh-page";
 import { checkOrderChanges } from "./order-changes";
 import { placePickup, preparePickup } from "./seller-orders";
+import { expect, type Page, test } from "./test";
 import { checkCalendarBudget, checkOrderPagination, checkShopHeaders } from "./workday-regressions";
 import { checkWorkdayShare } from "./workday-share";
 

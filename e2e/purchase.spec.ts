@@ -1,5 +1,4 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { expect, type Page, test } from "@playwright/test";
 import type { StorefrontReceiving } from "../src/shared/contracts/receiving-time";
 import { checkDeliveryDraft, checkTextDelivery } from "./address-regressions";
 import { verifyBuyerOrderReload, verifyFavoriteCart, verifyOrderCancellation, verifySavedAddress } from "./after-order";
@@ -10,6 +9,7 @@ import { verifyPaymentHelp } from "./payment-help";
 import { chooseDeliveryAddress } from "./purchase-address";
 import { checkChangedReceivingTime, checkClosedReceivingDay } from "./receiving-recheck";
 import { verifySellerOrders } from "./seller-orders";
+import { expect, type Page, test } from "./test";
 
 async function keyboardViewport(page: Page, open: boolean) {
   await page.evaluate((open) => {

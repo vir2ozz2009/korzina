@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { checkContent } from "./content";
+import { expect, test } from "./test";
 
 // Release probe: full behaviour is checked on preview, this checks the published assets and navigation.
 test("CI-FAST: опубликованная сборка → каталог → товар → назад", async ({ page, request }) => {

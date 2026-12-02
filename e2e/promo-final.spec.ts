@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./test";
 
 const cartApi = /\/api\/cart(?:\?|$)/;
 const pickup = { address: "Учебный самовывоз", hours: "09:00–20:00" };

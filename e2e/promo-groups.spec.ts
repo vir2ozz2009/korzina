@@ -1,4 +1,3 @@
-import { expect, type Page, test } from "@playwright/test";
 import { type Candidate, calculatePromo, promoLabel } from "../server/modules/promo/calculate";
 import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
@@ -6,6 +5,7 @@ import type { Receiving } from "../src/shared/contracts/receiving";
 import { checkCartClarity } from "./cart-clarity";
 import { checkDelivery } from "./promo-delivery";
 import { checkOptimalBundles } from "./promo-optimal";
+import { expect, type Page, test } from "./test";
 
 const item: CartLine = {
   variantId: "berry-125",

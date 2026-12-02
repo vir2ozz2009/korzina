@@ -4,7 +4,10 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { assetManifest } from "./scripts/asset-manifest.ts";
 import { bundleReport } from "./scripts/bundle-report.ts";
+
+const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -12,6 +15,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     bundleReport(),
+    assetManifest(revision),
     {
       name: "build-revision",
       transformIndexHtml: () => [
@@ -19,7 +23,7 @@ export default defineConfig(({ mode }) => ({
           tag: "meta",
           attrs: {
             name: "build-revision",
-            content: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+            content: revision,
           },
           injectTo: "head",
         },
