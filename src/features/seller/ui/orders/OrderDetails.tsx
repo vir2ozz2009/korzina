@@ -146,7 +146,7 @@ export function OrderDetails({
             <p>Доставку оплачивают курьеру{fulfillment.feeMinor !== null && ` · ${amount(fulfillment.feeMinor)}`}</p>
           )}
           {order.stage === "cancelled" && noMoneyRefund(order) ? (
-            <p>Оплата не получена — возврата денег нет</p>
+            <p className="text-meta text-muted-foreground">Оплата не получена — возврата денег нет</p>
           ) : (
             (order.totalMinor > 0 || balance.paidMinor > 0) && (
               <p>

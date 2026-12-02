@@ -72,7 +72,9 @@ export function OrderStageSheet({
             {order.time && ` · ${order.time.date} ${order.time.slotId ?? ""}`}
           </p>
         )}
-        {action === "cancel" && noMoneyRefund(order) && <p>Оплата не получена — возврата денег нет</p>}
+        {action === "cancel" && order.permissions.payments && noMoneyRefund(order) && (
+          <p className="text-meta text-muted-foreground">Оплата не получена — возврата денег нет</p>
+        )}
         {withReason && (
           <TextArea
             label="Причина"
