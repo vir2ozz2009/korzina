@@ -65,7 +65,7 @@ describe("CI workflow contract", () => {
     expect(selected(demo, "browser", scope)).toBe(runtime);
     expect(selected(check, "fast", scope)).toBe(runtime);
     expect(selected(check, "vitest", scope)).toBe(runtime);
-    expect(selected(check, "builds", scope)).toBe(scope.builds || scope.ui.length > 0);
+    expect(selected(check, "builds", scope)).toBe(scope.builds);
     expect(selected(check, "local", scope)).toBe(scope.local);
     expect(selected(check, "ui", scope)).toBe(scope.ui.length > 0);
     const env: Record<string, string> = {
@@ -74,7 +74,7 @@ describe("CI workflow contract", () => {
       TOOLING: scope.mode === "tooling" ? "success" : "skipped",
       FAST: runtime ? "success" : "skipped",
       VITEST: runtime ? "success" : "skipped",
-      BUILDS: scope.builds || scope.ui.length ? "success" : "skipped",
+      BUILDS: scope.builds ? "success" : "skipped",
       RUN_BUILDS: String(scope.builds),
       PREVIEW: runtime ? "success" : "skipped",
       BROWSER: runtime ? "success" : "skipped",
@@ -132,11 +132,10 @@ it("manual demo smoke uses the full release suite on main even for a docs-only r
   expect(evaluate(stepGuard, "push", "refs/heads/main", "docs")).toBe(true);
 });
 
-it("UI consumes the single emitted demo build and does not rebuild it", () => {
+it("UI builds independently so setup can overlap builds and smoke", () => {
   const ui = check.slice(check.indexOf("  ui:\n"), check.indexOf("  local:\n"));
-  expect(ui).toContain("needs: [scope, builds]");
-  expect(ui).toContain("actions/download-artifact@");
-  expect(ui).toContain("path: .cloudflare/output/");
-  expect(ui).not.toContain("run: npm run build");
+  expect(ui).toContain("needs: scope");
+  expect(ui).not.toContain("needs: [scope, builds]");
+  expect(ui).toContain("run: npm run build");
   expect(check).toContain("node scripts/check-asset-guard.ts");
 });
