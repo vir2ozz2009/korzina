@@ -31,7 +31,10 @@ export function CashbackSection({
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   return (
-    <section aria-label="Кэшбэк" className="cart-cashback min-w-0 rounded-md bg-primary-soft p-3 [&>label]:min-h-10">
+    <section
+      aria-label="Кэшбэк"
+      className="cart-cashback -mx-1 min-w-0 rounded-md bg-primary-soft p-3 [&>label]:min-h-10"
+    >
       {!zero && (
         <h2 className="mb-2 flex items-center gap-2 text-body-lg font-bold">
           {mark}
