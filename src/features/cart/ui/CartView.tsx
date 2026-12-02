@@ -22,6 +22,7 @@ type Props = {
   retry: () => void;
   addPromoItems?: ComponentProps<typeof CartGroupPromos>["add"];
   checking: boolean;
+  showChecking?: boolean;
   confirmed?: boolean;
   pendingProducts?: ReadonlyMap<string, string>;
   change: (line: CartLine, quantity: number, currency: string, remove?: boolean) => void;
@@ -45,6 +46,7 @@ export function CartView({
   retry,
   addPromoItems,
   checking,
+  showChecking = checking,
   confirmed = false,
   pendingProducts,
   change,
@@ -162,7 +164,7 @@ export function CartView({
       }}
       after={after}
     >
-      <CartNotice cart={cart} checking={checking} error={query.isError} confirmed={confirmed} retry={retry} />
+      <CartNotice cart={cart} checking={showChecking} error={query.isError} confirmed={confirmed} retry={retry} />
       {cart && currency && cart.lines.length > 0 && (
         <>
           {before}
@@ -217,14 +219,14 @@ export function CartView({
       )}
       {details.detail && (
         <CartGroupDetails
-          adjustment={promoBlocked ? undefined : details.adjustment}
+          adjustment={details.adjustment}
           part={details.adjustment?.allocations?.find(({ variantId }) => variantId === details.detail?.variantId)}
           {...{ cart, currency }}
           close={details.close}
           returnFocus={details.returnFocus}
         />
       )}
-      {available.length > 0 && cart && !cart.review && !checking && footer}
+      {available.length > 0 && cart && !cart.review && footer}
     </Screen>
   );
 }

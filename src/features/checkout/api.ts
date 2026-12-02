@@ -10,6 +10,7 @@ export function usePurchaseSummary(revision: number | undefined, cartUpdatedAt?:
     // Cart refresh generations are only useful while the cart is mounted.
     ...(cartUpdatedAt !== undefined && { gcTime: 0 }),
     enabled: revision !== undefined,
+    placeholderData: keepPreviousData,
     // Shop minimums and tariffs can change without a new cart revision.
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {

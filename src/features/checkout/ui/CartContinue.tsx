@@ -29,7 +29,7 @@ export function CartContinue({
   const buyer = useContact();
   const save = useSaveReceiving();
   const [error, setError] = useState("");
-  const data = summary.isFetching || summary.isError ? undefined : summary.data;
+  const data = summary.isError ? undefined : summary.data;
   const selection = receiving.data;
   if (!data?.currency || !selection)
     return summary.isError ? (
@@ -81,7 +81,14 @@ export function CartContinue({
       ) : (
         <CartContinueButton
           actionLabel={actionLabel}
-          disabled={disabled || !method || !buyer.data || receiving.isFetching}
+          disabled={
+            disabled ||
+            summary.isFetching ||
+            summary.isPlaceholderData ||
+            !method ||
+            !buyer.data ||
+            receiving.isFetching
+          }
           loading={save.isPending}
           {...{ needsAddress, needsContact }}
           amount={formatMinor(data.totalMinor, currency)}

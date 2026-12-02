@@ -26,18 +26,32 @@ export function CashbackSection({
   const caption = "text-caption font-normal leading-4.5 text-muted-foreground";
   const money = (value: number) => formatMinor(value, currency);
   const hasBalance = quote.availableMinor > 0;
+  const zero = !hasBalance && quote.status === "active";
+  const mark = <CashbackMark className="size-7.5 bg-card! p-0.75! text-primary-strong!" />;
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   return (
-    <section aria-label="Кэшбэк" className="min-w-0 [&>label]:min-h-10">
-      <h2 className="flex items-center gap-2 text-body-lg font-bold">
-        <CashbackMark className="size-7.5 p-0.75! text-primary-strong!" />
-        Кэшбэк
-      </h2>
+    <section aria-label="Кэшбэк" className="cart-cashback min-w-0 rounded-md bg-primary-soft p-3 [&>label]:min-h-10">
+      {!zero && (
+        <h2 className="mb-2 flex items-center gap-2 text-body-lg font-bold">
+          {mark}
+          Кэшбэк
+        </h2>
+      )}
       {quote.status !== "active" ? (
         <p className={caption}>
           {quote.status === "paused" ? "Программа на паузе. Ваш кэшбэк сохранён" : "Программа ещё не опубликована"}
         </p>
+      ) : zero ? (
+        <div className="cashback-accrual flex min-w-0 items-start gap-2.5">
+          {mark}
+          <div className="grid min-w-0 gap-1.5">
+            <p className="cashback-accrual-title text-label font-semibold leading-5 text-primary-strong">
+              +{money(quote.earnMinor)} кэшбэком за этот заказ
+            </p>
+            <p className={caption}>Начислим после получения — потратите в следующих заказах</p>
+          </div>
+        </div>
       ) : (
         <>
           {hasBalance ? (

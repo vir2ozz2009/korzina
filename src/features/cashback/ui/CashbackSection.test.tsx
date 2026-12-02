@@ -46,7 +46,7 @@ it("keeps the switch about spending and hides earning when spending is selected"
   expect(edit).toHaveBeenCalledOnce();
 });
 
-it("shows only the empty-balance caption before earning, even when every item is discounted", () => {
+it("shows variant A accrual without a title, spending controls or a second earning row", () => {
   render(
     <CashbackSection
       quote={{ ...quote, availableMinor: 0, maximumMinor: 0, eligibleMinor: 0 }}
@@ -56,10 +56,10 @@ it("shows only the empty-balance caption before earning, even when every item is
       onCompare={vi.fn()}
     />,
   );
-  const caption = screen.getByText("Пока нет кэшбэка для списания");
-  const earning = screen.getByText(/Начислим 75/);
-  expect(caption.compareDocumentPosition(earning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByText("После получения и полной оплаты заказа")).toBeTruthy();
+  expect(screen.getByText(/\+75.*кэшбэком за этот заказ/)).toBeTruthy();
+  expect(screen.getByText("Начислим после получения — потратите в следующих заказах")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Кэшбэк" })).toBeNull();
+  expect(screen.queryByText(/Пока нет кэшбэка|Начислим 75/)).toBeNull();
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.queryByText(/Списать 0|На балансе|Лимит программы|только на товары без/)).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();

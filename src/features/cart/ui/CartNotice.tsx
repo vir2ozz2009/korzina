@@ -16,7 +16,7 @@ export function CartNotice({
   confirmed: boolean;
   retry: () => void;
 }) {
-  if (checking && cart?.lines.length)
+  if (checking && !error && !cart?.review)
     return (
       <Card className="bg-status-warning!" role="status">
         <p className="text-label">Проверяем корзину…</p>

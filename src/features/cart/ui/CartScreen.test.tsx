@@ -87,6 +87,8 @@ it("§3.1: удаление можно отменить, а на время пе
   expect(plus.disabled).toBe(true);
   expect(button("Уменьшить количество").disabled).toBe(true);
   expect(next.disabled).toBe(true);
+  expect(screen.queryByText("Проверяем корзину…")).toBeNull();
+  expect(next.textContent).toContain(formatMinor(45000, "VND"));
   increase.resolve(
     Response.json(
       cartContract.parse({

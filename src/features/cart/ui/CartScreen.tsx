@@ -11,15 +11,17 @@ import { CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
-import { useAddPromoItems, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
+import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
 import { CartSignIn } from "./CartSignIn";
 import { CartView } from "./CartView";
+import { useCheckingNotice } from "./useCheckingNotice";
 import { usePromoRefresh } from "./usePromoRefresh";
 
 export function CartScreen() {
-  const { query, change, pendingProducts } = useCart();
+  const { query, confirmedCart, change, pendingProducts } = useCart();
+  const mutating = useCartRecalculating();
   const { refetch } = query;
   const [saved] = useState(cartSnapshot);
   const [opening, setOpening] = useState(true);
@@ -42,13 +44,14 @@ export function CartScreen() {
   const toast = useToast();
   const confirm = useConfirmCart(toast);
   const addPromoItems = useAddPromoItems(toast);
-  const cart = query.data ?? saved;
+  const cart = confirmedCart ?? saved;
   usePromoRefresh(cart?.promo, refetch);
-  const checking = opening || query.isFetching || addPromoItems.isPending;
+  const checking = opening || query.isFetching || mutating;
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
   const summary = usePurchaseSummary(available.length > 0 ? cart?.revision : undefined, query.dataUpdatedAt);
-  const total = !checking && !summary.isFetching && !summary.isError ? summary.data : undefined;
+  const total = !summary.isError ? summary.data : undefined;
+  const showChecking = useCheckingNotice(checking || summary.isFetching, !!cart);
   const receiving = useReceiving(!!cart?.lines.length);
   const shipping = total?.availability ?? receiving.data?.availability ?? null;
   const method = receiving.data ? activeReceiving(receiving.data) : undefined;
@@ -59,7 +62,7 @@ export function CartScreen() {
   );
   return (
     <CartView
-      {...{ cart, query, change, pendingProducts, checking, back, shipping, method, promotion }}
+      {...{ cart, query, change, pendingProducts, checking, showChecking, back, shipping, method, promotion }}
       total={
         total && {
           deliveryMinor: total.deliveryMinor,
