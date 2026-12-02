@@ -72,8 +72,10 @@ it("D2 · периодическая проверка с той же ревиз�
     });
     await screen.findByText("Код больше не действует");
     await waitFor(() => expect(summaries).toBeGreaterThan(before));
-    expect(next()).toBeNull();
-    expect(screen.queryByText(money(291000))).toBeNull();
+    expect(next()?.disabled).toBe(true);
+    expect(next()?.textContent?.replace(/\s/gu, " ")).toContain(money(291000));
+    expect(screen.getByText(money(291000), { selector: "strong.text-title-3" })).toBeTruthy();
+    expect(screen.queryByText("Проверяем корзину…")).toBeNull();
     await act(async () => release?.());
     await waitFor(() => expect(next()?.disabled).toBe(false));
     expect(next()?.textContent?.replace(/\s/gu, " ")).toContain(money(313000));

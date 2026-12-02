@@ -1,4 +1,11 @@
-import { queryOptions, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
 import { buyerStorefrontOpen } from "../../app/bootstrap";
 import { queryPolicy } from "../../app/query-defaults";
@@ -66,6 +73,7 @@ export function useCartData(notify: ReturnType<typeof useToast>, enabled: boolea
     select: (item) => item.state.variables as CartCommand,
   });
   return {
+    confirmedCart: query.data,
     query: { ...query, data: query.data ? optimisticCart(query.data, pending) : undefined },
     mutation,
     pendingProducts: new Map(pending.map((input) => [input.line.productId, input.line.variantId])),
@@ -194,4 +202,9 @@ export function useSelectPersonalOffer() {
         client.setQueryData<Cart>(cartKey, details.cart as Cart);
     },
   });
+}
+
+// Commands sharing the cart scope include quantity, receiving, promotions and cashback.
+export function useCartRecalculating() {
+  return useIsMutating({ predicate: (mutation) => mutation.options.scope?.id === JSON.stringify(cartKey) }) > 0;
 }

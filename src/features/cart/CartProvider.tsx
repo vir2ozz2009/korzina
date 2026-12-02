@@ -9,12 +9,12 @@ type CartState = ReturnType<typeof useCartData> & {
 const CartContext = createContext<CartState | null>(null);
 export function CartProvider({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const toast = useToast();
-  const { query, mutation, pendingProducts } = useCartData(toast, enabled);
+  const { query, confirmedCart, mutation, pendingProducts } = useCartData(toast, enabled);
   function change(line: CartLine, quantity: number, currency: string, undoRemoval = false) {
     if (pendingProducts.has(line.productId) || !query.data) return;
     mutation.mutate({ line, quantity, currency, undoRemoval, key: crypto.randomUUID() });
   }
-  return <CartContext value={{ query, mutation, pendingProducts, change }}>{children}</CartContext>;
+  return <CartContext value={{ query, confirmedCart, mutation, pendingProducts, change }}>{children}</CartContext>;
 }
 export function useCart() {
   const cart = useContext(CartContext);
