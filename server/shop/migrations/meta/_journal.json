@@ -281,6 +281,13 @@
       "when": 1796140703576,
       "tag": "0039_cashback",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796210607082,
+      "tag": "0040_favorite_product",
+      "breakpoints": true
     }
   ]
 }

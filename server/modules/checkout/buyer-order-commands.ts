@@ -4,6 +4,7 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { encodeCashbackJson } from "../cashback/encoding";
 import { syncCashbackOrder } from "../cashback/lifecycle";
+import { syncFavoritePurchase } from "../favorite-product/purchases";
 import { releasePromotion } from "../promo/cart";
 import { buyerOrder, buyerOrderRow, unpackOrder } from "./buyer-orders";
 import { releaseOrderReservation } from "./order-reservation";
@@ -43,6 +44,7 @@ export function cancelBuyerOrder(
     releasePromotion(storage, number);
     if (snapshot.deliveryBenefit) snapshot.deliveryBenefit.state = "released";
     syncCashbackOrder(storage, row, snapshot, finance, "cancelled");
+    syncFavoritePurchase(storage, row, snapshot, finance, "cancelled", Date.now());
     const fulfillment_state = JSON.stringify({ ...work, finance, refundMinor, debtMinor: 0 });
     storage.sql.exec(
       "UPDATE orders SET status='cancelled',version=version+1,fulfillment_state=?,snapshot=? WHERE number=?",

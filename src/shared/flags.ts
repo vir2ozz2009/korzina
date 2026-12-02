@@ -7,6 +7,7 @@ export type FlagDefinition = {
 
 // Availability does not publish a program; explicit shop overrides retain priority.
 export const flags = [
+  { key: "favoriteProduct", kind: "addon", default: true, description: "Любимый товар (13.3)" },
   { key: "cashback", kind: "addon", default: true, description: "Кэшбэк (13.2)" },
   { key: "promotions", kind: "addon", default: true, description: "Акции (12)" },
   { key: "maps", kind: "rollout", default: true, description: "Карта и геокодер витрины (B7)" },

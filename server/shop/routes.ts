@@ -11,6 +11,11 @@ import { purchaseRoutes } from "../modules/checkout/routes";
 import { sellerPaymentRoutes } from "../modules/checkout/seller-payment-routes";
 import { customerRoutes } from "../modules/customers/routes";
 import { diagnostics } from "../modules/diagnostics/routes";
+import {
+  favoriteProductBuyerRoutes,
+  favoriteProductPublicRoutes,
+  favoriteProductSellerRoutes,
+} from "../modules/favorite-product/routes";
 import { favoritesRoutes } from "../modules/favorites/routes";
 import { pauseStatus } from "../modules/fulfillment/pause";
 import { receivingRoutes } from "../modules/fulfillment/routes";
@@ -59,6 +64,8 @@ export function shopRoutes() {
       .route("/auth", customerAuth)
       .route("/cart", cartRoutes)
       .route("/cashback", cashbackBuyerRoutes)
+      .route("/favorite-product", favoriteProductBuyerRoutes)
+      .route("/favorite-product/terms", favoriteProductPublicRoutes)
       .route("/receiving", receivingRoutes)
       .route("/", purchaseRoutes)
       .route("/orders/chat", buyerChatRoutes)
@@ -74,6 +81,7 @@ export function shopRoutes() {
       .route("/seller/statistics", sellerSalesRoutes)
       .route("/seller/promotions", sellerPromoRoutes)
       .route("/seller/cashback", cashbackSellerRoutes)
+      .route("/seller/favorite-product", favoriteProductSellerRoutes)
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)
       .route("/profile", profileRoutes)

@@ -19,6 +19,7 @@ import { sellerAccess } from "./platform/auth/access-routes";
 import { cabinetRoutes } from "./platform/auth/cabinet-routes";
 import { platformAuth } from "./platform/auth/routes";
 import { shopWebhook } from "./platform/auth/shop-webhook";
+import { readFeatures } from "./platform/features";
 import { launchRoutes } from "./platform/launch-routes";
 import { resolveShop } from "./platform/resolve-shop";
 import { sellerOrderGateway } from "./platform/seller-order-gateway";
@@ -39,8 +40,11 @@ const forwarding = createMiddleware<{ Bindings: Env }>(async (c) => {
     return notFound(c);
   }
   const shop = await shopContexts.read(c.req.raw, c.env, c.req.path === "/api/checkout" && c.req.method === "POST");
+  const features = c.req.path.startsWith("/api/favorite-product")
+    ? await readFeatures(c.env.PLATFORM, shop.id)
+    : shop.features;
   const teamPreview = await authorizeBuyerShop(c.req.raw, c.env.PLATFORM, shop);
-  return forwardToShop(c, { ...shop, teamPreview });
+  return forwardToShop(c, { ...shop, features, teamPreview });
 });
 
 // Routing and validation types come from the SAME DO router; no manually duplicated RPC signatures.
@@ -80,6 +84,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("/cart", guestCart)
   .use("/cart/*", forwarding)
   .use("/cashback/*", forwarding)
+  .use("/favorite-product/*", forwarding)
   .use("/receiving/*", forwarding)
   .use("/quote", forwarding)
   .use("/checkout/*", forwarding)
@@ -90,6 +95,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("/seller/personal-offers/*", sellerOrderGateway)
   .use("/seller/promotions/*", sellerOrderGateway)
   .use("/seller/cashback/*", sellerOrderGateway)
+  .use("/seller/favorite-product/*", sellerOrderGateway)
   .use("/seller/money/*", sellerOrderGateway)
   .use("/seller/chat/*", sellerOrderGateway)
   .use("/seller/receiving/*", sellerOrderGateway)
