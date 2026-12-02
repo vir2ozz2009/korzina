@@ -1,3 +1,4 @@
+import { htmlFixture } from "./favorite-product-data";
 import { setup } from "./favorite-product-page";
 import { expect, test } from "./test";
 
@@ -91,10 +92,19 @@ test("выход из кабинета и обычный визит в друг�
     ),
   );
   await page.route("**/catalog?shop=other", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replaceAll("fixture-favorite", "fixture-other") });
+    const shell = new URL(route.request().url());
+    shell.searchParams.set("shop", "test2");
+    const response = await route.fetch({ url: shell.href });
+    expect(response.status()).toBe(200);
+    await route.fulfill({
+      response,
+      body: htmlFixture(await response.text(), true, { id: "fixture-other", slug: "other" }),
+    });
   });
   await page.goto("/catalog?shop=other");
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("korzina:favorite-scope:buyer")))
+    .toBe("fixture-other");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("korzina:favorite:buyer"))).toBeNull();
   await page.goto("/seller/more?store=test2");
   const leave = page.getByRole("button", { name: "Выйти", exact: true });

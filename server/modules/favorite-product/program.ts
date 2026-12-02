@@ -11,7 +11,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { participationWindow, selectionCalendar } from "./calendar";
 import { sellerFavoriteContext } from "./context";
 
-export const favoriteProgramSetting = "favorite_product_program";
+const favoriteProgramSetting = "favorite_product_program";
 export const publishedProduct = "p.published=1 AND p.visible=1 AND p.has_catalog_offer=1";
 const retainedProgramEvents = 100;
 const draftProgram: FavoriteProgram = {

@@ -37,7 +37,7 @@ export const products = [
   product("pear", "Груши сезонные", [["pear1", "1 кг", 35000]]),
   product("apple", "Яблоки", [["a1", "1 кг", 20000]]),
 ];
-export const bootstrap = {
+const bootstrap = {
   id: "fixture-favorite",
   slug: "test2",
   name: "Учебный магазин",
@@ -48,10 +48,10 @@ export const bootstrap = {
   timeZone: zone,
   favoriteProductPublished: true,
 };
-export function htmlFixture(html: string, published: boolean) {
+export function htmlFixture(html: string, published: boolean, storefront = { id: bootstrap.id, slug: bootstrap.slug }) {
   const script =
     '<script id="shop-context" type="application/json">' +
-    JSON.stringify({ ...bootstrap, favoriteProductPublished: published }) +
+    JSON.stringify({ ...bootstrap, ...storefront, favoriteProductPublished: published }) +
     "</script>";
   return html
     .replace(/<script[^>]*id="shop-context"[^>]*>[\s\S]*?<\/script>/u, "")

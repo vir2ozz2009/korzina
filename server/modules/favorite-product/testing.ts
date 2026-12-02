@@ -6,7 +6,7 @@ import { catalogSql } from "../catalog/testing";
 
 export const shop = "korzina-demo-lavka";
 export const sellerPath = "/api/seller/favorite-product?store=lavka";
-export const buyerPath = (sub = "") => `/api/favorite-product${sub}?shop=lavka`;
+const buyerPath = (sub = "") => `/api/favorite-product${sub}?shop=lavka`;
 export const get = (sub: string, headers?: HeadersInit) => getAuth(buyerPath(sub), headers);
 export const post = (sub: string, body: object, headers?: HeadersInit) => postAuth(buyerPath(sub), body, headers);
 export const terms = {

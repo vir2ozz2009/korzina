@@ -8,7 +8,7 @@ const assortment = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("all") }),
   z.strictObject({ mode: z.literal("selected"), productIds: z.array(id) }),
 ]);
-export const favoriteProductTerms = z.strictObject({
+const favoriteProductTerms = z.strictObject({
   rateBps: z.number().int().min(1).max(10_000).describe("Ставка скидки в сотых долях процента, 1–10000"),
   assortment: assortment.describe("Все подходящие товары либо список стабильных productId магазина"),
   startMode: z.enum(["immediate", "next-day"]).describe("Сразу либо с начала следующего дня магазина"),

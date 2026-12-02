@@ -1,3 +1,4 @@
+import { fixtureResponse } from "../scripts/favorite-product-fixture";
 import { htmlFixture } from "./favorite-product-data";
 import { favoriteFixture } from "./favorite-product-fixture";
 import type { Page } from "./test";
@@ -8,9 +9,9 @@ export async function setup(page: Page, scene = "first") {
     const req = route.request(),
       url = new URL(req.url());
     if (url.pathname.startsWith("/api/")) {
-      const data = f.route(url, req.postData() ? req.postDataJSON() : undefined, req.headers()["idempotency-key"]);
-      if (data !== undefined) return route.fulfill({ json: data });
-      return route.fulfill({ status: 404, json: { error: { message: "Нет данных" } } });
+      return route.fulfill(
+        fixtureResponse(f, url, req.postData() ? req.postDataJSON() : undefined, req.headers()["idempotency-key"]),
+      );
     }
     if (req.resourceType() === "document") {
       const resp = await route.fetch();

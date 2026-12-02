@@ -8,7 +8,7 @@ import { useContact } from "../contact";
 import { favoriteKey, type Prices, RateLimit, useFavoritePrices, usePublicTerms } from "./api";
 import { observeFavoriteScope } from "./attempt";
 
-export function useFavoriteRefresh(boundary: number | null | undefined, enabled: boolean, listen = true) {
+function useFavoriteRefresh(boundary: number | null | undefined, enabled: boolean, listen = true) {
   const client = useQueryClient();
   useEffect(() => {
     if (!enabled) return;
