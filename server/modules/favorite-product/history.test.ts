@@ -1,17 +1,19 @@
 import { runInDurableObject } from "cloudflare:test";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import previousMigration from "../../shop/migrations/0040_favorite_product.sql?raw";
 import migration from "../../shop/migrations/0041_favorite_product_purchase_history.sql?raw";
+import repair from "../../shop/migrations/0042_favorite_product_purchase_repair.sql?raw";
+import { postAuth, sellerFixture } from "../../testing/auth";
 import { snapshot } from "../../testing/orders";
 import { setupPlatform } from "../../testing/platform";
-import { catalogStub } from "../catalog/testing";
+import { catalogSql, catalogStub } from "../catalog/testing";
 
 beforeAll(setupPlatform);
 
 it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates unverifiable purchases at deployment", async () => {
   await runInDurableObject(catalogStub(), (_instance, { storage }) => {
     storage.transactionSync(() => {
-      for (const number of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      for (const number of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
         storage.sql.exec(
           "INSERT INTO orders(number,customer,created_at,status,payment_status,snapshot) VALUES(?,'telegram:100',1,'completed','confirmed',?)",
           number,
@@ -83,7 +85,7 @@ it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates un
         storage.sql.exec(
           "UPDATE orders SET fulfillment_state=? WHERE number=?",
           JSON.stringify({
-            finance: { paidMinor, returnedMinor, salesRefund },
+            finance: { paidMinor, returnedMinor, salesRefund, waivedMinor: 0, debtOpened: false },
           }),
           number,
         );
@@ -144,16 +146,43 @@ it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates un
       );
       event(12, "order.markPickedUp", 50, complete);
       setFinance(12, 49000);
+      for (const number of [13, 14]) {
+        pay(number, 10, 49000);
+        returned(number, 20, 10000, "overpayment");
+        correction(number, 30, 59000, 49000);
+        event(number, "order.markPickedUp", 40, complete);
+        event(number, "order.rollback", 45, '{ "from": "completed", "to": "ready" }');
+        setFinance(number, 49000, 10000);
+        storage.sql.exec("UPDATE orders SET status='ready' WHERE number=?", number);
+      }
       // The constructor already migrated the database. Apply just the historical data step to the legacy fixture.
       for (const raw of [previousMigration, migration]) {
         const dataStep = raw.split("--> statement-breakpoint").at(-1);
         if (!dataStep) throw new Error("Missing migration data step");
         storage.sql.exec(dataStep);
       }
+      expect(
+        storage.sql.exec("SELECT qualified_at,amount_minor FROM favorite_product_purchases WHERE number=13").one(),
+      ).toEqual({ qualified_at: 40, amount_minor: 0 });
+      // A preview could also have completed an affected order again before 0042 arrived.
+      pay(14, 60, 10000);
+      event(14, "order.markPickedUp", 60, complete);
+      setFinance(14, 59000, 10000);
+      storage.sql.exec("UPDATE orders SET status='completed' WHERE number=14");
+      storage.sql.exec("UPDATE favorite_product_purchases SET amount_minor=49000 WHERE number=14");
+      storage.sql.exec(repair);
+      expect(
+        storage.sql.exec("SELECT qualified_at,amount_minor FROM favorite_product_purchases WHERE number=14").one(),
+      ).toEqual({ qualified_at: 60, amount_minor: 49000 });
+      expect(
+        storage.sql
+          .exec("SELECT qualified_at,qualified_from,qualified_through FROM favorite_product_purchases WHERE number=13")
+          .one(),
+      ).toEqual({ qualified_at: null, qualified_from: null, qualified_through: null });
     });
     expect(
       storage.sql
-        .exec("SELECT number,qualified_at,amount_minor FROM favorite_product_purchases ORDER BY number")
+        .exec("SELECT number,qualified_at,amount_minor FROM favorite_product_purchases WHERE number<13 ORDER BY number")
         .toArray(),
     ).toEqual([
       { number: 1, qualified_at: 140, amount_minor: 49000 },
@@ -180,4 +209,25 @@ it("ЛТ-04/18: migration reconstructs documented paid intervals; never dates un
         .one(),
     ).toMatchObject({ qualified_from: 100, qualified_through: expect.any(Number) });
   });
+  vi.useFakeTimers({ now: 60, toFake: ["Date"] });
+  try {
+    const seller = await sellerFixture("korzina-demo-lavka");
+    const received = await postAuth(
+      "/api/seller/orders/13/transition?store=lavka",
+      {
+        action: "markPickedUp",
+        expectedRevision: 0,
+        payment: { method: "cash", amountMinor: 10000 },
+      },
+      seller.headers,
+    );
+    expect(received.status).toBe(200);
+    expect(
+      await catalogSql(
+        "SELECT qualified_at,amount_minor,qualified_from,qualified_through FROM favorite_product_purchases WHERE number=13",
+      ),
+    ).toEqual([{ qualified_at: 60, amount_minor: 49000, qualified_from: null, qualified_through: null }]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -29,7 +29,9 @@ const earliest = (...values: (number | null)[]) => {
   return Number.isFinite(next) ? next : null;
 };
 
-export function favoriteStatus(env: Env, subject: string, now = Date.now()): FavoriteProductStatus {
+type StatusWithReplacement = FavoriteProductStatus & { currentReplacementUsed?: boolean };
+
+function readStatus(env: Env, subject: string, now: number): StatusWithReplacement {
   const context = favoriteShopContext(env.storage);
   const projection = projectFavoriteProduct(env.storage, subject, {
     enabled: env.features.favoriteProduct,
@@ -66,7 +68,7 @@ export function favoriteStatus(env: Env, subject: string, now = Date.now()): Fav
   const hasSelection = !!(current || future);
   const participationReason = purchaseReason(participation);
   const canChoose = participationReason === null;
-  const unavailable = !!(future?.unavailable || current?.unavailable);
+  const unavailable = !!(future?.unavailable || (current?.unavailable && !projection.currentReplacementUsed));
   const awaiting = changeAllowedAt !== null && changeAllowedAt > now;
   const midnight = participation
     ? shopDayStart(calendarDate(shopDateTime(now, context.timeZone).date, 1), context.timeZone)
@@ -83,6 +85,11 @@ export function favoriteStatus(env: Env, subject: string, now = Date.now()): Fav
     nextChangeAt: earliest(projection.nextChangeAt, awaiting ? changeAllowedAt : null, midnight),
     reason: participationReason ?? (unavailable ? "unavailable" : awaiting ? "change-too-early" : null),
   };
+}
+
+export function favoriteStatus(env: Env, subject: string, now = Date.now()): FavoriteProductStatus {
+  const { currentReplacementUsed: _, ...status } = readStatus(env, subject, now);
+  return status;
 }
 
 const variantPriceRevision = (variant: FavoriteVariant, currency: string) =>
@@ -205,7 +212,7 @@ export function favoriteConfirmation(
 }
 
 export function writeFavoriteChoice(env: Env, subject: string, input: FavoriteChoiceInput, now = Date.now()) {
-  const state = favoriteStatus(env, subject, now);
+  const { currentReplacementUsed, ...state } = readStatus(env, subject, now);
   if (!state.program) throw new ApiError("FEATURE_DISABLED", "Программа отключена");
   if (state.programRevision !== input.programRevision || state.choiceRevision !== input.choiceRevision)
     throw new ApiError("VERSION_CONFLICT", "Условия или выбор изменились. Проверьте сводку", state);
@@ -232,6 +239,7 @@ export function writeFavoriteChoice(env: Env, subject: string, input: FavoriteCh
     current: pending ? withoutDisplay(state.current) : assignment,
     future: pending ? assignment : null,
     changeAllowedAt: assignment.nextChangeAt,
+    currentReplacementUsed: pending && (currentReplacementUsed || state.current?.unavailable) ? true : undefined,
     event: { action: input.action, reason: state.reason === "unavailable" ? "unavailable" : null, at: now },
   });
   return favoriteStatus(env, subject, now);

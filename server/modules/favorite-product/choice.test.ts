@@ -73,6 +73,17 @@ it("ЛТ-03/06/07/13/15/16: versioned self selection, future boundary, replay, u
     current: { productId: "product-01", unavailable: true },
     future: { productId: "product-09" },
   });
+  expect(await (await get("", c)).json()).toMatchObject({ canChange: false, reason: "change-too-early" });
+  const again = await post("", await confirm("sku-13", c), c);
+  expect(again.status).toBe(409);
+  expect(await again.json()).toMatchObject({ error: { code: "FAVORITE_CHANGE_TOO_EARLY" } });
+  await catalogSql("UPDATE products SET visible=0 WHERE id='product-09'");
+  expect(await (await post("", await confirm("sku-13", c), c)).json()).toMatchObject({
+    current: { productId: "product-01", unavailable: true },
+    future: { productId: "product-13" },
+    canChange: false,
+  });
+  await catalogSql("UPDATE products SET visible=1 WHERE id='product-09'");
   await catalogSql("UPDATE products SET visible=1 WHERE id='product-01'");
   await catalogSql("UPDATE variants SET stock=0 WHERE product_id='product-05'");
   await catalogSql("UPDATE catalog_state SET hide_out_of_stock=1 WHERE id=1");

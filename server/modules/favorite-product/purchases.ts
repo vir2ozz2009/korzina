@@ -71,7 +71,8 @@ export function syncFavoritePurchase(
       storage.sql.exec(
         `INSERT INTO favorite_product_purchases(number,customer,qualified_at,amount_minor) VALUES(?,?,?,?)
          ON CONFLICT(number) DO UPDATE SET amount_minor=excluded.amount_minor,
-           qualified_through=CASE WHEN qualified_at IS NULL THEN COALESCE(qualified_through,excluded.qualified_at) END
+           qualified_at=CASE WHEN qualified_from IS NULL THEN COALESCE(qualified_at,excluded.qualified_at) END,
+           qualified_through=CASE WHEN qualified_from IS NOT NULL THEN COALESCE(qualified_through,excluded.qualified_at) END
          WHERE amount_minor IS NOT excluded.amount_minor OR (qualified_at IS NULL AND qualified_through IS NULL)`,
         row.number,
         row.customer,

@@ -11,13 +11,16 @@ export type ChoiceState = {
   current: FavoriteAssignment | null;
   future: FavoriteAssignment | null;
   changeAllowedAt: number | null;
+  currentReplacementUsed?: boolean;
   event?: { action: "choose" | "renew" | "merge"; reason: "unavailable" | null; at: number };
 };
 
 const emptyChoice: ChoiceState = { revision: 0, current: null, future: null, changeAllowedAt: null };
 
 export function effectiveChoice(state: ChoiceState, now: number): ChoiceState {
-  return state.future && state.future.startAt <= now ? { ...state, current: state.future, future: null } : state;
+  return state.future && state.future.startAt <= now
+    ? { ...state, current: state.future, future: null, currentReplacementUsed: undefined }
+    : state;
 }
 
 export function decodeChoice(row?: { revision: number; state: string }): ChoiceState {
@@ -52,6 +55,7 @@ export type FavoriteProductProjection = {
   activeProductId: string | null;
   nextChangeAt: number | null;
   changeAllowedAt: number | null;
+  currentReplacementUsed?: boolean;
 };
 
 function asAssignment(
@@ -118,5 +122,6 @@ export function projectFavoriteProduct(
     activeProductId: active ? current.productId : null,
     nextChangeAt: Number.isFinite(boundary) ? boundary : null,
     changeAllowedAt: choice.changeAllowedAt,
+    currentReplacementUsed: choice.currentReplacementUsed,
   };
 }
