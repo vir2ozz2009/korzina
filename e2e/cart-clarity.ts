@@ -82,7 +82,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
   await page.route(/\/api\/(cart|receiving|checkout\/summary|auth\/(guest|contact))(\/|\?|$)/, (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path === "/api/cart/promotions") return route.fulfill({ json: [] });
+    if (path === "/api/cart/promotions" || path === "/api/cart/personal-offers") return route.fulfill({ json: [] });
     if (path.startsWith("/api/auth/")) return route.fulfill({ json: { phone: null, telegramLinked: true } });
     if (path === "/api/receiving/availability") return route.fulfill({ json: { mode: "after_order", days: [] } });
     if (path === "/api/receiving") {

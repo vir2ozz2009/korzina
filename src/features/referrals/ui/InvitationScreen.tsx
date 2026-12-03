@@ -83,68 +83,66 @@ export function InvitationScreen() {
   const data = query.data,
     discount = data?.accepted?.discountMinor ?? data?.program.terms?.discountMinor;
   return (
-    <div className="ref-typography">
-      <Screen template="form" header={<Header title={bootstrap?.name ?? "Магазин"} />}>
-        <div className="ref-friend">
-          <QueryBoundary query={query} template="form">
-            {() => (
-              <Card className="ref-hero grid gap-3">
-                <span className="flex size-14 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
-                  <Gift size={30} />
-                </span>
-                {data?.reason ? (
-                  <h2 className="text-title-3">{data.reason}</h2>
-                ) : (data?.available || data?.accepted) && discount ? (
-                  <>
-                    <h2 className="text-title-1 font-bold">
-                      {`Скидка ${formatMinor(discount, data.currency)} на заказ в магазине «${bootstrap?.name}»`}
-                    </h2>
-                    <p>Войдите через Telegram — скидка появится в корзине сама</p>
-                    {data?.accepted && (
-                      <div className="rounded-md bg-status-success p-3 text-meta text-status-success-foreground">
-                        Скидка {formatMinor(discount, data.currency)} добавлена
-                      </div>
-                    )}
-                    {error && (
-                      <p role="alert" className="text-caption leading-4.5 font-normal text-muted-foreground">
-                        {unknown ? "Не удалось подтвердить результат. Проверить" : error}
-                      </p>
-                    )}
-                    {data?.accepted ? (
-                      <Button full size="lg" onClick={() => void navigate({ to: "/cart" })}>
-                        Вернуться в корзину
-                      </Button>
-                    ) : unknown && attempt ? (
-                      <Button full loading={busy} onClick={() => void perform(attempt, true)}>
-                        Проверить
-                      </Button>
-                    ) : (
-                      <Button
-                        full
-                        size="lg"
-                        icon={<Send size={20} />}
-                        loading={busy}
-                        onClick={() => {
-                          if (attempt && !confirmed) setLogin(true);
-                          else begin();
-                        }}
-                      >
-                        {confirmed ? "Продолжить" : "Войти через Telegram"}
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <h2 className="text-title-1">Приглашения пока недоступны</h2>
-                )}
-                <Button full variant="secondary" onClick={() => void navigate({ to: "/" })}>
-                  К товарам
-                </Button>
-              </Card>
-            )}
-          </QueryBoundary>
-        </div>
-        <ContactSheet mode={login ? "link" : undefined} close={() => setLogin(false)} />
-      </Screen>
-    </div>
+    <Screen template="form" header={<Header title={bootstrap?.name ?? "Магазин"} />}>
+      <div className="ref-friend">
+        <QueryBoundary query={query} template="form">
+          {() => (
+            <Card className="ref-hero grid gap-3">
+              <span className="flex size-14 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
+                <Gift size={30} />
+              </span>
+              {data?.reason ? (
+                <h2 className="text-title-3">{data.reason}</h2>
+              ) : (data?.available || data?.accepted) && discount ? (
+                <>
+                  <h2 className="text-title-1 font-bold">
+                    {`Скидка ${formatMinor(discount, data.currency)} на заказ в магазине «${bootstrap?.name}»`}
+                  </h2>
+                  <p>Войдите через Telegram — скидка появится в корзине сама</p>
+                  {data?.accepted && (
+                    <div className="rounded-md bg-status-success p-3 text-meta text-status-success-foreground">
+                      Скидка {formatMinor(discount, data.currency)} добавлена
+                    </div>
+                  )}
+                  {error && (
+                    <p role="alert" className="text-caption leading-4.5 font-normal text-muted-foreground">
+                      {unknown ? "Не удалось подтвердить результат. Проверить" : error}
+                    </p>
+                  )}
+                  {data?.accepted ? (
+                    <Button full size="lg" onClick={() => void navigate({ to: "/cart" })}>
+                      Вернуться в корзину
+                    </Button>
+                  ) : unknown && attempt ? (
+                    <Button full loading={busy} onClick={() => void perform(attempt, true)}>
+                      Проверить
+                    </Button>
+                  ) : (
+                    <Button
+                      full
+                      size="lg"
+                      icon={<Send size={20} />}
+                      loading={busy}
+                      onClick={() => {
+                        if (attempt && !confirmed) setLogin(true);
+                        else begin();
+                      }}
+                    >
+                      {confirmed ? "Продолжить" : "Войти через Telegram"}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <h2 className="text-title-1">Приглашения пока недоступны</h2>
+              )}
+              <Button full variant="secondary" onClick={() => void navigate({ to: "/" })}>
+                К товарам
+              </Button>
+            </Card>
+          )}
+        </QueryBoundary>
+      </div>
+      <ContactSheet mode={login ? "link" : undefined} close={() => setLogin(false)} />
+    </Screen>
   );
 }

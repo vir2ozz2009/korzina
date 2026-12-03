@@ -22,7 +22,7 @@ function ReferralRegistryCard({
     key = useRef(crypto.randomUUID());
   return (
     <>
-      <Card className="ref-personal-offer ref-typography">
+      <Card className="ref-personal-offer">
         <p className="text-small text-primary-text">За приглашение</p>
         <h2 className="text-title-2">
           <button type="button" className="w-full text-left font-bold" onClick={open}>

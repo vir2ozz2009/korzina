@@ -72,7 +72,8 @@ export async function checkOptimalBundles(page: Page) {
   await page.route(/\/api\/(cart|checkout\/summary|receiving|auth\/contact)(\/|\?|$)/, (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path === "/api/cart/promotions") return route.fulfill({ json: [] });
+    // Both optional offer endpoints return lists, not the fallback cart fixture.
+    if (path === "/api/cart/promotions" || path === "/api/cart/personal-offers") return route.fulfill({ json: [] });
     if (path === "/api/auth/contact") return route.fulfill({ json: { phone: null, telegramLinked: true } });
     if (path === "/api/receiving/availability") return route.fulfill({ json: { mode: "after_order", days: [] } });
     if (path === "/api/receiving")

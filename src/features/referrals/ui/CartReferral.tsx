@@ -28,7 +28,7 @@ export function CartReferral({
   const value = offer.discount.type === "fixed" ? formatMinor(offer.discount.value, currency) : "";
   const saving = Math.abs(winning?.amount ?? 0);
   return (
-    <div className="ref-typography -mx-5 bg-background">
+    <div className="-mx-5 bg-background">
       <Card className="ref-cart-offer">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <h2 className="text-title-3">Личное предложение</h2>

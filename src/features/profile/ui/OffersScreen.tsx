@@ -26,7 +26,7 @@ export function OffersScreen() {
   return (
     <Screen template="list" header={<Header title="Ваши доступные предложения" />} state={{ query: offers }}>
       {items.map((offer) => (
-        <Card key={offer.id} className={offer.source === "referral" ? "ref-personal-offer ref-typography" : undefined}>
+        <Card key={offer.id} className={offer.source === "referral" ? "ref-personal-offer" : undefined}>
           <p className="text-small text-primary-text">{offer.source === "referral" ? "За приглашение" : "Для вас"}</p>
           <h3 className="text-title-2">
             {offer.goal === "next" ? "Один раз" : "На каждый заказ"} ·{" "}

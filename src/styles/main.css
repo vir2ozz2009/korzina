@@ -195,32 +195,3 @@
 [data-vaul-drawer]:has(.favorite-confirmation) {
   padding-inline: 1rem;
 }
-
-/* 13.4: pinned canvas 479128993229058048 declares the same Inter assets as
-   separate 400 faces, then sets their variable weight. Keep this scoped to the
-   transferred regions; the rest of the application uses the shared Inter face. */
-@font-face {
-  font-family: "Referrals Inter cyrillic";
-  src: url("@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Referrals Inter latin";
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-.ref-typography {
-  font-family: "Referrals Inter cyrillic", "Referrals Inter latin", sans-serif;
-  font-variation-settings: "wght" 400;
-}
-.ref-typography :is(h1, h2, h3, .text-title-1, .text-title-2, .text-title-3, .text-label, button, strong) {
-  font-variation-settings: "wght" 600;
-}
-.ref-typography .ref-hero h2,
-.ref-typography strong {
-  font-variation-settings: "wght" 700;
-}

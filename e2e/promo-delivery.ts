@@ -203,7 +203,7 @@ export async function checkDelivery(page: Page, store = "test2") {
   expect(offers.map((offer) => offer.terms.delivery)).toEqual([true, true]);
   await page.route(/\/api\/(cart|checkout\/summary|receiving|auth\/contact)(\/|\?|$)/, (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/cart/promotions") return route.fulfill({ json: [] });
+    if (path === "/api/cart/promotions" || path === "/api/cart/personal-offers") return route.fulfill({ json: [] });
     if (path === "/api/auth/contact") return route.fulfill({ json: { telegramLinked: true } });
     if (path === "/api/receiving")
       return route.fulfill({ json: { ...fulfillment, revision, receiving, availability } });
