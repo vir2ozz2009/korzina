@@ -112,7 +112,7 @@ export function CartPromotion({
   };
   return (
     <>
-      <CartReferral cart={cart} currency={currency} enabled={personalOffersEnabled} choose={openOffers} />
+      <CartReferral cart={cart} currency={currency} enabled={personalOffersEnabled} choose={() => openOffers()} />
       <ListItem
         ref={trigger}
         variant="compact"
