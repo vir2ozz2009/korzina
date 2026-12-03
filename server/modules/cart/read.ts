@@ -76,6 +76,16 @@ export function reconcileFavoritePrice(cart: Cart, saved: SavedQuote["favorite"]
   const payable = cartPayable(cart);
   const goodsChanged = saved?.goodsMinor !== undefined && saved.goodsMinor !== cart.totalMinor;
   const favorite = stateChanged || containsFavorite(cart);
+  if (
+    !favorite &&
+    cart.review &&
+    !cart.review.includesDelivery &&
+    !cart.review.changes.length &&
+    cart.totalMinor <= cart.review.beforeMinor
+  ) {
+    cart.review = undefined;
+    return true;
+  }
   if (!favorite && !goodsChanged) return false;
   if (!stateChanged && saved?.payable === payable && !goodsChanged) return false;
   // Standard carts compare goods: choosing delivery explicitly is not external repricing.

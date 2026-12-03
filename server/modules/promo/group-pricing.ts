@@ -3,22 +3,13 @@ import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contrac
 import type { assess, Buyer, Candidate, calculatePromo, StandardPricing } from "./calculate";
 import type { BundleComponent } from "./group-catalog";
 import { groupHints } from "./group-hints";
-import { priceOffer, priceOptions } from "./group-offer";
+import { manual, priceOffer, priceOptions, unresolved } from "./group-offer";
 import { inScope } from "./group-terms";
 import { offerRank } from "./personal-tie";
-
 export type PriceScorer = ((cart: Cart) => { total: number; usesCode: boolean; valid?: boolean }) & {
   positionIndependent?: boolean;
 };
-
 type Finish = (cart: Cart, lines: CartLine[], groups: CartAdjustment[]) => Cart;
-const manual = (offer: Candidate) => offer.terms.kind === "code";
-const unresolved = (lines: CartLine[], consumed: Map<string, number>) =>
-  lines.flatMap((line) => {
-    const quantity = line.quantity - (consumed.get(line.variantId) ?? 0);
-    return quantity > 0 ? [{ ...line, quantity }] : [];
-  });
-
 function resolveGroups(
   cart: Cart,
   standardOffers: Candidate[],
@@ -165,7 +156,6 @@ function resolveGroups(
   if (active.length) search(source, active, [], 0);
   return { source, initial, best };
 }
-
 export function priceGroups(
   cart: Cart,
   candidates: Candidate[],

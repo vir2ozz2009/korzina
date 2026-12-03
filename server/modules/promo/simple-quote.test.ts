@@ -92,9 +92,23 @@ it("PROMO-SIMPLE К6 · старый снимок заказа неизмене�
   const snapshot = await catalogSql("SELECT snapshot FROM orders WHERE number=?", order.number);
   const open = await customer("sku-01");
   const openQuote = await getQuote(open);
+  const openCart = await readCart(open);
   expect(openQuote.totalMinor).toBe(44100);
   // A cart/quote persisted by the previous rule: sale 49 000 minus the old automatic 10%.
   await catalogSql("UPDATE variants SET old_price_minor=60000 WHERE id='sku-01'");
+  const blockedChange = await buy(
+    "cart",
+    {
+      variantId: "sku-01",
+      quantity: 2,
+      expectedRevision: openCart.revision,
+    },
+    open,
+  );
+  expect(blockedChange.status).toBe(409);
+  expect(await blockedChange.json()).toMatchObject({
+    error: { code: "QUOTE_CHANGED", details: { cart: { count: 1, review: { beforeMinor: 44100 } } } },
+  });
   const changed = await readCart(open);
   expect(changed).toMatchObject({ totalMinor: 49000, adjustments: [], review: { beforeMinor: 44100, changes: [] } });
   const rejected = await buy("checkout", { payment: "cash", quoteRevision: openQuote.quoteRevision }, open);

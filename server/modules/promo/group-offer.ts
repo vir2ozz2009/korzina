@@ -178,3 +178,10 @@ export function* priceOptions(
     yield* distribute(0, group.limit ?? Infinity);
   }
 }
+
+export const manual = (offer: Candidate) => offer.terms.kind === "code";
+export const unresolved = (lines: CartLine[], consumed: Map<string, number>) =>
+  lines.flatMap((line) => {
+    const quantity = line.quantity - (consumed.get(line.variantId) ?? 0);
+    return quantity > 0 ? [{ ...line, quantity }] : [];
+  });

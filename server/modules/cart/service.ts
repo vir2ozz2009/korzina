@@ -66,6 +66,7 @@ export function changeCart(
           : [];
     const current = readCartState(storage, customer, source, requested, identity);
     source = { ...source, minimumMinor: current.minimumMinor };
+    if ("promoAction" in input && !source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
     cashbackCart.checkCashbackAccess(customer, source, input);
     if (current.previous) {
       if (current.fingerprint !== identity.fingerprint)
@@ -106,7 +107,6 @@ export function changeCart(
       next = changePersonalSelection(storage, customer, source, cart, codes, input.personalOfferId, persistCart);
       cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
     } else if ("promoAction" in input) {
-      if (!source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
       const prior = reprice(cart);
       if ("code" in input) {
         if (input.publicOfferId) {
