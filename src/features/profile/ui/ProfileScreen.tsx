@@ -16,6 +16,7 @@ import { useOpenAdmin } from "../../admin";
 import { CashbackProfileLink } from "../../cashback";
 import { ContactSheet, useContact } from "../../contact";
 import { FavoriteProfileLink } from "../../favorite-product";
+import { ReferralProfileLink } from "../../referrals";
 import { useEnterCabinet } from "../../seller";
 import { useLogout, usePersonalOffers, useProfile, useProfilePublicOffers } from "../api";
 
@@ -77,6 +78,7 @@ export function ProfileScreen() {
                   />
                   <FavoriteProfileLink />
                   <CashbackProfileLink confirmed={person.telegramLinked} />
+                  <ReferralProfileLink />
                   <ListItem
                     title="Мои адреса"
                     icon={<MapPin size={22} />}
@@ -132,6 +134,7 @@ export function ProfileScreen() {
             </QueryBoundary>
           ) : (
             <>
+              <ReferralProfileLink />
               <FavoriteProfileLink />
               <Button full onClick={() => setSheet("telegram")}>
                 Войти

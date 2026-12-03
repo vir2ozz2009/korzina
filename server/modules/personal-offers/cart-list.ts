@@ -16,6 +16,7 @@ export function personalCartOffers(storage: DurableObjectStorage, subject: strin
     return [
       {
         id: candidate.id,
+        ...(candidate.personal.source ? { source: candidate.personal.source } : {}),
         discount: candidate.terms.discount,
         scope: candidate.terms.scope,
         minimumMinor: candidate.terms.minimumMinor ?? 0,

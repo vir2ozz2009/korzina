@@ -1,8 +1,11 @@
 import { exports } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/durable-sqlite";
 import worker, { Shop as Store } from "../server";
 import { customerCookie, sellerCookie, sessionCookie } from "../server/auth/cookies";
 import { newToken, tokenHash } from "../server/auth/tokens";
 import catalog from "../server/demo-catalog.json";
+import { readCustomer } from "../server/modules/auth/service";
+import { mergeBuyer } from "../server/modules/buyer/merge";
 import { expandNewOrders, telegramMessage } from "../server/modules/seller-orders/notifications";
 import { invalidateShopAddress } from "../server/platform/resolve-shop";
 import { schedulePlatformOrders } from "../server/shop/order-projection";
@@ -64,15 +67,27 @@ export class Shop extends Store {
     );
   }
 
-  async linkE2eBuyer(token: string) {
+  async linkE2eBuyer(token: string, request: Request) {
     if (!this.isTestShop) throw new Error("Wrong test shop");
     const hash = await tokenHash(token);
-    this.ctx.storage.sql.exec(
-      "INSERT INTO sessions(token_hash,subject,kind,expires_at) VALUES(?,?,'telegram',?)",
-      hash,
-      `telegram:998${Date.now()}`,
-      Date.now() + 300_000,
-    );
+    const actor = await readCustomer(drizzle(this.ctx.storage), request, shopId),
+      subject = `telegram:998${Date.now()}`;
+    this.ctx.storage.transactionSync(() => {
+      if (actor?.kind === "guest") {
+        mergeBuyer(this.ctx.storage, actor.subject, subject, {
+          id: shopId,
+          mediaOrigin: "http://127.0.0.1",
+          promotions: true,
+        });
+        this.ctx.storage.sql.exec("DELETE FROM sessions WHERE subject=? AND kind='guest'", actor.subject);
+      }
+      this.ctx.storage.sql.exec(
+        "INSERT INTO sessions(token_hash,subject,kind,expires_at) VALUES(?,?,'telegram',?)",
+        hash,
+        subject,
+        Date.now() + 300_000,
+      );
+    });
   }
 
   e2eQueuedOrderMessage(number: number, now: number) {
@@ -176,7 +191,7 @@ export default {
     const shop = namespace.get(namespace.idFromName(shopId));
     if (url.pathname === buyerPath) {
       const token = newToken();
-      await shop.linkE2eBuyer(token);
+      await shop.linkE2eBuyer(token, request);
       return new Response(null, {
         status: 204,
         headers: { "Set-Cookie": sessionCookie(request, customerCookie(shopId), token, 300) },

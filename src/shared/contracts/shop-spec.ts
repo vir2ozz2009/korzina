@@ -3,6 +3,7 @@ import { catalogSpec } from "./catalog-spec.ts";
 import { favoriteProductDraft } from "./favorite-product.ts";
 import { mediaSpec } from "./media.ts";
 import { promoTerms } from "./promo.ts";
+import { referralTerms } from "./referrals.ts";
 import { saveReceivingHours } from "./seller-receiving.ts";
 
 export const shopSpec = z.object({
@@ -28,6 +29,11 @@ export const shopSpec = z.object({
     .optional()
     .describe(
       "Неопубликованные условия любимого товара. При копии перепривязать productId; не переносить выборы и покупки.",
+    ),
+  referrals: referralTerms
+    .optional()
+    .describe(
+      "Две суммы программы приглашений в minor. Настройка магазина; не переносить ссылки, участников и выдачи при копировании. Включение — штатной командой продавца.",
     ),
   receivingHours: saveReceivingHours
     .omit({ expectedRevision: true })

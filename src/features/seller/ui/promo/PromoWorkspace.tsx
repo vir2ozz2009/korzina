@@ -7,8 +7,6 @@ import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo"
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
-import { SellerCashbackEntry } from "../../../cashback";
-import { SellerFavoriteEntry } from "../../../favorite-product";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
@@ -18,6 +16,7 @@ import { PromoListSection } from "./PromoListSection";
 import { type Action, type Panel, PromoPanel } from "./PromoPanel";
 import { PromoPicker } from "./PromoPicker";
 import { PromoResults } from "./PromoResults";
+import { PromotionPrograms } from "./PromotionPrograms";
 import { usePromoPersonalFlow } from "./promo-personal-flow";
 import { usePromoListState } from "./usePromoListState";
 import { validatedPromo } from "./validate";
@@ -186,12 +185,7 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : listState.list) as typeof listState.list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
-      {!id && cashbackAllowed && (
-        <SellerCashbackEntry store={store} account={account} open={() => nav.open("/seller/cashback")} />
-      )}
-      {!id && cashbackAllowed && (
-        <SellerFavoriteEntry store={store} account={account} open={() => nav.open("/seller/favorite-product")} />
-      )}
+      {!id && cashbackAllowed && <PromotionPrograms store={store} account={account} open={nav.open} />}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>
