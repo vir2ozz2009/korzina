@@ -23,7 +23,7 @@ export function FriendRows({
   openOrder?: (number: number) => void;
 }) {
   return (
-    <Card>
+    <Card className="[&_.text-micro]:[font-variation-settings:'wght'_400]">
       <h2 className="text-title-3">{openCustomer ? "Приглашения" : "Ваши друзья"}</h2>
       {items.map((f) => (
         <div className="grid gap-1.25 border-t border-border py-3 first-of-type:border-0 first-of-type:pt-0" key={f.id}>
@@ -59,7 +59,7 @@ export function FriendRows({
                   className="min-h-11 text-small font-semibold text-primary-strong"
                   onClick={() => openOrder(f.order as number)}
                 >
-                  Заказ №{f.order}
+                  {`Заказ №${f.order}`}
                 </button>
               )}
             </div>

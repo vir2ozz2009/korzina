@@ -12,6 +12,7 @@ import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
 import { acceptReferral, referralLink } from "./accept";
 import { referralHistory, referralSummary } from "./history";
+import { invitationPreview } from "./preview";
 import { readReferralProgram, writeReferralProgram } from "./program";
 
 const page = z.object({ cursor: z.string().max(2000).optional() });
@@ -36,11 +37,14 @@ export const referralBuyerRoutes = new Hono<ShopEnv>()
   })
   .get("/terms/:token", zValidator("param", z.object({ token: z.uuid() }), validationFailure), async (c) => {
     const token = c.req.valid("param").token;
-    if (!c.env.storage.sql.exec("SELECT 1 FROM referral_links WHERE token=?", token).toArray().length)
-      throw new ApiError("NOT_FOUND", "Приглашение недоступно");
+    const viewer = await readCustomer(c.env.db, c.req.raw, c.env.shop.id).catch((error) => {
+      if (error instanceof ApiError && error.code === "UNAUTHORIZED") return undefined;
+      throw error;
+    });
+    const preview = invitationPreview(c.env.storage, token, viewer?.kind === "telegram" ? viewer.subject : undefined);
     const info = await context(c.env),
       program = readReferralProgram(c.env.storage);
-    return c.json({ ...info, program, available: info.promotions && info.telegram && program.active });
+    return c.json({ ...info, program, ...preview, available: info.promotions && info.telegram && program.active });
   })
   .get("/", zValidator("query", page, validationFailure), async (c) => {
     const actor = await customer(c.env, c.req.raw),
@@ -51,7 +55,7 @@ export const referralBuyerRoutes = new Hono<ShopEnv>()
       ...info,
       program,
       token,
-      ...referralHistory(c.env.storage, await digest(`${c.env.shop.id}:${actor}`), actor, c.req.valid("query").cursor),
+      ...referralHistory(c.env.storage, actor, c.req.valid("query").cursor),
     });
   })
   .post("/accept", authBodyLimit, authCommand, zValidator("json", referralAccept, validationFailure), async (c) => {
@@ -89,13 +93,7 @@ export const referralSellerRoutes = new Hono<SellerEnv>()
       ...(await context(c.env)),
       program: readReferralProgram(c.env.storage),
       summary: referralSummary(c.env.storage, actor.role === "owner" || actor.permissions.includes("payments")),
-      ...referralHistory(
-        c.env.storage,
-        await digest(`${c.env.shop.id}:${actor.accountId}`),
-        null,
-        c.req.valid("query").cursor,
-        actor,
-      ),
+      ...referralHistory(c.env.storage, null, c.req.valid("query").cursor, actor),
     });
   })
   .post(

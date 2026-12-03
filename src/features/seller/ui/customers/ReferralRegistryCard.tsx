@@ -5,7 +5,8 @@ import { Card } from "../../../../ui/Card";
 import { ListItem } from "../../../../ui/ListItem";
 import { Sheet } from "../../../../ui/Sheet";
 import { type Offer, useRevokePersonalOffer } from "../../customer-api";
-export function ReferralRegistryCard({
+
+function ReferralRegistryCard({
   offer,
   currency,
   store,
@@ -21,10 +22,10 @@ export function ReferralRegistryCard({
     key = useRef(crypto.randomUUID());
   return (
     <>
-      <Card className="ref-personal-offer">
+      <Card className="ref-personal-offer ref-typography">
         <p className="text-small text-primary-text">За приглашение</p>
         <h2 className="text-title-2">
-          <button type="button" className="text-left font-bold" onClick={open}>
+          <button type="button" className="w-full text-left font-bold" onClick={open}>
             Один раз · {formatMinor(offer.terms.discount.value, currency)}
           </button>
         </h2>

@@ -114,7 +114,9 @@ export function useProgramEditor(store: string, account: string, initial: Seller
     confirmVersion,
     form,
     invalid: invalid.map((v) =>
-      validating && v ? `Введите положительную сумму до ${formatMinor(1_000_000_000, initial.currency)}` : undefined,
+      validating && v
+        ? `Введите сумму от ${minorInput(1, initial.currency)} до ${formatMinor(1_000_000_000, initial.currency)}`
+        : undefined,
     ),
     blocker,
     save,

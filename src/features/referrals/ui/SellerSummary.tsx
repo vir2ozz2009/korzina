@@ -23,7 +23,10 @@ export function SellerSummary({ data }: { data: SellerPage }) {
             ["Выдано на", data.summary.issuedMinor],
             ["Использовано на", data.summary.usedMinor],
           ].map(([label, value]) => (
-            <div key={String(label)} className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
+            <div
+              key={String(label)}
+              className="ref-row flex items-center justify-between gap-3 [&+.ref-row]:border-t [&+.ref-row]:border-border [&+.ref-row]:pt-2.5"
+            >
               <span>{String(label)}</span>
               <span className="shrink-0 text-right">{formatMinor(Number(value), data.currency)}</span>
             </div>

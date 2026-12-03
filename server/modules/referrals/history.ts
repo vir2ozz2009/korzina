@@ -3,10 +3,9 @@ import type { ReferralStatus } from "../../../src/shared/contracts/referrals";
 import { ApiError } from "../../../src/shared/errors";
 import type { Seller } from "../../auth/roles";
 
-const cursorSchema = z.object({ scope: z.string(), revision: z.string(), at: z.number(), id: z.string() });
+const cursorSchema = z.strictObject({ at: z.number().int().nonnegative(), id: z.uuid() });
 export function referralHistory(
   storage: DurableObjectStorage,
-  scope: string,
   customer: string | null,
   cursor?: string,
   seller?: Seller,
@@ -22,7 +21,16 @@ export function referralHistory(
   if (cursor)
     try {
       after = cursorSchema.parse(JSON.parse(cursor));
-      if (after.scope !== scope || after.revision !== revision) throw new Error();
+      const owned = storage.sql
+        .exec(
+          "SELECT 1 FROM referrals WHERE id=? AND accepted_at=? AND (? IS NULL OR inviter=?)",
+          after.id,
+          after.at,
+          customer,
+          customer,
+        )
+        .toArray().length;
+      if (!owned) throw new Error();
     } catch {
       throw new ApiError("VERSION_CONFLICT", "Список обновился");
     }
@@ -60,8 +68,7 @@ export function referralHistory(
       rewardMinor: r.reward_minor,
       ...(orders ? { recipientId: r.recipientId, order: r.reward_order } : {}),
     })),
-    nextCursor:
-      rows.length > 10 && last ? JSON.stringify({ scope, revision, at: last.accepted_at, id: last.id }) : null,
+    nextCursor: rows.length > 10 && last ? JSON.stringify({ at: last.accepted_at, id: last.id }) : null,
   };
 }
 export function referralSummary(

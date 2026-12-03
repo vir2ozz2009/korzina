@@ -6,7 +6,9 @@ import { accept, buyer, fixture, get, sellerPath, shop } from "./testing";
 
 it("R03/04/12/14/17: public views, five friends, stable link, concurrent first winner and durable replay", async () => {
   const { owner, inviter, token } = await fixture();
+  expect((await get(`/terms/${token}`, { Authorization: "Bearer expired-134" })).status).toBe(200);
   expect((await accept(token, inviter)).status).toBe(400);
+  expect(await (await get(`/terms/${token}`, inviter)).json()).toMatchObject({ reason: "Нельзя пригласить себя" });
   expect(await (await get(`/terms/${token}`)).json()).toMatchObject({ available: true });
   expect(await catalogSql("SELECT COUNT(*) AS n FROM referrals")).toEqual([{ n: 0 }]);
   const first = await buyer(77002),
@@ -31,6 +33,10 @@ it("R03/04/12/14/17: public views, five friends, stable link, concurrent first w
   const history = await (await get("", inviter)).json<{ items: object[]; nextCursor: string }>();
   expect(history.items).toHaveLength(10);
   expect(history.nextCursor).toBeTruthy();
+  const cursor = JSON.parse(history.nextCursor);
+  expect(Object.keys(cursor).sort()).toEqual(["at", "id"]);
+  expect(history.items).toContainEqual(expect.objectContaining({ id: cursor.id }));
+  expect(typeof cursor.at).toBe("number");
   const page = await getAuth(`/api/referrals?shop=lavka&cursor=${encodeURIComponent(history.nextCursor)}`, inviter);
   expect(page.status).toBe(200);
   const text = JSON.stringify(history);
@@ -49,6 +55,10 @@ it("R03/04/12/14/17: public views, five friends, stable link, concurrent first w
   await postAuth(sellerPath, { action: "pause", expectedVersion: 2 }, owner.headers);
   expect((await accept(token, await buyer(77022), undefined, 3)).status).toBe(403);
   expect(await (await accept(token, first)).json()).toEqual(accepted);
+  expect(await (await get(`/terms/${token}`, first)).json()).toMatchObject({
+    available: false,
+    accepted: { discountMinor: 20000 },
+  });
   expect((await get("", inviter)).status).toBe(200);
   expect((await getAuth("/api/referrals?shop=lavka")).status).toBe(401);
   await env.PLATFORM.prepare("INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES(?,'promotions',0)")

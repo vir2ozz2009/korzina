@@ -48,9 +48,7 @@ export function useReferrals(confirmed: boolean) {
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
       const epoch = buyerSessionEpoch();
-      const data = await read<BuyerPage>(
-        await buyer.$get({ query: { cursor: pageParam } }, { fetch: referralFetch, init: { signal } }),
-      );
+      const data = await read<BuyerPage>(await buyer.$get({ query: { cursor: pageParam } }, { init: { signal } }));
       if (epoch !== buyerSessionEpoch()) throw new HttpError(401, "Сессия изменилась");
       return data;
     },
@@ -62,7 +60,7 @@ export function useInvitation(token: string) {
     queryKey: ["shop", shopKey, "referral-terms", token],
     retry: false,
     queryFn: async ({ signal }) =>
-      read<Terms>(await buyer.terms[":token"].$get({ param: { token } }, { fetch: referralFetch, init: { signal } })),
+      read<Terms>(await buyer.terms[":token"].$get({ param: { token } }, { init: { signal } })),
   });
 }
 export function useSellerReferrals(store: string, account: string, enabled: boolean) {
@@ -75,7 +73,7 @@ export function useSellerReferrals(store: string, account: string, enabled: bool
       read<SellerPage>(
         await seller.$get(
           { query: { store, cursor: pageParam } },
-          { fetch: referralFetch, headers: sellerSessionHeaders(), init: { signal } },
+          { headers: sellerSessionHeaders(), init: { signal } },
         ),
       ),
     getNextPageParam: (p) => p.nextCursor ?? undefined,
