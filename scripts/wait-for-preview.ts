@@ -18,9 +18,7 @@ while (true) {
   const urls = comments
     .filter((c) => c.user.login === "cloudflare-workers-and-pages[bot]")
     .flatMap((comment) => {
-      return [...comment.body.matchAll(/https:\/\/[a-z0-9-]+\.vir2ozz2009\.workers\.dev/g)].map(
-        (match) => match[0],
-      );
+      return [...comment.body.matchAll(/https:\/\/[a-z0-9-]+\.vir2ozz2009\.workers\.dev/g)].map((match) => match[0]);
     });
   // Builds can finish before the PR opens, in which case no bot comment exists.
   // The known branch alias is accepted only after its HTML matches the full SHA.
