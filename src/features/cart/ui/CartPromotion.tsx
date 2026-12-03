@@ -7,11 +7,12 @@ import { Divider } from "../../../ui/Divider";
 import { Input } from "../../../ui/Input";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
+import { CartReferral } from "../../referrals";
 import { type PromoCartInput, usePersonalCartOffers } from "../api";
 import { ComparePromoCodes } from "./ComparePromoCodes";
 import { PersonalCartOffers } from "./PersonalCartOffers";
 import { PublicCartPromos, type PublicOffers, PublicPromoTriggers } from "./PublicCartPromos";
-import { promoMessage } from "./promo-message";
+import { promoMessage, promoSheetTitle } from "./promo-message";
 export function CartPromotion({
   cart,
   currency,
@@ -109,10 +110,9 @@ export function CartPromotion({
       field.current?.querySelector("input")?.focus();
     }
   };
-  const publicTitle = selected ? "Условия акции" : "Доступные акции";
-  const title = mode === "public" ? publicTitle : mode === "compare" ? "Сравнить промокоды" : "Промокод";
   return (
     <>
+      <CartReferral cart={cart} currency={currency} enabled={personalOffersEnabled} choose={openOffers} />
       <ListItem
         ref={trigger}
         variant="compact"
@@ -158,7 +158,7 @@ export function CartPromotion({
           if (!open && !mutation.isPending) close();
         }}
         returnFocus={trigger}
-        title={title}
+        title={promoSheetTitle(mode, !!selected)}
         onBack={mode === "public" && selected ? () => openOffers() : undefined}
         form
       >

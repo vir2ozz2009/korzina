@@ -35,9 +35,10 @@ export function promoContext(
         receiving: string | null;
         personal_goal: "next" | "permanent" | null;
         issued_at: number | null;
+        personal_source: "referral" | null;
       }
     >(
-      `SELECT p.*, pl.goal AS personal_goal,pl.issued_at, ${withDeliveryContext ? "CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT value FROM settings WHERE key='fulfillment') END AS delivery_settings,CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT receiving FROM carts WHERE customer=?) END AS receiving," : "NULL AS delivery_settings,NULL AS receiving,"}COUNT(u.order_number) AS used, COUNT(CASE WHEN u.customer=? THEN 1 END) AS personal_used
+      `SELECT p.*, pl.goal AS personal_goal,pl.issued_at,pl.source AS personal_source, ${withDeliveryContext ? "CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT value FROM settings WHERE key='fulfillment') END AS delivery_settings,CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT receiving FROM carts WHERE customer=?) END AS receiving," : "NULL AS delivery_settings,NULL AS receiving,"}COUNT(u.order_number) AS used, COUNT(CASE WHEN u.customer=? THEN 1 END) AS personal_used
      FROM promo_offers p LEFT JOIN personal_offer_links pl ON pl.offer_id=p.id LEFT JOIN promo_uses u ON u.offer_id=p.id AND u.released_at IS NULL
      WHERE (pl.customer IS NULL OR (pl.customer=? AND ?=1)) AND ${
        publicOnly
@@ -75,7 +76,14 @@ export function promoContext(
     ...offerOf(row, now),
     personalUsed: row.personal_used,
     ...(row.personal_goal && row.issued_at !== null
-      ? { personal: { goal: row.personal_goal, issuedAt: row.issued_at, expiresAt: row.ends_at } }
+      ? {
+          personal: {
+            goal: row.personal_goal,
+            ...(row.personal_source ? { source: row.personal_source } : {}),
+            issuedAt: row.issued_at,
+            expiresAt: row.ends_at,
+          },
+        }
       : {}),
   }));
   const nextChangeAt = rows

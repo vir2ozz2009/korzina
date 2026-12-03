@@ -3,7 +3,6 @@ import { useState } from "react";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
-import { fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
@@ -13,6 +12,7 @@ import { useCustomerOffers, useOfferRecipients, usePersonalRegistry } from "../.
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 import { permanentSummary } from "./permanent-summary";
+import { PersonalRegistryRow } from "./ReferralRegistryCard";
 
 export function PersonalRegistryScreen() {
   return (
@@ -77,17 +77,12 @@ function Registry({ store, timeZone }: { store: string; timeZone?: string }) {
       {registry.data?.pages
         .flatMap((page) => page.items)
         .map((offer) => (
-          <ListItem
+          <PersonalRegistryRow
             key={offer.id}
-            title={offer.recipientName}
-            subtitle={[
-              offer.recipientPhone,
-              offer.terms.discount.type === "percent" ? `${fromBasisPoints(offer.terms.discount.value)}%` : "Скидка",
-              offer.status,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            onClick={() => {
+            offer={offer}
+            currency={registry.data?.pages[0].currency ?? "RUB"}
+            store={store}
+            open={() => {
               rememberCustomerSource(`/seller/personal-offers/${encodeURIComponent(offer.id)}`, currentHref);
               void navigate({ to: "/seller/personal-offers/$id", params: { id: offer.id }, search: { store } });
             }}

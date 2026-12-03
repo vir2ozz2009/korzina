@@ -59,6 +59,7 @@ export const personalOfferLinks = sqliteTable(
     customer: text("customer").notNull(),
     goal: text("goal", { enum: ["next", "permanent"] }).notNull(),
     issuedAt: integer("issued_at").notNull(),
+    source: text("source", { enum: ["referral"] }),
   },
   (t) => [index("personal_offer_customer").on(t.customer, t.offerId)],
 );

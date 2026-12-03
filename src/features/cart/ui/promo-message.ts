@@ -30,3 +30,13 @@ export function promoMessage(
   if (promo?.reason === "quantity") return `Добавьте подходящие товары · ещё ${promo.missingQuantity} шт.`;
   return promo?.reason && descriptions[promo.reason];
 }
+
+export function promoSheetTitle(mode: string | undefined, selected: boolean) {
+  return mode === "public"
+    ? selected
+      ? "Условия акции"
+      : "Доступные акции"
+    : mode === "compare"
+      ? "Сравнить промокоды"
+      : "Промокод";
+}

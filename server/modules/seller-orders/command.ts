@@ -16,6 +16,7 @@ import { closeTopUp, reviewTopUp } from "../checkout/top-up-proof";
 import { syncFavoritePurchase } from "../favorite-product/purchases";
 import { pendingComposition } from "../order-changes/state";
 import { releasePromotion } from "../promo/cart";
+import { syncReferralReward } from "../referrals/lifecycle";
 import { correctMoneyOperation, recordMoneyOperation } from "../seller-money/ledger";
 import { refreshOrderSales } from "../seller-sales/projection";
 import { sellerOrder, sellerOrderRow, withoutSellerPaymentData } from "./order";
@@ -118,6 +119,7 @@ export function changeSellerOrder(
     if (!balance.debtMinor && (work.topUp || work.topUpPayment)) closeTopUp(storage, number, work);
     const now = Date.now();
     syncFavoritePurchase(storage, row, snapshot, finance, stage, now);
+    if (syncReferralReward(storage, row, snapshot, finance, stage, now)) env.changes.pricingCustomer = null;
     storage.sql.exec(
       "UPDATE orders SET status=?,payment_status=?,version=version+1,fulfillment_state=?,snapshot=? WHERE number=?",
       stage,

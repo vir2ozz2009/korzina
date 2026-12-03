@@ -15,6 +15,7 @@ export const sellerOrderGateway = createMiddleware<{ Bindings: Env }>(async (c) 
     c.req.path.startsWith("/api/seller/promotions") ||
     c.req.path.startsWith("/api/seller/personal-offers") ||
     c.req.path.startsWith("/api/seller/cashback") ||
+    c.req.path.startsWith("/api/seller/referrals") ||
     c.req.path.startsWith("/api/seller/favorite-product")
   ) {
     return forwardToShop(c, { ...shop, ...(await readFeatureSnapshot(c.env.PLATFORM, shop.id)) });

@@ -163,6 +163,18 @@ export const shopRoutes = [
     staticData: { template: "list", transition: "push", title: "Выберите любимый товар" },
     component: lazyRouteComponent(() => import("../features/favorite-product/ui/FavoritePicker"), "FavoritePicker"),
   }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/profile/referrals",
+    staticData: { template: "form", transition: "push", title: "Бонусы за друзей" },
+    component: lazyRouteComponent(() => import("../features/referrals/ui/BuyerScreen"), "BuyerScreen"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/invite/$token",
+    staticData: { template: "form", transition: "push", title: "Бонусы за друзей" },
+    component: lazyRouteComponent(() => import("../features/referrals/ui/InvitationScreen"), "InvitationScreen"),
+  }),
   personalData,
   addresses,
   ...catalogRoutes,

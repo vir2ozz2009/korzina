@@ -65,8 +65,9 @@ export function sellerPersonalOffers(
       ends: number | null;
       issued: number;
       used: number;
+      source: "referral" | null;
     }>(
-      `WITH offers AS (SELECT p.id,r.id AS recipientId,p.terms,l.goal,p.revision,p.state,p.ends_at AS ends,l.issued_at AS issued,
+      `WITH offers AS (SELECT p.id,r.id AS recipientId,p.terms,l.goal,l.source,p.revision,p.state,p.ends_at AS ends,l.issued_at AS issued,
     (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName,
     (SELECT i.name_key FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientNameKey,
     (SELECT i.phone FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.phone IS NOT NULL AND trim(i.phone)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientPhone,
@@ -107,6 +108,7 @@ export function sellerPersonalOffers(
       : null,
     items: rows.slice(0, 10).map((row) => ({
       id: row.id,
+      ...(row.source ? { source: row.source } : {}),
       recipientId: row.recipientId,
       recipientName: row.recipientName ?? "Покупатель без имени",
       recipientPhone: row.recipientPhone,

@@ -74,6 +74,7 @@ export function useEnterCabinet() {
         "seller-customers",
         "seller-personal-offers",
         "seller-cashback",
+        "seller-referrals",
         "seller-cashback-example",
         "seller-favorite",
       ]) {

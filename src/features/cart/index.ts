@@ -1,4 +1,4 @@
-export { useAddPromoItems, usePromoCart } from "./api";
+export { useAddPromoItems, usePersonalCartOffers, usePromoCart } from "./api";
 export { CartProvider, useCart } from "./CartProvider";
 export { saveCartSnapshot } from "./snapshot";
 export { CartSignIn } from "./ui/CartSignIn";

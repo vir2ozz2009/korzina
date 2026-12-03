@@ -7,6 +7,7 @@ import { Header } from "../../../../ui/Header";
 import { ListItem } from "../../../../ui/ListItem";
 import { SellerCashbackEntry } from "../../../cashback";
 import { SellerFavoriteEntry } from "../../../favorite-product";
+import { ReferralSellerLink } from "../../../referrals";
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 import { useCatalogNav } from "../catalog/navigation";
@@ -50,6 +51,13 @@ export function PromoScreen() {
             store={current.slug}
             account={cabinet.data?.telegramId ?? ""}
             open={() => nav.open("/seller/favorite-product", { store: current.slug })}
+          />
+        )}
+        {(current.role === "owner" || current.teamRole === "manager") && (
+          <ReferralSellerLink
+            store={current.slug}
+            account={cabinet.data?.telegramId ?? ""}
+            open={() => nav.open("/seller/referrals", { store: current.slug })}
           />
         )}
         <Card>Акции недоступны для этого магазина или вашей роли.</Card>

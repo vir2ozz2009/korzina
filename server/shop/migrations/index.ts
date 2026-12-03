@@ -41,6 +41,7 @@ import m0039 from "./0039_cashback.sql?raw";
 import m0040 from "./0040_favorite_product.sql?raw";
 import m0041 from "./0041_favorite_product_purchase_history.sql?raw";
 import m0042 from "./0042_favorite_product_purchase_repair.sql?raw";
+import m0043 from "./0043_referrals.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -89,5 +90,6 @@ export const migrations = {
     m0040,
     m0041,
     m0042,
+    m0043,
   },
 };

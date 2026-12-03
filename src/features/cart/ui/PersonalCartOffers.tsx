@@ -33,6 +33,7 @@ export function PersonalCartOffers({ cart, currency }: { cart: Cart; currency: s
             onChange={() => select(offer.id)}
           />
           <span>
+            {offer.source === "referral" && <span className="block text-small text-primary-text">За приглашение</span>}
             <span className="block">
               {offer.discount.type === "percent"
                 ? `${fromBasisPoints(offer.discount.value)}%`

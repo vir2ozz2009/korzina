@@ -31,6 +31,7 @@ export {
   promoOffers,
   promoUses,
 } from "../modules/promo/schema";
+export { referralLinks, referralOfferOrigins, referrals } from "../modules/referrals/schema";
 
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

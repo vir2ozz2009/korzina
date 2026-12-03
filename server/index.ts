@@ -40,9 +40,10 @@ const forwarding = createMiddleware<{ Bindings: Env }>(async (c) => {
     return notFound(c);
   }
   const shop = await shopContexts.read(c.req.raw, c.env, c.req.path === "/api/checkout" && c.req.method === "POST");
-  const featureSnapshot = c.req.path.startsWith("/api/favorite-product")
-    ? await readFeatureSnapshot(c.env.PLATFORM, shop.id)
-    : undefined;
+  const featureSnapshot =
+    c.req.path.startsWith("/api/favorite-product") || c.req.path.startsWith("/api/referrals")
+      ? await readFeatureSnapshot(c.env.PLATFORM, shop.id)
+      : undefined;
   const teamPreview = await authorizeBuyerShop(c.req.raw, c.env.PLATFORM, shop);
   return forwardToShop(c, { ...shop, ...featureSnapshot, teamPreview });
 });
@@ -84,6 +85,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("/cart", guestCart)
   .use("/cart/*", forwarding)
   .use("/cashback/*", forwarding)
+  .use("/referrals/*", forwarding)
   .use("/favorite-product/*", forwarding)
   .use("/receiving/*", forwarding)
   .use("/quote", forwarding)
@@ -95,6 +97,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("/seller/personal-offers/*", sellerOrderGateway)
   .use("/seller/promotions/*", sellerOrderGateway)
   .use("/seller/cashback/*", sellerOrderGateway)
+  .use("/seller/referrals/*", sellerOrderGateway)
   .use("/seller/favorite-product/*", sellerOrderGateway)
   .use("/seller/money/*", sellerOrderGateway)
   .use("/seller/chat/*", sellerOrderGateway)

@@ -21,7 +21,7 @@ export type Candidate = {
   status: PromoStatus;
   used: number;
   personalUsed: number;
-  personal?: { goal: "next" | "permanent"; issuedAt: number; expiresAt: number | null };
+  personal?: { source?: "referral"; goal: "next" | "permanent"; issuedAt: number; expiresAt: number | null };
 };
 export type Buyer = { confirmed: boolean; completed: number; exactUsed: boolean };
 export function calculatePromo(

@@ -6,7 +6,8 @@ import { HttpError } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
 import { sellerHttp } from "./http";
 
-type Offer = {
+export type Offer = {
+  source?: "referral";
   id: string;
   revision: number;
   terms: PromoTerms;
@@ -58,7 +59,10 @@ export function usePersonalRegistry(store: string, filter: "active" | "history",
   return useInfiniteQuery({
     queryKey: ["seller-personal-offers", store, "registry", filter, query],
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ signal, pageParam }): Promise<{ items: Offer[]; nextCursor: string | null }> => {
+    queryFn: async ({
+      signal,
+      pageParam,
+    }): Promise<{ currency: string; items: Offer[]; nextCursor: string | null }> => {
       const target = sellerCustomerUrl(store, "personal-offers");
       target.searchParams.set("filter", filter);
       if (query) target.searchParams.set("query", query);

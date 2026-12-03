@@ -43,6 +43,8 @@ export function BuyerOrderUpdates() {
     function received(signal: Signal, broadcast: boolean) {
       if (signal?.topic === "pricing") {
         window.dispatchEvent(new Event("korzina:pricing"));
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "referrals"] });
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
       } else if (signal?.topic === "orders") refresh(signal.id);
       else return;
       if (broadcast) channel?.postMessage(signal);

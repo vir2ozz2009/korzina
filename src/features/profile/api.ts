@@ -10,6 +10,7 @@ import { storeCashbackAttempt } from "../cashback";
 import { clearPurchaseSession } from "../checkout";
 import { clearFavoriteAttempt } from "../favorite-product";
 import type { ReceivingState } from "../receiving";
+import { clearReferralAttempts } from "../referrals";
 
 const profileKey = ["shop", shopKey, "profile"] as const;
 const addressKey = [...profileKey, "addresses"] as const;
@@ -152,6 +153,7 @@ export function useLogout() {
       clearPurchaseSession();
       storeCashbackAttempt();
       clearFavoriteAttempt();
+      clearReferralAttempts();
       const keys = [
         "contact",
         "cart",
@@ -161,6 +163,7 @@ export function useLogout() {
         "favorites",
         "profile",
         "cashback",
+        "referrals",
         "favorite-product",
         "live-session",
         "quote",
