@@ -1,0 +1,31 @@
+{
+  "oldSha": "bed00f6b7a6ab5adb8b240820ae19a91aa7ea217",
+  "nextSha": "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d",
+  "backupTime": "2026-12-03T01:00:31.000Z",
+  "registeredShops": 1,
+  "largestByOrders": {
+    "orders": 3,
+    "buyerOrderEvents": 0,
+    "historySqlMs": {
+      "0040_favorite_product.sql": 1.76,
+      "0041_favorite_product_purchase_history.sql": 4.99,
+      "0042_favorite_product_purchase_repair.sql": 7.71
+    },
+    "shopInitializationAndHistoryMs": 50.86,
+    "projectedPurchases": 0,
+    "historySqlTotalMs": 14.46
+  },
+  "checks": [
+    "exact current Prod Worker serves the checksum-verified private backup",
+    "candidate applies unchanged 0040\u20130042 and platform 0014; every old business row/column is unchanged",
+    "old exact Worker reads and writes after rollback; old rows, new state, schema and DO identity survive"
+  ],
+  "outboundIntercepted": 0,
+  "networkRequestsSent": 0,
+  "limitations": [
+    "Copy from completed scheduled backup; live production storage was not migrated or restored.",
+    "One registered production shop at read-only registry check; benchmark uses its 2026-12-03T01:00:31Z backup with 3 orders and no buyer_order_events.",
+    "historySqlMs measured in local node:sqlite; shopInitializationAndHistoryMs includes workerd constructor migrations, local RPC and snapshot serialization.",
+    "No live rollback, Telegram client or production protected user flow was exercised."
+  ]
+}

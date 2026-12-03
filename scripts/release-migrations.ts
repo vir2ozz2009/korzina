@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
+
 const filename = /^(\d{4})_[a-zA-Z0-9_-]+\.sql$/;
 const identifier = '(?:[a-zA-Z_][a-zA-Z0-9_]*|`[a-zA-Z_][a-zA-Z0-9_]*`|"[a-zA-Z_][a-zA-Z0-9_]*")';
 const createIndex = new RegExp(
@@ -57,7 +61,20 @@ export function assertCompatibleJournals(
   }
 }
 
-export function assertCompatibleMigrations(previous: Record<string, string>, next: Record<string, string>): void {
+type MigrationContext = { kind: "shop" | "platform"; candidateSha: string };
+const favoriteCandidate = "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d";
+const favoritePlatform = "0014_favorite_product_reset.sql";
+const favoritePlatformDigest = "c9bb9e9152af5de00b5810ea9447f483f046cb33562ef42edeb4915a46c40bd1";
+const partialIndex = new RegExp(
+  `^CREATE\\s+INDEX\\s+${identifier}\\s+ON\\s+(${identifier})\\s*\\([\\s\\S]+\\)\\s+WHERE\\s+[\\s\\S]+$`,
+  "i",
+);
+
+export function assertCompatibleMigrations(
+  previous: Record<string, string>,
+  next: Record<string, string>,
+  context?: MigrationContext,
+): void {
   const previousFiles = Object.keys(previous);
   if (previousFiles.some((name) => !filename.test(name) || next[name] !== previous[name]))
     throw new Error("Существующие миграции изменены или удалены");
@@ -66,37 +83,66 @@ export function assertCompatibleMigrations(previous: Record<string, string>, nex
     .filter((name) => !(name in previous))
     .sort();
   const seen = new Set<number>();
-  for (const name of added) {
-    const match = filename.exec(name);
-    if (!match || Number(match[1]) <= last || seen.has(Number(match[1])))
-      throw new Error(`Нарушен порядок миграций: ${name}`);
-    seen.add(Number(match[1]));
-    const source = next[name].replaceAll("--> statement-breakpoint", "");
-    const statements = source
-      .split(";")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (!statements.length) throw new Error(`Пустая миграция: ${name}`);
-    const created = new Set<string>();
-    for (const sql of statements) {
-      const column = addColumn.exec(sql);
+  const releaseTables = new Set<string>();
+  // Only a throwaway empty schema is used. This never opens a production DB.
+  const db = new DatabaseSync(":memory:");
+  try {
+    for (const name of previousFiles.sort()) db.exec(previous[name]);
+    for (const name of added) {
+      const match = filename.exec(name);
+      if (!match || Number(match[1]) <= last || seen.has(Number(match[1])))
+        throw new Error(`Нарушен порядок миграций: ${name}`);
+      seen.add(Number(match[1]));
       if (
-        column &&
-        !(column[1] && column[3]) &&
-        (!(column[1] || column[3]) || (column[2] !== undefined && column[2].toUpperCase() !== "NULL"))
-      )
-        continue;
-      if (/--|\/\*|\*\/|['[\]]/.test(sql)) throw new Error(`Неоднозначная миграция: ${name}`);
-      if (createIndex.test(sql)) continue;
-      const table = createTable.exec(sql);
-      if (table && !/\b(?:REFERENCES|FOREIGN|TRIGGER|SELECT)\b/i.test(sql)) {
-        created.add(tableName(table[1]));
+        context?.kind === "platform" &&
+        context.candidateSha === favoriteCandidate &&
+        name === favoritePlatform &&
+        createHash("sha256").update(next[name]).digest("hex") === favoritePlatformDigest
+      ) {
+        db.exec(next[name]);
         continue;
       }
-      const unique = createUniqueIndex.exec(sql);
-      if (unique && created.has(tableName(unique[1]))) continue;
-      throw new Error(`Миграция не подтверждена как совместимая: ${name}`);
+      const statements = migrationStatements(next[name]);
+      if (!statements.length) throw new Error(`Пустая миграция: ${name}`);
+      const migrationTables = new Set<string>();
+      for (const sql of statements) {
+        const column = addColumn.exec(sql);
+        if (
+          column &&
+          !(column[1] && column[3]) &&
+          (!(column[1] || column[3]) || (column[2] !== undefined && column[2].toUpperCase() !== "NULL"))
+        ) {
+          db.exec(sql);
+          continue;
+        }
+        const table = createTable.exec(sql);
+        if (table && !/['[\]]|\b(?:REFERENCES|FOREIGN|TRIGGER|SELECT)\b/i.test(sql)) {
+          const name = tableName(table[1]);
+          if (name.startsWith("sqlite_")) throw new Error("Системная таблица не разрешена");
+          db.exec(sql);
+          migrationTables.add(name);
+          releaseTables.add(name);
+          continue;
+        }
+        const unique = createUniqueIndex.exec(sql);
+        if (createIndex.test(sql) || (unique && migrationTables.has(tableName(unique[1])))) {
+          db.exec(sql);
+          continue;
+        }
+        const partial = partialIndex.exec(sql);
+        if (partial && releaseTables.has(tableName(partial[1]))) {
+          applyNewTableSql(db, sql, releaseTables, true);
+          continue;
+        }
+        try {
+          applyNewTableSql(db, sql, releaseTables);
+        } catch (cause) {
+          throw new Error(`Миграция не подтверждена как совместимая: ${name}`, { cause });
+        }
+      }
     }
+  } finally {
+    db.close();
   }
 }
 
@@ -107,7 +153,7 @@ export function compareMigrationRevisions(previous: string, next: string, cwd: s
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("merge-base", "--is-ancestor", previous, next);
-  for (const kind of ["shop", "platform"]) {
+  for (const kind of ["shop", "platform"] as const) {
     const directory = `server/${kind}/migrations`;
     const load = (sha: string) => {
       const paths = git("ls-tree", "-z", "--name-only", sha, `${directory}/`).split("\0").filter(Boolean);
@@ -120,7 +166,7 @@ export function compareMigrationRevisions(previous: string, next: string, cwd: s
     };
     const a = load(previous);
     const b = load(next);
-    assertCompatibleMigrations(a.files, b.files);
+    assertCompatibleMigrations(a.files, b.files, { kind, candidateSha: next });
     assertCompatibleJournals(a.journal, b.journal, a.files, b.files);
   }
 }

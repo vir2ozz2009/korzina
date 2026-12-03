@@ -71,7 +71,8 @@ it("rejects rewritten history and migrations that can break old writes or lose d
 
 it("accepts the unchanged cashback 0039 migration", () => {
   const sql = readFileSync(new URL("../server/shop/migrations/0039_cashback.sql", import.meta.url), "utf8");
-  expect(() => assertCompatibleMigrations(old, { ...old, "0039_cashback.sql": sql })).not.toThrow();
+  const previous = { ...old, "0001_cart.sql": "CREATE TABLE carts(customer TEXT);" };
+  expect(() => assertCompatibleMigrations(previous, { ...previous, "0039_cashback.sql": sql })).not.toThrow();
 });
 
 it("preserves existing rows and named old writes with a constant NOT NULL default", () => {
