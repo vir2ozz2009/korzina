@@ -67,6 +67,7 @@ export function Summary({
           </dd>
         )}
       </div>
+      {!terms.delivery && !terms.group && <dd>{promoLabels.regularPrice}</dd>}
       <div>
         <dt className="sr-only">Способ применения</dt>
         <dd>

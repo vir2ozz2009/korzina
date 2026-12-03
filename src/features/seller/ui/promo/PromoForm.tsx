@@ -143,6 +143,7 @@ export function PromoForm({
                 <option value="products">Товары</option>
                 <option value="categories">Категории</option>
               </PromoSelect>
+              <p className="text-caption text-muted-foreground">{promoLabels.regularPrice}</p>
               {terms.scope.type !== "all" && (
                 <fieldset className="max-h-48 space-y-2 overflow-auto">
                   <legend>Подходящие позиции</legend>

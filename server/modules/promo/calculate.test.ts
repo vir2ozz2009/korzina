@@ -145,8 +145,8 @@ it("A6 §6.1–3 §9.3 · оптимум с тарифом, позиционны
       applicable,
     });
   expect(price(12000)).toMatchObject({
-    totalMinor: 52000,
-    adjustments: [{ sourceId: "auto-goods" }],
+    totalMinor: 55000,
+    adjustments: [],
     delivery: { feeMinor: 0 },
   });
   expect(price(null)).toMatchObject({

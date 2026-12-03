@@ -3,6 +3,7 @@ import { regularOfferLines } from "../favorite-product/prices";
 import { assess } from "../promo/calculate";
 import { promoContext } from "../promo/cart";
 import { discountAmount } from "../promo/discount-amount";
+import { scopedPositionSubtotal } from "../promo/order-minimum";
 
 export function personalCartOffers(storage: DurableObjectStorage, subject: string, cart: Cart, now: number) {
   if (!subject.startsWith("telegram:") || !cart.currency) return [];
@@ -10,7 +11,7 @@ export function personalCartOffers(storage: DurableObjectStorage, subject: strin
   const lines = regularOfferLines(cart).filter((line) => line.available && line.quantity > 0);
   return candidates.flatMap((candidate) => {
     if (!candidate.personal || candidate.terms.kind !== "automatic" || candidate.status !== "active") return [];
-    const result = assess(candidate, lines, buyer);
+    const result = assess(candidate, lines, buyer, undefined, scopedPositionSubtotal(candidate.terms, cart));
     if ("reason" in result && ["limit", "personal_limit"].includes(result.reason ?? "")) return [];
     return [
       {

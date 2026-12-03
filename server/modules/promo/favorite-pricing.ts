@@ -2,10 +2,11 @@ import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import { addMinor, multiplyMinor } from "../../../src/shared/money";
 import { favoriteUnitPrice } from "../favorite-product/prices";
-import type { assess, Buyer, Candidate, calculatePromo } from "./calculate";
+import type { assess, Buyer, Candidate, calculatePromo, StandardPricing } from "./calculate";
 import { visitFavoriteOptions } from "./favorite-options";
 import type { PriceScorer } from "./group-pricing";
 import { inScope } from "./group-terms";
+import { scopedPositionSubtotal } from "./order-minimum";
 import { tieBreak } from "./personal-tie";
 
 // Groups have already claimed their paid and gift units. On the remainder at most one
@@ -18,7 +19,7 @@ export function priceFavoriteRemainder(
   buyer: Buyer,
   label: Parameters<typeof calculatePromo>[3],
   code: string | undefined,
-  standard: typeof calculatePromo,
+  standard: StandardPricing,
   assessOffer: typeof assess,
   score: PriceScorer,
   minimumMinor: number,
@@ -43,18 +44,6 @@ export function priceFavoriteRemainder(
       const quantity = line.quantity - (counts.get(line.variantId) ?? 0);
       return quantity > 0 ? [{ ...line, quantity }] : [];
     });
-    const priced = standard({ ...cart, lines }, candidates, buyer, label, code);
-    if (!required) {
-      regularPromo = priced.promo;
-      const entered = offers.find(
-        (candidate) =>
-          candidate.terms.kind === "code" && candidate.terms.code === code && candidate.status === "active",
-      );
-      if (regularPromo?.reason === "scope" && entered && units.some(({ line }) => inScope(entered.terms, line)))
-        regularPromo.reason = "regular_price";
-    }
-    const winner = candidates.find((offer) => offer.id === priced.adjustments[0]?.sourceId);
-    if (required && required !== winner) return;
     const allocations = units.flatMap(({ line, paidMinor, saving }) => {
       const quantity = counts.get(line.variantId) ?? 0;
       return quantity
@@ -82,6 +71,18 @@ export function priceFavoriteRemainder(
         amount: -addMinor(...allocations.map((a) => a.amount)),
         allocations,
       });
+    const priced = standard({ ...cart, lines }, candidates, buyer, label, code, { ...cart, adjustments });
+    if (!required) {
+      regularPromo = priced.promo;
+      const entered = offers.find(
+        (candidate) =>
+          candidate.terms.kind === "code" && candidate.terms.code === code && candidate.status === "active",
+      );
+      if (regularPromo?.reason === "scope" && entered && units.some(({ line }) => inScope(entered.terms, line)))
+        regularPromo.reason = "regular_price";
+    }
+    const winner = candidates.find((offer) => offer.id === priced.adjustments[0]?.sourceId);
+    if (required && required !== winner) return;
     adjustments.push(...priced.adjustments);
     const totalMinor = full.totalMinor + adjustments.reduce((sum, item) => sum + item.amount, 0);
     const promo =
@@ -114,6 +115,8 @@ export function priceFavoriteRemainder(
       offer,
       remaining.filter((line) => line.available),
       buyer,
+      undefined,
+      scopedPositionSubtotal(offer.terms, { ...cart, adjustments: groups }),
     ).lines;
     if (!eligible) continue;
     const groupTotal = full.totalMinor + groups.reduce((sum, item) => sum + item.amount, 0);
@@ -122,7 +125,7 @@ export function priceFavoriteRemainder(
     visitFavoriteOptions(
       units,
       eligible,
-      offer.terms,
+      { ...offer.terms, minimumMinor: undefined },
       cart.currency,
       groupTotal,
       counts,

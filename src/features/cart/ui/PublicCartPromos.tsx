@@ -128,6 +128,7 @@ export function PublicCartPromos({
       </dl>
       {offer.missingMinor && <p>Добавьте подходящих товаров ещё на {money(offer.missingMinor)}</p>}
       {offer.missingQuantity && <p>Добавьте подходящие товары · ещё {offer.missingQuantity} шт.</p>}
+      {offer.reason === "regular_price" && <p>Скидка действует на товары без скидки</p>}
       {offer.code && (
         <Button full disabled={!offer.applicable} loading={pending} onClick={() => apply(offer)}>
           Применить

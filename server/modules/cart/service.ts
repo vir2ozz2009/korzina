@@ -84,7 +84,9 @@ export function changeCart(
     const baseline = previousFavoritePrice(current, reprice);
     if (
       baseline &&
-      (containsFavorite(cart) || JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
+      (baseline.goodsMinor !== undefined ||
+        containsFavorite(cart) ||
+        JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
     ) {
       const priced = reprice(cart);
       if (reconcileFavoritePrice(priced, baseline) && priced.review) {
@@ -162,7 +164,7 @@ export function changeCart(
       else if ("code" in input) codes.code = input.code;
       cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
       codes.alternative = null;
-      next = { ...cart, revision: cart.revision + 1 };
+      next = reprice({ ...cart, revision: cart.revision + 1 });
       persistCart(storage, customer, next);
       storage.sql.exec("UPDATE carts SET promo_code=?,promo_alternative=NULL WHERE customer=?", codes.code, customer);
     } else if ("addItems" in input) {

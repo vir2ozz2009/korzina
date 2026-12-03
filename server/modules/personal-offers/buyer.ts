@@ -2,7 +2,9 @@ import { z } from "zod";
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
 import { ApiError } from "../../../src/shared/errors";
+import { regularOfferLines } from "../favorite-product/prices";
 import { assess } from "../promo/calculate";
+import { scopedPositionSubtotal } from "../promo/order-minimum";
 
 const cursorInput = z.object({
   scope: z.string(),
@@ -84,8 +86,10 @@ export function buyerPersonalOffers(
             personalUsed: 0,
             personal: { goal: row.goal, issuedAt: row.issued, expiresAt: row.ends },
           },
-          cart.lines.filter((line) => line.available && line.quantity > 0),
+          regularOfferLines(cart).filter((line) => line.available && line.quantity > 0),
           { confirmed: true, completed: 0, exactUsed: false },
+          undefined,
+          scopedPositionSubtotal(terms, cart),
         );
       return {
         id: row.id,
