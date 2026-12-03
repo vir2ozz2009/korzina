@@ -2,7 +2,9 @@ import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "./root";
 import { search } from "./seller-route-search";
 export function promoBack(input: unknown) {
-  return typeof input === "string" && /^\/seller\/promotions(?:\/[^/?#]+)?(?:\?|$)/u.test(input) ? input : undefined;
+  return typeof input === "string" && /^\/seller\/(?:promotions(?:\/[^/?#]+)?|referrals)(?:\?|$)/u.test(input)
+    ? input
+    : undefined;
 }
 export const promotionRoutes = [
   createRoute({
