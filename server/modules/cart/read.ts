@@ -74,13 +74,26 @@ export function containsFavorite(cart: Cart) {
 export function reconcileFavoritePrice(cart: Cart, saved: SavedQuote["favorite"]) {
   const stateChanged = JSON.stringify(saved?.state) !== JSON.stringify(cart.favoriteProduct);
   const payable = cartPayable(cart);
-  if (!stateChanged && !containsFavorite(cart)) return false;
   const goodsChanged = saved?.goodsMinor !== undefined && saved.goodsMinor !== cart.totalMinor;
+  const favorite = stateChanged || containsFavorite(cart);
+  if (
+    !favorite &&
+    cart.review &&
+    !cart.review.includesDelivery &&
+    !cart.review.changes.length &&
+    cart.totalMinor <= cart.review.beforeMinor
+  ) {
+    cart.review = undefined;
+    return true;
+  }
+  if (!favorite && !goodsChanged) return false;
   if (!stateChanged && saved?.payable === payable && !goodsChanged) return false;
-  if (saved && payable > saved.payable) {
+  // Standard carts compare goods: choosing delivery explicitly is not external repricing.
+  const beforeMinor = favorite ? saved?.payable : saved?.goodsMinor;
+  if (beforeMinor !== undefined && (favorite ? payable : cart.totalMinor) > beforeMinor) {
     cart.review = {
-      beforeMinor: cart.review?.includesDelivery ? cart.review.beforeMinor : saved.payable,
-      includesDelivery: true,
+      beforeMinor: cart.review?.beforeMinor ?? beforeMinor,
+      ...(favorite && { includesDelivery: true as const }),
       changes: cart.review?.changes ?? [],
     };
     cart.revision++;

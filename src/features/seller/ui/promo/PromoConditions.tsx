@@ -96,7 +96,7 @@ export function PromoConditions({
         <Input
           label={promoLabels.minimum}
           unit={unit}
-          hint={scopeHint}
+          hint={terms.group ? scopeHint : `${scopeHint}. ${promoLabels.minimumHint}`}
           inputMode="decimal"
           defaultValue={money(terms.minimumMinor)}
           onChange={(e) => patch({ minimumMinor: parseMinorInput(e.target.value, currency) || undefined })}

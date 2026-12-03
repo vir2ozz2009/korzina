@@ -1,24 +1,15 @@
 import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
-import type { assess, Buyer, Candidate, calculatePromo } from "./calculate";
+import type { assess, Buyer, Candidate, calculatePromo, StandardPricing } from "./calculate";
 import type { BundleComponent } from "./group-catalog";
 import { groupHints } from "./group-hints";
-import { priceOffer, priceOptions } from "./group-offer";
+import { manual, priceOffer, priceOptions, unresolved } from "./group-offer";
 import { inScope } from "./group-terms";
 import { offerRank } from "./personal-tie";
-
 export type PriceScorer = ((cart: Cart) => { total: number; usesCode: boolean; valid?: boolean }) & {
   positionIndependent?: boolean;
 };
-
 type Finish = (cart: Cart, lines: CartLine[], groups: CartAdjustment[]) => Cart;
-const manual = (offer: Candidate) => offer.terms.kind === "code";
-const unresolved = (lines: CartLine[], consumed: Map<string, number>) =>
-  lines.flatMap((line) => {
-    const quantity = line.quantity - (consumed.get(line.variantId) ?? 0);
-    return quantity > 0 ? [{ ...line, quantity }] : [];
-  });
-
 function resolveGroups(
   cart: Cart,
   standardOffers: Candidate[],
@@ -26,7 +17,7 @@ function resolveGroups(
   buyer: Buyer,
   label: Parameters<typeof calculatePromo>[3],
   code: string | undefined,
-  standard: typeof calculatePromo,
+  standard: StandardPricing,
   assessOffer: typeof assess,
   score?: PriceScorer,
   finish?: Finish,
@@ -65,6 +56,7 @@ function resolveGroups(
     favorite: initial.adjustments.some((item) => item.kind === "favorite_product"),
     usesCode: initialScore.usesCode,
     priority: priority(initial.adjustments),
+    promo: initial.promo,
   };
   const signatures = new Map<string, number>();
   function search(lines: CartLine[], offers: Candidate[], applied: CartAdjustment[], savings: number) {
@@ -78,12 +70,11 @@ function resolveGroups(
     signatures.set(signature, savings);
     const legacy =
       applied.length && standardOffers.length && !finish
-        ? standard({ ...cart, lines }, standardOffers, buyer, label, code)
+        ? standard({ ...cart, lines }, standardOffers, buyer, label, code, { ...cart, adjustments: applied })
         : undefined;
     if (applied.length) {
-      const adjustments = finish
-        ? finish(cart, lines, applied).adjustments
-        : [...applied, ...(legacy?.adjustments ?? [])];
+      const priced = finish ? finish(cart, lines, applied) : legacy;
+      const adjustments = finish ? (priced?.adjustments ?? []) : [...applied, ...(legacy?.adjustments ?? [])];
       const total = (initial.itemsMinor ?? 0) + adjustments.reduce((sum, { amount }) => sum + amount, 0);
       const ranked = score?.({ ...cart, itemsMinor: initial.itemsMinor, totalMinor: total, adjustments }) ?? {
         total,
@@ -99,7 +90,16 @@ function resolveGroups(
         Number(ranked.usesCode) - Number(best.usesCode) ||
         rank - best.priority;
       if (comparison < 0)
-        best = { valid, favorite, total, adjustments, paid: ranked.total, usesCode: ranked.usesCode, priority: rank };
+        best = {
+          valid,
+          favorite,
+          total,
+          adjustments,
+          paid: ranked.total,
+          usesCode: ranked.usesCode,
+          priority: rank,
+          promo: priced?.promo ?? initial.promo,
+        };
     }
     const choices = offers
       .flatMap((offer) => {
@@ -156,14 +156,13 @@ function resolveGroups(
   if (active.length) search(source, active, [], 0);
   return { source, initial, best };
 }
-
 export function priceGroups(
   cart: Cart,
   candidates: Candidate[],
   buyer: Buyer,
   label: Parameters<typeof calculatePromo>[3],
   code: string | undefined,
-  standard: typeof calculatePromo,
+  standard: StandardPricing,
   assessOffer: typeof assess,
   components?: ReadonlyMap<string, BundleComponent>,
   score?: PriceScorer,
@@ -194,7 +193,7 @@ export function priceGroups(
     return result;
   };
   const { source, initial, best } = resolve(cart.lines);
-  const promo = { ...initial.promo };
+  const promo = { ...best.promo };
   const entered = code && groups.find((offer) => manual(offer) && offer.terms.code === code);
   if (entered) {
     promo.offerType = entered.terms.group?.type;
@@ -205,7 +204,10 @@ export function priceGroups(
         (assessment.lines && priceOffer(entered, assessment.lines, label) ? "better_automatic" : "quantity"));
   } else if (code && best.adjustments.some((item) => item.code === code)) {
     promo.reason = "applied";
-  } else if (promo.reason === "applied") {
+  } else if (
+    promo.reason === "applied" ||
+    (initial.promo?.reason === "applied" && (promo.reason === "scope" || promo.reason === "regular_price"))
+  ) {
     promo.reason = "better_automatic";
   }
   // Price each distinct top-up once, without generating more hints or reading the catalog again.

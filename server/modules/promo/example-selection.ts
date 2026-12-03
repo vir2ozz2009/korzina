@@ -16,7 +16,6 @@ export function selectExample(storage: DurableObjectStorage, terms: PromoTerms, 
      WHERE v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL
      AND (v.stock IS NULL OR v.stock>0)
      AND (?='all' OR CASE ? WHEN 'variants' THEN v.id WHEN 'products' THEN p.id ELSE p.category_id END IN (SELECT value FROM json_each(?)))
-     ${terms.kind === "code" && !terms.delivery && !terms.group ? `AND ${effective.old} IS NULL` : ""}
      ORDER BY ${terms.delivery ? "price * MIN(999,COALESCE(v.stock,999)) DESC," : ""} v.id LIMIT 250`,
       scope.type,
       scope.type,

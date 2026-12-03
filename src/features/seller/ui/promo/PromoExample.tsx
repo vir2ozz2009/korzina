@@ -7,6 +7,7 @@ import { CartSignIn, CartView } from "../../../cart";
 import { CartContinueButton } from "../../../checkout";
 import { CartShippingView } from "../../../receiving";
 import { example, type PromoCatalog } from "./api";
+import { promoLabels } from "./labels";
 import { PromoExampleControls } from "./PromoExampleControls";
 
 export function PromoExample({
@@ -90,6 +91,9 @@ export function PromoExample({
   const currency = cart?.currency;
   return (
     <>
+      {!terms.delivery && !terms.group && (
+        <p className="mx-3 my-3 text-caption text-muted-foreground">{promoLabels.regularPrice}</p>
+      )}
       <PromoExampleControls
         {...{ terms, catalog, lines, pending, confirmed, setConfirmed, completed, setCompleted, setQuantity }}
       />

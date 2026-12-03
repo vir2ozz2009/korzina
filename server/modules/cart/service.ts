@@ -66,6 +66,7 @@ export function changeCart(
           : [];
     const current = readCartState(storage, customer, source, requested, identity);
     source = { ...source, minimumMinor: current.minimumMinor };
+    if ("promoAction" in input && !source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
     cashbackCart.checkCashbackAccess(customer, source, input);
     if (current.previous) {
       if (current.fingerprint !== identity.fingerprint)
@@ -84,7 +85,9 @@ export function changeCart(
     const baseline = previousFavoritePrice(current, reprice);
     if (
       baseline &&
-      (containsFavorite(cart) || JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
+      (baseline.goodsMinor !== undefined ||
+        containsFavorite(cart) ||
+        JSON.stringify(baseline.state) !== JSON.stringify(cart.favoriteProduct))
     ) {
       const priced = reprice(cart);
       if (reconcileFavoritePrice(priced, baseline) && priced.review) {
@@ -104,7 +107,6 @@ export function changeCart(
       next = changePersonalSelection(storage, customer, source, cart, codes, input.personalOfferId, persistCart);
       cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
     } else if ("promoAction" in input) {
-      if (!source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
       const prior = reprice(cart);
       if ("code" in input) {
         if (input.publicOfferId) {
@@ -162,7 +164,7 @@ export function changeCart(
       else if ("code" in input) codes.code = input.code;
       cashbackCart.resetCashbackDiscountVariant(storage, customer, cash);
       codes.alternative = null;
-      next = { ...cart, revision: cart.revision + 1 };
+      next = reprice({ ...cart, revision: cart.revision + 1 });
       persistCart(storage, customer, next);
       storage.sql.exec("UPDATE carts SET promo_code=?,promo_alternative=NULL WHERE customer=?", codes.code, customer);
     } else if ("addItems" in input) {

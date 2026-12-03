@@ -3,6 +3,7 @@ import type { PublicPromo } from "../../../src/shared/contracts/promo";
 import { regularOfferLines } from "../favorite-product/prices";
 import { assess, type Buyer, type Candidate } from "./calculate";
 import { promoContext } from "./cart";
+import { scopedPositionSubtotal } from "./order-minimum";
 
 export function publicCartPromos(
   storage: DurableObjectStorage,
@@ -35,7 +36,13 @@ export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buye
     )
       return [];
     const group = offer.terms.group;
-    const base = assess(offer, lines, buyer);
+    const base = assess(
+      offer,
+      group ? cart.lines.filter((line) => line.available && line.quantity > 0) : lines,
+      buyer,
+      undefined,
+      !group && !offer.terms.delivery ? scopedPositionSubtotal(offer.terms, cart) : undefined,
+    );
     const missingQuantity =
       group?.type === "bundle"
         ? group.components.reduce(
@@ -49,7 +56,7 @@ export function assessPublicCandidates(candidates: Candidate[], cart: Cart, buye
       result.reason &&
       (includeIneligible
         ? ["limit", "personal_limit", "purchase_used", "purchase_passed"].includes(result.reason)
-        : result.reason !== "minimum" && result.reason !== "quantity")
+        : result.reason !== "minimum" && result.reason !== "quantity" && result.reason !== "regular_price")
     )
       return [];
     return [{ offer, result }];

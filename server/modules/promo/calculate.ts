@@ -2,12 +2,16 @@ import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import type { PromoReason, PromoStatus, PromoTerms } from "../../../src/shared/contracts/promo";
 import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
+import { assess } from "./assess";
 import { positionSubtotal, priceDelivery } from "./delivery-calculation";
 import { discountAmount } from "./discount-amount";
 import { priceFavoriteRemainder } from "./favorite-pricing";
 import type { BundleComponent } from "./group-catalog";
 import { type PriceScorer, priceGroups } from "./group-pricing";
-import { inScope } from "./group-terms";
+import { scopedPositionSubtotal } from "./order-minimum";
+
+export { assess } from "./assess";
+
 import { tieBreak } from "./personal-tie";
 
 export type Candidate = {
@@ -109,35 +113,6 @@ export function calculatePromo(
 }
 export { promoLabel } from "./discount-amount";
 
-export function assess(candidate: Candidate, lines: CartLine[], buyer: Buyer, baseMinor?: number) {
-  const { terms, status, used, personalUsed } = candidate;
-  if (status !== "active")
-    return { reason: status === "ended" ? "expired" : status === "scheduled" ? "scheduled" : "disabled" } as const;
-  if (terms.totalLimit && used >= terms.totalLimit) return { reason: "limit" } as const;
-  const scoped = lines.filter((line) => inScope(terms, line));
-  const eligibleLines = scoped.filter(
-    (line) => terms.delivery || terms.group || (!candidate.personal && terms.kind !== "code") || !line.oldPriceMinor,
-  );
-  if (!eligibleLines.length) return { reason: scoped.length ? "regular_price" : "scope" } as const;
-  if (!buyer.confirmed && (candidate.personal || terms.confirmed || terms.purchase || terms.personalLimit))
-    return { reason: "telegram" } as const;
-  if (terms.personalLimit && personalUsed >= terms.personalLimit) return { reason: "personal_limit" } as const;
-  if (terms.purchase) {
-    if (buyer.completed + 1 < terms.purchase.number) return { reason: "purchase_early" } as const;
-    if (terms.purchase.mode === "exact") {
-      if (buyer.completed + 1 > terms.purchase.number) return { reason: "purchase_passed" } as const;
-      if (buyer.exactUsed) return { reason: "purchase_used" } as const;
-    }
-  }
-  const base = baseMinor ?? addMinor(...eligibleLines.map((line) => multiplyMinor(line.priceMinor, line.quantity)));
-  const quantity = eligibleLines.reduce((sum, line) => sum + line.quantity, 0);
-  if (quantity < (terms.minimumQuantity ?? 0))
-    return { reason: "quantity", missingQuantity: (terms.minimumQuantity ?? 0) - quantity } as const;
-  if (base < (terms.minimumMinor ?? 0))
-    return { reason: "minimum", missingMinor: (terms.minimumMinor ?? 0) - base } as const;
-  return { base, lines: eligibleLines } as const;
-}
-
 function calculateGoods(
   cart: Cart,
   candidates: Candidate[],
@@ -153,12 +128,15 @@ function calculateGoods(
   return priceGroups(cart, candidates, buyer, label, code, calculateStandard, assess, components, score, finish);
 }
 
+export type StandardPricing = typeof calculateStandard;
+
 function calculateStandard(
   cart: Cart,
   candidates: Candidate[],
   buyer: Buyer,
   label: (terms: PromoTerms) => string,
   code?: string,
+  positionCart?: Cart,
 ): Cart {
   if (!cart.currency) return cart;
   const currency = cart.currency;
@@ -170,7 +148,13 @@ function calculateStandard(
   for (const offer of candidates) {
     const manual = offer.terms.kind === "code";
     if (manual && (!code || code !== offer.terms.code)) continue;
-    const result = assess(offer, source, buyer);
+    const result = assess(
+      offer,
+      source,
+      buyer,
+      undefined,
+      positionCart && scopedPositionSubtotal(offer.terms, positionCart),
+    );
     if ("base" in result && result.base !== undefined) {
       const amount = discountAmount(offer.terms, result.base, currency);
       if (amount) ranked.push({ offer, amount, lines: result.lines });

@@ -167,8 +167,8 @@ it("A5 §2 сохраняет продажные цены и доли стары
   });
   const auto = offer("auto", { discount: { type: "percent", value: 3000 } });
   expect(calc([line("a", 9000, 1, { oldPriceMinor: 10000 })], [auto])).toMatchObject({
-    totalMinor: 6300,
-    adjustments: [{ sourceId: "auto" }],
+    totalMinor: 8000,
+    adjustments: [{ kind: "favorite_product" }],
   });
 });
 

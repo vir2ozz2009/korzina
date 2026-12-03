@@ -16,7 +16,7 @@ const descriptions: Partial<Record<PromoReason, string>> = {
   purchase_used: "Скидка на эту покупку уже использована",
   scope: "Добавьте подходящие товары",
   delivery: "Скидка на доставку недоступна при этом получении",
-  regular_price: "Промокод действует на товары без скидки",
+  regular_price: "Скидка действует на товары без скидки",
 };
 export function promoMessage(
   promo: Pick<NonNullable<Cart["promo"]>, "reason" | "missingMinor" | "missingQuantity" | "offerType"> | undefined,

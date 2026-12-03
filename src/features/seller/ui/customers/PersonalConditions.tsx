@@ -45,6 +45,7 @@ export function PersonalConditions({
         <Card>
           <Input
             label="Минимальная сумма подходящих товаров"
+            hint="По текущей цене, включая товары со скидкой"
             inputMode="decimal"
             unit={currency ? currencyUnit(currency) : ""}
             value={minimum}

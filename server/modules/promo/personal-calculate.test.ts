@@ -32,7 +32,7 @@ const offer = (id: string): Candidate => ({
   personalUsed: 0,
 });
 
-it("13.1 personal automatic offers use only ordinary-price lines and do not affect public promotions", () => {
+it("PROMO-SIMPLE · personal and public automatic offers use only ordinary-price lines", () => {
   const personal = { ...offer("personal"), personal: { goal: "next" as const, issuedAt: 1, expiresAt: null } };
   const mixed = cart([line("regular", 10000), line("discounted", 8000, { oldPriceMinor: 10000 })], "VND");
   const result = calculatePromo(
@@ -43,7 +43,7 @@ it("13.1 personal automatic offers use only ordinary-price lines and do not affe
   );
   expect(result.adjustments[0]?.amount).toBe(-1000);
   const publicResult = calculatePromo(mixed, [offer("public")], buyer, () => "Акция");
-  expect(publicResult.adjustments[0]?.amount).toBe(-1800);
+  expect(publicResult.adjustments[0]?.amount).toBe(-1000);
 });
 
 it("13.1 breaks equal savings by public, permanent, then earliest-expiring personal offer", () => {
