@@ -14,7 +14,7 @@ import { checkWorkdayShare } from "./workday-share";
 
 test("Блок 9 · ближайшее получение, рабочий день и заказы в сборке", async ({ browser, baseURL }) => {
   test.skip(!baseURL || new URL(baseURL).hostname !== "127.0.0.1", "Нужна локальная учебная сессия кабинета");
-  test.setTimeout(95_000);
+  test.setTimeout(180_000);
   const [buyer, seller] = await Promise.all([
     browser.newContext({ baseURL, extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.91" } }),
     browser.newContext({ baseURL, extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.92" } }),
@@ -195,6 +195,9 @@ test("Блок 9 · ближайшее получение, рабочий ден
   if (!baseURL) throw new Error("Нужен URL тестового магазина");
   await test.step("Блок 10 · изменение состава, доплата и выдача в одном заказе", () =>
     checkOrderChanges(browser, baseURL));
+  await test.step("Блок 15.3 · самостоятельная правка, unknown и ready", () => checkBuyerComposition(browser, baseURL));
+  await test.step("Блок 15.3 · доплата и возврат", () => checkBuyerCompositionMoney(browser, baseURL));
+  await test.step("Блок 15.3 · фасовки и независимая корзина", () => checkBuyerCompositionPicker(browser, baseURL));
 });
 
 test("Блок 9 · регрессии рабочего дня и уведомлений", async ({ browser, baseURL }) => {
@@ -228,21 +231,3 @@ async function checkDemoReceiving(page: Page) {
       ).toBeVisible();
   }
 }
-
-test("Блок 15.3 · самостоятельная правка, неизвестный исход и готовность", async ({ browser, baseURL }) => {
-  test.setTimeout(85_000);
-  if (!baseURL) throw new Error("Нужен URL тестового магазина");
-  await checkBuyerComposition(browser, baseURL);
-});
-
-test("Блок 15.3 · перевод сразу открывает доплату или реквизиты возврата", async ({ browser, baseURL }) => {
-  test.setTimeout(85_000);
-  if (!baseURL) throw new Error("Нужен URL тестового магазина");
-  await checkBuyerCompositionMoney(browser, baseURL);
-});
-
-test("Блок 15.3 · фасовки и обычная корзина остаются независимыми", async ({ browser, baseURL }) => {
-  test.setTimeout(60_000);
-  if (!baseURL) throw new Error("Нужен URL тестового магазина");
-  await checkBuyerCompositionPicker(browser, baseURL);
-});

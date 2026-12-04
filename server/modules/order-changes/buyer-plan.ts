@@ -21,7 +21,7 @@ export function buyerCompositionAccess({ row, work, snapshot }: Pick<ChangeState
   return undefined;
 }
 
-export function requireBuyerComposition(state: ChangeState, version: number) {
+function requireBuyerComposition(state: ChangeState, version: number) {
   const reason = buyerCompositionAccess(state);
   if (reason)
     throw new ApiError(pendingComposition(state.work.composition) ? "ANOTHER_CHANGE_PENDING" : "ORDER_CLOSED", reason);
