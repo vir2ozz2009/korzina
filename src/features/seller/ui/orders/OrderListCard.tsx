@@ -58,6 +58,7 @@ export function OrderListCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
+        {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         <StagePill stage={order.stage} method={order.method} />
         <PaymentPill
           status={order.paymentStatus}

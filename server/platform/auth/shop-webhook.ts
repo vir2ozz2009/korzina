@@ -43,7 +43,31 @@ export const shopWebhook = new Hono<{ Bindings: Env & AuthSecrets }>().post(
       !(await matchesTelegramSecret(auth, await botWebhookSecret(c.env.ENCRYPTION_KEY, shopId, bot.telegramId)))
     )
       throw new ApiError("FORBIDDEN", "Нет доступа");
-    const update = telegramMessage.safeParse(await c.req.json());
+    const body = await c.req.json();
+    const callback = z
+      .object({
+        callback_query: z.object({
+          id: z.string().max(100),
+          data: z.string().max(64),
+          from: z.object({ id: z.number().int().positive(), is_bot: z.literal(false).optional() }),
+          message: z.object({ chat: z.object({ id: z.number().int(), type: z.literal("private") }) }),
+        }),
+      })
+      .safeParse(body);
+    if (callback.success) {
+      const query = callback.data.callback_query,
+        match = /^regular_off:([0-9a-f-]{36})$/.exec(query.data);
+      if (!match || query.message.chat.id !== query.from.id) return c.json({ ok: true });
+      const shop = exports.Shop.get(exports.Shop.idFromName(shopId));
+      const accepted = await shop.disableRegularTelegram(shopId, String(query.from.id), match[1]);
+      const token = await decryptBotToken(bot.token, shopId, c.env.ENCRYPTION_KEY);
+      await telegramApi(token, "answerCallbackQuery", {
+        callback_query_id: query.id,
+        text: accepted ? "Напоминания отключены" : "Нет доступа",
+      });
+      return c.json({ ok: true });
+    }
+    const update = telegramMessage.safeParse(body);
     if (!update.success) return c.json({ ok: true });
     const { chat, from, text } = update.data.message;
     if (chat.id !== from.id || !text) return c.json({ ok: true });

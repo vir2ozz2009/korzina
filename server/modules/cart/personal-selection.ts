@@ -17,7 +17,11 @@ function validatePersonalSelection(
   if (!selectedId) return;
   const context = promoContext(storage, customer, true, codes, source.now ?? Date.now());
   const selected = context.candidates.find(
-    (offer) => offer.id === selectedId && offer.personal && offer.terms.kind === "automatic",
+    (offer) =>
+      offer.id === selectedId &&
+      offer.personal &&
+      offer.personal.source !== "regular" &&
+      offer.terms.kind === "automatic",
   );
   const eligibility =
     selected &&

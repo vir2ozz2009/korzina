@@ -9,14 +9,11 @@ import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "
 import { type DeliveryContext, deliveryContextFor } from "./delivery-calculation";
 import { bundleComponents } from "./group-catalog";
 import { type OfferRow, offerOf } from "./offers";
-
 export type PromoSelection = { code: string | null; alternative: string | null; selectedPersonalId?: string | null };
-
 export const automaticPromoWhere = (now: number | string) =>
   `p.state='published' AND (p.kind='automatic' OR
     (p.kind='code' AND json_extract(p.terms,'$.publicInCart')=1 AND json_extract(p.terms,'$.group.type')='bundle'))
     AND (p.ends_at IS NULL OR p.ends_at>${now})`;
-
 export function promoContext(
   storage: DurableObjectStorage,
   subject: string,
@@ -35,7 +32,7 @@ export function promoContext(
         receiving: string | null;
         personal_goal: "next" | "permanent" | null;
         issued_at: number | null;
-        personal_source: "referral" | null;
+        personal_source: "referral" | "regular" | null;
       }
     >(
       `SELECT p.*, pl.goal AS personal_goal,pl.issued_at,pl.source AS personal_source, ${withDeliveryContext ? "CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT value FROM settings WHERE key='fulfillment') END AS delivery_settings,CASE WHEN json_extract(p.terms,'$.delivery')=1 THEN (SELECT receiving FROM carts WHERE customer=?) END AS receiving," : "NULL AS delivery_settings,NULL AS receiving,"}COUNT(u.order_number) AS used, COUNT(CASE WHEN u.customer=? THEN 1 END) AS personal_used
@@ -93,7 +90,6 @@ export function promoContext(
   const context = rows.find((row) => row.delivery_settings);
   return { buyer, candidates, nextChangeAt, context };
 }
-
 export function pricePromoCart(
   storage: DurableObjectStorage,
   subject: string,
@@ -124,7 +120,11 @@ export function pricePromoCart(
   let personalSelectionUnavailable = false;
   if (codes.selectedPersonalId) {
     const selected = candidates.find(
-      (offer) => offer.id === codes.selectedPersonalId && offer.personal && offer.terms.kind === "automatic",
+      (offer) =>
+        offer.id === codes.selectedPersonalId &&
+        offer.personal &&
+        offer.personal.source !== "regular" &&
+        offer.terms.kind === "automatic",
     );
     const eligible =
       selected &&
@@ -211,7 +211,6 @@ export function pricePromoCart(
   }
   return priced;
 }
-
 export function consumePromotion(
   storage: DurableObjectStorage,
   number: number,

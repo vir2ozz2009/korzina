@@ -4,6 +4,7 @@ import type {
   OrderSnapshot,
   PaymentSettings,
 } from "../../../src/shared/contracts/checkout";
+import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
@@ -13,6 +14,7 @@ import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
 import { reserveCashback } from "../cashback/ledger";
 import { reserveTime } from "../fulfillment/availability";
 import { consumePromotion } from "../promo/cart";
+import { regularPurchase } from "../regular-orders/service";
 import type { ReservedOrder } from "./order-reservation";
 import { paymentOptions, selectedPayment } from "./payment-settings";
 import { loadQuote, purchaseDraft } from "./quote";
@@ -141,11 +143,12 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
     );
     const { number } = storage.sql
       .exec<{ number: number }>(
-        "INSERT INTO orders(customer,created_at,status,payment_status,proof_media_id,snapshot) VALUES(?,?,'placed',?,?,?) RETURNING number",
+        "INSERT INTO orders(customer,created_at,status,payment_status,proof_media_id,placed_snapshot,snapshot) VALUES(?,?,'placed',?,?,?,?) RETURNING number",
         subject,
         now,
         paymentStatus,
         proof,
+        JSON.stringify({ lines: order.lines, totalMinor: order.totalMinor, currency: order.currency }),
         encodeCashbackJson({
           ...order,
           seatReserved,
@@ -170,6 +173,19 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
       order.deliveryBenefit,
     );
     storage.sql.exec("INSERT INTO order_outbox(order_number,event,created_at) VALUES(?,'order.placed',?)", number, now);
+    if (actor.kind === "telegram" && env.regularTelegram !== undefined) {
+      regularPurchase(
+        storage,
+        subject,
+        number,
+        order.regularSelection,
+        env.timeZone ?? defaultShopTimeZone,
+        env.features.promotions,
+        env.regularTelegram === true,
+        now,
+      );
+      env.changes.regular = true;
+    }
     removeOrderedLines(storage, subject, cart, storedReceiving);
     env.changes.orderPlaced(number);
     const body: OrderResult = { ...order, number };

@@ -5,6 +5,7 @@ import { pauseUntil } from "../modules/catalog/sale-pause";
 import { moveDayPauses } from "../modules/fulfillment/pause";
 import { presentMedia } from "../modules/media/presentation";
 import { findMedia } from "../modules/media/service";
+import { rebaseRegularDates } from "../modules/regular-orders/reminders";
 import type { ShopEnv } from "./env";
 import { readPublicSettings } from "./public-settings";
 import { shopTimeZoneSql } from "./time-zone";
@@ -60,6 +61,7 @@ export function updateStoreTimeZone(storage: DurableObjectStorage, timeZone: str
     timeZone,
   );
   moveDayPauses(storage, timeZone);
+  rebaseRegularDates(storage, timeZone);
   const now = Date.now();
   const until = pauseUntil("tomorrow", now, timeZone);
   storage.sql.exec("UPDATE products SET sale_pause=? WHERE sale_pause>?", until, now);
@@ -129,5 +131,6 @@ export function writeStoreProfile(
   );
   updateStoreTimeZone(storage, timeZone);
   env.changes.settings();
+  env.changes.regular = true;
   return ownerProfile(env, seller);
 }

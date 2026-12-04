@@ -89,3 +89,5 @@ export const customerTelegramExchanges = sqliteTable(
   },
   (table) => [index("customer_telegram_exchange_expiry").on(table.expiresAt)],
 );
+
+export { regularSubscriptions } from "../modules/regular-orders/schema";

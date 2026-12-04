@@ -66,6 +66,7 @@ function LoginContent({
       "profile",
       "cashback",
       "referrals",
+      "regular-orders",
       "favorite-product",
       "live-session",
       "receiving",

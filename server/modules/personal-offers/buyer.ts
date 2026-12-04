@@ -24,7 +24,7 @@ export function buyerPersonalOffers(
 ) {
   const revision = storage.sql
     .exec<{ rev: string }>(
-      `SELECT CAST(COUNT(*) AS TEXT)||':'||CAST(COALESCE(SUM(p.revision),0) AS TEXT)||':'||COALESCE((SELECT CAST(revision AS TEXT) FROM buyer_order_revisions WHERE customer=?),'0') AS rev FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id WHERE l.customer=?`,
+      `SELECT CAST(COUNT(*) AS TEXT)||':'||CAST(COALESCE(SUM(p.revision),0) AS TEXT)||':'||COALESCE((SELECT CAST(revision AS TEXT) FROM buyer_order_revisions WHERE customer=?),'0') AS rev FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id WHERE l.customer=? AND COALESCE(l.source,'')<>'regular'`,
       subject,
       subject,
     )
@@ -39,7 +39,7 @@ export function buyerPersonalOffers(
         after.asOf > now ||
         storage.sql
           .exec(
-            "SELECT 1 FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id WHERE l.customer=? AND p.ends_at>? AND p.ends_at<=? LIMIT 1",
+            "SELECT 1 FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id WHERE l.customer=? AND COALESCE(l.source,'')<>'regular' AND p.ends_at>? AND p.ends_at<=? LIMIT 1",
             subject,
             after.asOf,
             now,
@@ -60,7 +60,7 @@ export function buyerPersonalOffers(
       source: "referral" | null;
     }>(
       `SELECT p.id,p.terms,l.goal,p.ends_at AS ends,l.issued_at AS issued,l.source FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id
-    WHERE l.customer=? AND p.state='published' AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
+    WHERE l.customer=? AND COALESCE(l.source,'')<>'regular' AND p.state='published' AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
     AND (l.goal='permanent' OR NOT EXISTS(SELECT 1 FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL))
     AND (? IS NULL OR COALESCE(p.ends_at,9223372036854775807)>COALESCE(?,9223372036854775807)
       OR (COALESCE(p.ends_at,9223372036854775807)=COALESCE(?,9223372036854775807)

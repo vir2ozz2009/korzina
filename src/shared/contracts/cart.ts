@@ -62,6 +62,7 @@ const cartAdjustment = z.object({
   sourceId: z.string(),
   label: z.string(),
   amount: money,
+  source: z.enum(["regular", "referral"]).optional(),
   sourceRevision: z.number().optional(),
   rateBps: money.optional(),
   productId: z.string().optional(),

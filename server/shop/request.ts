@@ -15,6 +15,7 @@ import {
   signalBuyerPricing,
   signalChangedFavoriteFlags,
 } from "../modules/order-chat/live";
+import { scheduleRegular } from "../modules/regular-orders/reminders";
 import { signalSellerOrders } from "../modules/seller-orders/live";
 import { applyAdminSettings } from "./admin-settings";
 import { ShopChanges } from "./changes";
@@ -86,6 +87,7 @@ export async function handleShopRequest(
     expireSales();
     response = await router.fetch(request, {
       shop,
+      appEnv: env.APP_ENV,
       changes,
       teamPreview: data.teamPreview === true && shop.status === "draft",
       timeZone,
@@ -124,6 +126,7 @@ export async function handleShopRequest(
   );
   if (response.ok) {
     if (changes.placed) orderPlaced();
+    if (changes.regular) await scheduleRegular(ctx.storage);
     if (changes.compositionDueAt !== undefined)
       await scheduleCompositionDeadline(ctx.storage, changes.compositionDueAt);
     for (const number of changes.orders) {

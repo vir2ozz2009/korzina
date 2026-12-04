@@ -9,6 +9,8 @@ export type ShopEnv = {
   Bindings: {
     shop: ShopInfo;
     changes: ShopChanges;
+    appEnv?: string;
+    regularTelegram?: boolean;
     teamPreview?: boolean;
     timeZone?: string;
     features: FeatureState;

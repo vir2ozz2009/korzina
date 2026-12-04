@@ -10,7 +10,15 @@ import { buyerOrderRow, unpackOrder } from "./buyer-orders";
 type Shop = ShopEnv["Bindings"];
 
 function inspect(env: Shop, customer: string, number: number) {
-  const { lines } = unpackOrder(buyerOrderRow(env.storage, customer, number));
+  const order = unpackOrder(buyerOrderRow(env.storage, customer, number));
+  const original = env.storage.sql
+    .exec<{ placed_snapshot: string | null }>(
+      "SELECT placed_snapshot FROM orders WHERE number=? AND customer=?",
+      number,
+      customer,
+    )
+    .one().placed_snapshot;
+  const { lines } = original ? (JSON.parse(original) as Pick<typeof order, "lines">) : order;
   const { cart, offered } = readCartState(
     env.storage,
     customer,

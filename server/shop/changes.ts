@@ -2,6 +2,7 @@
 export class ShopChanges {
   readonly orders = new Set<number>();
   placed = false;
+  regular = false;
   compositionDueAt?: number;
   catalogChanged = false;
   settingsChanged = false;

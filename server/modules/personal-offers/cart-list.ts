@@ -10,7 +10,13 @@ export function personalCartOffers(storage: DurableObjectStorage, subject: strin
   const { candidates, buyer } = promoContext(storage, subject, true, { code: null, alternative: null }, now);
   const lines = regularOfferLines(cart).filter((line) => line.available && line.quantity > 0);
   return candidates.flatMap((candidate) => {
-    if (!candidate.personal || candidate.terms.kind !== "automatic" || candidate.status !== "active") return [];
+    if (
+      !candidate.personal ||
+      candidate.personal.source === "regular" ||
+      candidate.terms.kind !== "automatic" ||
+      candidate.status !== "active"
+    )
+      return [];
     const result = assess(candidate, lines, buyer, undefined, scopedPositionSubtotal(candidate.terms, cart));
     if ("reason" in result && ["limit", "personal_limit"].includes(result.reason ?? "")) return [];
     return [

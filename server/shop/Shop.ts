@@ -15,6 +15,8 @@ import { type OpenDraftRequest, type OpenResponse, openDraft } from "../modules/
 import { launchSnapshot } from "../modules/launch/readiness";
 import { expireCompositionChanges, scheduleCompositionDeadline } from "../modules/order-changes/deadline";
 import { signalBuyerOrders, signalBuyerPricing } from "../modules/order-chat/live";
+import { runRegularReminders, scheduleRegular } from "../modules/regular-orders/reminders";
+import { disableFromTelegram } from "../modules/regular-orders/telegram";
 import { signalSellerOrders } from "../modules/seller-orders/live";
 import { sendOrderNotifications } from "../modules/seller-orders/notifications";
 import { botCoordinator, changeShopBot } from "../platform/admin/shop-bot";
@@ -29,7 +31,7 @@ import { hasPendingPlatformOrders, schedulePlatformOrders } from "./order-projec
 import { scheduleRecoveredShop } from "./recovery-finish";
 import { handleShopRequest, type ShopRequestState } from "./request";
 import { shopRoutes } from "./routes";
-
+import { scheduleSaleDeadline } from "./sale-deadline";
 export class Shop extends RecoveryShop {
   private requestState: ShopRequestState = {};
   private saleDeadline: number | null = null;
@@ -62,14 +64,10 @@ export class Shop extends RecoveryShop {
       }
       await this.scheduleSaleDeadline();
       await scheduleCompositionDeadline(ctx.storage);
+      await scheduleRegular(ctx.storage);
     });
   }
-  private async scheduleSaleDeadline() {
-    if (this.saleDeadline === null) return;
-    const current = await this.ctx.storage.getAlarm();
-    if (this.saleDeadline !== null && (current === null || current > this.saleDeadline))
-      await this.ctx.storage.setAlarm(this.saleDeadline);
-  }
+  private scheduleSaleDeadline = () => scheduleSaleDeadline(this.ctx.storage, this.saleDeadline);
   private expireSales() {
     const now = Date.now();
     if (this.saleDeadline !== null && this.saleDeadline <= now)
@@ -125,6 +123,10 @@ export class Shop extends RecoveryShop {
         },
       }),
     );
+  }
+  async disableRegularTelegram(shopId: string, telegramId: string, token: string) {
+    if (!this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id)) return false;
+    return this.shopActivity(async () => disableFromTelegram(this.ctx, telegramId, token));
   }
   invalidateBuyerPricing() {
     signalBuyerPricing(this.ctx);
@@ -235,6 +237,7 @@ export class Shop extends RecoveryShop {
           signalBuyerOrders(this.ctx, number);
           this.activityContext.waitUntil(signalSellerOrders(this.ctx, this.env.PLATFORM, number));
         });
+        await runRegularReminders(this.ctx.storage, this.env);
         await this.dispatchOrderNotifications();
         await scheduleCompositionDeadline(this.ctx.storage);
         await this.scheduleSaleDeadline();

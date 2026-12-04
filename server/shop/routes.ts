@@ -28,6 +28,7 @@ import { personalOfferRoutes } from "../modules/personal-offers/routes";
 import { profileRoutes } from "../modules/profile/routes";
 import { sellerPromoRoutes } from "../modules/promo/routes";
 import { referralBuyerRoutes, referralSellerRoutes } from "../modules/referrals/routes";
+import { regularBuyerRoutes, regularSellerRoutes } from "../modules/regular-orders/routes";
 import { sellerCatalogRoutes } from "../modules/seller-catalog/routes";
 import { sellerMoneyRoutes } from "../modules/seller-money/routes";
 import { sellerOrderRoutes } from "../modules/seller-orders/routes";
@@ -67,6 +68,7 @@ export function shopRoutes() {
       .route("/cart", cartRoutes)
       .route("/cashback", cashbackBuyerRoutes)
       .route("/referrals", referralBuyerRoutes)
+      .route("/regular-orders", regularBuyerRoutes)
       .route("/favorite-product", favoriteProductBuyerRoutes)
       .route("/favorite-product/terms", favoriteProductPublicRoutes)
       .route("/receiving", receivingRoutes)
@@ -85,6 +87,7 @@ export function shopRoutes() {
       .route("/seller/promotions", sellerPromoRoutes)
       .route("/seller/cashback", cashbackSellerRoutes)
       .route("/seller/referrals", referralSellerRoutes)
+      .route("/seller/regular-orders", regularSellerRoutes)
       .route("/seller/favorite-product", favoriteProductSellerRoutes)
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)

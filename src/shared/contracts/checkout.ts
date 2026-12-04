@@ -4,6 +4,7 @@ import type { CashbackSnapshot } from "./cashback";
 import type { DeliveryBenefit } from "./promo";
 import type { Receiving, ReceivingAvailability } from "./receiving";
 import type { TimeChoice } from "./receiving-time";
+import type { RegularSelection } from "./regular-orders";
 import { type PaymentOption, paymentOptionId, paymentOptionInput } from "./seller-payments";
 
 const methodInput = z.enum(["cash", "transfer"]);
@@ -45,6 +46,8 @@ type PurchaseLine = Pick<CartLine, "variantId" | "productId" | "name" | "unit" |
   image?: CartLine["image"];
 };
 export type PurchaseQuote = {
+  regular?: boolean;
+  regularSelection?: RegularSelection;
   favoriteProduct?: Cart["favoriteProduct"];
   cashback?: CashbackSnapshot;
   revision: number;

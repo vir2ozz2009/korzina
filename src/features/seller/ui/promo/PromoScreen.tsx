@@ -8,6 +8,7 @@ import { ListItem } from "../../../../ui/ListItem";
 import { SellerCashbackEntry } from "../../../cashback";
 import { SellerFavoriteEntry } from "../../../favorite-product";
 import { ReferralSellerLink } from "../../../referrals";
+import { RegularSellerEntry } from "../../../regular-orders";
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 import { useCatalogNav } from "../catalog/navigation";
@@ -51,6 +52,13 @@ export function PromoScreen() {
             store={current.slug}
             account={cabinet.data?.telegramId ?? ""}
             open={() => nav.open("/seller/favorite-product", { store: current.slug })}
+          />
+        )}
+        {(current.role === "owner" || current.teamRole === "manager") && (
+          <RegularSellerEntry
+            store={current.slug}
+            account={cabinet.data?.telegramId ?? ""}
+            open={() => nav.open("/seller/regular-orders", { store: current.slug })}
           />
         )}
         {(current.role === "owner" || current.teamRole === "manager") && (

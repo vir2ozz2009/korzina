@@ -3,6 +3,7 @@ import type { PurchaseQuote } from "../../../src/shared/contracts/checkout";
 export function quoteTerms(quote: PurchaseQuote) {
   const { receiving, fulfillment, time, paymentSettings } = quote;
   return {
+    regularSelection: quote.regularSelection,
     favoriteProduct: quote.favoriteProduct,
     cashback: quote.cashback,
     currency: quote.currency,

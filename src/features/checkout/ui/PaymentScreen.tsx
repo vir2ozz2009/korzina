@@ -23,7 +23,6 @@ import { PaymentHelp, QuoteChange } from "./PaymentExtras";
 import { PaymentMethods } from "./PaymentMethods";
 import { PurchaseTotals } from "./PurchaseTotals";
 import { useReceipt } from "./useReceipt";
-
 export function PaymentScreen() {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -67,7 +66,6 @@ export function PaymentScreen() {
     query.isFetching ||
     query.isError ||
     (selected?.requiresReceipt && !receipt.draft?.bound);
-
   async function send(next: Attempt) {
     if (place.isPending) return;
     setFailure("");
@@ -95,6 +93,7 @@ export function PaymentScreen() {
     }
     rememberBuyer(true);
     void client.invalidateQueries({ queryKey: orderKeys });
+    void client.invalidateQueries({ queryKey: ["shop", shopKey, "regular-orders"] });
     client.setQueryData(["shop", shopKey, "order", order.number], order);
     storeOrderNumber(order.number);
     receipt.complete();
@@ -108,7 +107,6 @@ export function PaymentScreen() {
       replace: true,
     });
   }
-
   function submit() {
     if (disabled || !quote || !selected) return;
     const proof = receipt.draft?.proofId;
@@ -123,7 +121,6 @@ export function PaymentScreen() {
           };
     void send({ key: crypto.randomUUID(), request, startedAt: Date.now() });
   }
-
   if (!attempt && ((contact.data && !readyContact) || (draft && !readyReceiving)))
     return <Navigate to="/cart" search={(previous) => ({ shop: previous.shop })} replace />;
   const address =
@@ -139,7 +136,6 @@ export function PaymentScreen() {
       error.code ?? "",
     );
   const receivingError = error?.code === "SLOT_TAKEN" || error?.code === "VALIDATION";
-
   return (
     <Screen
       template="checkout"
