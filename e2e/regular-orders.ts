@@ -1,3 +1,4 @@
+import type { Cart } from "../src/shared/contracts/cart";
 import { expect, type Page } from "./test";
 
 // Uses the isolated Worker fixture through the existing @home-cart CI entry.
@@ -50,6 +51,47 @@ export async function checkRegularOrders(page: Page) {
   expect(response.status()).toBe(201);
   const order = await response.json();
   expect(order.regular).toBe(true);
+
+  // D-15.1-01: a fresh reminder URL must open the original order's check,
+  // without changing a nonempty cart until the buyer confirms the addition.
+  const empty = await (await page.request.get("/api/cart?shop=test2")).json();
+  const existing = await page.request.post("/api/cart?shop=test2", {
+    data: { variantId: "sku-01", quantity: 1, expectedRevision: empty.revision },
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+  expect(existing.status()).toBe(200);
+  const before: Cart = await existing.json();
+  const receivingBefore = await (await page.request.get("/api/receiving?shop=test2")).json();
+  await page.goto(`/orders/${order.number}?shop=test2&repeat=1`);
+  const repeat = page.getByRole("dialog", { name: "Повторить заказ", exact: true });
+  await expect(repeat).toBeVisible();
+  await expect(page).toHaveURL((url) => url.searchParams.get("repeat") === "1");
+  const oldLine = order.lines[0];
+  await expect(repeat.getByText(oldLine.name, { exact: true })).toBeVisible();
+  await expect(repeat.getByText(before.lines[0].name, { exact: true })).toHaveCount(0);
+  expect(await (await page.request.get("/api/cart?shop=test2")).json()).toEqual(before);
+  await repeat.getByRole("button", { name: "Назад", exact: true }).click();
+  await expect(repeat).toHaveCount(0);
+  await page.reload();
+  await expect(repeat).toBeVisible();
+  await repeat.getByRole("button", { name: "Добавить в корзину", exact: true }).click();
+  await expect(page).toHaveURL(/\/cart\?shop=test2$/);
+  const after: Cart = await (await page.request.get("/api/cart?shop=test2")).json();
+  expect(after.lines.map(({ variantId, quantity }) => ({ variantId, quantity }))).toEqual(
+    expect.arrayContaining([
+      { variantId: "sku-01", quantity: 1 },
+      { variantId: oldLine.variantId, quantity: oldLine.quantity },
+    ]),
+  );
+  expect(after.lines).toHaveLength(2);
+  expect(await (await page.request.get("/api/receiving?shop=test2")).json()).toEqual(receivingBefore);
+  await page.goto(`/orders/${order.number}?shop=test2`);
+  await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
+  await expect(repeat).toHaveCount(0);
+  await page.getByRole("button", { name: "Повторить заказ", exact: true }).click();
+  await expect(repeat).toBeVisible();
+  await repeat.getByRole("button", { name: "Назад", exact: true }).click();
+
   await page.goto("/profile?shop=test2");
   await expect(page.getByText("Регулярный заказ · каждые 14 дней", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Изменить", exact: true }).click();

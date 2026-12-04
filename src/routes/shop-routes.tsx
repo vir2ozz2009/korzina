@@ -73,7 +73,9 @@ const orderHistory = createRoute({
 const buyerOrder = createRoute({
   getParentRoute: () => rootRoute,
   path: "/orders/$number",
-  validateSearch: (input): { repeat?: "1" } => ({ repeat: input.repeat === "1" ? "1" : undefined }),
+  validateSearch: (input): { repeat?: "1" } => ({
+    repeat: input.repeat === "1" || input.repeat === 1 ? "1" : undefined,
+  }),
   staticData: { template: "order", transition: "push", title: "Заказ" },
   component: lazyRouteComponent(() => import("../features/orders/ui/OrderScreen"), "OrderScreen"),
 });
