@@ -167,7 +167,7 @@ export function CartView({
             )}
           </Card>
           {regular}
-          <Card>
+          <Card role="region" aria-label="Итог заказа">
             <CartGroupPromos
               cart={cart}
               currency={currency}
