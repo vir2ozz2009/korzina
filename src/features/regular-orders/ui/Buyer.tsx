@@ -56,7 +56,7 @@ export function RegularCart({ revision, disabled }: { revision: number; disabled
   const period = state.selection?.period ?? state.period;
   return (
     <>
-      <Card className="ro-cart-regular pt-2.5 pb-2.5">
+      <Card className="ro-cart-regular pt-2.5 pb-2.5 [&_.text-small]:text-caption [&_.text-small]:leading-[1.125rem] [&_.text-small]:font-normal">
         <Checkbox
           label={
             state.enabled || state.selection ? `Регулярный заказ · каждые ${period} дней` : "Сделать заказ регулярным"
@@ -121,7 +121,7 @@ export function RegularProfile() {
         )}
         {state.offer && (
           <p className="ro-profile-offer text-meta text-primary-strong wrap-anywhere">
-            Скидка {fromBasisPoints(state.offer.rateBps)}% на следующий заказ · до {expiry}
+            {`Скидка ${fromBasisPoints(state.offer.rateBps)}% на следующий заказ · до ${expiry}`}
           </p>
         )}
         {state.enabled && (

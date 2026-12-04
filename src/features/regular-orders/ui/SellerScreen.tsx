@@ -93,7 +93,7 @@ function Editor({
   const active = draft?.active ?? data.program.active,
     percentage = draft?.percentage ?? String(fromBasisPoints(data.program.rateBps));
   const rate = toBasisPoints(percentage),
-    invalid = rate === undefined || rate < 0 || rate > 10000;
+    invalid = !Number.isFinite(Number(percentage.replace(",", "."))) || rate < 0 || rate > 10000;
   const dirty = active !== data.program.active || rate !== data.program.rateBps;
   function save() {
     if (invalid || mutation.isPending) return;

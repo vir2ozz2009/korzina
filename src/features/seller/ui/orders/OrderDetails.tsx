@@ -48,9 +48,10 @@ export function OrderDetails({
     : undefined;
   return (
     <>
-      <Card className="ro-seller-order">
+      <Card
+        className={`ro-seller-order ${order.regular ? "[&_.text-micro]:text-small [&_.text-micro]:font-semibold" : ""}`}
+      >
         <div className="flex flex-wrap gap-1.5">
-          {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
           <StagePill stage={order.stage} method={receiving.mode} />
           <PaymentPill
             status={order.paymentStatus}
@@ -59,6 +60,7 @@ export function OrderDetails({
             refund={canPay ? balance.refundMinor : undefined}
             currency={order.currency}
           />
+          {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         </div>
         <StageProgress stage={order.stage} method={receiving.mode} />
       </Card>

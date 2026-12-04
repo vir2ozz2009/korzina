@@ -31,7 +31,9 @@ export function OrderListCard({
   const date = day && day !== local.date && formatShopDay(day, timeZone, now, true);
   const overdue = !!action && order.receivingAt && order.receivingAt < `${local.date}T${local.time}`;
   return (
-    <Card className="relative">
+    <Card
+      className={`relative ${order.regular ? "[&_.text-small]:text-caption [&_.text-small]:leading-[1.125rem] [&_.text-small]:font-normal [&_.text-micro]:text-small [&_.text-micro]:font-semibold" : ""}`}
+    >
       <button
         type="button"
         onClick={open}
@@ -58,7 +60,6 @@ export function OrderListCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         <StagePill stage={order.stage} method={order.method} />
         <PaymentPill
           status={order.paymentStatus}
@@ -67,6 +68,7 @@ export function OrderListCard({
           refund={money ? order.refundMinor : undefined}
           currency={money ? order.currency : undefined}
         />
+        {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         {overdue && <StatusPill tone="danger">Просрочен</StatusPill>}
       </div>
       <StageProgress stage={order.stage} method={order.method} compact />

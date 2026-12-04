@@ -34,7 +34,8 @@ export function OrderFilterSheet({
         if (!open) setValue(undefined);
       }}
     >
-      {(["all", "delivery", "pickup"] as const).map((mode) => (
+      <Checkbox label="Регулярные" checked={draftRegular} onChange={(e) => setDraftRegular(e.target.checked)} />
+      {(["all", "pickup", "delivery"] as const).map((mode) => (
         <Radio
           key={mode}
           name="receiving-filter"
@@ -43,7 +44,6 @@ export function OrderFilterSheet({
           onChange={() => setValue(mode)}
         />
       ))}
-      {<Checkbox label="Регулярные" checked={draftRegular} onChange={(e) => setDraftRegular(e.target.checked)} />}
       <Button
         full
         onClick={() => {

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const checkoutQuotes = sqliteTable(
@@ -115,7 +116,9 @@ export const sellerOrderIndex = sqliteTable(
   },
   (table) => [
     index("seller_orders_stage_time").on(table.stage, table.receivingAt, table.number),
-    index("seller_orders_regular_stage_time").on(table.regular, table.stage, table.receivingAt, table.number),
+    index("seller_orders_regular_stage_time")
+      .on(table.regular, table.stage, table.receivingAt, table.number)
+      .where(sql`${table.regular}=1`),
   ],
 );
 

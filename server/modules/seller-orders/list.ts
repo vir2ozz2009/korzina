@@ -98,7 +98,7 @@ export function sellerOrders(
   const counts = storage.sql
     .exec<{ stage: OrderStage; total: number; matching: number }>(
       `SELECT stage,COUNT(*) AS total,SUM(CASE WHEN ${query} THEN 1 ELSE 0 END) AS matching
-      FROM seller_order_index GROUP BY stage`,
+      FROM seller_order_index ${input.regular ? "WHERE regular=1" : ""} GROUP BY stage`,
       ...filters,
     )
     .toArray();
