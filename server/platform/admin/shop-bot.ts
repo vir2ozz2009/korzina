@@ -137,7 +137,7 @@ async function connectBot(
     await configureBot(token, stage, {
       url: new URL(`/api/platform/shop-telegram/${shopId}`, origin).href,
       secret_token: webhook,
-      allowed_updates: ["message"],
+      allowed_updates: ["message", "callback_query"],
     });
     if (previous?.telegramId !== id) rollbackWebhook = () => telegramApi(token, "deleteWebhook", {});
 

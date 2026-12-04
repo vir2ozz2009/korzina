@@ -151,3 +151,21 @@ it("повторно проверяет версию после getMe перед
   await expectFailure(attempt, log, "VERSION_CONFLICT", { stage: "save_binding" });
   expect(methods).toEqual(["getMe"]);
 });
+
+it("D-15.1-02: подключение и повторное подключение разрешают доставку inline-команд", async () => {
+  const webhooks: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const method = new URL(url).pathname.split("/").at(-1);
+    if (method === "setWebhook") webhooks.push(JSON.parse(String(init.body)));
+    return success(method === "getMe" ? botDetails : true);
+  });
+  await connect();
+  await connect();
+  expect(webhooks).toEqual(
+    Array(2).fill({
+      url: `${origin}/api/platform/shop-telegram/${shopId}`,
+      secret_token: await botWebhookSecret(botFixtureKey, shopId, String(botDetails.id)),
+      allowed_updates: ["message", "callback_query"],
+    }),
+  );
+});
