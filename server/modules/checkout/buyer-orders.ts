@@ -66,7 +66,7 @@ export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): Buyer
   if (refund && storage) refund.cashbackMinor = expectedCashbackReturn(storage, row, snapshot, finance);
   return {
     ...snapshot,
-    cashback: storage ? currentCashbackSnapshot(storage, row.number, snapshot.cashback) : snapshot.cashback,
+    cashback: storage ? currentCashbackSnapshot(storage, row.number, snapshot, finance.salesRefund) : snapshot.cashback,
     payment,
     number: row.number,
     createdAt: row.created_at,

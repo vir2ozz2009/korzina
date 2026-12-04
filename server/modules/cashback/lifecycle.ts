@@ -1,18 +1,17 @@
 import type { OrderStage } from "../../../src/shared/contracts/buyer-order";
 import type { OrderSnapshot } from "../../../src/shared/contracts/checkout";
-import {
-  addMinor,
-  allocateMinor,
-  currencyDigits,
-  percentageMinor,
-  proportionMinor,
-  subtractMinor,
-} from "../../../src/shared/money";
+import { addMinor, allocateMinor, proportionMinor, subtractMinor } from "../../../src/shared/money";
 import type { OrderFinance } from "../checkout/order-refund";
 import { orderRevenue } from "../seller-sales/revenue";
 import { adjustCashbackContribution } from "./contribution";
 import { cashbackEvent, readCashbackAccount, saveCashbackAccount } from "./ledger";
-import { type CashbackOrderState, cashbackSummary, readCashbackOrder, writeCashbackOrder } from "./state";
+import {
+  type CashbackOrderState,
+  cashbackEarnMinor,
+  cashbackSummary,
+  readCashbackOrder,
+  writeCashbackOrder,
+} from "./state";
 
 export function restoredCashbackUnits(state: CashbackOrderState) {
   const restored = new Map(state.original.units.map(({ id }) => [id, 0]));
@@ -82,14 +81,10 @@ export function syncCashbackOrder(
     snapshot.fulfillment.payee === "shop" &&
     snapshot.fulfillment.tariff === "after_order" &&
     !finance.deliveryAssigned;
+  snapshot.cashback.earnMinor = cashbackEarnMinor(snapshot, original, finance.salesRefund);
   const target =
     !original.spendMinor && stage === "completed" && !unresolvedDelivery && realPaid >= revenue.revenueMinor
-      ? percentageMinor(
-          subtractMinor(revenue.revenueMinor, revenue.deliveryMinor),
-          original.rateBps,
-          10 ** currencyDigits(snapshot.currency),
-          "ceil",
-        )
+      ? snapshot.cashback.earnMinor
       : 0;
   changed = adjustCashbackContribution(storage, customer, row.number, state, account, target) || changed;
   if (changed) {

@@ -1,4 +1,8 @@
 import type { CashbackSnapshot } from "../../../src/shared/contracts/cashback";
+import type { OrderSnapshot } from "../../../src/shared/contracts/checkout";
+import type { SalesRefund } from "../../../src/shared/contracts/seller-order";
+import { currencyDigits, percentageMinor, subtractMinor } from "../../../src/shared/money";
+import { orderRevenue } from "../seller-sales/revenue";
 import { decodeCashbackJson, encodeCashbackJson } from "./encoding";
 
 type RefundBucket = { ids: string[]; moneyMinor: number; spendMinor: number; returnedMinor: number };
@@ -40,8 +44,26 @@ export function cashbackSummary(snapshot: CashbackSnapshot, state: CashbackOrder
   });
   return snapshot;
 }
-export function currentCashbackSnapshot(storage: DurableObjectStorage, number: number, snapshot?: CashbackSnapshot) {
+export function cashbackEarnMinor(order: OrderSnapshot, original: CashbackSnapshot, refund?: SalesRefund) {
+  if (original.spendMinor) return 0;
+  const revenue = orderRevenue(order, refund);
+  return percentageMinor(
+    subtractMinor(revenue.revenueMinor, revenue.deliveryMinor),
+    original.rateBps,
+    10 ** currencyDigits(order.currency),
+    "ceil",
+  );
+}
+export function currentCashbackSnapshot(
+  storage: DurableObjectStorage,
+  number: number,
+  order: OrderSnapshot,
+  refund?: SalesRefund,
+) {
+  const snapshot = order.cashback;
   if (!snapshot) return;
   const saved = readCashbackOrder(storage, number);
-  return saved ? cashbackSummary({ ...snapshot }, saved.state) : snapshot;
+  return saved
+    ? cashbackSummary({ ...snapshot, earnMinor: cashbackEarnMinor(order, saved.state.original, refund) }, saved.state)
+    : snapshot;
 }

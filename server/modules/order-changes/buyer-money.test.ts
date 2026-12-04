@@ -1,7 +1,9 @@
 import { runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, it } from "vitest";
+import type { BuyerOrder } from "../../../src/shared/contracts/buyer-order";
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { BuyerCompositionEdits, BuyerCompositionQuote } from "../../../src/shared/contracts/order-changes";
+import type { SellerOrder } from "../../../src/shared/contracts/seller-order";
 import { customerCookie } from "../../auth/cookies";
 import { getAuth, postAuth } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
@@ -148,7 +150,13 @@ it("ДО-03/07/11/14: добавленные единицы без баллов,
 
 it("ДО-15: итог1000→1300, после completed без доплаты0, после полной оплаты65 по исходным5%", async () => {
   const order = await bonusOrder();
-  await order.apply({ expectedVersion: 0, edits: [{ kind: "add", variantId: "sku-07", quantity: 2 }] });
+  const original = await (await getAuth(`${order.path}?shop=lavka`, order.headers)).json<BuyerOrder>();
+  expect(original.cashback?.earnMinor).toBe(5000);
+  const saved = await order.apply({ expectedVersion: 0, edits: [{ kind: "add", variantId: "sku-07", quantity: 2 }] });
+  expect(saved).toMatchObject({ totalMinor: 130000, cashback: { earnMinor: 6500, creditedMinor: 0 } });
+  const buyer = await (await getAuth(`${order.path}?shop=lavka`, order.headers)).json<BuyerOrder>();
+  const seller = await order.sellerView();
+  for (const view of [buyer, seller]) expect(view.cashback).toMatchObject({ earnMinor: 6500, creditedMinor: 0 });
   await catalogSql("UPDATE orders SET status='completed' WHERE number=?", order.number);
   expect(
     await catalogSql(
@@ -170,4 +178,45 @@ it("ДО-15: итог1000→1300, после completed без доплаты0, �
   ).toEqual([{ target: 6500 }]);
   const view = await getAuth(`${order.path}?shop=lavka`, order.headers);
   expect(view.status).toBe(200);
+});
+
+it("D-15.3-01: сохранённый прогноз3395 пересчитывается в6295 VND при чтении обеих карточек без оплаты и перезаписи заказа", async () => {
+  const order = await bonusOrder();
+  await runInDurableObject(catalogStub(), (_instance, { storage }) => {
+    const row = storage.sql
+      .exec<{ snapshot: string }>("SELECT snapshot FROM orders WHERE number=?", order.number)
+      .one();
+    const snapshot = JSON.parse(row.snapshot);
+    Object.assign(snapshot, {
+      currency: "VND",
+      itemsMinor: 125900,
+      totalMinor: 125900,
+      lines: [{ ...milk, quantity: 2, totalMinor: 125900 }],
+      cashback: { ...snapshot.cashback, earnMinor: 3395 },
+    });
+    storage.sql.exec(
+      "UPDATE orders SET snapshot=?,status='ready',payment_status='unpaid',fulfillment_state='{}' WHERE number=?",
+      encodeCashbackJson(snapshot),
+      order.number,
+    );
+  });
+  const before = await catalogSql("SELECT snapshot,fulfillment_state,version FROM orders WHERE number=?", order.number);
+  const buyer = await (await getAuth(`${order.path}?shop=lavka`, order.headers)).json<BuyerOrder>();
+  const seller = await (
+    await getAuth(`/api/seller/orders/${order.number}?store=lavka`, order.seller.headers)
+  ).json<SellerOrder>();
+  for (const view of [buyer, seller]) {
+    expect(view).toMatchObject({
+      totalMinor: 125900,
+      stage: "ready",
+      paymentStatus: "unpaid",
+      cashback: { earnMinor: 6295, creditedMinor: 0 },
+    });
+  }
+  expect(
+    await catalogSql("SELECT snapshot,fulfillment_state,version FROM orders WHERE number=?", order.number),
+  ).toEqual(before);
+  expect(await catalogSql("SELECT available_minor FROM cashback_accounts WHERE customer=?", order.customer)).toEqual(
+    [],
+  );
 });
