@@ -62,6 +62,12 @@ export function assertCompatibleJournals(
 }
 
 type MigrationContext = { kind: "shop" | "platform"; candidateSha: string };
+// Reviewed regular-order triggers/index replacement; never authorize arbitrary DDL.
+const regularCandidate = "7e059cfe523156ed9f6c947416fa48fd9aeebf81";
+const regularShopDigests: Record<string, string> = {
+  "0044_regular_orders.sql": "14627652f56a489a7880378ef3f6bbbc41899512bd3e16520378e3a61f5d9283",
+  "0045_regular_order_index.sql": "1c12e6a73f501c6fa3583fdf004f487bb3f119b914c9cf9c4667019295cb7145",
+};
 const favoriteCandidate = "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d";
 const favoritePlatform = "0014_favorite_product_reset.sql";
 const favoritePlatformDigest = "c9bb9e9152af5de00b5810ea9447f483f046cb33562ef42edeb4915a46c40bd1";
@@ -98,6 +104,15 @@ export function assertCompatibleMigrations(
         context.candidateSha === favoriteCandidate &&
         name === favoritePlatform &&
         createHash("sha256").update(next[name]).digest("hex") === favoritePlatformDigest
+      ) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (
+        context?.kind === "shop" &&
+        context.candidateSha === regularCandidate &&
+        Object.hasOwn(regularShopDigests, name) &&
+        createHash("sha256").update(next[name]).digest("hex") === regularShopDigests[name]
       ) {
         db.exec(next[name]);
         continue;
