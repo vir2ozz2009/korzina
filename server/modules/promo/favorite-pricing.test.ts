@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { cartTotals } from "../../../src/shared/cart-totals";
+import { retainedPromos } from "../../../src/shared/retained-order-promos";
 import { calculateCashback } from "../cashback/calculate";
 import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
-import { retainedPromos } from "../order-changes/promo-lines";
 import { calculatePromo } from "./calculate";
 import { orderMinimumBase } from "./delivery-calculation";
 import { calc, line, offer } from "./favorite-pricing-fixture";

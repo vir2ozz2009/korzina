@@ -73,11 +73,18 @@ const orderHistory = createRoute({
 const buyerOrder = createRoute({
   getParentRoute: () => rootRoute,
   path: "/orders/$number",
-  validateSearch: (input): { repeat?: "1" } => ({
+  validateSearch: (input): { repeat?: "1"; changed?: string } => ({
+    changed: typeof input.changed === "string" ? input.changed : undefined,
     repeat: input.repeat === "1" || input.repeat === 1 ? "1" : undefined,
   }),
   staticData: { template: "order", transition: "push", title: "Заказ" },
   component: lazyRouteComponent(() => import("../features/orders/ui/OrderScreen"), "OrderScreen"),
+});
+const buyerEditor = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/orders/$number/edit",
+  staticData: { template: "order", transition: "push", title: "Изменить заказ" },
+  component: lazyRouteComponent(() => import("../features/order-changes/ui/BuyerEditorScreen"), "BuyerEditorScreen"),
 });
 const buyerChanges = createRoute({
   getParentRoute: () => rootRoute,
@@ -144,6 +151,7 @@ export const shopRoutes = [
   orderHistory,
   buyerOrder,
   buyerChanges,
+  buyerEditor,
   buyerChatList,
   buyerChat,
   favorites,

@@ -3,7 +3,7 @@ import type { CompositionLine, OrderLine } from "../../../src/shared/contracts/o
 import { orderLineKey } from "../../../src/shared/contracts/order-changes";
 import type { SellerOrderCommand } from "../../../src/shared/contracts/seller-order";
 import { ApiError } from "../../../src/shared/errors";
-import { addMinor, subtractMinor } from "../../../src/shared/money";
+import { addMinor, multiplyMinor, subtractMinor } from "../../../src/shared/money";
 import type { OrderFinance } from "../checkout/order-refund";
 import { orderRevenue } from "../seller-sales/revenue";
 import { restoredCashbackUnits } from "./lifecycle";
@@ -29,7 +29,41 @@ function retainedUnits(state: CashbackOrderState, line: OrderLine, quantity: num
 export function cashbackDecrease(storage: DurableObjectStorage, number: number, before: OrderLine, quantity: number) {
   const saved = readCashbackOrder(storage, number);
   if (!saved || !activeUnits(saved.state, before).length) return;
-  return addMinor(...retainedUnits(saved.state, before, quantity).map(({ moneyMinor }) => moneyMinor));
+  const ordinary = Math.max(0, before.quantity - activeUnits(saved.state, before).length);
+  return addMinor(
+    multiplyMinor(before.priceMinor, Math.min(quantity, ordinary)),
+    ...retainedUnits(saved.state, before, Math.max(0, quantity - ordinary)).map(({ moneyMinor }) => moneyMinor),
+  );
+}
+function removedByComposition(state: CashbackOrderState, changes: readonly CompositionLine[]) {
+  const removed = new Set(state.removed);
+  for (const change of changes) {
+    if (!change.before || change.kind === "increase") continue;
+    const ordinary = Math.max(0, change.before.quantity - activeUnits(state, change.before).length);
+    const retained =
+      change.kind === "decrease" && change.after
+        ? new Set(
+            retainedUnits(state, change.before, Math.max(0, change.after.quantity - ordinary)).map(({ id }) => id),
+          )
+        : new Set<string>();
+    for (const unit of activeUnits(state, change.before)) if (!retained.has(unit.id)) removed.add(unit.id);
+  }
+  return removed;
+}
+export function compositionPointsReturn(
+  storage: DurableObjectStorage,
+  number: number,
+  changes: readonly CompositionLine[],
+) {
+  const saved = readCashbackOrder(storage, number);
+  if (!saved) return 0;
+  const restored = restoredCashbackUnits(saved.state);
+  const removed = removedByComposition(saved.state, changes);
+  return addMinor(
+    ...saved.state.original.units
+      .filter((unit) => removed.has(unit.id) && !saved.state.removed.includes(unit.id))
+      .map((unit) => subtractMinor(unit.spendMinor, restored.get(unit.id) ?? 0)),
+  );
 }
 export function removeCompositionCashback(
   storage: DurableObjectStorage,
@@ -39,15 +73,7 @@ export function removeCompositionCashback(
   const saved = readCashbackOrder(storage, number);
   if (!saved) return;
   const { state } = saved;
-  const removed = new Set(state.removed);
-  for (const change of changes) {
-    if (!change.before) continue;
-    const retained =
-      change.kind === "decrease" && change.after
-        ? new Set(retainedUnits(state, change.before, change.after.quantity).map(({ id }) => id))
-        : new Set<string>();
-    for (const unit of activeUnits(state, change.before)) if (!retained.has(unit.id)) removed.add(unit.id);
-  }
+  const removed = removedByComposition(state, changes);
   if (removed.size === state.removed.length) return;
   state.removed = [...removed];
   writeCashbackOrder(storage, number, state);

@@ -7,6 +7,8 @@ export function quoteTerms(quote: PurchaseQuote) {
     favoriteProduct: quote.favoriteProduct,
     cashback: quote.cashback,
     currency: quote.currency,
+    minimumMinor: quote.minimumMinor,
+    compositionConditions: quote.compositionConditions,
     lines: quote.lines.map(({ productId, variantId, name, unit, quantity, priceMinor, totalMinor }) => ({
       productId,
       variantId,

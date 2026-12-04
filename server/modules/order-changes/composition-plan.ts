@@ -2,9 +2,9 @@ import type { CompositionEdits, CompositionLine } from "../../../src/shared/cont
 import { orderLineKey } from "../../../src/shared/contracts/order-changes";
 import { ApiError } from "../../../src/shared/errors";
 import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
+import { retainedPromos } from "../../../src/shared/retained-order-promos";
 import type { ShopEnv } from "../../shop/env";
 import { cashbackDecrease } from "../cashback/returns";
-import { retainedPromos } from "./promo-lines";
 import { type ChangeState, compositionTotals, hasPendingOrderChange, requireChangeable } from "./state";
 import { replacementLine, replacementOffers } from "./stock";
 
@@ -38,10 +38,9 @@ export function planComposition(env: ShopEnv["Bindings"], state: ChangeState, in
     if (edit.kind === "unavailable" && before) {
       if (edit.quantity >= before.quantity) throw new ApiError("VALIDATION", "Укажите меньшее количество");
       if (!edit.quantity) immediateLines -= 1;
-      const [proportional] = allocateMinor(before.promoSavingsMinor ?? 0, [
-        edit.quantity,
-        before.quantity - edit.quantity,
-      ]);
+      const ordinary = before.undiscountedQuantity ?? 0;
+      const kept = Math.max(0, edit.quantity - ordinary);
+      const [proportional] = allocateMinor(before.promoSavingsMinor ?? 0, [kept, before.quantity - ordinary - kept]);
       const hasGroup = snapshot.adjustments?.some(({ allocations }) => allocations?.some(({ units }) => units));
       const promoSavingsMinor = hasGroup
         ? addMinor(...[...retainedPromos(snapshot, before, edit.quantity).values()].map(({ amount }) => amount))
@@ -50,6 +49,7 @@ export function planComposition(env: ShopEnv["Bindings"], state: ChangeState, in
         ? {
             ...before,
             quantity: edit.quantity,
+            undiscountedQuantity: Math.min(ordinary, edit.quantity),
             totalMinor:
               (snapshot.cashback
                 ? cashbackDecrease(env.storage, state.row.number, before, edit.quantity)

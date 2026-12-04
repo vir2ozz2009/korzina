@@ -39,7 +39,8 @@ export function OrderPayment({
   const cash = (order.topUpPayment?.id ?? order.paymentOption?.id ?? order.payment) === "cash";
   const option = order.paymentOption?.name ?? (order.payment === "cash" ? "Наличными при получении" : "Перевод");
   const topUp = !!order.debtMinor && onTopUp;
-  const replacementRaisedPrice = !!order.debtMinor && changed && changed.currentMinor > changed.originalMinor;
+  const replacementRaisedPrice =
+    order.composition?.by !== "buyer" && !!order.debtMinor && changed && changed.currentMinor > changed.originalMinor;
   const payment =
     order.paymentStatus === "pending_review" && order.topUpPayment
       ? "Чек отправлен, магазин проверит"
@@ -121,4 +122,17 @@ export function OrderPayment({
       {!order.refund && !!order.returnedMinor && <p>Деньги возвращены</p>}
     </Card>
   );
+}
+
+export function savedCompositionSheet(order: BuyerOrder | undefined, changed?: string) {
+  if (
+    !order ||
+    !changed ||
+    order.composition?.id !== changed ||
+    order.composition.by !== "buyer" ||
+    (order.topUpPayment?.id ?? order.paymentOption?.id ?? order.payment) === "cash" ||
+    !(order.compositionAccess?.paidMinor ?? 0)
+  )
+    return undefined;
+  return order.debtMinor ? "top-up" : order.refund && !order.refund.details ? "refund" : undefined;
 }

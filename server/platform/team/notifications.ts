@@ -135,6 +135,11 @@ export async function staffRecipients(
   );
 }
 
+export async function staffRecipientPermissions(database: D1Database, shop: string, bot: string, telegram: string) {
+  const { members } = await readNotificationModel(database, shop, bot, telegram);
+  return members.find((person) => person.telegram === telegram && person.connected)?.permitted ?? [];
+}
+
 export async function changeNotification(
   database: D1Database,
   context: TeamCommand,

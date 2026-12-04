@@ -149,6 +149,7 @@ export const sellerOrdersQuery = z
   );
 export type SellerOrdersQuery = z.infer<typeof sellerOrdersQuery>;
 export type SellerOrderSummary = {
+  buyerChangedAt?: number | null;
   regular?: boolean;
   number: number;
   stage: OrderStage;

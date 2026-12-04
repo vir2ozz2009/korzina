@@ -5,6 +5,7 @@ import { Card } from "../../../../ui/Card";
 import { paymentLabel } from "./OrderPaymentSheet";
 
 const eventLabel: Record<string, string> = {
+  "composition.applied": "Состав заказа изменён",
   "order.accept": "Заказ принят",
   "order.setLinePacked": "Отметка сборки",
   "order.setAllPacked": "Изменены отметки сборки",
@@ -49,7 +50,9 @@ export function OrderHistory({ order }: { order: SellerOrder }) {
                   </time>{" "}
                   ·{" "}
                   <span title={event.actor}>
-                    {event.actor.startsWith("guest:") || event.event === "order.cancelled"
+                    {event.actor.startsWith("guest:") ||
+                    event.actor.startsWith("telegram:") ||
+                    event.event === "order.cancelled"
                       ? "Покупатель"
                       : `Продавец · ${event.actor.slice(0, 8)}`}
                   </span>

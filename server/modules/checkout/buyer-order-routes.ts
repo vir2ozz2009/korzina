@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
   historyInput,
@@ -8,13 +9,19 @@ import {
   repeatOrderInput,
   replaceProofInput,
 } from "../../../src/shared/contracts/buyer-order";
-import { compositionAnswer, timeChangeInput } from "../../../src/shared/contracts/order-changes";
+import {
+  buyerCompositionEdits,
+  buyerCompositionSave,
+  compositionAnswer,
+  timeChangeInput,
+} from "../../../src/shared/contracts/order-changes";
 import { submitRefundDetails } from "../../../src/shared/contracts/order-refund";
 import { paymentOptionId } from "../../../src/shared/contracts/seller-payments";
 import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { quoteBuyerComposition, saveBuyerComposition } from "../order-changes/buyer";
 import { answerChanges } from "../order-changes/composition";
 import { changeTime, timeAvailability } from "../order-changes/time";
 import { chooseTopUp, topUpChoices } from "../order-changes/top-up";
@@ -24,6 +31,12 @@ import { activeBuyerOrders, buyerOrder, buyerOrderRow, buyerOrdersPage } from ".
 import { refundImage, saveRefundDetails } from "./refund-details";
 import { previewRepeatOrder, repeatBuyerOrder } from "./repeat-order";
 
+const compositionBodyLimit = bodyLimit({
+  maxSize: 65_536,
+  onError: () => {
+    throw new ApiError("PAYLOAD_TOO_LARGE", "Слишком большой запрос");
+  },
+});
 const params = zValidator("param", z.object({ number: orderNumberInput }), validationFailure);
 async function subject(env: ShopEnv["Bindings"], request: Request) {
   const actor = await readCustomer(env.db, request, env.shop.id);
@@ -84,6 +97,33 @@ export const buyerOrderRoutes = new Hono<ShopEnv>()
     async (c) =>
       c.json(
         answerChanges(
+          c.env,
+          await subject(c.env, c.req.raw),
+          c.req.valid("param").number,
+          c.req.valid("json"),
+          c.get("command"),
+        ),
+      ),
+  )
+  .post(
+    "/:number/edit/quote",
+    compositionBodyLimit,
+    params,
+    zValidator("json", buyerCompositionEdits, validationFailure),
+    async (c) =>
+      c.json(
+        quoteBuyerComposition(c.env, await subject(c.env, c.req.raw), c.req.valid("param").number, c.req.valid("json")),
+      ),
+  )
+  .post(
+    "/:number/edit",
+    compositionBodyLimit,
+    authCommand,
+    params,
+    zValidator("json", buyerCompositionSave, validationFailure),
+    async (c) =>
+      c.json(
+        saveBuyerComposition(
           c.env,
           await subject(c.env, c.req.raw),
           c.req.valid("param").number,

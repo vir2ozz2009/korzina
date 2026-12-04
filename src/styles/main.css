@@ -221,3 +221,10 @@
 .ro-cart-regular input[type="checkbox"]:checked::after {
   opacity: 1;
 }
+
+/* Approved 15.3 revision 479624389835493376, Canvas.css. */
+.c153-footer button {
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-label);
+  font-weight: var(--text-label--font-weight);
+}

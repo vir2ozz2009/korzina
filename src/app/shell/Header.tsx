@@ -12,6 +12,8 @@ export function Header({
   onBack,
   sellerShop,
   catalog = false,
+  headingLevel,
+  background,
 }: {
   title: string;
   actions?: ReactNode;
@@ -19,6 +21,8 @@ export function Header({
   onBack?: () => void;
   sellerShop?: { name: string; storefrontUrl: string } | null;
   catalog?: boolean;
+  headingLevel?: 1 | 2;
+  background?: "card" | "background";
 }) {
   const back = useBack();
   const root = useRouterState({ select: (state) => state.matches.at(-1)?.staticData.root ?? false });
@@ -26,8 +30,8 @@ export function Header({
     <div className="[&_header]:h-(--screen-header-height)">
       <KitHeader
         title={title}
-        background={catalog ? "card" : "background"}
-        headingLevel={catalog ? 1 : 2}
+        background={background ?? (catalog ? "card" : "background")}
+        headingLevel={headingLevel ?? (catalog ? 1 : 2)}
         actions={
           <>
             {extraActions}

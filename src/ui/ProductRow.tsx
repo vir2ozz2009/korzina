@@ -10,6 +10,7 @@ export interface ProductRowProps extends PriceProps {
   image?: ProductImageValue;
   quantity: number;
   max?: number;
+  minQuantity?: number;
   variant?: "cart" | "order" | "change";
   previous?: string;
   onChange?: (value: number) => void;
@@ -27,6 +28,7 @@ export function ProductRow({
   image,
   quantity,
   max = quantity,
+  minQuantity = 1,
   variant = "order",
   previous,
   onChange,
@@ -78,7 +80,7 @@ export function ProductRow({
         {variant === "change" && previous && <del className="block text-small text-subtle-foreground">{previous}</del>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {variant === "cart" && !unavailable && onChange && (
-            <Stepper value={quantity} max={max} onChange={onChange} disabled={disabled} />
+            <Stepper value={quantity} min={minQuantity} max={max} onChange={onChange} disabled={disabled} />
           )}
           {variant === "cart" ? (
             <span className={`ml-auto flex flex-col items-end ${unavailable ? "text-muted-foreground" : ""}`}>

@@ -2,9 +2,19 @@ import type { CompositionSummary } from "../../../shared/contracts/order-changes
 import { shopDateTime } from "../../../shared/datetime";
 import { Card } from "../../../ui/Card";
 import { StatusPill } from "../../../ui/StatusPill";
+import { BuyerChangeSummary } from "./BuyerChangeSummary";
 import { ChangeAmount } from "./ChangeTotals";
 
-export function SellerChangeSummary({ change, timeZone }: { change: CompositionSummary; timeZone: string }) {
+export function SellerChangeSummary({
+  change,
+  timeZone,
+  money = true,
+}: {
+  change: CompositionSummary;
+  timeZone: string;
+  money?: boolean;
+}) {
+  if (change.by === "buyer") return <BuyerChangeSummary change={change} timeZone={timeZone} money={money} />;
   const count = change.lines.filter(({ status }) => status === "pending").length;
   return (
     <Card>

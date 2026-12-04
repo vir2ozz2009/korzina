@@ -40,7 +40,15 @@ export function withoutSellerPaymentData(order: SellerOrder): SellerOrder {
     receipts: [],
     topUp: undefined,
     topUpPayment: undefined,
-    events: safe.events.filter((event) => !moneyEvents.has(event.event)),
+    events: safe.events
+      .filter((event) => !moneyEvents.has(event.event))
+      .map((event) => {
+        if (event.event !== "composition.applied" || !event.details) return event;
+        const details = JSON.parse(event.details);
+        if (details.by !== "buyer") return event;
+        const { totals: _totals, ...visible } = details;
+        return { ...event, details: JSON.stringify(visible) };
+      }),
     balance: { paidMinor: 0, outstandingMinor: 0, debtMinor: 0, refundMinor: 0 },
     paymentRequired: order.paymentRequired ?? order.balance.outstandingMinor > 0,
     permissions: { ...order.permissions, payments: false },

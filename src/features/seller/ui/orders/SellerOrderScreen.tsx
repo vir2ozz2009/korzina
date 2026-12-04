@@ -86,7 +86,6 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
     });
     return () => cancelAnimationFrame(frame);
   }, [entry]);
-
   const mutation = useSellerOrderCommand(store);
   const attempt = useRef<{ intent: string; command: SellerOrderCommand; key: string } | undefined>(undefined);
   function submit(command: SellerOrderCommand) {
@@ -148,7 +147,9 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
   const allowedNext = !next || !isHandoff(next.action) || !paymentRequired || order.permissions.payments;
   return (
     <>
-      {order.composition && <SellerChangeSummary change={order.composition} timeZone={order.timeZone} />}
+      {order.composition && (
+        <SellerChangeSummary change={order.composition} timeZone={order.timeZone} money={order.permissions.payments} />
+      )}
       <SellerReceivingActions order={order} store={store} />
       <OrderDetails
         order={order}
