@@ -1,12 +1,7 @@
-import { expect, test } from "./test";
+import { expect, type Page } from "./test";
 
-test("15.1: ordinary checkout enables selected period; profile changes/disable and saved regular orders", async ({
-  page,
-}) => {
-  test.skip(
-    !!process.env.E2E_BASE_URL && !process.env.E2E_BASE_URL.includes("127.0.0.1"),
-    "Local real-API fixture only; published demo uses existing teaching accounts",
-  );
+// Uses the isolated Worker fixture through the existing @home-cart CI entry.
+export async function checkRegularOrders(page: Page) {
   expect((await page.request.post("/__e2e/test2/seller")).status()).toBe(204);
   expect((await page.request.post("/__e2e/test2/buyer")).status()).toBe(204);
   const program = await (await page.request.get("/api/seller/regular-orders?store=test2")).json();
@@ -68,4 +63,4 @@ test("15.1: ordinary checkout enables selected period; profile changes/disable a
   await page.getByRole("button", { name: `Открыть заказ №${order.number}` }).click();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await expect(page.getByText("Регулярный", { exact: true })).toBeVisible();
-});
+}
