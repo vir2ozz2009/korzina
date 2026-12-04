@@ -9,8 +9,22 @@ export function OrderMoneyTotals({ order }: { order: SellerOrder }) {
       <dl className="space-y-1">
         <div className="flex justify-between gap-2">
           <dt>Товары</dt>
-          <dd>{amount(order.itemsMinor)}</dd>
+          <dd>
+            {amount(
+              order.adjustments?.some((a) => a.source === "regular")
+                ? (order.itemsBeforeDiscountMinor ?? order.itemsMinor)
+                : order.itemsMinor,
+            )}
+          </dd>
         </div>
+        {order.adjustments
+          ?.filter((a) => a.source === "regular")
+          .map((a) => (
+            <div key={a.sourceId} className="flex justify-between gap-2">
+              <dt>За регулярный заказ</dt>
+              <dd>−{amount(-a.amount)}</dd>
+            </div>
+          ))}
         <div className="flex justify-between gap-2">
           <dt>Доставка</dt>
           <dd>{amount(order.deliveryMinor)}</dd>

@@ -11,6 +11,7 @@ export const carts = sqliteTable(
     lines: text("lines").notNull().default("[]"),
     quote: text("quote"),
     cashbackSelection: text("cashback_selection"),
+    regularSelection: text("regular_selection"),
     receiving: text("receiving"),
     phone: text("phone"),
     selectedPersonalOffer: text("selected_personal_offer"),

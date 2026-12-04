@@ -164,6 +164,7 @@ export function useLogout() {
         "profile",
         "cashback",
         "referrals",
+        "regular-orders",
         "favorite-product",
         "live-session",
         "quote",

@@ -83,7 +83,8 @@ export async function checkOrderPagination(page: Page) {
   const beforeOpen = requested.length;
   const order = page.getByRole("button", { name: "Открыть заказ №54", exact: true });
   await order.click();
-  await expect(page.getByText("Клиент видит №54")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Заказ №54", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Покупатель", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Назад", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/seller/orders.*day=${day}`));
   await expect(cards).toHaveCount(60);

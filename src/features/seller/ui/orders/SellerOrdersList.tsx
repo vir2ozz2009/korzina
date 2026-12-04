@@ -21,7 +21,6 @@ import { stages } from "./OrderIndicators";
 import { OrderListCard } from "./OrderListCard";
 import { groupOrders, OrderFilterSheet } from "./order-list-filters";
 import { SellerOrdersShell } from "./SellerOrdersShell";
-
 export function SellerOrdersList() {
   const { pathname, search } = useRouterState({ select: (state) => state.location });
   if (pathname.replace(/\/$/u, "") !== "/seller/orders") return null;
@@ -31,9 +30,7 @@ export function SellerOrdersList() {
     </SellerOrdersShell>
   );
 }
-
 type ListFilters = Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">;
-
 function OrderList({ store, money }: { store: string; money: boolean }) {
   const location = useRouterState({ select: (state) => state.location });
   const navigate = useNavigate();
@@ -59,7 +56,9 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
   const method =
     location.search.method === "pickup" || location.search.method === "delivery" ? location.search.method : undefined;
   const debt = money && tab === "completed" && location.search.debt === "1" ? "1" : undefined;
+  const regular = location.search.regular === "1" ? "1" : undefined;
   const selection: ListFilters = {
+    regular,
     tab,
     method,
     debt,
@@ -83,6 +82,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
         shop: location.search.shop,
         tab,
         method,
+        regular,
         debt,
         day,
         focus,
@@ -122,6 +122,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
   }
   const reset = () =>
     changeFilters({
+      regular: undefined,
       method: undefined,
       debt: undefined,
       day: undefined,
@@ -176,7 +177,11 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           <div className="min-w-0 flex-1">
             <SearchField label="Номер, имя или телефон" value={search} onChange={changeSearch} />
           </div>
-          <IconButton aria-label="Фильтры" badge={method ? 1 : undefined} onClick={() => setFilter(method ?? "all")}>
+          <IconButton
+            aria-label="Фильтры"
+            badge={method || regular ? 1 : undefined}
+            onClick={() => setFilter(method ?? "all")}
+          >
             <SlidersHorizontal size={20} aria-hidden="true" />
           </IconButton>
         </div>
@@ -188,6 +193,13 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           />
         )}
       </div>
+      {regular && (
+        <div>
+          <Chip selected onClick={() => changeFilters({ regular: undefined })}>
+            Регулярные ×
+          </Chip>
+        </div>
+      )}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
       <QueryBoundary query={list} template="list">
         {(page) => {
@@ -203,7 +215,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
                     title={
                       settled
                         ? "Ничего не найдено"
-                        : method || debt || focus
+                        : method || debt || focus || regular
                           ? "По этим фильтрам заказов нет"
                           : day
                             ? "На этот день заказов нет"
@@ -211,7 +223,9 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
                               ? "Заказов в работе пока нет"
                               : "Завершённых заказов пока нет"
                     }
-                    action={settled ? "Очистить поиск" : method || debt || scoped ? "Сбросить фильтры" : undefined}
+                    action={
+                      settled ? "Очистить поиск" : method || debt || scoped || regular ? "Сбросить фильтры" : undefined
+                    }
                     onAction={settled ? () => changeSearch("") : reset}
                   />
                 </Card>
@@ -225,7 +239,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
                       {tab === "active" ? (
                         <>
                           <Icon size={18} aria-hidden="true" />
-                          {stage.section} · {page.counts[rows[0].stage]}
+                          {stage.section} · {rows.length}
                         </>
                       ) : (
                         formatShopDay(key, page.timeZone)
@@ -262,9 +276,10 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
       </QueryBoundary>
       {filter && (
         <OrderFilterSheet
+          regular={!!regular}
           value={filter}
           setValue={setFilter}
-          apply={(method) => changeFilters({ method })}
+          apply={(method, regular) => changeFilters({ method, regular: regular ? "1" : undefined })}
           reset={reset}
         />
       )}

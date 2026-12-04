@@ -19,6 +19,12 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
   const table = (name: string) => copy.tables.find((t) => t.name === name);
   const outbox = table("order_notification_outbox");
   if (outbox) outbox.rows = [];
+  const regular = table("regular_subscriptions");
+  if (regular)
+    for (const row of regular.rows) {
+      row[regular.columns.indexOf("processed")] = 1;
+      row[regular.columns.indexOf("due_at")] = null;
+    }
   const notices = table("workday_notice");
   if (notices) for (const row of notices.rows) row[notices.columns.indexOf("expanded")] = 1;
   const deliveries = table("workday_notice_delivery");
@@ -65,7 +71,7 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
 // Rolling them back would revive revoked sessions or repeat a payment/order mutation.
 export function recoverLiveSnapshot(snapshot: Snapshot, live: Snapshot): Snapshot {
   const copy = structuredClone(snapshot);
-  for (const name of ["sessions", "customer_telegram_exchanges", "idempotency"]) {
+  for (const name of ["sessions", "customer_telegram_exchanges", "idempotency", "regular_subscriptions"]) {
     const target = copy.tables.find((t) => t.name === name),
       current = live.tables.find((t) => t.name === name);
     if (target) target.rows = structuredClone(current?.rows ?? []);
@@ -90,6 +96,7 @@ export async function recoveryDataDigest(snapshot: Snapshot) {
     "customer_telegram_exchanges",
     "idempotency",
     "sqlite_sequence",
+    "regular_subscriptions",
     "checkout_quotes",
     "checkout_receipts",
   ]);

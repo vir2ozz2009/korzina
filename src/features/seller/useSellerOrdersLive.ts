@@ -36,6 +36,9 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
         void client.invalidateQueries(sales);
         void client.invalidateQueries(sellerMoneyRefresh(store));
       }
+      void client.invalidateQueries({ queryKey: ["seller-regular", store] });
+      void client.invalidateQueries({ queryKey: ["seller-regular-orders", store] });
+      void client.invalidateQueries({ queryKey: ["seller-regular-forecast", store] });
       if (!orders) return;
       void invalidateSellerOrders(client, store, data?.id, data?.cursor);
       void client.invalidateQueries({

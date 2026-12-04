@@ -96,9 +96,7 @@ const reportSearch = (
 const listSearch = (
   input: Record<string, unknown>,
 ): ReturnType<typeof search> &
-  Partial<Pick<SellerOrdersQuery, "tab" | "method" | "debt" | "day" | "focus" | "completedFrom" | "completedTo">> & {
-    back?: string;
-  } => ({
+  Partial<Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">> & { back?: string } => ({
   ...search(input),
   tab: input.tab === "active" || input.tab === "completed" ? input.tab : undefined,
   day: day(input.day),
@@ -107,6 +105,7 @@ const listSearch = (
   focus: workdayFocuses.find((value) => value === input.focus),
   back: workdayBack(input.back),
   method: input.method === "pickup" || input.method === "delivery" ? input.method : undefined,
+  regular: input.regular === "1" ? "1" : undefined,
   debt: input.debt === 1 || input.debt === "1" ? ("1" as const) : undefined,
 });
 const orderSearch = (

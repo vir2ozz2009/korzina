@@ -1,4 +1,5 @@
-import { type PurchaseQuote, paymentSettingsInput, type QuoteResponse } from "../../../src/shared/contracts/checkout";
+import type { PurchaseQuote, QuoteResponse } from "../../../src/shared/contracts/checkout";
+import type { RegularProgram, RegularSelection } from "../../../src/shared/contracts/regular-orders";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import { addMinor, multiplyMinor } from "../../../src/shared/money";
@@ -7,43 +8,13 @@ import { acceptsCheckout, type ShopEnv } from "../../shop/env";
 import { readCart } from "../cart/service";
 import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
 import { readAvailability } from "../fulfillment/availability";
-import { currentSelection } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
-import { checkFulfillment, parseSelection, requireFulfillment, resolveFulfillment } from "../fulfillment/service";
+import { checkFulfillment, parseSelection, requireFulfillment } from "../fulfillment/service";
 import { deliveryContextFor, orderMinimumBase } from "../promo/delivery-calculation";
-import { checkoutPayments } from "./payment-settings";
+import { contextFor } from "./quote-context";
 
 type Shop = ShopEnv["Bindings"];
 const quoteLifetime = 15 * 60_000;
-const paymentDefaults = { minimumMinor: 0, methods: [] };
-
-function contextFor(env: Shop, subject: string) {
-  const context = env.storage.sql
-    .exec<{
-      receiving: string | null;
-      phone: string | null;
-      buyer_name: string | null;
-      fulfillment: string | null;
-      payments: string | null;
-    }>(
-      `SELECT c.receiving,c.phone,c.buyer_name,(SELECT value FROM settings WHERE key='fulfillment') AS fulfillment,
-     (SELECT value FROM settings WHERE key='purchase_payment') AS payments
-     FROM (SELECT 1) LEFT JOIN carts c ON c.customer=?`,
-      subject,
-    )
-    .one();
-  const paymentSettings = checkoutPayments(
-    paymentSettingsInput.parse(context.payments ? JSON.parse(context.payments) : paymentDefaults),
-  );
-  const settings = resolveFulfillment(context.fulfillment, env.features.maps);
-  return {
-    ...context,
-    paymentSettings,
-    selection: currentSelection(parseSelection(context.receiving), settings),
-    settings,
-  };
-}
-
 export function purchaseSummary(env: Shop, subject: string) {
   const { settings, selection, paymentSettings } = contextFor(env, subject);
   const { acceptingOrders, closedMessage, unavailable } = pauseStatus(
@@ -186,7 +157,30 @@ export function purchaseDraft(
     );
   if (!free && !paymentSettings.methods.length)
     throw new ApiError("PAYMENT_METHOD_UNAVAILABLE", "Оплата пока недоступна");
+  const program: RegularProgram | null = context.regular_program ? JSON.parse(context.regular_program) : null;
+  const selected: RegularSelection | undefined = context.regular_selection
+    ? JSON.parse(context.regular_selection)
+    : undefined;
+  if (
+    selected &&
+    (!program?.active ||
+      !env.regularTelegram ||
+      selected.programVersion !== program.version ||
+      selected.expectedVersion !== (context.regular_version ?? 0))
+  )
+    throw new ApiError("QUOTE_CHANGED", "Условия регулярного заказа изменились. Подтвердите обычный заказ");
+  const regularSelection =
+    selected ??
+    (context.regular_enabled && program?.active && env.regularTelegram
+      ? {
+          period: context.regular_period ?? 7,
+          expectedVersion: context.regular_version ?? 0,
+          programVersion: program.version,
+        }
+      : undefined);
   const snapshot: PurchaseQuote = {
+    ...(regularSelection && { regularSelection }),
+    ...((regularSelection || cart.adjustments.some((item) => item.source === "regular")) && { regular: true }),
     ...(cart.cashback?.status === "active" &&
       cart.cashback.units.length && {
         cashback: {

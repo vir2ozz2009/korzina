@@ -1,6 +1,7 @@
 import { browseCatalog, searchCatalog, shopByList } from "./catalog-journeys";
 import { freshPage } from "./fresh-page";
 import { captureApi, cartClick, openCart, openHome } from "./home-cart";
+import { checkRegularOrders } from "./regular-orders";
 import { type APIRequestContext, expect, type Page, test } from "./test";
 
 test("13.1-IPH-01: native product link preserves the shop after returning from profile", async ({ page }) => {
@@ -98,3 +99,8 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
     await command("restore");
   }
 }
+
+// Stateful real-API fixture: the existing CI local job owns @home-cart scenarios.
+test("@home-cart 15.1: checkout, saved period, profile and regular order", async ({ page }) => {
+  await checkRegularOrders(page);
+});

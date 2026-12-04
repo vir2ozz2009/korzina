@@ -5,6 +5,8 @@ import * as schema from "../../shop/schema";
 import { buyerMergeSteps } from "./merge";
 
 const exceptions = {
+  regular_subscriptions:
+    "Настройка существует только у Telegram-аккаунта. Слияние гостя не переносит выбор и не запускает отсчёт; настройка Telegram-аккаунта сохраняется.",
   referral_links:
     "Ссылка создаётся только подтверждённой Telegram-личности. Штатный merge переносит гостя в Telegram; у гостя нет ссылки или участия в программе.",
   buyer_order_events: "События связаны с заказом. Идентификатор автора остаётся частью истории.",

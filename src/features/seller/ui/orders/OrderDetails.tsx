@@ -7,6 +7,7 @@ import { formatMinor } from "../../../../shared/money";
 import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { StatusPill } from "../../../../ui/StatusPill";
 import { CashbackSummary } from "../../../cashback";
 import { TelegramContact } from "../customers/TelegramContact";
 import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
@@ -47,8 +48,9 @@ export function OrderDetails({
     : undefined;
   return (
     <>
-      <Card>
-        <p className="text-meta text-muted-foreground">Клиент видит №{order.number}</p>
+      <Card
+        className={`ro-seller-order ${order.regular ? "[&_.text-micro]:text-small [&_.text-micro]:font-semibold" : ""}`}
+      >
         <div className="flex flex-wrap gap-1.5">
           <StagePill stage={order.stage} method={receiving.mode} />
           <PaymentPill
@@ -58,6 +60,7 @@ export function OrderDetails({
             refund={canPay ? balance.refundMinor : undefined}
             currency={order.currency}
           />
+          {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         </div>
         <StageProgress stage={order.stage} method={receiving.mode} />
       </Card>

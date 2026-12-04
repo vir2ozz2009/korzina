@@ -4,6 +4,7 @@ import { useToast } from "../../../app/shell/ToastProvider";
 import { type CompositionEdits, type OrderLine, orderLineKey } from "../../../shared/contracts/order-changes";
 import type { SellerOrder } from "../../../shared/contracts/seller-order";
 import { favoriteLine } from "../../../shared/favorite-line";
+import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { Checkbox } from "../../../ui/Checkbox";
@@ -86,7 +87,7 @@ export function SellerComposition({
                   image={item.image ?? undefined}
                   quantity={item.quantity}
                   {...favoriteLine(item, order.adjustments, order.currency)}
-                  amountMinor={item.totalMinor}
+                  amountMinor={beforeRegularDiscount(item.totalMinor, item.variantId, order.adjustments)}
                   currency={order.currency}
                   onOpen={editable && !locked && !send.isPending ? open : undefined}
                 />

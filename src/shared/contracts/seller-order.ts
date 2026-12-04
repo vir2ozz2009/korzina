@@ -135,6 +135,7 @@ export const sellerOrdersQuery = z
     focus: workdayFocus.optional(),
     completedFrom: z.iso.date().optional(),
     completedTo: z.iso.date().optional(),
+    regular: z.literal("1").optional(),
     debt: z.literal("1").optional(),
     search: z.string().trim().max(80).optional(),
     cursor: z.string().max(500).optional(),
@@ -148,6 +149,7 @@ export const sellerOrdersQuery = z
   );
 export type SellerOrdersQuery = z.infer<typeof sellerOrdersQuery>;
 export type SellerOrderSummary = {
+  regular?: boolean;
   number: number;
   stage: OrderStage;
   revision: number;

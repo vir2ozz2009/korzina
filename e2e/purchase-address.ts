@@ -104,7 +104,7 @@ async function chooseMappedAddress(page: Page) {
   await editor.getByRole("button", { name: "Сохранить адрес", exact: true }).click();
   await expect(editor).toBeHidden();
   await expect(map).toBeHidden();
-  const orderTotals = page.getByRole("heading", { name: "Ваш заказ" }).locator("..");
+  const orderTotals = page.getByRole("region", { name: "Итог заказа", exact: true });
   await expect(orderTotals.getByText(/25\s000/)).toBeVisible();
 
   const chooser = page.getByRole("dialog", { name: "Адрес доставки" });

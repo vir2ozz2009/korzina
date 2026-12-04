@@ -1,5 +1,6 @@
 import { nextSaleDeadline } from "../modules/catalog/sale-pause";
 import { scheduleCompositionDeadline } from "../modules/order-changes/deadline";
+import { scheduleRegular } from "../modules/regular-orders/reminders";
 import { rescheduleCleanup } from "./cleanup";
 import { hasPendingPlatformOrders } from "./order-projection";
 
@@ -11,5 +12,6 @@ export async function scheduleRecoveredShop(storage: DurableObjectStorage) {
     if (current === null || current > state.saleDeadline) await storage.setAlarm(state.saleDeadline);
   }
   await scheduleCompositionDeadline(storage);
+  await scheduleRegular(storage);
   return state;
 }

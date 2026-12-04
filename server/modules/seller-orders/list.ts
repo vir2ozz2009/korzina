@@ -15,7 +15,6 @@ const stageOrder =
 const normalizedPhone = "replace(replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(',''),')','')";
 const active = "'placed','accepted','ready','handed'";
 const closed = "'completed','cancelled'";
-const limit = 20;
 
 function searchFilter(search: string) {
   if (!search) return { where: "", values: [] };
@@ -41,6 +40,7 @@ export function sellerOrders(
   input: SellerOrdersQuery,
   timeZone: string,
   money: boolean,
+  limit = 20,
 ) {
   const rev = orderListRevision(storage);
   const cachedMoney = input.cachedMoney !== "0";
@@ -65,6 +65,7 @@ export function sellerOrders(
     input.completedTo,
     input.focus === "overdue" ? cutoff : null,
     money,
+    input.regular,
   ]);
   const match = searchFilter(search);
   const query = [
@@ -76,6 +77,7 @@ export function sellerOrders(
     ...(scopedDay ? [scopedDay.where] : []),
     ...(focus ? [focus.where] : []),
     ...(method ? ["method=?"] : []),
+    ...(input.regular ? ["regular=1"] : []),
     ...(debt ? ["debt_minor>0"] : []),
     ...(match.where ? [match.where] : []),
   ].join(" AND ");
@@ -96,7 +98,7 @@ export function sellerOrders(
   const counts = storage.sql
     .exec<{ stage: OrderStage; total: number; matching: number }>(
       `SELECT stage,COUNT(*) AS total,SUM(CASE WHEN ${query} THEN 1 ELSE 0 END) AS matching
-      FROM seller_order_index GROUP BY stage`,
+      FROM seller_order_index ${input.regular ? "WHERE regular=1" : ""} GROUP BY stage`,
       ...filters,
     )
     .toArray();
@@ -110,11 +112,15 @@ export function sellerOrders(
   const amounts = money
     ? "currency,total_minor AS totalMinor,debt_minor AS debtMinor,refund_minor AS refundMinor,"
     : "";
-  type Row = SellerOrderSummary & { section: number; sort_at: string; sort_number: number };
+  type Row = Omit<SellerOrderSummary, "regular"> & { regular: number } & {
+    section: number;
+    sort_at: string;
+    sort_number: number;
+  };
   const rows = storage.sql
     .exec<Row>(
       `WITH selection AS (
-      SELECT number,stage,revision,method,receiving_at AS receivingAt,created_at AS createdAt,name,
+      SELECT number,stage,revision,method,regular,receiving_at AS receivingAt,created_at AS createdAt,name,
         ${completionPeriod ? `${completion} AS completedAt,` : ""}${amounts}payment_status AS paymentStatus,packed,lines,
         ${stageOrder} AS section,${day} AS sort_at,number AS sort_number
       FROM seller_order_index WHERE ${query}
@@ -125,7 +131,9 @@ export function sellerOrders(
       ...(after ?? []),
     )
     .toArray();
-  const orders = rows.slice(0, limit).map(({ section: _, sort_at: _date, sort_number: _number, ...row }) => row);
+  const orders = rows
+    .slice(0, limit)
+    .map(({ section: _, sort_at: _date, sort_number: _number, ...row }) => ({ ...row, regular: !!row.regular }));
   const last = rows[limit - 1];
   const cursor =
     rows.length > limit && last

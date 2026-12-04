@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Bike, Store } from "lucide-react";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
@@ -8,6 +8,7 @@ import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import { orderLineKey } from "../../../shared/contracts/order-changes";
 import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
 import { errorKind, HttpError } from "../../../shared/http-error";
+import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -36,7 +37,10 @@ export function OrderScreen() {
   const order = query.data;
   const navigate = useNavigate();
   const toast = useToast();
-  const [sheet, setSheet] = useState<"cancel" | "repeat" | "proof" | "contacts" | "login" | "top-up" | "refund">();
+  const repeatEntry = useSearch({ from: "/orders/$number" }).repeat;
+  const [sheet, setSheet] = useState<
+    "cancel" | "repeat" | "proof" | "contacts" | "login" | "top-up" | "refund" | undefined
+  >(repeatEntry === "1" ? "repeat" : undefined);
   const close = () => setSheet(undefined);
   const home = () => void navigate({ to: "/", search: buyerOrderSearch });
   const header = <Header title={`Заказ №${raw}`} />;
@@ -154,7 +158,7 @@ export function OrderScreen() {
                   unit={line.unit}
                   image={line.image ?? undefined}
                   quantity={line.quantity}
-                  amountMinor={line.totalMinor}
+                  amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, order.adjustments)}
                   currency={order.currency}
                   variant="order"
                 />

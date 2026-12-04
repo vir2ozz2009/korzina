@@ -7,6 +7,7 @@ import type { ReceivingAvailability } from "../../../shared/contracts/receiving"
 import { deliveryBenefitLabel } from "../../../shared/delivery-benefit";
 import { favoriteLine } from "../../../shared/favorite-line";
 import { formatMinor, multiplyMinor } from "../../../shared/money";
+import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { Card } from "../../../ui/Card";
 import { Divider } from "../../../ui/Divider";
 import { ProductRow } from "../../../ui/ProductRow";
@@ -59,7 +60,7 @@ export function PurchaseTotals({
               key={line.variantId}
               {...line}
               image={line.image ?? undefined}
-              amountMinor={line.totalMinor}
+              amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, adjustments)}
               oldMinor={
                 line.oldPriceMinor
                   ? multiplyMinor(line.quantity, line.oldPriceMinor)

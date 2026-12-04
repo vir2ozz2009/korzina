@@ -21,7 +21,12 @@ export type Candidate = {
   status: PromoStatus;
   used: number;
   personalUsed: number;
-  personal?: { source?: "referral"; goal: "next" | "permanent"; issuedAt: number; expiresAt: number | null };
+  personal?: {
+    source?: "referral" | "regular";
+    goal: "next" | "permanent";
+    issuedAt: number;
+    expiresAt: number | null;
+  };
 };
 export type Buyer = { confirmed: boolean; completed: number; exactUsed: boolean };
 export function calculatePromo(
@@ -36,7 +41,11 @@ export function calculatePromo(
   minimumMinor = 0,
 ): Cart {
   const selected = candidates.find(
-    (offer) => offer.id === selectedPersonalId && offer.personal && offer.terms.kind === "automatic",
+    (offer) =>
+      offer.id === selectedPersonalId &&
+      offer.personal &&
+      offer.personal.source !== "regular" &&
+      offer.terms.kind === "automatic",
   );
   if (selected && cart.currency) {
     const result = assess(
@@ -209,7 +218,13 @@ function calculateStandard(
       kind: "promotion",
       sourceId: offer.id,
       sourceRevision: offer.revision,
-      label: offer.personal ? "Личная скидка" : label(offer.terms),
+      ...(offer.personal?.source && { source: offer.personal.source }),
+      label:
+        offer.personal?.source === "regular"
+          ? "За регулярный заказ"
+          : offer.personal
+            ? "Личная скидка"
+            : label(offer.terms),
       amount: -amount,
       code: offer.terms.code,
       purchase: offer.terms.purchase,

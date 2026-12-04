@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { SellerOrderSummary } from "../../../../shared/contracts/seller-order";
 import { shopDateTime } from "../../../../shared/datetime";
 import { Button } from "../../../../ui/Button";
+import { Checkbox } from "../../../../ui/Checkbox";
 import { Radio } from "../../../../ui/Radio";
 import { Sheet } from "../../../../ui/Sheet";
 import { methodLabel } from "./OrderIndicators";
@@ -10,15 +12,20 @@ type Filter = Method | "all";
 
 export function OrderFilterSheet({
   value,
+  regular = false,
+
   setValue,
   apply,
   reset,
 }: {
   value: Filter;
+  regular?: boolean;
+
   setValue: (value: Filter | undefined) => void;
-  apply: (method?: Method) => void;
+  apply: (method?: Method, regular?: boolean) => void;
   reset: () => void;
 }) {
+  const [draftRegular, setDraftRegular] = useState(regular);
   return (
     <Sheet
       open
@@ -27,7 +34,8 @@ export function OrderFilterSheet({
         if (!open) setValue(undefined);
       }}
     >
-      {(["all", "delivery", "pickup"] as const).map((mode) => (
+      <Checkbox label="Регулярные" checked={draftRegular} onChange={(e) => setDraftRegular(e.target.checked)} />
+      {(["all", "pickup", "delivery"] as const).map((mode) => (
         <Radio
           key={mode}
           name="receiving-filter"
@@ -39,7 +47,7 @@ export function OrderFilterSheet({
       <Button
         full
         onClick={() => {
-          apply(value === "all" ? undefined : value);
+          apply(value === "all" ? undefined : value, draftRegular);
           setValue(undefined);
         }}
       >

@@ -12,6 +12,7 @@ import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { CartFavorite } from "../../favorite-product";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
+import { RegularCart } from "../../regular-orders";
 import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
@@ -64,6 +65,14 @@ export function CartScreen() {
   return (
     <CartView
       {...{ cart, query, change, pendingProducts, checking, showChecking, back, shipping, method, promotion }}
+      regular={
+        cart && contact.data?.telegramLinked ? (
+          <RegularCart
+            revision={cart.revision}
+            disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
+          />
+        ) : undefined
+      }
       total={
         total && {
           deliveryMinor: total.deliveryMinor,

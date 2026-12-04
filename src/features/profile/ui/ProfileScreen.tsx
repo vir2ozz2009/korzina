@@ -17,6 +17,7 @@ import { CashbackProfileLink } from "../../cashback";
 import { ContactSheet, useContact } from "../../contact";
 import { FavoriteProfileLink } from "../../favorite-product";
 import { ReferralProfileLink } from "../../referrals";
+import { RegularProfile } from "../../regular-orders";
 import { useEnterCabinet } from "../../seller";
 import { useLogout, usePersonalOffers, useProfile, useProfilePublicOffers } from "../api";
 
@@ -79,6 +80,7 @@ export function ProfileScreen() {
                   <FavoriteProfileLink />
                   <CashbackProfileLink confirmed={person.telegramLinked} />
                   <ReferralProfileLink />
+                  {person.telegramLinked && <RegularProfile />}
                   <ListItem
                     title="Мои адреса"
                     icon={<MapPin size={22} />}

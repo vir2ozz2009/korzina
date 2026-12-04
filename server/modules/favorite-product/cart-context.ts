@@ -1,4 +1,5 @@
 import type { Cart } from "../../../src/shared/contracts/cart";
+import { managedBot } from "../../platform/admin/shop-bot";
 import { readFeatureSnapshot } from "../../platform/features";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomerWith } from "../auth/service";
@@ -31,8 +32,9 @@ export async function readPricingCustomer(env: ShopEnv["Bindings"], request: Req
           kind: "guest" | "telegram";
           expiresAt: number;
           configured: number;
+          regular: number;
         }>(
-          `SELECT subject,kind,expires_at AS expiresAt,CASE WHEN kind='telegram' THEN EXISTS(
+          `SELECT subject,kind,expires_at AS expiresAt,CASE WHEN kind='telegram' THEN EXISTS(SELECT 1 FROM settings WHERE key='regular_program') ELSE 0 END AS regular,CASE WHEN kind='telegram' THEN EXISTS(
     SELECT 1 FROM settings WHERE key='favorite_product_program' AND json_extract(value,'$.status')='active') ELSE 0 END AS configured
     FROM sessions WHERE token_hash=?`,
           sessionId,
@@ -43,6 +45,10 @@ export async function readPricingCustomer(env: ShopEnv["Bindings"], request: Req
     const fresh = await readFeatureSnapshot(env.platform, env.shop.id);
     env.features = { ...env.features, favoriteProduct: fresh.features.favoriteProduct };
     env.favoriteProductReset = fresh.favoriteProductReset;
+  }
+  if (customer?.regular) {
+    const bot = await managedBot(env.platform, env.shop.id);
+    env.regularTelegram = !!(bot?.token && bot.telegramId);
   }
   return customer;
 }

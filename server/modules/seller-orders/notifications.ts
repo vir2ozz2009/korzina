@@ -8,6 +8,7 @@ import { staffRecipients } from "../../platform/team/notifications";
 import { shopTimeZoneSql } from "../../shop/time-zone";
 import { unpackOrder } from "../checkout/buyer-orders";
 import { compositionNotification, timeNotification } from "../order-changes/notification";
+import { regularMessage, scheduleRegular, validRegularEvent } from "../regular-orders/reminders";
 import { sendWorkdayNotifications } from "./workday-notifications";
 
 type Queued = {
@@ -90,6 +91,16 @@ export async function sendOrderNotifications(storage: DurableObjectStorage, env:
         : null;
     const buyerStorefront = buyerSlug ? storefrontUrl(origin, env.APP_ENV, buyerSlug) : undefined;
     for (const event of queue) {
+      if (event.kind === "regular") {
+        const status = await env.PLATFORM.withSession("first-primary")
+          .prepare("SELECT status FROM shops WHERE id=?")
+          .bind(shop)
+          .first<string>("status");
+        if (status !== "active" || !validRegularEvent(storage, event)) {
+          storage.sql.exec("DELETE FROM order_notification_outbox WHERE event_key=?", event.event_key);
+          continue;
+        }
+      }
       const permitted =
         bot &&
         (event.kind !== "new" || (await staffRecipients(env.PLATFORM, shop, bot.id, event.recipient)).length > 0);
@@ -97,7 +108,19 @@ export async function sendOrderNotifications(storage: DurableObjectStorage, env:
       const claim = storage.sql.exec("DELETE FROM order_notification_outbox WHERE event_key=?", event.event_key);
       if (!claim.rowsWritten || !token || !permitted) continue;
       try {
-        await telegramApi(token, "sendMessage", telegramMessage(storage, origin, shop, event, now, buyerStorefront));
+        await telegramApi(
+          token,
+          "sendMessage",
+          event.kind === "regular" && buyerStorefront
+            ? regularMessage(
+                storage,
+                event,
+                storage.sql.exec<{ zone: string }>(`SELECT ${shopTimeZoneSql} AS zone`).one().zone,
+                new URL(buyerStorefront),
+                now,
+              )
+            : telegramMessage(storage, origin, shop, event, now, buyerStorefront),
+        );
       } catch (error) {
         if (error instanceof TelegramRequestError && error.retryable && event.attempts < 7) {
           storage.sql.exec(
@@ -121,6 +144,7 @@ export async function sendOrderNotifications(storage: DurableObjectStorage, env:
       }
     }
   }
+  await scheduleRegular(storage, now);
   const due = storage.sql
     .exec<{ due: number | null }>("SELECT MIN(due_at) AS due FROM order_notification_outbox")
     .one().due;

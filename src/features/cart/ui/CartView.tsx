@@ -1,12 +1,10 @@
 import { ChevronRight, X } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
 import { Screen } from "../../../app/shell/Screen";
-import type { Cart, CartLine } from "../../../shared/contracts/cart";
-import type { ReceivingAvailability } from "../../../shared/contracts/receiving";
+import type { CartLine } from "../../../shared/contracts/cart";
 import { favoriteLine } from "../../../shared/favorite-line";
 import { formatMinor, multiplyMinor } from "../../../shared/money";
+import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { Card } from "../../../ui/Card";
-import { Divider } from "../../../ui/Divider";
 import { Header } from "../../../ui/Header";
 import { IconButton } from "../../../ui/IconButton";
 import { ProductRow } from "../../../ui/ProductRow";
@@ -14,34 +12,9 @@ import { CartDeliveryTotals } from "./CartDeliveryTotals";
 import { CartGiftHints, CartGroupDetails, CartGroupPromos } from "./CartGroupPromos";
 import { CartNotice } from "./CartNotice";
 import { CartPromotion } from "./CartPromotion";
-import type { PublicOffers } from "./PublicCartPromos";
+import type { CartViewProps } from "./cart-view-types";
 import { useCartDetails } from "./useCartDetails";
 
-type Props = {
-  cart?: Cart;
-  query: NonNullable<ComponentProps<typeof Screen>["state"]>["query"];
-  retry: () => void;
-  addPromoItems?: ComponentProps<typeof CartGroupPromos>["add"];
-  checking: boolean;
-  showChecking?: boolean;
-  confirmed?: boolean;
-  pendingProducts?: ReadonlyMap<string, string>;
-  change: (line: CartLine, quantity: number, currency: string, remove?: boolean) => void;
-  openLine?: (line: CartLine) => void;
-  back: () => void;
-  onEmpty?: () => void;
-  shipping: ReceivingAvailability | null;
-  method?: "pickup" | "delivery" | null;
-  total?: { deliveryMinor: number | null; totalMinor: number };
-  promotion: ComponentProps<typeof CartPromotion>["mutation"];
-  publicOffers?: PublicOffers;
-  personalOffersEnabled?: boolean;
-  before?: ReactNode;
-  favorite?: ReactNode;
-  cashback?: ReactNode;
-  after?: ReactNode;
-  footer?: ReactNode;
-};
 export function CartView({
   cart,
   query,
@@ -61,12 +34,13 @@ export function CartView({
   promotion,
   publicOffers,
   personalOffersEnabled,
+  regular,
   before,
   favorite,
   cashback,
   after,
   footer,
-}: Props) {
+}: CartViewProps) {
   const details = useCartDetails(cart);
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
@@ -80,6 +54,7 @@ export function CartView({
     const amount = multiplyMinor(line.priceMinor, line.quantity);
     const savings =
       cart?.adjustments
+        .filter((item) => item.source !== "regular")
         .flatMap((item) => item.allocations ?? [])
         .filter((part) => part.variantId === line.variantId)
         .reduce((sum, part) => sum + part.amount, 0) ?? 0;
@@ -101,7 +76,11 @@ export function CartView({
           quantity={line.quantity}
           max={line.stock ?? 999}
           currency={currency}
-          amountMinor={line.available ? (line.totalMinor ?? amount) : amount}
+          amountMinor={
+            line.available
+              ? beforeRegularDiscount(line.totalMinor ?? amount, line.variantId, cart?.adjustments)
+              : amount
+          }
           oldMinor={previous != null ? multiplyMinor(previous, line.quantity) : savings ? amount : undefined}
           priceReason={
             cart?.favoriteProduct?.activeProductId === line.productId
@@ -175,16 +154,20 @@ export function CartView({
       {cart && currency && cart.lines.length > 0 && (
         <>
           {before}
-          <Card size="lg">
+          <Card size="lg" className="ro-cart-context">
             <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
               Ваш заказ
             </h2>
             {available.length > 0 && (
               <>
-                <ul className="space-y-4">{available.map((line) => row(line, currency))}</ul>
-                <Divider />
+                <ul className="ro-preview grid gap-3 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-3">
+                  {available.map((line) => row(line, currency))}
+                </ul>
               </>
             )}
+          </Card>
+          {regular}
+          <Card role="region" aria-label="Итог заказа">
             <CartGroupPromos
               cart={cart}
               currency={currency}

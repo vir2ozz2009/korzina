@@ -2,11 +2,19 @@ import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "./root";
 import { search } from "./seller-route-search";
 export function promoBack(input: unknown) {
-  return typeof input === "string" && /^\/seller\/(?:promotions(?:\/[^/?#]+)?|referrals)(?:\?|$)/u.test(input)
+  return typeof input === "string" &&
+    /^\/seller\/(?:promotions(?:\/[^/?#]+)?|referrals|regular-orders)(?:\?|$)/u.test(input)
     ? input
     : undefined;
 }
 export const promotionRoutes = [
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/seller/regular-orders",
+    validateSearch: search,
+    staticData: { template: "form", transition: "push", title: "Лояльность" },
+    component: lazyRouteComponent(() => import("../features/regular-orders/ui/SellerScreen"), "SellerScreen"),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/referrals",
