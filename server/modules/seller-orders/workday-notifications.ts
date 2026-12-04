@@ -3,10 +3,13 @@ import type { AuthSecrets } from "../../auth/config";
 import { TelegramRequestError, telegramApi } from "../../auth/telegram-api";
 import { notificationOrigin, storefrontUrl } from "../../platform/storefront-url";
 import { staffBot, staffBotToken } from "../../platform/team/bot";
-import { staffRecipients } from "../../platform/team/notifications";
+import { staffRecipientPermissions, staffRecipients } from "../../platform/team/notifications";
+
+import { buyerCompositionNotification } from "../order-changes/buyer-notification";
 
 const topics: Record<string, NotificationTopic> = {
   receipt: "paymentsAndReceipts",
+  composition: "newOrders",
   cancellation: "cancellations",
   stock: "lowStock",
   chat: "messages",
@@ -30,7 +33,7 @@ type Notice = {
 };
 type Delivery = Notice & { chat: string; attempts: number };
 
-function message(event: Delivery, sellerUrl: URL, buyerUrl: URL | undefined) {
+function message(event: Delivery, sellerUrl: URL, buyerUrl: URL | undefined, composition?: string) {
   const number = event.order_number;
   const chat_id = event.chat;
   if (event.kind === "stock") {
@@ -52,7 +55,7 @@ function message(event: Delivery, sellerUrl: URL, buyerUrl: URL | undefined) {
           : `Заказ №${number} отменён`;
   return {
     chat_id,
-    text,
+    text: composition ?? text,
     ...(url && {
       reply_markup: {
         inline_keyboard: [
@@ -140,7 +143,16 @@ export async function sendWorkdayNotifications(
         );
         if (!claim.rowsWritten || !allowed) continue;
         try {
-          await telegramApi(token, "sendMessage", message(event, sellerUrl, buyerUrl));
+          const composition =
+            event.kind === "composition"
+              ? buyerCompositionNotification(
+                  storage,
+                  event.id,
+                  event.order_number ?? 0,
+                  (await staffRecipientPermissions(env.PLATFORM, shop, bot.id, event.chat)).includes("payments"),
+                )
+              : undefined;
+          await telegramApi(token, "sendMessage", message(event, sellerUrl, buyerUrl, composition));
           sql.exec(
             "UPDATE workday_notice_delivery SET outcome='sent' WHERE event=? AND recipient=?",
             event.id,

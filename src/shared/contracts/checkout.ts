@@ -42,6 +42,7 @@ type PurchaseLine = Pick<CartLine, "variantId" | "productId" | "name" | "unit" |
   lineId?: string;
   totalMinor: number;
   promoSavingsMinor?: number;
+  undiscountedQuantity?: number;
   oldPriceMinor?: CartLine["oldPriceMinor"];
   image?: CartLine["image"];
 };
@@ -51,6 +52,7 @@ export type PurchaseQuote = {
   favoriteProduct?: Cart["favoriteProduct"];
   cashback?: CashbackSnapshot;
   revision: number;
+  minimumMinor?: number;
   currency: string;
   lines: PurchaseLine[];
   adjustments?: CartAdjustment[];

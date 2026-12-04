@@ -77,6 +77,28 @@ export function ActiveOrders() {
           />
         ),
       )}
+      {orders
+        .filter((order) => order.canEdit)
+        .map((order) => (
+          <div key={order.number} className="c153-home-active">
+            <Button
+              full
+              size="lg"
+              variant="soft"
+              disabled={!!order.changeId}
+              onClick={() =>
+                void navigate({
+                  to: "/orders/$number/edit",
+                  params: { number: String(order.number) },
+                  search: buyerOrderSearch,
+                })
+              }
+            >
+              Изменить заказ
+            </Button>
+            {order.changeId && <p className="text-meta text-muted-foreground">Сначала ответьте на замену</p>}
+          </div>
+        ))}
       {query.isError && (
         <div role="status">
           Обновлено {shopDateTime(query.dataUpdatedAt, shopTimeZone).time}

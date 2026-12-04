@@ -16,7 +16,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ProductImage } from "../../../ui/ProductImage";
 import { imageSource } from "../../../ui/product-image";
 import { StickyFooter } from "../../../ui/StickyFooter";
-import { ChangeAmount, ChangeTotals, useAnswerComposition } from "../../order-changes";
+import { BuyerChangeSummary, ChangeAmount, ChangeTotals, useAnswerComposition } from "../../order-changes";
 import { useBuyerOrder } from "../api";
 import { TopUpSheet } from "./TopUpSheet";
 
@@ -63,56 +63,66 @@ function BuyerChanges({ order }: { order: BuyerOrder }) {
   };
   return (
     <>
-      <Card>
-        <h2 className="text-title-3">{change.expiresAt ? "Магазин предлагает замену" : "Изменения заказа"}</h2>
-        {change.expiresAt && <p>Ответьте до {shopDateTime(change.expiresAt, shopTimeZone).time}</p>}
-      </Card>
-      {change.lines.map((line) => {
-        const pending = line.status === "pending";
-        return (
-          <Card key={line.id}>
-            {line.before && line.after && (line.kind === "replace" || line.kind === "add") ? (
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                <ChangeProduct line={line.before} currency={order.currency} before />
-                <ArrowRight size={16} aria-hidden />
-                <ChangeProduct line={line.after} currency={order.currency} />
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p>
-                  {line.before?.name ?? line.after?.name} · {line.before?.unit ?? line.after?.unit}
-                </p>
-                <p className="text-small">
-                  {line.kind === "decrease"
-                    ? `Есть ${line.after?.quantity} из ${line.before?.quantity}`
-                    : line.status === "closed"
-                      ? "Предложение закрыто"
-                      : "Нет в наличии — убрали"}
-                </p>
-              </div>
-            )}
-            <ChangeAmount delta={line.deltaMinor} currency={order.currency} pending={pending} />
-            {pending && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  full
-                  loading={mutation.isPending && mutation.variables?.lineId === line.id}
-                  disabled={mutation.isPending}
-                  onClick={() => respond(line, "accept")}
-                >
-                  {confirm?.lineId === line.id
-                    ? `Согласен · ${formatMinor(confirm.total, order.currency)}`
-                    : "Согласен"}
-                </Button>
-                <Button full variant="secondary" disabled={mutation.isPending} onClick={() => respond(line, "decline")}>
-                  Не нужно
-                </Button>
-              </div>
-            )}
-            {line.status === "expired" && <p role="status">Срок ответа истёк</p>}
-          </Card>
-        );
-      })}
+      {change.by === "buyer" ? (
+        <BuyerChangeSummary change={change} timeZone={shopTimeZone} />
+      ) : (
+        <Card>
+          <h2 className="text-title-3">{change.expiresAt ? "Магазин предлагает замену" : "Изменения заказа"}</h2>
+          {change.expiresAt && <p>Ответьте до {shopDateTime(change.expiresAt, shopTimeZone).time}</p>}
+        </Card>
+      )}
+      {change.by !== "buyer" &&
+        change.lines.map((line) => {
+          const pending = line.status === "pending";
+          return (
+            <Card key={line.id}>
+              {line.before && line.after && (line.kind === "replace" || line.kind === "add") ? (
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                  <ChangeProduct line={line.before} currency={order.currency} before />
+                  <ArrowRight size={16} aria-hidden />
+                  <ChangeProduct line={line.after} currency={order.currency} />
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p>
+                    {line.before?.name ?? line.after?.name} · {line.before?.unit ?? line.after?.unit}
+                  </p>
+                  <p className="text-small">
+                    {line.kind === "decrease"
+                      ? `Есть ${line.after?.quantity} из ${line.before?.quantity}`
+                      : line.status === "closed"
+                        ? "Предложение закрыто"
+                        : "Нет в наличии — убрали"}
+                  </p>
+                </div>
+              )}
+              <ChangeAmount delta={line.deltaMinor} currency={order.currency} pending={pending} />
+              {pending && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    full
+                    loading={mutation.isPending && mutation.variables?.lineId === line.id}
+                    disabled={mutation.isPending}
+                    onClick={() => respond(line, "accept")}
+                  >
+                    {confirm?.lineId === line.id
+                      ? `Согласен · ${formatMinor(confirm.total, order.currency)}`
+                      : "Согласен"}
+                  </Button>
+                  <Button
+                    full
+                    variant="secondary"
+                    disabled={mutation.isPending}
+                    onClick={() => respond(line, "decline")}
+                  >
+                    Не нужно
+                  </Button>
+                </div>
+              )}
+              {line.status === "expired" && <p role="status">Срок ответа истёк</p>}
+            </Card>
+          );
+        })}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
       <Button className="mb-24" full variant="secondary" onClick={back}>
         К заказу

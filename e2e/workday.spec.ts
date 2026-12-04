@@ -2,6 +2,8 @@ import type { OrderResult } from "../src/shared/contracts/checkout";
 import type { StorefrontReceiving } from "../src/shared/contracts/receiving-time";
 import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { calendarDate, formatShopDay } from "../src/shared/datetime";
+import { checkBuyerComposition } from "./buyer-composition";
+import { checkBuyerCompositionMoney } from "./buyer-composition-money";
 import { freshPage } from "./fresh-page";
 import { checkOrderChanges } from "./order-changes";
 import { placePickup, preparePickup } from "./seller-orders";
@@ -225,3 +227,15 @@ async function checkDemoReceiving(page: Page) {
       ).toBeVisible();
   }
 }
+
+test("Блок 15.3 · самостоятельная правка, неизвестный исход и готовность", async ({ browser, baseURL }) => {
+  test.setTimeout(85_000);
+  if (!baseURL) throw new Error("Нужен URL тестового магазина");
+  await checkBuyerComposition(browser, baseURL);
+});
+
+test("Блок 15.3 · перевод сразу открывает доплату или реквизиты возврата", async ({ browser, baseURL }) => {
+  test.setTimeout(85_000);
+  if (!baseURL) throw new Error("Нужен URL тестового магазина");
+  await checkBuyerCompositionMoney(browser, baseURL);
+});

@@ -208,6 +208,7 @@ export function purchaseDraft(
     time,
     phone: context.phone,
     telegramLinked: kind === "telegram",
+    minimumMinor: paymentSettings.minimumMinor,
     paymentSettings: free ? { minimumMinor: paymentSettings.minimumMinor, methods: ["cash"] } : paymentSettings,
   };
   return { snapshot, cart, storedReceiving: context.receiving, customerName: context.buyer_name };

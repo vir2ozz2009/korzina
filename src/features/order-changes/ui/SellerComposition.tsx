@@ -3,20 +3,18 @@ import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { type CompositionEdits, type OrderLine, orderLineKey } from "../../../shared/contracts/order-changes";
 import type { SellerOrder } from "../../../shared/contracts/seller-order";
-import { favoriteLine } from "../../../shared/favorite-line";
-import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { Checkbox } from "../../../ui/Checkbox";
 import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
 import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
-import { ProductRow } from "../../../ui/ProductRow";
 import { Sheet } from "../../../ui/Sheet";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { useCompositionQuote, useProposeComposition } from "../api";
 import { ChangeAmount, ChangeTotals } from "./ChangeTotals";
 import { ReplacementPicker } from "./ReplacementPicker";
+import { SellerCompositionLine } from "./SellerCompositionLine";
 
 export function SellerComposition({
   store,
@@ -81,14 +79,9 @@ export function SellerComposition({
           <div key={id} className="border-b border-border pb-2 last:border-0">
             <div className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
-                <ProductRow
-                  name={item.name}
-                  unit={item.unit}
-                  image={item.image ?? undefined}
-                  quantity={item.quantity}
-                  {...favoriteLine(item, order.adjustments, order.currency)}
-                  amountMinor={beforeRegularDiscount(item.totalMinor, item.variantId, order.adjustments)}
-                  currency={order.currency}
+                <SellerCompositionLine
+                  item={item}
+                  order={order}
                   onOpen={editable && !locked && !send.isPending ? open : undefined}
                 />
               </div>

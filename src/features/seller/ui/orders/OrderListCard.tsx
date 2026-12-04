@@ -71,6 +71,11 @@ export function OrderListCard({
         {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
         {overdue && <StatusPill tone="danger">Просрочен</StatusPill>}
       </div>
+      {!!order.buyerChangedAt && (
+        <p className="text-caption text-primary-strong">
+          Изменён покупателем · {shopDateTime(order.buyerChangedAt, timeZone).time}
+        </p>
+      )}
       <StageProgress stage={order.stage} method={order.method} compact />
       <div className="flex flex-wrap items-center justify-between gap-2 text-meta text-muted-foreground">
         <span>

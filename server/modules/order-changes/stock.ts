@@ -17,11 +17,11 @@ type OfferRow = {
   photoId: string | null;
 };
 
-export function replacementOffers(env: Shop, ids: string[]) {
+export function replacementOffers(env: Shop, ids: string[], ordinary = false) {
   if (!ids.length) return new Map<string, OfferRow>();
   const rows = env.storage.sql
     .exec<OfferRow>(
-      `SELECT v.id AS variantId,p.id AS productId,p.name,v.name AS unit,v.price_minor AS priceMinor,v.stock,
+      `SELECT v.id AS variantId,p.id AS productId,p.name,v.name AS unit,${ordinary ? "COALESCE(v.old_price_minor,v.price_minor)" : "v.price_minor"} AS priceMinor,v.stock,
         COALESCE(v.photo_id,(SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY position LIMIT 1)) AS photoId
      FROM variants v JOIN products p ON p.id=v.product_id
      WHERE v.id IN (SELECT value FROM json_each(?)) AND v.visible=1

@@ -9,12 +9,21 @@ import { TransferInstruction } from "../../checkout";
 import { useChooseTopUp, useTopUpChoices } from "../../order-changes";
 import { OrderProofSheet } from "./OrderProofSheet";
 
-export function TopUpSheet({ order, close }: { order: BuyerOrder; close: () => void }) {
+export function TopUpSheet({
+  order,
+  close,
+  initialPay = false,
+}: {
+  order: BuyerOrder;
+  close: () => void;
+  initialPay?: boolean;
+}) {
   const choices = useTopUpChoices(order.number, true);
   const choose = useChooseTopUp(order.number);
   const [selected, setSelected] = useState<string>();
-  const [step, setStep] = useState<"method" | "pay" | "proof">("method");
-  const option = order.topUpPayment;
+  const [step, setStep] = useState<"method" | "pay" | "proof">(initialPay ? "pay" : "method");
+  const option =
+    order.topUpPayment ?? order.paymentOption ?? choices.data?.options.find((item) => item.id === order.payment);
   if (step === "proof") return <OrderProofSheet order={order} close={() => setStep("pay")} saved={close} />;
   return (
     <Sheet

@@ -40,7 +40,12 @@ export function ProductTile({
     <article className="relative min-w-0 overflow-hidden rounded-xl bg-card">
       <a
         href={href}
-        onClick={onOpen}
+        onClick={(event) => {
+          if (onOpen) {
+            event.preventDefault();
+            onOpen();
+          }
+        }}
         className={`relative block ${cart.max <= 0 ? "opacity-50" : ""}`}
         aria-label={name}
       >
@@ -69,7 +74,16 @@ export function ProductTile({
             {favoriteLabel}
           </span>
         )}
-        <a href={href} onClick={onOpen} className="line-clamp-2 min-h-9 text-caption">
+        <a
+          href={href}
+          onClick={(event) => {
+            if (onOpen) {
+              event.preventDefault();
+              onOpen();
+            }
+          }}
+          className="line-clamp-2 min-h-9 text-caption"
+        >
           {name}
         </a>
         <div className="flex min-h-11 flex-wrap items-center gap-x-2">

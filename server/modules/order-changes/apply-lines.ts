@@ -21,7 +21,7 @@ export function applyLines(
   const removed = new Set<string>();
   const updated = new Map<string, OrderLine>();
   for (const line of changes) {
-    const isReduced = line.kind === "decrease";
+    const isReduced = line.kind === "decrease" || line.kind === "increase";
     if (line.after) updated.set(line.id, line.after);
     else removed.add(line.id);
     if (!isReduced) stock.delete(line.id);
@@ -37,7 +37,7 @@ export function applyLines(
   lines.push(...updated.values());
   const retainsPacking = new Set(lines.map(orderLineKey));
   for (const line of changes) {
-    if (line.kind === "replace") retainsPacking.delete(line.id);
+    if (line.kind === "replace" || state.work.composition?.by === "buyer") retainsPacking.delete(line.id);
   }
   work.packed = work.packed?.filter((id) => retainsPacking.has(id));
 

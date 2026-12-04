@@ -4,13 +4,23 @@ import { interactive } from "./interactive";
 export interface AddToCartProps {
   value: number;
   max: number;
+  min?: number;
   onChange: (value: number) => void;
   size?: "md" | "lg";
   loading?: boolean;
   disabled?: boolean;
   onChooseVariant?: () => void;
 }
-export function AddToCart({ value, max, onChange, size = "md", loading, disabled, onChooseVariant }: AddToCartProps) {
+export function AddToCart({
+  value,
+  max,
+  min = 0,
+  onChange,
+  size = "md",
+  loading,
+  disabled,
+  onChooseVariant,
+}: AddToCartProps) {
   if (value === 0)
     return (
       <Button
@@ -34,8 +44,8 @@ export function AddToCart({ value, max, onChange, size = "md", loading, disabled
       <button
         type="button"
         aria-label="Убрать одну штуку"
-        disabled={blocked}
-        onClick={() => onChange(Math.max(0, value - 1))}
+        disabled={blocked || value <= min}
+        onClick={() => onChange(Math.max(min, value - 1))}
         className={`${interactive} flex size-11 items-center justify-center rounded-pill`}
       >
         <Minus size={20} />

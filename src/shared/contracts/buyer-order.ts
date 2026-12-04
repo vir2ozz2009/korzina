@@ -34,6 +34,12 @@ export type OrderSummary = {
 export type BuyerOrder = Omit<OrderResult, "paymentStatus"> &
   OrderSummary & {
     version: number;
+    compositionAccess?: {
+      allowed: boolean;
+      reason?: string;
+      floor: import("./order-changes").CompositionFloor;
+      paidMinor: number;
+    };
     paymentStatus: PaymentState;
     composition?: CompositionSummary;
     timeChange?: TimeChange;
@@ -51,6 +57,7 @@ export type ActiveOrders =
         orders: (Pick<OrderSummary, "number" | "stage" | "time" | "method"> & {
           debtMinor?: number;
           changeId?: string;
+          canEdit?: boolean;
           currency?: string;
         })[];
         count: number;

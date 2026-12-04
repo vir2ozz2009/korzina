@@ -8,6 +8,8 @@ import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { ListItem } from "../../../ui/ListItem";
+import { BuyerEditEntry } from "../../order-changes";
+import { useBuyerOrder } from "../../orders";
 import { useOrder } from "../api";
 import { readAttempt, readOrderNumber } from "../session";
 import { PurchaseTotals } from "./PurchaseTotals";
@@ -19,6 +21,7 @@ export function DoneScreen() {
   const query = useOrder(number);
   const navigate = useNavigate();
   const order = query.data;
+  const current = useBuyerOrder(number ?? 0);
   const home = () => void navigate({ to: "/", search: (previous) => ({ shop: previous.shop }), replace: true });
   if (!order && !number && readAttempt())
     return <Navigate to="/checkout/payment" search={(previous) => ({ shop: previous.shop })} replace />;
@@ -61,6 +64,7 @@ export function DoneScreen() {
             title="Получение"
             subtitle={[address, time].filter(Boolean).join(" · ")}
           />
+          {current.data && <BuyerEditEntry order={current.data} />}
           <PurchaseTotals {...order} done />
           <ListItem
             title="Открыть заказ"

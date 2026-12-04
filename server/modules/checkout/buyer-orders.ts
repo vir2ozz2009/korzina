@@ -15,6 +15,7 @@ import { sessions } from "../../shop/schema";
 import { readCustomerWith } from "../auth/service";
 import { decodeCashbackJson } from "../cashback/encoding";
 import { currentCashbackSnapshot } from "../cashback/state";
+import { buyerCompositionAccess, compositionFloor } from "../order-changes/buyer-plan";
 import { orderComposition, orderTimeChange } from "../order-changes/state";
 import { expectedCashbackReturn } from "../seller-orders/refunds";
 import { openOrderRefund } from "./order-refund";
@@ -72,6 +73,12 @@ export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): Buyer
     stage: row.status,
     version: row.version,
     paymentStatus: row.payment_status,
+    compositionAccess: {
+      allowed: !buyerCompositionAccess({ row, work, snapshot }),
+      reason: buyerCompositionAccess({ row, work, snapshot }),
+      floor: compositionFloor({ row, snapshot, work }),
+      paidMinor: finance.paidMinor - finance.returnedMinor,
+    },
     composition: orderComposition({ row, snapshot, work }),
     timeChange: orderTimeChange(row, work),
     topUpPayment: debtMinor > 0 ? work.topUpPayment : undefined,
@@ -99,6 +106,7 @@ type SummaryRow = {
   debt: number | null;
   method: "delivery" | "pickup" | null;
   changeId: string | null;
+  canEdit: number;
 };
 const toTime = (value: string | null) => (value ? (JSON.parse(value) as TimeChoice) : null);
 const scope = {
@@ -127,8 +135,10 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
   const revision = `1.${session.cacheKey}.${session.revision ?? 0}`;
   return revisionResponse(request, revision, () => {
     const rows = storage.sql
-      .exec<Pick<SummaryRow, "number" | "status" | "time" | "debt" | "currency" | "method" | "changeId">>(
+      .exec<Pick<SummaryRow, "number" | "status" | "time" | "debt" | "currency" | "method" | "changeId" | "canEdit">>(
         `SELECT number,status,json_extract(snapshot,'$.time') AS time,
+        (status IN ('placed','accepted') AND json_type(snapshot,'$.minimumMinor') IS NOT NULL
+         AND COALESCE(json_extract(fulfillment_state,'$.handedOff'),0)=0) AS canEdit,
         json_extract(fulfillment_state,'$.debtMinor') AS debt,json_extract(snapshot,'$.currency') AS currency,
         json_extract(snapshot,'$.receiving.mode') AS method,
         CASE WHEN json_extract(fulfillment_state,'$.composition.expiresAt') IS NOT NULL
@@ -142,6 +152,7 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
       orders: rows.map((row) => ({
         number: row.number,
         stage: row.status,
+        canEdit: !!row.canEdit,
         time: toTime(row.time),
         ...(row.method && { method: row.method }),
         ...(row.changeId && { changeId: row.changeId }),

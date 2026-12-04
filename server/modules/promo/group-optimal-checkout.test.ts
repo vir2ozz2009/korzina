@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { OrderResult } from "../../../src/shared/contracts/checkout";
 import type { PromoOffer, PromoTerms } from "../../../src/shared/contracts/promo";
+import { retainedPromos } from "../../../src/shared/retained-order-promos";
 import { shopContexts } from "../../platform/shop-context";
 import { sellerFixture } from "../../testing/auth";
 import { catalogSql } from "../catalog/testing";
 import { buy, customer, getQuote } from "../checkout/testing";
-import { retainedPromos } from "../order-changes/promo-lines";
 import { readCart, seller, shop } from "./cart-followup-fixture";
 
 const common = {

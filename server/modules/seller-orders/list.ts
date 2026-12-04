@@ -121,6 +121,10 @@ export function sellerOrders(
     .exec<Row>(
       `WITH selection AS (
       SELECT number,stage,revision,method,regular,receiving_at AS receivingAt,created_at AS createdAt,name,
+        CASE WHEN stage IN ('placed','accepted','ready','handed') THEN
+          (SELECT CASE WHEN json_extract(fulfillment_state,'$.composition.by')='buyer'
+           THEN json_extract(fulfillment_state,'$.composition.createdAt') END FROM orders WHERE orders.number=seller_order_index.number)
+        END AS buyerChangedAt,
         ${completionPeriod ? `${completion} AS completedAt,` : ""}${amounts}payment_status AS paymentStatus,packed,lines,
         ${stageOrder} AS section,${day} AS sort_at,number AS sort_number
       FROM seller_order_index WHERE ${query}

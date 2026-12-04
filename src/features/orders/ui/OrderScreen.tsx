@@ -19,12 +19,12 @@ import { ProductRow } from "../../../ui/ProductRow";
 import { StatusPill } from "../../../ui/StatusPill";
 import { PurchaseTotals } from "../../checkout";
 import { ContactSheet } from "../../contact";
-import { TimeControls } from "../../order-changes";
+import { BuyerEditEntry, TimeControls } from "../../order-changes";
 import { useBuyerOrder } from "../api";
 import { buyerStageLabel } from "./active-orders";
 import { CancelOrderSheet } from "./CancelOrderSheet";
 import { OrderContactsSheet } from "./OrderContactsSheet";
-import { OrderPayment } from "./OrderPayment";
+import { OrderPayment, savedCompositionSheet } from "./OrderPayment";
 import { OrderProofSheet } from "./OrderProofSheet";
 import { RefundDetailsSheet } from "./RefundDetailsSheet";
 import { RepeatSheet } from "./RepeatSheet";
@@ -37,11 +37,21 @@ export function OrderScreen() {
   const order = query.data;
   const navigate = useNavigate();
   const toast = useToast();
-  const repeatEntry = useSearch({ from: "/orders/$number" }).repeat;
+  const { repeat: repeatEntry, changed } = useSearch({ from: "/orders/$number" });
   const [sheet, setSheet] = useState<
     "cancel" | "repeat" | "proof" | "contacts" | "login" | "top-up" | "refund" | undefined
-  >(repeatEntry === "1" ? "repeat" : undefined);
-  const close = () => setSheet(undefined);
+  >(repeatEntry === "1" ? "repeat" : savedCompositionSheet(order, changed));
+  const close = () => {
+    setSheet(undefined);
+    if (changed)
+      void navigate({
+        to: "/orders/$number",
+        params: { number: raw },
+        search: (previous) => ({ ...buyerOrderSearch(previous), changed: undefined }),
+        replace: true,
+        resetScroll: false,
+      });
+  };
   const home = () => void navigate({ to: "/", search: buyerOrderSearch });
   const header = <Header title={`Заказ №${raw}`} />;
   if (
@@ -133,6 +143,7 @@ export function OrderScreen() {
             editable={order.canCancel}
             compositionPending={!!order.composition?.expiresAt}
           />
+          <BuyerEditEntry order={order} />
           {order.composition && (
             <ListItem
               title={order.composition.expiresAt ? "Магазин предлагает замену" : "Изменения заказа"}
@@ -209,7 +220,7 @@ export function OrderScreen() {
           </Button>
           {sheet === "cancel" && <CancelOrderSheet order={order} close={close} refresh={() => void query.refetch()} />}
           {sheet === "repeat" && <RepeatSheet number={number} currency={order.currency} close={close} />}
-          {sheet === "top-up" && <TopUpSheet order={order} close={close} />}
+          {sheet === "top-up" && <TopUpSheet order={order} close={close} initialPay={!!changed} />}
           {sheet === "refund" && order.refund && !order.refund.details && (
             <RefundDetailsSheet order={order} close={close} />
           )}

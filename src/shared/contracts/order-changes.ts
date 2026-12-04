@@ -32,13 +32,34 @@ export const orderLineKey = (line: OrderLine) => line.lineId ?? line.variantId;
 
 export type CompositionLine = {
   id: string;
-  kind: "remove" | "decrease" | "replace" | "add";
+  kind: "remove" | "decrease" | "increase" | "replace" | "add";
   status: "pending" | "applied" | "accepted" | "declined" | "expired" | "closed";
   before: OrderLine | null;
   after: OrderLine | null;
   deltaMinor: number;
 };
+export const buyerCompositionEdits = z.strictObject({
+  expectedVersion: z.number().int().nonnegative(),
+  edits: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.strictObject({ kind: z.literal("quantity"), lineId, quantity: quantity.or(z.literal(0)) }),
+        z.strictObject({ kind: z.literal("add"), variantId: lineId, quantity }),
+      ]),
+    )
+    .min(1)
+    .max(100),
+});
+export const buyerCompositionSave = buyerCompositionEdits.extend({ quote: z.string().max(32_000) });
+export type BuyerCompositionEdits = z.infer<typeof buyerCompositionEdits>;
+export type CompositionFloor = { amountMinor: number; reason: "minimum" | "delivery" | "discount" };
+export type BuyerCompositionQuote = CompositionQuote & {
+  floor: CompositionFloor;
+  restoredPointsMinor: number;
+};
+
 export type CompositionChange = {
+  by?: ChangeSide;
   id: string;
   createdAt: number;
   expiresAt: number | null;
