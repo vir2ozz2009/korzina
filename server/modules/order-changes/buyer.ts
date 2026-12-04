@@ -1,3 +1,4 @@
+import { savedCompositionConditions } from "../../../src/shared/composition-conditions";
 import type { BuyerCompositionEdits } from "../../../src/shared/contracts/order-changes";
 import { orderLineKey } from "../../../src/shared/contracts/order-changes";
 import { ApiError } from "../../../src/shared/errors";
@@ -53,6 +54,7 @@ export function saveBuyerComposition(
       originalMinor: state.snapshot.totalMinor,
       lines: plan.lines,
     };
+    state.snapshot.compositionConditions ??= savedCompositionConditions(state.snapshot);
     applyLines(storage, state, plan.lines, reserved);
     const id = writeOrderChange(
       storage,

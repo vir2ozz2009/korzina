@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Cart, CartAdjustment, CartLine } from "./cart";
 import type { CashbackSnapshot } from "./cashback";
+import type { CompositionFloor } from "./order-changes";
 import type { DeliveryBenefit } from "./promo";
 import type { Receiving, ReceivingAvailability } from "./receiving";
 import type { TimeChoice } from "./receiving-time";
@@ -53,6 +54,7 @@ export type PurchaseQuote = {
   cashback?: CashbackSnapshot;
   revision: number;
   minimumMinor?: number;
+  compositionConditions?: CompositionFloor[];
   currency: string;
   lines: PurchaseLine[];
   adjustments?: CartAdjustment[];

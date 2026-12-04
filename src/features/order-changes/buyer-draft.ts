@@ -1,5 +1,5 @@
 import type { BuyerOrder } from "../../shared/contracts/buyer-order";
-import type { BuyerCompositionEdits, OrderLine } from "../../shared/contracts/order-changes";
+import type { BuyerCompositionEdits, CompositionFloor, OrderLine } from "../../shared/contracts/order-changes";
 import { orderLineKey } from "../../shared/contracts/order-changes";
 import { addMinor, multiplyMinor } from "../../shared/money";
 import { retainedPromos } from "../../shared/retained-order-promos";
@@ -33,9 +33,13 @@ export function previewDraftLine(base: BuyerOrder, line: OrderLine): OrderLine {
         : multiplyMinor(line.priceMinor, line.quantity),
   };
 }
-export function draftFloorBase(base: BuyerOrder, draft: OrderLine[]) {
+export function draftFloorBase(
+  base: BuyerOrder,
+  draft: OrderLine[],
+  reason: CompositionFloor["reason"] = base.compositionAccess?.floor.reason ?? "minimum",
+) {
   const gross = addMinor(...draft.map((line) => multiplyMinor(line.priceMinor, line.quantity)));
-  if (base.compositionAccess?.floor.reason === "minimum" && !base.favoriteProduct?.activeProductId) return gross;
+  if (reason === "minimum" && !base.favoriteProduct?.activeProductId) return gross;
   const saved = new Map(base.lines.map((line) => [line.variantId, line]));
   const adjustments = base.adjustments?.filter((part) => part.groups || part.kind === "favorite_product");
   const savings = addMinor(

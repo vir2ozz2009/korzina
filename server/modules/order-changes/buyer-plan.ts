@@ -1,3 +1,4 @@
+import { highestCompositionFloor, savedCompositionConditions } from "../../../src/shared/composition-conditions";
 import type {
   BuyerCompositionEdits,
   CompositionFloor,
@@ -28,13 +29,7 @@ export function requireBuyerComposition(state: ChangeState, version: number) {
 }
 
 export function compositionFloor({ snapshot }: ChangeState): CompositionFloor {
-  const floors: CompositionFloor[] = [{ amountMinor: snapshot.minimumMinor ?? 0, reason: "minimum" }];
-  if (snapshot.deliveryBenefit)
-    floors.push({ amountMinor: snapshot.deliveryBenefit.terms?.minimumMinor ?? 0, reason: "delivery" });
-  for (const adjustment of snapshot.adjustments ?? [])
-    if (adjustment.code && adjustment.minimumMinor)
-      floors.push({ amountMinor: adjustment.minimumMinor, reason: "discount" });
-  return floors.reduce((highest, floor) => (floor.amountMinor > highest.amountMinor ? floor : highest));
+  return highestCompositionFloor(snapshot);
 }
 
 export function planBuyerComposition(env: ShopEnv["Bindings"], state: ChangeState, input: BuyerCompositionEdits) {
@@ -133,9 +128,11 @@ export function planBuyerComposition(env: ShopEnv["Bindings"], state: ChangeStat
     ),
   );
   const floor = compositionFloor(state);
-  const base =
-    floor.reason === "minimum" && !snapshot.favoriteProduct?.activeProductId ? gross : gross - positionalSavings;
-  if (base < floor.amountMinor) throw new ApiError("MIN_ORDER_SUM", "Сумма товаров ниже допустимой", { floor });
+  for (const condition of savedCompositionConditions(snapshot)) {
+    const base =
+      condition.reason === "minimum" && !snapshot.favoriteProduct?.activeProductId ? gross : gross - positionalSavings;
+    if (base < condition.amountMinor) throw new ApiError("MIN_ORDER_SUM", "Сумма товаров ниже допустимой", { floor });
+  }
   const currentMinor = addMinor(snapshot.deliveryMinor, ...next.map((line) => line.totalMinor));
   const totals = compositionTotals(state, snapshot.totalMinor, currentMinor, true);
   const restoredPointsMinor = compositionPointsReturn(env.storage, state.row.number, lines);

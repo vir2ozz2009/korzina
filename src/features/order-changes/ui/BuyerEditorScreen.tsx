@@ -43,7 +43,7 @@ export function BuyerEditorScreen() {
       </Screen>
     );
   return query.data ? (
-    <BuyerEditor order={query.data} refresh={async () => (await query.refetch()).data} />
+    <BuyerEditor key={query.data.number} order={query.data} refresh={async () => (await query.refetch()).data} />
   ) : (
     <Screen template="order" header={header} state={{ query }}>
       {null}

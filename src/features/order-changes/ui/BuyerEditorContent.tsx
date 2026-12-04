@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import { useToast } from "../../../app/shell/ToastProvider";
+import { savedCompositionConditions } from "../../../shared/composition-conditions";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import type { OrderLine } from "../../../shared/contracts/order-changes";
 import { HttpError } from "../../../shared/http-error";
@@ -55,7 +56,12 @@ export function BuyerEditor({ order, refresh }: { order: BuyerOrder; refresh: ()
     const next = draft
       .map((item) => (item.variantId === line.variantId ? { ...item, quantity } : item))
       .filter((item) => item.quantity > 0);
-    return next.length > 0 && draftFloorBase(base, next) >= (floor?.amountMinor ?? 0);
+    return (
+      next.length > 0 &&
+      savedCompositionConditions(base).every(
+        (condition) => draftFloorBase(base, next, condition.reason) >= condition.amountMinor,
+      )
+    );
   }
   function minimum(line: OrderLine) {
     if (draft.filter((item) => item.quantity > 0).length === 1 && !floor?.amountMinor) return 0;

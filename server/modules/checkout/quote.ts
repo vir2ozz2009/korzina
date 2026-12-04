@@ -1,3 +1,4 @@
+import { savedCompositionConditions } from "../../../src/shared/composition-conditions";
 import type { PurchaseQuote, QuoteResponse } from "../../../src/shared/contracts/checkout";
 import type { RegularProgram, RegularSelection } from "../../../src/shared/contracts/regular-orders";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
@@ -209,6 +210,11 @@ export function purchaseDraft(
     phone: context.phone,
     telegramLinked: kind === "telegram",
     minimumMinor: paymentSettings.minimumMinor,
+    compositionConditions: savedCompositionConditions({
+      minimumMinor: paymentSettings.minimumMinor,
+      deliveryBenefit: cart.delivery?.benefit,
+      adjustments: cart.adjustments,
+    }),
     paymentSettings: free ? { minimumMinor: paymentSettings.minimumMinor, methods: ["cash"] } : paymentSettings,
   };
   return { snapshot, cart, storedReceiving: context.receiving, customerName: context.buyer_name };

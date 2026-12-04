@@ -6,6 +6,35 @@ import { catalogSql } from "../catalog/testing";
 import { buyerCompositionFixture, curd, milk } from "./buyer.testing";
 
 beforeAll(setupPlatform);
+it("ДО-14: исходный порог промокода остаётся после удаления всей скидочной строки", async () => {
+  const order = await buyerCompositionFixture({
+    minimumMinor: 100000,
+    lines: [
+      { ...milk, totalMinor: 39000, promoSavingsMinor: 1000 },
+      { ...curd, quantity: 6, totalMinor: 180000 },
+    ],
+    adjustments: [
+      {
+        kind: "promotion",
+        sourceId: "floor-code",
+        label: "Код",
+        code: "FLOOR",
+        minimumMinor: 150000,
+        amount: -1000,
+        allocations: [{ variantId: milk.variantId, amount: 1000 }],
+      },
+    ],
+  });
+  const input = { expectedVersion: 0, edits: [{ kind: "quantity" as const, lineId: milk.variantId, quantity: 0 }] };
+  const quote = await order.preview(input);
+  expect((await order.save({ ...input, quote: quote.quote })).status).toBe(200);
+  expect((await order.view()).adjustments).toEqual([]);
+  expect(
+    (await order.quote({ expectedVersion: 1, edits: [{ kind: "quantity", lineId: curd.variantId, quantity: 4 }] }))
+      .status,
+  ).toBe(409);
+});
+
 it("ДО-20: предел тела позволяет отправить предусмотренную контрактом сверку32КБ", async () => {
   const order = await buyerCompositionFixture();
   const result = await order.save({

@@ -1,7 +1,7 @@
 import { embeddedBuyerSession, storeBuyerToken } from "../app/cabinet-storefront";
 import { advanceBuyerSessionEpoch } from "./buyer-session-epoch";
 import { clearChatDrafts } from "./chat-drafts";
-import { clearCompositionAttempts } from "./composition-attempt";
+import { clearCompositionAttempts } from "./composition-attempt-reset";
 import { checkResponse } from "./http-error";
 import { commandHeaders, shopApi, shopKey } from "./shop-api";
 

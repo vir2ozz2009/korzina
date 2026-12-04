@@ -1,3 +1,4 @@
+import { compositionAttemptPrefix as prefix } from "./composition-attempt-reset";
 import { buyerCompositionSave } from "./contracts/order-changes";
 import { shopKey } from "./shop-api";
 
@@ -6,7 +7,6 @@ export type CompositionAttempt = {
   body: ReturnType<typeof buyerCompositionSave.parse>;
   startedAt: number;
 };
-const prefix = "korzina:composition-attempt:";
 const key = (number: number) => `${prefix}${shopKey}:${number}`;
 export function readCompositionAttempt(number: number): CompositionAttempt | undefined {
   try {
@@ -29,12 +29,5 @@ export function storeCompositionAttempt(number: number, attempt?: CompositionAtt
     else sessionStorage.removeItem(key(number));
   } catch {
     /* The open editor retains its attempt in memory. */
-  }
-}
-export function clearCompositionAttempts() {
-  try {
-    for (const name of Object.keys(sessionStorage)) if (name.startsWith(prefix)) sessionStorage.removeItem(name);
-  } catch {
-    /* Browser storage is optional. */
   }
 }

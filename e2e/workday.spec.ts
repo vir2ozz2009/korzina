@@ -4,6 +4,7 @@ import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { calendarDate, formatShopDay } from "../src/shared/datetime";
 import { checkBuyerComposition } from "./buyer-composition";
 import { checkBuyerCompositionMoney } from "./buyer-composition-money";
+import { checkBuyerCompositionPicker } from "./buyer-composition-picker";
 import { freshPage } from "./fresh-page";
 import { checkOrderChanges } from "./order-changes";
 import { placePickup, preparePickup } from "./seller-orders";
@@ -238,4 +239,10 @@ test("Блок 15.3 · перевод сразу открывает доплат
   test.setTimeout(85_000);
   if (!baseURL) throw new Error("Нужен URL тестового магазина");
   await checkBuyerCompositionMoney(browser, baseURL);
+});
+
+test("Блок 15.3 · фасовки и обычная корзина остаются независимыми", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  if (!baseURL) throw new Error("Нужен URL тестового магазина");
+  await checkBuyerCompositionPicker(browser, baseURL);
 });
