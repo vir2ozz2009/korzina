@@ -115,7 +115,7 @@ export function sellerOrder(
   if (refund) refund.cashbackMinor = expectedCashbackReturn(storage, row, snapshot, finance);
   const result: SellerOrder = {
     ...snapshot,
-    cashback: currentCashbackSnapshot(storage, number, snapshot.cashback),
+    cashback: currentCashbackSnapshot(storage, number, snapshot, finance.salesRefund),
     customerId: contact.id,
     telegramUsername: contact.username,
     number,
