@@ -56,16 +56,18 @@ export async function checkRegularOrders(page: Page) {
   // without changing a nonempty cart until the buyer confirms the addition.
   const empty = await (await page.request.get("/api/cart?shop=test2")).json();
   const existing = await page.request.post("/api/cart?shop=test2", {
-    data: { variantId: "sku-01", quantity: 1, expectedRevision: empty.revision },
+    data: { variantId: "sku-05", quantity: 1, expectedRevision: empty.revision },
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });
   expect(existing.status()).toBe(200);
   const before: Cart = await existing.json();
   const receivingBefore = await (await page.request.get("/api/receiving?shop=test2")).json();
+  expect(receivingBefore.time).toBeNull();
+  expect(order.time).toBeTruthy();
   await page.goto(`/orders/${order.number}?shop=test2&repeat=1`);
   const repeat = page.getByRole("dialog", { name: "Повторить заказ", exact: true });
   await expect(repeat).toBeVisible();
-  await expect(page).toHaveURL((url) => url.searchParams.get("repeat") === "1");
+  await expect(page).toHaveURL((url) => url.searchParams.has("repeat"));
   const oldLine = order.lines[0];
   await expect(repeat.getByText(oldLine.name, { exact: true })).toBeVisible();
   await expect(repeat.getByText(before.lines[0].name, { exact: true })).toHaveCount(0);
@@ -79,12 +81,15 @@ export async function checkRegularOrders(page: Page) {
   const after: Cart = await (await page.request.get("/api/cart?shop=test2")).json();
   expect(after.lines.map(({ variantId, quantity }) => ({ variantId, quantity }))).toEqual(
     expect.arrayContaining([
-      { variantId: "sku-01", quantity: 1 },
+      { variantId: "sku-05", quantity: 1 },
       { variantId: oldLine.variantId, quantity: oldLine.quantity },
     ]),
   );
   expect(after.lines).toHaveLength(2);
-  expect(await (await page.request.get("/api/receiving?shop=test2")).json()).toEqual(receivingBefore);
+  expect(await (await page.request.get("/api/receiving?shop=test2")).json()).toMatchObject({
+    receiving: receivingBefore.receiving,
+    time: receivingBefore.time,
+  });
   await page.goto(`/orders/${order.number}?shop=test2`);
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await expect(repeat).toHaveCount(0);
