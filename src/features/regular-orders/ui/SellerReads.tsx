@@ -8,7 +8,8 @@ import { ErrorState } from "../../../ui/ErrorState";
 import { SkeletonRow } from "../../../ui/SkeletonRow";
 import { OrderListCard } from "../../seller";
 import { useRegularForecast, useRegularOrders } from "../api";
-export function buyerNoun(count: number) {
+
+function buyerNoun(count: number) {
   const two = count % 100;
   if (two >= 11 && two <= 14) return "покупателей";
   const one = count % 10;

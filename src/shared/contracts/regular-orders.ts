@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const regularPeriod = z.union([z.literal(7), z.literal(14), z.literal(30)]);
+const regularPeriod = z.union([z.literal(7), z.literal(14), z.literal(30)]);
 export const regularProgramInput = z.strictObject({
   expectedVersion: z.int().nonnegative(),
   active: z.boolean(),

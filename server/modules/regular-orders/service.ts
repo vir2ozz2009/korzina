@@ -33,7 +33,7 @@ export function countdown(created: number, period: number, zone: string) {
   at += (600 - hours * 60 - minutes) * 60_000;
   return { date, at, throughDate: calendarDate(date, period - 1) };
 }
-export function cancelRegularQueue(storage: DurableObjectStorage, customer: string) {
+function cancelRegularQueue(storage: DurableObjectStorage, customer: string) {
   storage.sql.exec("DELETE FROM order_notification_outbox WHERE kind='regular' AND recipient=?", customer.slice(9));
 }
 export function disableRegular(storage: DurableObjectStorage, customer: string) {
