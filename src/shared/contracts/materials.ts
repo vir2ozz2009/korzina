@@ -68,6 +68,7 @@ export const materialPageInput = z.object({
   q: z.string().trim().max(180).optional(),
 });
 export const materialContract = materialDraft.extend({
+  bannerBackground: bannerBackground.catch("white"),
   id,
   kind: materialKind,
   version: z.number().int(),

@@ -100,7 +100,8 @@ test("14.2: фон и кадр «Фото сбоку» сохраняются; �
   await expect(palette.getByRole("radio")).toHaveCount(8);
   await expect(page.getByRole("radio", { name: "Цвет фона: белый", exact: true })).toBeChecked();
   for (const radio of await palette.getByRole("radio").all()) {
-    await radio.check();
+    await radio.locator("..").click();
+    await expect(radio).toBeChecked();
     const g = await art(live);
     expect(contrast(hex(g.background), hex(g.color))).toBeGreaterThanOrEqual(4.5);
   }
