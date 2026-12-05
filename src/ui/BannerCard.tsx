@@ -69,7 +69,7 @@ export function BannerCard({
   const geometry = pictureGeometry(photoSize.width, photoSize.height, p, m.crop);
   const shade = effective === "full" ? shadeFor(p, size.width, 160, m.crop, size.copy) : 0;
   const plateau = Math.min(120, size.copy + 16),
-    fade = Math.min(148, size.copy + 40);
+    fade = Math.min(148, size.copy + 96);
   const linked = m.action !== "none";
   const style = effective === "side" ? bannerBackgroundStyle(m.bannerBackground) : undefined;
   const children = (

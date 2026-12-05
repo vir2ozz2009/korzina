@@ -47,8 +47,17 @@ export function shadeFor(p: PhotoProfile, w: number, h: number, crop: MaterialDr
 }
 
 export function bottomShadeStyle(shade: number, plateau: number, fade: number): CSSProperties {
+  const transition = fade - plateau;
+  const stops = [
+    [shade, 0],
+    [shade, plateau],
+    [shade * 0.84, plateau + transition * 0.25],
+    [shade * 0.5, plateau + transition * 0.5],
+    [shade * 0.16, plateau + transition * 0.75],
+    [0, fade],
+  ].map(([alpha, position]) => `rgba(0,0,0,${alpha}) ${position}px`);
   return {
-    background: `linear-gradient(to top,rgba(0,0,0,${shade}) 0px,rgba(0,0,0,${shade}) ${plateau}px,transparent ${fade}px,transparent 100%)`,
+    background: `linear-gradient(to top,${stops.join(",")},transparent 100%)`,
   };
 }
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
