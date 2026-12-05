@@ -65,6 +65,9 @@ export function BannerCard({
     onFitChange?.(fits);
   }, [fits, onFitChange]);
   const geometry = pictureGeometry(size.width, 160, p, m.crop);
+  const sideScale = Math.min((size.width * 0.52) / p.width, 160 / p.height);
+  const sideWidth = p.width * sideScale,
+    sideHeight = p.height * sideScale;
   const shade = effective === "full" ? shadeFor(p, size.width, 160, m.crop, size.copy) : 0;
   const plateau = Math.min(120, size.copy + 16),
     fade = Math.min(148, size.copy + 40);
@@ -73,16 +76,24 @@ export function BannerCard({
   const children = (
     <>
       {hasPhoto && (
-        <span
-          className={`banner-art absolute inset-0 overflow-hidden ${effective === "side" ? "left-[48%] [mask-image:linear-gradient(to_right,transparent_0%,black_26%,black_100%)]" : ""}`}
-        >
+        <span className={`banner-art absolute inset-0 overflow-hidden ${effective === "side" ? "left-[48%]" : ""}`}>
           {effective === "side" ? (
-            <img
-              className="absolute inset-0 h-full w-full max-h-none max-w-none object-contain object-right"
-              src={m.photo}
-              alt=""
-              onError={() => setFailed(m.photo)}
-            />
+            <span
+              className="absolute right-0 overflow-hidden"
+              style={{
+                width: sideWidth,
+                height: sideHeight,
+                top: (160 - sideHeight) / 2,
+                maskImage: "linear-gradient(to right,transparent,black 28px)",
+              }}
+            >
+              <img
+                className="h-full w-full max-h-none max-w-none object-contain"
+                src={m.photo}
+                alt=""
+                onError={() => setFailed(m.photo)}
+              />
+            </span>
           ) : (
             <img
               className="absolute max-h-none max-w-none object-fill"
