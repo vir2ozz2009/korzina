@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { SellerGroup, SellerGroupInput, SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
 import { Card } from "../../../../ui/Card";
+import { CategoryTile } from "../../../../ui/CategoryTile";
 import { Input } from "../../../../ui/Input";
 import { Switch } from "../../../../ui/Switch";
-import { CatalogPhotos, useCatalogPhotos } from "./CatalogPhotos";
+import { CatalogPhotos, displayImage, useCatalogPhotos } from "./CatalogPhotos";
 
 export function useGroupDraft(store: string, group: SellerGroup | undefined, parentId: string | null) {
   const [name, setName] = useState(group?.name ?? "");
@@ -17,7 +18,9 @@ export function useGroupDraft(store: string, group: SellerGroup | undefined, par
     expectedRevision: group?.revision,
   };
   const dirty = name !== (group?.name ?? "") || visible !== (group?.visible ?? true) || photos.dirty;
-  return { name, setName, visible, setVisible, photos, data, dirty };
+  // Without an own photo the storefront shows the automatic one.
+  const automatic = group?.photo ? null : (group?.image ?? null);
+  return { name, setName, visible, setVisible, photos, data, dirty, automatic };
 }
 export function GroupFields({
   draft,
@@ -56,10 +59,24 @@ export function GroupFields({
           single
           label={category ? "Фото категории" : "Логотип бренда"}
         />
-        {!draft.photos.items.length && (
-          <p className="text-meta text-muted-foreground">
-            {category ? "Фото первого товара" : "Инициалы вместо логотипа"}
-          </p>
+        {category ? (
+          <div className="flex items-center gap-3">
+            <div className="w-24 shrink-0">
+              <CategoryTile
+                name={draft.name.trim() || "Название"}
+                image={
+                  draft.photos.items[0]?.src
+                    ? { src: draft.photos.items[0].src, cropPosition: draft.photos.values[0]?.cropPosition }
+                    : (displayImage(draft.automatic) ?? undefined)
+                }
+              />
+            </div>
+            <p className="text-meta text-muted-foreground">
+              {draft.photos.items.length ? "Так увидят покупатели" : "Фото первого товара"}
+            </p>
+          </div>
+        ) : (
+          !draft.photos.items.length && <p className="text-meta text-muted-foreground">Инициалы вместо логотипа</p>
         )}
       </Card>
     </>

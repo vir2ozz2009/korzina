@@ -13,6 +13,7 @@ export function CatalogEditorFrame({
   dirty,
   busy,
   onSave,
+  onCancel,
   header,
   children,
 }: {
@@ -22,6 +23,8 @@ export function CatalogEditorFrame({
   dirty: boolean;
   busy: boolean;
   onSave: () => void;
+  /** Отмена без выхода с экрана; по умолчанию «Отменить» уходит назад. */
+  onCancel?: () => void;
   header?: CatalogHeader;
   children: ReactNode;
 }) {
@@ -45,7 +48,7 @@ export function CatalogEditorFrame({
       <div className="space-y-2">
         <p className="text-meta">Несохранённые изменения</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => nav.leave(fallback)}>
+          <Button variant="secondary" disabled={busy} onClick={() => (onCancel ? onCancel() : nav.leave(fallback))}>
             Отменить
           </Button>
           <Button loading={busy} onClick={onSave}>

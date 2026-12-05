@@ -147,7 +147,7 @@ export function CatalogGroups({
   );
 }
 
-function GroupThumb({ name, image }: { name: string; image?: ProductImageValue }) {
+export function GroupThumb({ name, image }: { name: string; image?: ProductImageValue }) {
   const [failed, setFailed] = useState<string>();
   const source = imageSource(image);
   return (

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { categoryMosaic } from "../../../shared/catalog/mosaic";
-import type { CatalogCategorySize } from "../../../shared/contracts/catalog";
 import { BrandTile } from "../../../ui/BrandTile";
 import { CategoryRail } from "../../../ui/CategoryRail";
 import { CategoryTile } from "../../../ui/CategoryTile";
@@ -11,7 +9,7 @@ import { SectionHeader } from "../../../ui/SectionHeader";
 export interface HomeViewProps {
   onAllProducts?: () => void;
   allProductsHref?: string;
-  categories: { id: string; name: string; image?: ProductImageValue; tileSize?: CatalogCategorySize }[];
+  categories: { id: string; name: string; image?: ProductImageValue }[];
   products: (ProductTileProps & { id: string })[];
   moreProducts?: ReactNode;
   banners?: ReactNode;
@@ -36,14 +34,12 @@ export function HomeView({
         <section className="space-y-2">
           <SectionHeader title="Категории" href="/categories" />
           <CategoryRail>
-            {categoryMosaic(categories).map(({ category, size, column, row }) => (
+            {categories.map((category) => (
               <CategoryTile
                 key={category.id}
-                {...category}
+                name={category.name}
+                image={category.image}
                 href={`/c/${encodeURIComponent(category.id)}`}
-                size={size}
-                column={column}
-                row={row}
               />
             ))}
           </CategoryRail>

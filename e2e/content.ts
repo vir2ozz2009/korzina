@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { expectCategoryFrames, expectSquarePhotos } from "./photo-frames";
+import { expectCategoryCards, expectSquarePhotos } from "./photo-frames";
 
 const price = /\d[\d\s.,]*[₫₽$€£]/;
 export async function checkContent(page: Page, screen: "home" | "product" | "catalog") {
@@ -11,7 +11,7 @@ export async function checkContent(page: Page, screen: "home" | "product" | "cat
       : page.locator("article [data-product-photo]"),
   );
   if (screen === "home") {
-    await expectCategoryFrames(page.getByRole("navigation", { name: "Категории", exact: true }), ["1x1", "2x1"]);
+    await expectCategoryCards(page.getByRole("navigation", { name: "Категории", exact: true }));
     await expect.soft(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
     await expect.soft(page.locator('nav[aria-label="Категории"] > *').first()).toBeVisible();
     await expect.soft(page.locator("article").first()).toContainText(price);

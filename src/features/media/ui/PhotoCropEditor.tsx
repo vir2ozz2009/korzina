@@ -1,13 +1,11 @@
-import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, useRef, useState } from "react";
 import type { CropPosition } from "../../../shared/contracts/media";
 import { Button } from "../../../ui/Button";
-import { type CategorySize, CategoryTile } from "../../../ui/CategoryTile";
-import { Chip } from "../../../ui/Chip";
+import { CategoryTile } from "../../../ui/CategoryTile";
 import { ProductImage } from "../../../ui/ProductImage";
 import { photoPercent } from "../../../ui/product-image";
 
 const center = { x: 0.5, y: 0.5 };
-const sizes: CategorySize[] = ["1x1", "2x1", "1x2", "2x2"];
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function PhotoCropEditor({
@@ -23,28 +21,12 @@ export function PhotoCropEditor({
   onChange: (position: CropPosition) => void;
   disabled?: boolean;
 }) {
-  const [target, setTarget] = useState<"product" | "category">("product");
-  const [size, setSize] = useState<CategorySize>("1x1");
   const [photo, setPhoto] = useState<{ width: number; height: number }>();
-  const [categoryRatio, setCategoryRatio] = useState(1);
-  const preview = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; y: number; position: CropPosition } | null>(null);
-  const category = target === "category";
-  const ratio = category ? categoryRatio : 1;
-  const photoRatio = photo ? photo.width / photo.height : ratio;
-  const width = Math.min(1, ratio / photoRatio);
-  const height = Math.min(1, photoRatio / ratio);
-
-  useLayoutEffect(() => {
-    if (!category) return;
-    const frame = preview.current?.querySelector("[data-category-photo]");
-    if (!frame) return;
-    const observer = new ResizeObserver(([{ contentRect: rect }]) => {
-      if (rect.height > 0 && rect.width > 0) setCategoryRatio(rect.width / rect.height);
-    });
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [category]);
+  // Товар и категория показывают одну квадратную рамку.
+  const photoRatio = photo ? photo.width / photo.height : 1;
+  const width = Math.min(1, 1 / photoRatio);
+  const height = Math.min(1, photoRatio);
 
   function move(event: PointerEvent<HTMLButtonElement>) {
     if (disabled || !drag.current) return;
@@ -59,32 +41,7 @@ export function PhotoCropEditor({
   const image = { src, cropPosition: position };
   return (
     <div className="space-y-3">
-      <fieldset className="flex gap-2" aria-label="Настройка фото">
-        <Chip selected={!category} onClick={() => setTarget("product")}>
-          Товар
-        </Chip>
-        <Chip selected={category} onClick={() => setTarget("category")}>
-          Категория
-        </Chip>
-      </fieldset>
-      {category ? (
-        <label className="flex items-center gap-3 text-label">
-          Трафарет
-          <select
-            className="min-h-11 rounded-sm bg-input px-3"
-            value={size}
-            onChange={(event) => setSize(event.target.value as CategorySize)}
-          >
-            {sizes.map((size) => (
-              <option key={size} value={size}>
-                {size.replace("x", "×")}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <p className="text-small text-muted-foreground">Квадрат 1:1 для главной, списка категории, галереи и корзины</p>
-      )}
+      <p className="text-small text-muted-foreground">Квадрат 1:1 для главной, категорий, галереи и корзины</p>
       <div className="flex justify-center rounded-md bg-input p-2">
         <button
           type="button"
@@ -134,19 +91,11 @@ export function PhotoCropEditor({
         </button>
       </div>
       <p className="text-small text-muted-foreground">Перетащите рамку, чтобы выбрать видимую часть фото.</p>
-      <section ref={preview} className="flex flex-wrap items-start gap-3" aria-label="Предпросмотр кадра">
-        {category ? (
-          <div
-            style={{
-              width: size.startsWith("2") ? 219 : 105,
-              height: size.endsWith("2") ? 219 : 105,
-            }}
-          >
-            <CategoryTile name="Ваша категория" size={size} image={image} />
-          </div>
-        ) : (
-          <ProductImage {...image} alt={name} className="w-28" />
-        )}
+      <section className="flex flex-wrap items-start gap-3" aria-label="Предпросмотр кадра">
+        <ProductImage {...image} alt={name} className="w-28" />
+        <div className="w-24">
+          <CategoryTile name="Ваша категория" image={image} />
+        </div>
       </section>
       <Button variant="secondary" onClick={() => onChange(center)} disabled={disabled}>
         По центру

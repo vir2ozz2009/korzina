@@ -69,9 +69,9 @@
   --tab-height: 0px;
   --seller-tab-height: 64px;
   --floating-bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  --mosaic-gap: 8px;
-  --mosaic-peek: 3.3;
-  --mosaic-cell: calc((100cqi + var(--mosaic-gap)) / var(--mosaic-peek) - var(--mosaic-gap));
+  --category-gap: 8px;
+  --category-peek: 3.6; /* видно 3 карточки и часть следующей */
+  --category-card: calc((100cqi + var(--category-gap)) / var(--category-peek) - var(--category-gap));
   --store-mark-width: 104px;
   --store-mark-height: 44px;
   --store-header-height: 84px;

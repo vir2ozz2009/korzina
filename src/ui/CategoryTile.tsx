@@ -1,65 +1,30 @@
 import { ShoppingBasket } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { CategoryPhoto } from "./CategoryPhoto";
 import { imageSource, type ProductImageValue } from "./product-image";
-export type CategorySize = "1x1" | "2x1" | "1x2" | "2x2";
-export function CategoryTile({
-  name,
-  image,
-  href,
-  size = "1x1",
-  icon,
-  column,
-  row,
-  list = false,
-}: {
-  name: string;
-  image?: ProductImageValue;
-  href?: string;
-  size?: CategorySize;
-  icon?: ReactNode;
-  column?: number;
-  row?: number;
-  list?: boolean;
-}) {
+
+/** Единая карточка категории: квадратное фото, под ним название до двух строк. */
+export function CategoryTile({ name, image, href }: { name: string; image?: ProductImageValue; href?: string }) {
   const Tile = href ? "a" : "div";
-  const wide = size.startsWith("2");
   const source = imageSource(image);
   const [failed, setFailed] = useState<string>();
   return (
-    <Tile
-      href={href}
-      data-size={size}
-      className={`relative isolate min-w-0 flex flex-col overflow-hidden rounded-lg bg-card ${list ? "" : "h-full"} ${wide ? "col-span-2" : ""} ${size.endsWith("2") ? "row-span-2" : ""}`}
-      style={
-        column
-          ? {
-              gridColumn: `${column}/span ${size.startsWith("2") ? 2 : 1}`,
-              gridRow: `${row}/span ${size.endsWith("2") ? 2 : 1}`,
-            }
-          : undefined
-      }
-    >
-      <span className="relative mx-2.5 mt-2.5 mb-1 line-clamp-2 h-8 shrink-0 wrap-anywhere pr-1 text-small font-semibold">
-        {name}
-      </span>
+    <Tile href={href} data-category-card className="flex min-w-0 flex-col gap-1.5">
       <span
-        className={`relative mx-2 mb-2 flex min-h-0 min-w-0 items-center justify-center ${list ? "aspect-square" : "flex-1"}`}
         aria-hidden
+        className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-card"
       >
         {source.src && source.src !== failed ? (
-          <span className={size === "1x1" && !list ? "block h-[70%] w-[70%]" : "block size-full"}>
+          <span className="absolute inset-1.5">
             <CategoryPhoto source={source} onError={() => setFailed(source.src)} />
           </span>
         ) : (
-          <span
-            aria-hidden
-            className="flex size-16 max-h-full max-w-full items-center justify-center rounded-pill bg-primary-soft text-primary-text"
-          >
-            {icon ?? <ShoppingBasket size={40} />}
+          <span className="flex size-3/5 items-center justify-center rounded-pill bg-primary-soft text-primary-text">
+            <ShoppingBasket size={28} />
           </span>
         )}
       </span>
+      <span className="line-clamp-2 hyphens-auto wrap-anywhere text-small font-semibold">{name}</span>
     </Tile>
   );
 }
