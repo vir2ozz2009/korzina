@@ -124,19 +124,24 @@ test("14.2: фон и кадр «Фото сбоку» сохраняются; �
   const initial = await art(live);
   await page.getByRole("button", { name: "Изменить кадр", exact: true }).click();
   const crop = page.getByRole("dialog", { name: "Кадр баннера", exact: true });
-  const frame = await crop.locator(".banner-crop-surface").boundingBox();
+  const surface = crop.locator(".banner-crop-surface");
+  await photoLoaded(surface);
+  await surface.hover();
+  const frame = await surface.boundingBox();
   expect(Math.abs((frame?.width ?? 0) - initial.width)).toBeLessThan(1);
   expect(frame?.height).toBe(144);
   if (!frame) throw new Error("Нет рамки кадра");
-  await photoLoaded(crop.locator(".banner-crop-surface"));
-  const beforeDrag = await crop.locator("img").boundingBox();
+  const imageTop = () =>
+    surface.evaluate(
+      (element) =>
+        (element.querySelector("img")?.getBoundingClientRect().top ?? 0) - element.getBoundingClientRect().top,
+    );
+  const beforeDrag = await imageTop();
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
   await page.mouse.down();
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2 + 12, { steps: 3 });
   await page.mouse.up();
-  await expect
-    .poll(async () => ((await crop.locator("img").boundingBox())?.y ?? 0) - (beforeDrag?.y ?? 0))
-    .toBeCloseTo(12, 0);
+  await expect.poll(async () => (await imageTop()) - beforeDrag).toBeCloseTo(12, 0);
   await crop.getByRole("button", { name: "Отмена", exact: true }).click();
   expect(await art(live)).toEqual(initial);
   await page.getByRole("button", { name: "Изменить кадр", exact: true }).click();
