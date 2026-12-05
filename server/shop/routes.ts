@@ -22,6 +22,7 @@ import { receivingRoutes } from "../modules/fulfillment/routes";
 import { sellerReceivingRoutes } from "../modules/fulfillment/seller-routes";
 import { resolveFulfillment } from "../modules/fulfillment/service";
 import { storefrontReceiving } from "../modules/fulfillment/storefront-receiving";
+import { materialPublicRoutes, materialSellerRoutes } from "../modules/materials/routes";
 import { mediaRoutes } from "../modules/media/routes";
 import { buyerChatRoutes, sellerChatRoutes } from "../modules/order-chat/routes";
 import { personalOfferRoutes } from "../modules/personal-offers/routes";
@@ -92,6 +93,8 @@ export function shopRoutes() {
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)
       .route("/profile", profileRoutes)
+      .route("/materials", materialPublicRoutes)
+      .route("/seller/materials", materialSellerRoutes)
       .route("/catalog", catalogRoutes)
       .route("/media", mediaRoutes)
       // Demo/localhost-only availability probe, not the cashback product (A4).

@@ -137,6 +137,11 @@ export const mediaRoutes = new Hono<MediaRouterEnv>()
             .toArray().length
         )
           throw new ApiError("FORBIDDEN", "Чек уже используется в заказе");
+        if (
+          input.action === "delete" &&
+          c.env.storage.sql.exec("SELECT 1 FROM materials WHERE photo_id=? LIMIT 1", record.id).toArray().length
+        )
+          throw new ApiError("FORBIDDEN", "Фото используется материалом витрины");
         const cropPosition = input.action === "attach" ? input.cropPosition : undefined;
         if (cropPosition && record.purpose !== "product")
           throw new ApiError("VALIDATION", "Кадр настраивается для фото товара или категории");

@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Header } from "../../../../app/shell/Header";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { Screen } from "../../../../app/shell/Screen";
@@ -13,6 +13,10 @@ import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
 import { ListItem } from "../../../../ui/ListItem";
 import { Sheet } from "../../../../ui/Sheet";
+import { loadMaterialRoutes } from "../../../materials";
+
+const MaterialRoutes = lazy(() => loadMaterialRoutes().then((m) => ({ default: m.MaterialRoutes })));
+
 import { useCabinet } from "../../api";
 import { useCatalogAccess } from "../../catalog-api";
 import { CabinetLogin } from "../CabinetLogin";
@@ -20,20 +24,15 @@ import type { CatalogFrame } from "./CatalogEditorFrame";
 import { GroupRoute, ProductRoute } from "./CatalogEditorRoutes";
 import { CatalogGroups } from "./CatalogGroups";
 import { CatalogProducts } from "./CatalogProducts";
+import { catalogScreenTitle, catalogSections as sections } from "./catalog-screen-title";
 import { useCatalogNav } from "./navigation";
 import { Showcase } from "./Showcase";
-
-const sections = [
-  ["products", "Товары"],
-  ["categories", "Категории"],
-  ["brands", "Бренды"],
-] as const;
 
 export function SellerCatalogScreen() {
   const nav = useCatalogNav();
   const params = nav.location.pathname.split("/");
   const section = sections.find(([name]) => name === params[2]);
-  const type = section?.[0] ?? "showcase";
+  const type = params[2] === "collections" || params[2] === "banners" ? params[2] : (section?.[0] ?? "showcase");
   const id = params[3] ? decodeURIComponent(params[3]) : undefined;
   const store = nav.params.get("store") ?? undefined;
   const scopedCategory = nav.params.get("category");
@@ -49,22 +48,7 @@ export function SellerCatalogScreen() {
   const tried = useRef(false);
   const login = cabinet.error instanceof HttpError && cabinet.error.status === 401;
   const denied = cabinet.error instanceof HttpError && cabinet.error.status === 403;
-  const title =
-    type === "showcase"
-      ? "Витрина"
-      : !id
-        ? (section?.[1] ?? "Товары")
-        : type === "products"
-          ? id === "new"
-            ? "Новый товар"
-            : "Редактировать товар"
-          : type === "categories"
-            ? id === "new"
-              ? "Новая категория"
-              : "Редактировать категорию"
-            : id === "new"
-              ? "Новый бренд"
-              : "Редактировать бренд";
+  const title = catalogScreenTitle(type, id, section?.[1]);
 
   const frame: CatalogFrame = (children, footer, header) => (
     <div className={editor ? "[--tab-height:0]" : undefined}>
@@ -170,7 +154,7 @@ export function SellerCatalogScreen() {
   const current = cabinet.data.current;
   return (
     <CatalogContent
-      key={`${current.slug}:${type}:${id ?? ""}`}
+      key={`${current.slug}:${cabinet.data.telegramId}:${type}:${id ?? ""}`}
       store={current.slug}
       storefront={current.storefrontUrl}
       account={cabinet.data.telegramId}
@@ -194,7 +178,7 @@ function CatalogContent({
   promoZone,
 }: {
   store: string;
-  type: "products" | SellerGroupKind | "showcase";
+  type: "products" | SellerGroupKind | "showcase" | "collections" | "banners";
   id?: string;
   frame: CatalogFrame;
   storefront: string;
@@ -219,6 +203,21 @@ function CatalogContent({
       </>,
       canWrite ? footer : undefined,
       header,
+    );
+  if (type === "collections" || type === "banners")
+    return canWrite ? (
+      <Suspense fallback={null}>
+        <MaterialRoutes
+          store={store}
+          account={account}
+          kind={type}
+          id={id}
+          frame={withAccess}
+          storefront={storefront}
+        />
+      </Suspense>
+    ) : (
+      frame(<EmptyState title="Недостаточно прав" />)
     );
   if (type === "showcase") return <Showcase store={store} canWrite={canWrite} frame={withAccess} />;
   if (type === "products")

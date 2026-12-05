@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerProduct, SellerProductInput, SellerStockInput } from "../../../../shared/contracts/seller-catalog";
 import { HttpError } from "../../../../shared/http-error";
-import { type BulkResult, type ProductSave, useCatalogCommand, useCatalogGroups } from "../../catalog-api";
+import { type ProductSave, useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import { useCatalogPhotos } from "./CatalogPhotos";
 import { useCatalogNav } from "./navigation";
 import { initialProductText } from "./ProductFields";
@@ -34,9 +34,8 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
   const categories = useCatalogGroups(store, "categories");
   const brands = useCatalogGroups(store, "brands");
   const save = useCatalogCommand<ProductSave>(store);
-  const remove = useCatalogCommand<BulkResult>(store);
   const toast = useToast();
-  const busy = save.isPending || remove.isPending;
+  const busy = save.isPending;
   const disabled = !canWrite || busy;
   const dirty =
     canWrite &&
@@ -214,7 +213,6 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
     save,
     saveMessage,
     pricePreview,
-    remove,
     toast,
     busy,
     disabled,

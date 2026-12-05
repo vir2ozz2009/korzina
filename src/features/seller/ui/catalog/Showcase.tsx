@@ -102,6 +102,12 @@ function Mosaic({
       onSave={save}
     >
       {!canWrite && <p className="text-meta">Только просмотр</p>}
+      {canWrite && (
+        <>
+          <ListItem title="Подборки" onClick={() => nav.open("/seller/collections", { store })} />
+          <ListItem title="Баннеры" onClick={() => nav.open("/seller/banners", { store })} />
+        </>
+      )}
       <ListItem title="Цвет витрины" onClick={() => nav.open("/seller/shop-color", { store })} />
       {!rows.length ? (
         <EmptyState title="Нет категорий на витрине" />

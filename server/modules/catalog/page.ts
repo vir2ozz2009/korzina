@@ -11,7 +11,7 @@ export async function readPage(
   offers: (ids: string[]) => Promise<ReturnType<typeof readLive>>,
   select: (request: CatalogListInput) => Promise<ReturnType<typeof readSelection>>,
 ) {
-  if (usesLiveSelection(input)) {
+  if (usesLiveSelection(input) || input.scope.startsWith("collection:")) {
     const { ids, count, next, catalogVersion } = await select(input);
     const data = await document({
       limit: 16,

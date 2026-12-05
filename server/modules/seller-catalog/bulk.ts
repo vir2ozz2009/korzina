@@ -3,6 +3,7 @@ import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import type { ShopEnv } from "../../shop/env";
 import { pauseUntil } from "../catalog/sale-pause";
+import { confirmMaterialLinks } from "../materials/read";
 import { catalogVersion, sellerProduct } from "./products-read";
 import { categoryForWrite, deleteSellerProduct, stockConflict } from "./products-write";
 
@@ -13,6 +14,8 @@ type Failure = { id: string; code: string; name?: string; conflicts?: ReturnType
 
 export function runCatalogBulk({ storage, timeZone }: Shop, input: SellerBulkInput) {
   const { action, products } = input;
+  if (action.kind === "delete")
+    for (const row of products) confirmMaterialLinks(storage, row.id, input.linksVersions?.[row.id]);
   const ids = JSON.stringify(products.map((row) => row.id));
   const existing = new Map(
     storage.sql

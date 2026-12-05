@@ -31,5 +31,13 @@ export function useCatalogNav(store?: string) {
         requestAnimationFrame(() => window.scrollTo({ top: sellerHistory.position(next), behavior: "instant" })),
       );
   }
-  return { location, params, href, open, openCustomer, leave };
+  function returnTo(path: string) {
+    const destination = href(path);
+    void router
+      .navigate({ href: destination, replace: true, ignoreBlocker: true, resetScroll: false })
+      .then(() =>
+        requestAnimationFrame(() => window.scrollTo({ top: sellerHistory.position(destination), behavior: "instant" })),
+      );
+  }
+  return { location, params, href, open, openCustomer, leave, returnTo };
 }

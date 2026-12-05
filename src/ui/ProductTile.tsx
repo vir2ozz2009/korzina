@@ -6,6 +6,7 @@ import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { imageSource, type ProductImageValue } from "./product-image";
 export interface ProductTileProps extends PriceProps {
+  readOnly?: boolean;
   favoriteLabel?: string;
   priceReason?: string;
   name: string;
@@ -22,6 +23,7 @@ export interface ProductTileProps extends PriceProps {
 }
 export function ProductTile({
   name,
+  readOnly,
   favoriteLabel,
   priceReason,
   unit,
@@ -101,7 +103,7 @@ export function ProductTile({
           )}
         </div>
         {priceReason && <p className="favorite-muted">{priceReason}</p>}
-        {cart.max > 0 || cart.value > 0 ? (
+        {readOnly ? null : cart.max > 0 || cart.value > 0 ? (
           <AddToCart {...cart} />
         ) : (
           <p className="flex min-h-(--control-md) items-center justify-center rounded-pill bg-input text-small text-muted-foreground">
