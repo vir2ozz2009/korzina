@@ -1,4 +1,5 @@
 import type { Material, MaterialKind } from "../../../src/shared/contracts/materials";
+import { bannerBackground } from "../../../src/shared/contracts/materials";
 import { ApiError } from "../../../src/shared/errors";
 import { documentImage } from "../catalog/images";
 import { materialPhotoJsonSql } from "./photos";
@@ -60,6 +61,7 @@ export function materialOf(row: MaterialRow, shopId: string, now = Date.now()): 
     status = "Не показывается: подборка скрыта или пуста";
   return {
     ...data,
+    bannerBackground: bannerBackground.safeParse(data.bannerBackground).data ?? "white",
     id: row.id,
     kind: row.kind,
     photoId: row.photo_id,

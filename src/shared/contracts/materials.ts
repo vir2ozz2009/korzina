@@ -3,6 +3,8 @@ import { catalogImageContract } from "./catalog";
 
 export const materialKind = z.enum(["collections", "banners"]);
 export type MaterialKind = z.infer<typeof materialKind>;
+export const bannerBackground = z.enum(["white", "rose", "peach", "mint", "lilac", "blue", "sand", "dark"]);
+export type BannerBackground = z.infer<typeof bannerBackground>;
 const id = z.string().min(1).max(120);
 const count = (value: string) => [...new Intl.Segmenter("ru", { granularity: "grapheme" }).segment(value)].length;
 const title = z
@@ -30,6 +32,7 @@ export const materialDraft = z.object({
   photoOrigin: z.enum(["product", "upload"]).default("product"),
   crop: materialCrop.default({ x: 0.5, y: 0.5, scale: 1 }),
   bannerView: z.enum(["side", "full", "image"]).default("side"),
+  bannerBackground: bannerBackground.default("white"),
   action: z.enum(["none", "product", "collection"]).default("none"),
   targetId: id.nullable().default(null),
   endDate: z.iso.date().nullable().default(null),

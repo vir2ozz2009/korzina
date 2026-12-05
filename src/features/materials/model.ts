@@ -9,6 +9,7 @@ export const emptyMaterial = (): MaterialDraft => ({
   photoOrigin: "product",
   crop: { x: 0.5, y: 0.5, scale: 1 },
   bannerView: "side",
+  bannerBackground: "white",
   action: "none",
   targetId: null,
   endDate: null,
