@@ -19,11 +19,11 @@ export function CollectionsScreen() {
       onLoadMore={query.hasNextPage ? () => void query.fetchNextPage() : undefined}
       loadingMore={query.isFetchingNextPage}
     >
-      <div className="col-span-2">
+      <div className="collections14 col-span-2 -mx-3 -mt-3 p-3">
         <QueryBoundary query={query} template="catalog">
           {() =>
             items.length ? (
-              <div className="collections14 grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {items.map((m) => (
                   <CollectionCard
                     large

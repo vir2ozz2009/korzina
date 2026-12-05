@@ -71,7 +71,7 @@ export function BannerCrop({
       <p className="text-meta text-muted-foreground">Двигайте фото пальцем, увеличивайте щипком</p>
       <div
         ref={frame}
-        className="banner-crop-surface relative h-40 touch-none overflow-hidden rounded-xl bg-input ring-2 ring-primary"
+        className="banner-crop-surface relative h-40 touch-none overflow-hidden rounded-xl bg-input after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:border-2 after:border-primary"
         style={{
           width: frameWidth,
           maxWidth: "100%",
@@ -124,7 +124,7 @@ export function BannerCrop({
           }}
         />
         {bannerViewOf(m) !== "image" && (
-          <div className="banner-crop-zone pointer-events-none absolute right-2 bottom-2 left-2 rounded-sm border border-dashed border-primary-foreground bg-foreground/20 px-3 py-4 text-left text-material-banner text-primary-foreground">
+          <div className="banner-crop-zone pointer-events-none absolute right-2 bottom-2 left-2 rounded-sm border border-dashed border-primary-foreground bg-foreground/20 px-3 py-4 text-left text-material-banner leading-5 text-primary-foreground [text-shadow:var(--material-banner-shadow)]">
             здесь будет текст
           </div>
         )}

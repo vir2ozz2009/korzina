@@ -45,6 +45,7 @@ import m0043 from "./0043_referrals.sql?raw";
 import m0044 from "./0044_regular_orders.sql?raw";
 import m0045 from "./0045_regular_order_index.sql?raw";
 import m0046 from "./0046_materials.sql?raw";
+import m0047 from "./0047_material_photo_profile.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -97,5 +98,6 @@ export const migrations = {
     m0044,
     m0045,
     m0046,
+    m0047,
   },
 };

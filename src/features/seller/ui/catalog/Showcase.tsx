@@ -102,12 +102,7 @@ function Mosaic({
       onSave={save}
     >
       {!canWrite && <p className="text-meta">Только просмотр</p>}
-      {canWrite && (
-        <>
-          <ListItem title="Подборки" onClick={() => nav.open("/seller/collections", { store })} />
-          <ListItem title="Баннеры" onClick={() => nav.open("/seller/banners", { store })} />
-        </>
-      )}
+
       <ListItem title="Цвет витрины" onClick={() => nav.open("/seller/shop-color", { store })} />
       {!rows.length ? (
         <EmptyState title="Нет категорий на витрине" />
@@ -187,6 +182,20 @@ function Mosaic({
             </fieldset>
           )}
         </>
+      )}
+      {canWrite && (
+        <div className="showcase14 space-y-3">
+          <ListItem
+            title="Подборки"
+            subtitle="Товары по теме"
+            onClick={() => nav.open("/seller/collections", { store })}
+          />
+          <ListItem
+            title="Баннеры"
+            subtitle="Крупные карточки на главной"
+            onClick={() => nav.open("/seller/banners", { store })}
+          />
+        </div>
       )}
       {command.error && <p role="alert">{command.error.message}</p>}
     </CatalogEditorFrame>

@@ -2,8 +2,8 @@ import type { Material, MaterialDraft, MaterialKind } from "../../../src/shared/
 import { ApiError } from "../../../src/shared/errors";
 import type { ShopEnv } from "../../shop/env";
 import { documentImage } from "../catalog/images";
-import { mediaJsonSql } from "../catalog/queries";
 import { readDocument, readLive, readProduct } from "../catalog/service";
+import { materialPhotoJsonSql } from "./photos";
 import { buyable, readHomeMaterials, readMaterial } from "./read";
 
 export function previewMaterial(
@@ -59,7 +59,7 @@ export function previewMaterial(
   const image = photoId
     ? storage.sql
         .exec<{ image: string }>(
-          `SELECT ${mediaJsonSql} AS image FROM media m WHERE m.id=? AND m.purpose='product' AND m.ready=1 AND (m.status='attached' OR (m.status='temp' AND m.owner=?)) AND (m.expires_at IS NULL OR m.expires_at>?)`,
+          `SELECT ${materialPhotoJsonSql} AS image FROM media m WHERE m.id=? AND m.purpose='product' AND m.ready=1 AND (m.status='attached' OR (m.status='temp' AND m.owner=?)) AND (m.expires_at IS NULL OR m.expires_at>?)`,
           photoId,
           `seller:${actor}`,
           Date.now(),

@@ -15,7 +15,8 @@ test("14.2: вложенная подборка, закрытый просмот
     collection = `Завтрак ${suffix.slice(-6)}`;
   let bannerId = "",
     collectionId = "",
-    lostId = "";
+    lostId = "",
+    productId = "";
   const command = (path: string, input: unknown) =>
     seller.request.post(`/api/seller/materials${path}?shop=test2&store=test2`, {
       data: input,
@@ -24,6 +25,28 @@ test("14.2: вложенная подборка, закрытый просмот
     });
   try {
     expect((await seller.request.post("/__e2e/test2/seller")).status()).toBe(204);
+    const productName = `Товар 14.2 ${suffix.slice(-6)}`;
+    const product = await seller.request.post("/api/seller/catalog/products?store=test2", {
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      data: {
+        name: productName,
+        description: "",
+        ingredients: "",
+        storageNotes: "",
+        categoryId: null,
+        brandId: null,
+        status: "selling",
+        recommendations: "off",
+        recommendationIds: [],
+        photos: [],
+        variants: [
+          { name: "1 шт.", priceMinor: 45000, oldPriceMinor: null, visible: true, stock: null },
+          { name: "2 шт.", priceMinor: 90000, oldPriceMinor: null, visible: true, stock: null },
+        ],
+      },
+    });
+    expect(product.ok()).toBeTruthy();
+    productId = (await product.json()).product.id;
     const page = await seller.newPage();
     await page.goto("/seller/banners/new?shop=test2&store=test2");
     await page.getByLabel("Заголовок", { exact: true }).fill(title);
@@ -36,8 +59,8 @@ test("14.2: вложенная подборка, закрытый просмот
     await nested.getByLabel("Название", { exact: true }).fill(collection);
     await nested.getByRole("button", { name: "Добавить товары" }).click();
     const picker = page.getByRole("dialog", { name: "Добавить товары", exact: true });
-    const first = picker.getByRole("checkbox").first();
-    await first.check();
+    await picker.getByLabel("Поиск по каталогу", { exact: true }).fill(productName);
+    await picker.getByRole("checkbox", { name: productName, exact: true }).check();
     await picker.getByRole("button", { name: /Готово · 1/ }).click();
     const created = page.waitForResponse(
       (r) => r.url().includes("/api/seller/materials/collections?") && r.request().method() === "POST",
@@ -117,6 +140,21 @@ test("14.2: вложенная подборка, закрытый просмот
       });
       if (row.ok())
         await command(`/collections/${collectionId}/delete`, { expectedVersion: (await row.json()).version });
+    }
+    if (productId) {
+      const row = await seller.request.get(`/api/seller/catalog/products/${productId}?store=test2`);
+      if (row.ok()) {
+        const links = await seller.request.get(`/api/seller/materials/links/${productId}?store=test2`);
+        const removed = await seller.request.post("/api/seller/catalog/bulk?store=test2", {
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+          data: {
+            action: { kind: "delete" },
+            products: [{ id: productId, revision: (await row.json()).revision }],
+            linksVersions: { [productId]: (await links.json()).version },
+          },
+        });
+        expect(removed.ok()).toBeTruthy();
+      }
     }
     await Promise.all([seller.close(), buyer.close()]);
   }

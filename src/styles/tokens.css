@@ -157,6 +157,7 @@
   --radius-pill: var(--radius-pill);
   --shadow-float: var(--shadow-float);
   --shadow-sheet: var(--shadow-sheet);
+  --material-view-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
   --material-banner-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --material-collection-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;

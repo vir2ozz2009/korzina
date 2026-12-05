@@ -18,7 +18,11 @@ export const materials = sqliteTable(
     version: integer("version").notNull().default(0),
     position: integer("position").notNull(),
   },
-  (t) => [index("materials_order_idx").on(t.kind, t.position, t.id), index("materials_target_idx").on(t.targetId)],
+  (t) => [
+    index("materials_order_idx").on(t.kind, t.position, t.id),
+    index("materials_target_idx").on(t.targetId),
+    index("materials_photo_idx").on(t.photoId),
+  ],
 );
 export const collectionProducts = sqliteTable(
   "collection_products",

@@ -23,7 +23,7 @@ export function analyzeMaterialPixels(width: number, height: number, pixels: Uin
         (c) => (pixels[offset + c] * pixels[offset + 3]) / 255 + 255 * (1 - pixels[offset + 3] / 255),
       );
       const cell = Math.min(15, Math.floor((y / height) * 16)) * 16 + Math.min(15, Math.floor((x / width) * 16));
-      for (let c = 0; c < 3; c++) cells[cell][c] = Math.max(cells[cell][c], rgb[c]);
+      for (let c = 0; c < 3; c++) cells[cell][c] = Math.max(cells[cell][c], Math.ceil(rgb[c]));
       if (x < Math.max(1, width * 0.04)) {
         const band = Math.min(7, Math.floor((y / height) * 8));
         counts[band]++;

@@ -145,6 +145,8 @@ export function changeMaterial(env: Shop, kind: MaterialKind, id: string, input:
   version(before.version, input.expectedVersion);
   if (kind === "collections") confirmMaterialLinks(env.storage, id, input.linksVersion);
   if (remove) {
+    if (kind === "collections")
+      env.storage.sql.exec("UPDATE materials SET target_name=? WHERE target_id=? AND kind='banners'", before.title, id);
     env.storage.sql.exec("DELETE FROM materials WHERE id=?", id);
     env.storage.sql.exec("UPDATE material_orders SET version=version+1 WHERE kind=?", kind);
     if (before.photoId) retireUnusedPhotos(env.storage, [before.photoId]);

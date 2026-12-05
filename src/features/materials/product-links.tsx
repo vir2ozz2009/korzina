@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { materialLinksMessage } from "../../shared/material-links";
 import { Button } from "../../ui/Button";
 import type { Links } from "./request";
 export function useProductMaterialLinks(store: string, ids: string[], enabled = true) {
@@ -23,7 +24,7 @@ export function useProductMaterialLinks(store: string, ids: string[], enabled = 
 export function ProductMaterialWarning({ links }: { links: { title: string }[] }) {
   return links.length ? (
     <p className="text-small text-muted-foreground">
-      К товару ведут {links.length} баннера — они перестанут показываться: {links.map((l) => l.title).join(", ")}
+      {materialLinksMessage("product", links.length)}: {links.map((l) => l.title).join(", ")}
     </p>
   ) : null;
 }

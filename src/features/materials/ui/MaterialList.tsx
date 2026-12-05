@@ -41,7 +41,7 @@ export function MaterialList({
     setMoves([...moves, { id, beforeId: delta < 0 ? ordered[to].id : (ordered[to + 1]?.id ?? null) }]);
   }
   return (
-    <div className="seller-list14 space-y-3">
+    <div className="seller-list14 -mx-3 -mt-3 space-y-3 p-3">
       <Button full icon={<Plus size={20} />} disabled={command.locked} onClick={() => open("new")}>
         Создать
       </Button>
@@ -99,7 +99,7 @@ export function MaterialList({
                       <Image size={18} />
                     </span>
                   )}
-                  <span className="row-text flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere] [&_small]:text-small [&_small]:text-muted-foreground">
+                  <span className="row-text flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere] [&_small]:text-body [&_small]:text-muted-foreground">
                     <span className="text-label">{materialLabel(m)}</span>
                     <small>
                       {kind === "collections"

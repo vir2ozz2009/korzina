@@ -1,5 +1,5 @@
 import { bootstrap } from "../../app/bootstrap";
-import type { Material, MaterialDraft, MaterialKind } from "../../shared/contracts/materials";
+import type { Material, MaterialDraft } from "../../shared/contracts/materials";
 import type { MaterialVisual } from "../../ui/material";
 export const emptyMaterial = (): MaterialDraft => ({
   title: "",
@@ -25,6 +25,7 @@ export function visual(m: MaterialDraft & { photo?: Material["photo"] }): Materi
   const src = photo?.original.src ?? "";
   return {
     ...m,
+    photoProfile: photo?.materialProfile,
     photo:
       /^(https?:)?\/\//.test(src) || src.startsWith("/seed/")
         ? src
@@ -33,4 +34,3 @@ export function visual(m: MaterialDraft & { photo?: Material["photo"] }): Materi
           : "",
   };
 }
-export const titleFor = (kind: MaterialKind) => (kind === "collections" ? "Подборки" : "Баннеры");

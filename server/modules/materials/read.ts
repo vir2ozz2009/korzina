@@ -1,7 +1,7 @@
 import type { Material, MaterialKind } from "../../../src/shared/contracts/materials";
 import { ApiError } from "../../../src/shared/errors";
 import { documentImage } from "../catalog/images";
-import { mediaJsonSql } from "../catalog/queries";
+import { materialPhotoJsonSql } from "./photos";
 
 export const buyable = "p.published=1 AND p.visible=1 AND p.available_price IS NOT NULL";
 const countSql = (alias: string) =>
@@ -16,7 +16,7 @@ export const materialSelect = `SELECT a.*, (SELECT count(*) FROM collection_prod
  (SELECT CASE WHEN ${buyable} THEN 1 ELSE 0 END FROM products p WHERE p.id=a.target_id) AS product_available,
  (SELECT json_extract(data,'$.title') FROM materials WHERE id=a.target_id AND kind='collections') AS collection_name,
  (SELECT published AND ${countSql("t")}>0 FROM materials t WHERE t.id=a.target_id AND t.kind='collections') AS collection_available,
- (SELECT ${mediaJsonSql} FROM media m WHERE m.id=coalesce(a.photo_id,CASE WHEN a.kind='collections' THEN ${autoPhoto} END)
+ (SELECT ${materialPhotoJsonSql} FROM media m WHERE m.id=coalesce(a.photo_id,CASE WHEN a.kind='collections' THEN ${autoPhoto} END)
  AND m.status='attached' AND m.ready=1) AS image
  FROM materials a`;
 export type MaterialRow = {
@@ -163,7 +163,7 @@ export function readHomeMaterials(storage: DurableObjectStorage, shopId: string)
 export function materialLinks(storage: DurableObjectStorage, targetId: string) {
   const links = storage.sql
     .exec<{ id: string; title: string; version: number }>(
-      "SELECT id,json_extract(data,'$.title') AS title,version FROM materials WHERE kind='banners' AND target_id=? ORDER BY id",
+      "SELECT id,CASE WHEN json_extract(data,'$.bannerView')='image' THEN 'Баннер без текста' ELSE json_extract(data,'$.title') END AS title,version FROM materials WHERE kind='banners' AND target_id=? ORDER BY id",
       targetId,
     )
     .toArray();
@@ -177,7 +177,7 @@ export function confirmMaterialLinks(storage: DurableObjectStorage, targetId: st
 export function productMaterialLinks(storage: DurableObjectStorage, ids: string[]) {
   const rows = storage.sql
     .exec<{ id: string; title: string; version: number; target: string }>(
-      "SELECT id,json_extract(data,'$.title') AS title,version,target_id AS target FROM materials WHERE kind='banners' AND target_id IN (SELECT value FROM json_each(?)) ORDER BY id",
+      "SELECT id,CASE WHEN json_extract(data,'$.bannerView')='image' THEN 'Баннер без текста' ELSE json_extract(data,'$.title') END AS title,version,target_id AS target FROM materials WHERE kind='banners' AND target_id IN (SELECT value FROM json_each(?)) ORDER BY id",
       JSON.stringify(ids),
     )
     .toArray();

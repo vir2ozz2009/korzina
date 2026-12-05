@@ -1,5 +1,6 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { ContentBox, CropPosition, MediaPurpose } from "../../../src/shared/contracts/media";
+import type { PhotoProfile } from "../../../src/shared/material-photo";
 
 export const media = sqliteTable(
   "media",
@@ -12,6 +13,7 @@ export const media = sqliteTable(
     bytes: integer("bytes").notNull(),
     mime: text("mime").notNull(),
     edgeColor: text("edge_color"),
+    materialProfile: text("material_profile", { mode: "json" }).$type<PhotoProfile>(),
     contentBox: text("content_box", { mode: "json" }).$type<ContentBox>(),
     cropPosition: text("crop_position", { mode: "json" }).$type<CropPosition>(),
     width: integer("width"),

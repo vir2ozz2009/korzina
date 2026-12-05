@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
+import { bootstrap } from "../../app/bootstrap";
 import type { catalogListContract, catalogProductContract } from "../../shared/contracts/catalog";
 import type { CatalogFilters } from "../../shared/contracts/catalog-list";
 import type { MaterialDraft, MaterialKind } from "../../shared/contracts/materials";
@@ -62,7 +63,13 @@ export function useInvalidateMaterials(store: string) {
   const client = useQueryClient();
   return () => {
     void client.invalidateQueries({ queryKey: root(store) });
-    void client.invalidateQueries({ queryKey: ["shop"] });
+    if (bootstrap?.slug === store)
+      void client.invalidateQueries({
+        queryKey: ["shop"],
+        predicate: ({ queryKey }) =>
+          ["materials-home", "collections", "collection"].includes(String(queryKey[2])) ||
+          (queryKey[2] === "product-list" && String(queryKey[3]).startsWith("collection:")),
+      });
   };
 }
 

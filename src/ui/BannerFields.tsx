@@ -1,4 +1,5 @@
 import { Image } from "lucide-react";
+import { viewShadeStyle } from "../shared/material-art";
 import { bannerViewOf } from "./BannerCard";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -50,14 +51,19 @@ export function BannerFields({
                   })
                 }
               >
-                <span className={`view-art view-${value} relative mb-2 block h-12 overflow-hidden rounded-sm bg-input`}>
+                <span
+                  className={`view-art view-${value} relative mb-2 block h-12 overflow-hidden rounded-sm ${value === "side" ? "bg-background" : "bg-input"}`}
+                >
                   <img
-                    className={`absolute inset-0 h-full w-full object-cover ${value === "side" ? "left-1/2 w-1/2 object-contain" : ""}`}
+                    className={`absolute inset-0 h-full ${value === "side" ? "left-1/2 w-1/2 object-contain [mask-image:linear-gradient(to_right,transparent,black_30%)]" : "w-full object-cover"}`}
                     src={m.photo}
                     alt=""
                   />
+                  {value === "full" && <span className="absolute inset-0" style={viewShadeStyle()} />}
                   {value !== "image" && (
-                    <span className="view-lines absolute bottom-2.5 left-2 h-2.5 w-[48%] border-y-[0.1875rem] border-primary-foreground" />
+                    <span
+                      className={`view-lines absolute left-2 h-2.5 border-y-[0.1875rem] ${value === "side" ? "bottom-[1.125rem] w-[35%] border-foreground" : "bottom-2.5 z-1 w-[48%] border-primary-foreground [filter:var(--material-view-shadow)]"}`}
+                    />
                   )}
                 </span>
                 <span className="block min-h-8 text-small font-semibold">{label}</span>
@@ -93,12 +99,12 @@ export function BannerFields({
           </Button>
         )}
         {(error === "Добавьте фото" || (!m.photo && imageOnly)) && (
-          <p role="alert" className="field-error">
+          <p role="alert" className="field-error text-small leading-5 text-status-danger-foreground">
             Добавьте фото
           </p>
         )}
         {photoError && (
-          <p role="alert" className="field-error">
+          <p role="alert" className="field-error text-small leading-5 text-status-danger-foreground">
             Не удалось загрузить фото. Попробуйте ещё раз
           </p>
         )}
@@ -131,7 +137,11 @@ export function BannerFields({
           />
           <p className="text-small text-muted-foreground">{count(m.text)} / 60</p>
           {!fits && (
-            <p role="alert" className="field-error" id="banner-fit-error">
+            <p
+              role="alert"
+              className="field-error text-small leading-5 text-status-danger-foreground"
+              id="banner-fit-error"
+            >
               Текст не помещается — сократите
             </p>
           )}

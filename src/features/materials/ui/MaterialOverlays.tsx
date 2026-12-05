@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { MaterialKind } from "../../../shared/contracts/materials";
+import { materialLinksMessage } from "../../../shared/material-links";
 import { BannerCrop } from "../../../ui/BannerCrop";
 import { Dialog } from "../../../ui/Dialog";
 import { Input } from "../../../ui/Input";
@@ -167,7 +168,7 @@ export function MaterialOverlays({
         title={e.confirm === "delete" ? "Удалить?" : "Скрыть подборку?"}
         description={
           kind === "collections" && e.links.data?.links.length
-            ? `К подборке ведут ${e.links.data.links.length} баннера — они перестанут показываться: ${e.links.data.links.map((l) => l.title).join(", ")}`
+            ? `${materialLinksMessage("collection", e.links.data.links.length)}: ${e.links.data.links.map((l) => l.title).join(", ")}`
             : "Действие потребуется подтвердить."
         }
         confirm={e.confirm === "delete" ? "Удалить" : "Скрыть"}

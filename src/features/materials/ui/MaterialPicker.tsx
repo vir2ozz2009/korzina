@@ -105,9 +105,13 @@ export function CollectionPicker({
         if (!v) onCancel();
       }}
     >
-      <Button full className="nested-collection-create" variant="ghost" onClick={onNew}>
-        + Новая подборка
-      </Button>
+      <button
+        type="button"
+        className="nested-collection-create flex min-h-14 w-full items-center gap-3 py-1.5 text-left text-body text-primary-strong"
+        onClick={onNew}
+      >
+        <span className="flex-1">+ Новая подборка</span>
+      </button>
       <QueryBoundary query={query} template="list">
         {() =>
           query.data?.pages

@@ -64,7 +64,7 @@ export function MaterialEditor({
   const storeUrl = new URL(storefront);
   if (storeUrl.searchParams.has("shop")) url.searchParams.set("shop", storeUrl.searchParams.get("shop") ?? store);
   const body = (
-    <div className="form14 space-y-3">
+    <div className="form14 -mx-3 -mt-3 space-y-3 p-3">
       {initial && (
         <div>
           <StatusPill tone={initial.status === "Показывается" ? "success" : "neutral"}>{initial.status}</StatusPill>
@@ -181,7 +181,7 @@ export function MaterialEditor({
       )}
       {e.error && (
         <Card>
-          <p role="alert" className="field-error">
+          <p role="alert" className="field-error text-small leading-5 text-status-danger-foreground">
             {e.error}
           </p>
           {onRefresh && (

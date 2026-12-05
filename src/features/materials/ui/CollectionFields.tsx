@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Image, Plus, X } from "lucide-react";
+import { ArrowUp, Image, Plus, X } from "lucide-react";
 import { bootstrap } from "../../../app/bootstrap";
 import type { MaterialDraft } from "../../../shared/contracts/materials";
 import { Button } from "../../../ui/Button";
@@ -69,13 +69,6 @@ export function CollectionFields({
                 <ArrowUp size={18} />
               </IconButton>
               <IconButton
-                aria-label={`Ниже: ${p?.name ?? ""}`}
-                disabled={i === draft.products.length - 1}
-                onClick={() => move(id, 1)}
-              >
-                <ArrowDown size={18} />
-              </IconButton>
-              <IconButton
                 aria-label={`Убрать: ${p?.name ?? ""}`}
                 onClick={() => patch({ products: draft.products.filter((x) => x !== id) })}
               >
@@ -88,7 +81,7 @@ export function CollectionFields({
           Добавить товары
         </Button>
         {error && (
-          <p role="alert" className="field-error">
+          <p role="alert" className="field-error text-small leading-5 text-status-danger-foreground">
             {error}
           </p>
         )}

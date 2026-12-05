@@ -4,8 +4,7 @@ import { bannerStyle, bottomShadeStyle, pictureGeometry, shadeFor } from "../sha
 import type { BannerView, MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 export const bannerViewOf = (m: Material): BannerView => m.bannerView || (m.photoOrigin === "upload" ? "full" : "side");
-export const bannerLabel = (m: Material) =>
-  bannerViewOf(m) === "image" ? "Баннер без текста" : m.title || "Новый баннер";
+const bannerLabel = (m: Material) => (bannerViewOf(m) === "image" ? "Баннер без текста" : m.title || "Новый баннер");
 export function BannerCard({
   material: m,
   onOpen,
@@ -137,7 +136,7 @@ export function BannerCard({
       )}
     </>
   );
-  const className = `banner-card banner3 banner3-${effective} relative isolate block h-40 w-full shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-background text-left text-foreground ${hasPhoto ? "has-photo border-0" : ""}`;
+  const className = `banner-card banner3 banner3-${effective} relative isolate block h-40 w-full shrink-0 snap-start overflow-hidden rounded-xl bg-background text-left ${hasPhoto ? "has-photo border-0 text-primary-foreground" : "border border-border text-foreground"}`;
   return linked && onOpen && !decoration ? (
     <button
       ref={(node) => {

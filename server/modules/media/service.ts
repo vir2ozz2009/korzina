@@ -56,6 +56,7 @@ export async function uploadMedia(
     const reserved: MediaRecord = {
       id: crypto.randomUUID(),
       edgeColor: metadata.edgeColor ?? null,
+      materialProfile: metadata.materialProfile ?? null,
       contentBox: metadata.contentBox ?? null,
       cropPosition: null,
       width: metadata.width ?? null,
