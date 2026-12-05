@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerBulkInput, SellerProduct, SellerProductRow } from "../../../../shared/contracts/seller-catalog";
 import { Button } from "../../../../ui/Button";
@@ -8,28 +8,9 @@ import { ListItem } from "../../../../ui/ListItem";
 import { Radio } from "../../../../ui/Radio";
 import { Sheet } from "../../../../ui/Sheet";
 import { type BulkResult, fetchCatalogProduct, useCatalogCommand, useCatalogGroups } from "../../catalog-api";
+import { failures, type Step, stockVariants, titles } from "./catalog-actions-model";
+import { ProductMaterialDeleteStep } from "./material-delete-entry";
 
-type Step = "menu" | "pause" | "resume" | "stock" | "category" | "delete";
-const titles: Record<Step, string> = {
-  menu: "Действия с товарами",
-  pause: "Снять с продажи",
-  resume: "Сколько есть?",
-  stock: "Изменить остаток",
-  category: "Перенести в категорию",
-  delete: "Удалить товары?",
-};
-const failures: Record<string, string> = {
-  VERSION_CONFLICT: "Товар изменился",
-  NOT_FOUND: "Товар удалён",
-  STOCK_CHANGED: "Остаток изменился",
-  VISIBILITY_REQUIRED: "Проверьте видимость товара и фасовок",
-  STOCK_REQUIRED: "Укажите остаток",
-};
-function stockVariants(row: SellerProduct, step: Step) {
-  if (step === "stock") return row.variants;
-  const visible = row.variants.filter((variant) => variant.visible);
-  return row.status !== "hidden" && visible.every((variant) => variant.stock === 0) ? visible : [];
-}
 export function CatalogActions({
   store,
   rows,
@@ -55,12 +36,21 @@ export function CatalogActions({
   const write = useCatalogCommand<BulkResult>(store);
   const groupList = useCatalogGroups(store, "categories", step === "category");
   const toast = useToast();
+  const [linkRefresh, setLinkRefresh] = useState(0);
   const busy = write.isPending || loading;
-  function apply(action: SellerBulkInput["action"], checkResume = false) {
+  function apply(action: SellerBulkInput["action"], checkResume = false, linksVersions?: Record<string, string>) {
     setError("");
     write.mutate(
-      { path: "/bulk", input: { action, products: rows.map(({ id, revision }) => ({ id, revision })) } },
       {
+        path: "/bulk",
+        input: {
+          action,
+          linksVersions,
+          products: rows.map(({ id, revision }) => ({ id, revision })),
+        },
+      },
+      {
+        onError: () => setLinkRefresh((n) => n + 1),
         onSuccess: (data) => {
           if (checkResume && !data.applied.length && data.failed.every((row) => row.code === "STOCK_REQUIRED")) {
             void loadStock("resume");
@@ -232,14 +222,16 @@ export function CatalogActions({
         ) : step === "delete" ? (
           <>
             <p>Будет удалено товаров: {rows.length}. Оформленные заказы сохранятся.</p>
-            <div className="flex gap-2">
-              <Button variant="secondary" disabled={busy} onClick={() => setStep("menu")}>
-                Отмена
-              </Button>
-              <Button loading={busy} onClick={() => apply({ kind: "delete" })}>
-                Удалить
-              </Button>
-            </div>
+            <Suspense fallback={null}>
+              <ProductMaterialDeleteStep
+                store={store}
+                ids={rows.map((row) => row.id)}
+                refresh={linkRefresh}
+                busy={busy}
+                onCancel={() => setStep("menu")}
+                onConfirm={(versions) => apply({ kind: "delete" }, false, versions)}
+              />
+            </Suspense>
           </>
         ) : (
           <>

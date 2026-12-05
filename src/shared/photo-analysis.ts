@@ -1,6 +1,8 @@
 import type { ContentBox } from "./contracts/media";
+import { materialProfile, type PhotoProfile } from "./material-photo";
 export interface PhotoAnalysis {
   edgeColor: string;
+  materialProfile: PhotoProfile;
   contentBox?: ContentBox;
   width: number;
   height: number;
@@ -64,7 +66,13 @@ export async function analyzePhoto(file: Blob): Promise<PhotoAnalysis> {
         h: Math.min(content.height, bottom + 1 + padY) / content.height - y,
       };
     }
-    return { edgeColor, contentBox, width: image.width, height: image.height };
+    return {
+      edgeColor,
+      contentBox,
+      width: image.width,
+      height: image.height,
+      materialProfile: materialProfile(image, image.width, image.height),
+    };
   } finally {
     image.close();
   }

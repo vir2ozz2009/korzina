@@ -28,8 +28,10 @@ export function ProductList({
   scope,
   categoryId,
   onSelect,
+  title,
 }: {
   scope: CatalogScope;
+  title?: string;
   categoryId?: string;
   onSelect?: (id?: string) => void;
 }) {
@@ -80,7 +82,14 @@ export function ProductList({
   const home = () => void navigate({ to: "/" });
   let content: ReactNode = null;
   if (unavailable)
-    content = <EmptyState title="Раздел недоступен" description="" action="На главную" onAction={home} />;
+    content = (
+      <EmptyState
+        title={scope.startsWith("collection:") ? "Подборка недоступна" : "Раздел недоступен"}
+        description=""
+        action="На главную"
+        onAction={home}
+      />
+    );
   else
     content =
       document &&
@@ -106,7 +115,7 @@ export function ProductList({
   return (
     <>
       <CatalogTemplate
-        title={category?.name ?? brand?.name ?? "Все товары"}
+        title={title ?? category?.name ?? brand?.name ?? "Все товары"}
         layout={unavailable ? "list" : "grid"}
         state={
           unavailable

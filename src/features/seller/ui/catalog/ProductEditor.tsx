@@ -1,9 +1,9 @@
 import type { SellerProduct } from "../../../../shared/contracts/seller-catalog";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
-import { Dialog } from "../../../../ui/Dialog";
 import { CatalogEditorFrame, type CatalogFrame } from "./CatalogEditorFrame";
 import { CatalogPhotos } from "./CatalogPhotos";
+import { CatalogProductDelete } from "./CatalogProductDelete";
 import { GroupPicker } from "./GroupPicker";
 import { ProductStatusFields, ProductTextFields } from "./ProductFields";
 import { ProductRecommendations } from "./ProductRecommendations";
@@ -44,14 +44,12 @@ export function ProductEditor({
     modal,
     setModal,
     error,
-    setError,
     partial,
     photos,
     categories,
     brands,
     save,
     saveMessage,
-    remove,
     toast,
     busy,
     disabled,
@@ -146,9 +144,9 @@ export function ProductEditor({
           )}
         </>
       )}
-      {!partial && (error || save.error || remove.error) && (
+      {!partial && (error || save.error) && (
         <p role="alert" className="text-status-danger-foreground">
-          {error || saveMessage || remove.error?.message}
+          {error || saveMessage}
         </p>
       )}
       {(modal === "categories" || modal === "brands") && (
@@ -197,37 +195,15 @@ export function ProductEditor({
         />
       )}
       {modal === "delete" && baseline && (
-        <Dialog
-          open
-          title="Удалить товар?"
-          description="Товар исчезнет из каталога и витрины. Оформленные заказы сохранятся."
-          confirm="Удалить товар"
-          loading={remove.isPending}
-          onOpenChange={(open) => {
-            if (!open && !remove.isPending) setModal(undefined);
+        <CatalogProductDelete
+          store={store}
+          id={baseline.id}
+          revision={baseline.revision}
+          onCancel={() => setModal(undefined)}
+          onDeleted={() => {
+            toast("Товар удалён");
+            nav.leave("/seller/products", true);
           }}
-          onConfirm={() =>
-            remove.mutate(
-              {
-                path: "/bulk",
-                input: {
-                  products: [{ id: baseline.id, revision: baseline.revision }],
-                  action: { kind: "delete" },
-                },
-              },
-              {
-                onSuccess: (data) => {
-                  if (data.failed.length) {
-                    setError("Данные изменились");
-                    setModal(undefined);
-                  } else {
-                    toast("Товар удалён");
-                    nav.leave("/seller/products", true);
-                  }
-                },
-              },
-            )
-          }
         />
       )}
       {partial && (

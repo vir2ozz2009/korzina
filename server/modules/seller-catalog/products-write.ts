@@ -227,6 +227,7 @@ export function copySellerProduct(env: Shop, id: string, revision: number) {
 
 export function deleteSellerProduct(storage: DurableObjectStorage, id: string) {
   const retired = catalogPhotoIds(storage, id);
+  storage.sql.exec("UPDATE materials SET target_name=(SELECT name FROM products WHERE id=?) WHERE target_id=?", id, id);
   if (!storage.sql.exec("DELETE FROM products WHERE id=?", id).rowsWritten) throw notFound();
   retireUnusedPhotos(storage, retired, id);
 }

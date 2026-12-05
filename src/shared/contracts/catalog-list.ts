@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const catalogScope = z.string().regex(/^(all|category:.{1,120}|brand:.{1,120})$/);
-export type CatalogScope = "all" | `category:${string}` | `brand:${string}`;
+const catalogScope = z.string().regex(/^(all|category:.{1,120}|brand:.{1,120}|collection:.{1,120})$/);
+export type CatalogScope = "all" | `category:${string}` | `brand:${string}` | `collection:${string}`;
 const filterId = z.string().min(1).max(120);
 const price = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional();
 const catalogFiltersInput = z.object({

@@ -17,6 +17,7 @@ export function presentMedia(record: MediaRecord, shopId: string, origin: string
       ? {
           ...source("original"),
           edgeColor: record.edgeColor ?? undefined,
+          materialProfile: record.materialProfile ?? undefined,
           contentBox: record.contentBox ?? undefined,
           cropPosition: record.cropPosition ?? undefined,
           width: record.width ?? undefined,

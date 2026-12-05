@@ -71,6 +71,7 @@ export const sellerStockInput = stockEdits(20);
 const bulkStockInput = stockEdits(32 * 20);
 export type SellerStockInput = z.infer<typeof sellerStockInput>;
 export const sellerBulkInput = z.strictObject({
+  linksVersions: z.record(id, z.string().max(16000)).optional(),
   products: z
     .array(productRevision)
     .min(1)

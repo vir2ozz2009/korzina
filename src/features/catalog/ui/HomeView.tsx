@@ -14,11 +14,15 @@ export interface HomeViewProps {
   categories: { id: string; name: string; image?: ProductImageValue; tileSize?: CatalogCategorySize }[];
   products: (ProductTileProps & { id: string })[];
   moreProducts?: ReactNode;
+  banners?: ReactNode;
+  collections?: ReactNode;
   brands: { id: string; name: string; image?: ProductImageValue | null }[];
 }
 
 export function HomeView({
   categories,
+  banners,
+  collections,
   products,
   brands,
   moreProducts,
@@ -26,7 +30,8 @@ export function HomeView({
   allProductsHref,
 }: HomeViewProps) {
   return (
-    <div className="space-y-3">
+    <div className="home14 space-y-3">
+      {banners}
       {categories.length > 0 && (
         <section className="space-y-2">
           <SectionHeader title="Категории" href="/categories" />
@@ -44,6 +49,7 @@ export function HomeView({
           </CategoryRail>
         </section>
       )}
+      {collections}
       <section className="space-y-3">
         <SectionHeader title="Товары" href={allProductsHref} onClick={onAllProducts} />
         <div className="grid grid-cols-2 gap-2">

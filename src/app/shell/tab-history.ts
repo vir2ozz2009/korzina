@@ -8,6 +8,7 @@ const sellerRoots = [
 ] as const;
 export function sellerTab(href: string) {
   const path = href.split(/[?#]/)[0];
+  if (/^\/seller\/(?:showcase|collections|banners)(?:\/|$)/u.test(path)) return "/seller/more";
   if (/^\/seller\/(?:categories|brands)(?:\/|$)/u.test(path)) return "/seller/products";
   if (
     [

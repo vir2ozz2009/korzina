@@ -57,4 +57,17 @@ const brands = createRoute({
   staticData: { template: "catalog", transition: "push", title: "Бренды" },
   component: lazyRouteComponent(() => import("../features/catalog/ui/NavigationScreen"), "BrandsScreen"),
 });
-export const catalogRoutes = [allProducts, search, category, brand, categories, brands];
+const collections = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/collections",
+  staticData: { template: "catalog", transition: "push", title: "Подборки" },
+  component: lazyRouteComponent(() => import("../features/materials/ui/CollectionsScreen"), "CollectionsScreen"),
+});
+const collection = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/collections/$id",
+  validateSearch: catalogSearch,
+  staticData: { template: "catalog", transition: "push", title: "Подборка" },
+  component: lazyRouteComponent(() => import("../features/materials/ui/CollectionsScreen"), "CollectionScreen"),
+});
+export const catalogRoutes = [collections, collection, allProducts, search, category, brand, categories, brands];

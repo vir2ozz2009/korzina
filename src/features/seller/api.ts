@@ -17,7 +17,8 @@ export const sellerSessionHeaders = (): Record<string, string> =>
 function clearCashbackCommands() {
   try {
     for (const key of Object.keys(sessionStorage))
-      if (key.startsWith("korzina:cashback-command:")) sessionStorage.removeItem(key);
+      if (key.startsWith("korzina:cashback-command:") || key.startsWith("korzina:material-command:"))
+        sessionStorage.removeItem(key);
   } catch {
     /* Browser storage may be unavailable. */
   }
@@ -34,7 +35,7 @@ export function useCabinet(store?: string) {
       );
       await checkResponse(response);
       const data = await response.json();
-      if (data.current && !signal.aborted && observeFavoriteScope("seller", data.current.slug + ":" + data.telegramId))
+      if (data.current && !signal.aborted && observeFavoriteScope("seller", `${data.current.slug}:${data.telegramId}`))
         client.removeQueries({
           queryKey: ["seller-favorite"],
           predicate: (q) => q.queryKey[1] !== data.current?.slug || q.queryKey[2] !== data.telegramId,

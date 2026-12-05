@@ -9,6 +9,7 @@ import { ErrorState } from "../../../ui/AsyncErrorState";
 import { Button } from "../../../ui/Button";
 import { StoreHeader } from "../../../ui/StoreHeader";
 import { useCart } from "../../cart";
+import { HomeMaterialSlots, type HomeMaterialSlotsValue } from "../../materials";
 import { ActiveOrders } from "../../orders";
 import { useCatalog, useOffers } from "../api";
 import { HomeView } from "./HomeView";
@@ -24,6 +25,7 @@ export function HomeScreen() {
   const items = catalog.data?.pages.flatMap((page) => page.items) ?? [];
   const offers = useOffers(catalog.data?.pages ?? []);
   const cart = useCart();
+  const [materialSlots, setMaterialSlots] = useState<HomeMaterialSlotsValue>();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { variants?: string };
   const products = storefrontProducts(items, offers.data?.items ?? []);
@@ -46,6 +48,9 @@ export function HomeScreen() {
   }, [mismatch, liveVersion, version]);
   return (
     <>
+      <Suspense fallback={null}>
+        <HomeMaterialSlots enabled={document?.hasMaterials ?? false} onChange={setMaterialSlots} />
+      </Suspense>
       <HomeTemplate
         title={bootstrap?.name ?? "Магазин"}
         header={
@@ -61,7 +66,7 @@ export function HomeScreen() {
         after={<AboutStore onClick={() => void navigate({ to: "/about" })} />}
         state={{
           query,
-          empty: !pending && !products.length && !catalog.hasNextPage,
+          empty: !pending && !products.length && !catalog.hasNextPage && !materialSlots?.available,
           emptyTitle: "Товары скоро появятся",
           emptyDescription: "Загляните чуть позже — здесь появятся товары.",
         }}
@@ -70,6 +75,8 @@ export function HomeScreen() {
           <ActiveOrders key="active-orders" />,
           <HomeView
             key="catalog"
+            banners={materialSlots?.banners}
+            collections={materialSlots?.collections}
             allProductsHref="/catalog"
             categories={(document?.categories ?? [])
               .filter((category) => !category.parentId && category.hasProducts)

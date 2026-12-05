@@ -1,6 +1,7 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import type { SellerOrdersQuery } from "../shared/contracts/seller-order";
 import { workdayFocuses } from "../shared/workday-kinds";
+import { materialRouteEntries } from "./material-routes";
 import { moneyBack, moneyRoutes } from "./money-routes";
 import { promoBack, promotionRoutes } from "./promotion-routes";
 import { rootRoute } from "./root";
@@ -32,11 +33,11 @@ const catalog = lazyRouteComponent(
 const catalogSearch = (
   input: Record<string, unknown>,
 ): ReturnType<typeof search> &
-  Partial<Record<"back" | "q" | "filter" | "parent" | "category" | "brand" | "variant", string>> => ({
+  Partial<Record<"back" | "q" | "filter" | "parent" | "category" | "brand" | "variant" | "collection", string>> => ({
   ...search(input),
   back: catalogReportBack(input.back),
   ...Object.fromEntries(
-    ["q", "filter", "parent", "category", "brand", "variant"].flatMap((key) =>
+    ["q", "filter", "parent", "category", "brand", "variant", "collection"].flatMap((key) =>
       typeof input[key] === "string" ? [[key, input[key]]] : [],
     ),
   ),
@@ -128,6 +129,7 @@ const catalogRoutes = [
   ["/seller/brands", "Бренды", true],
   ["/seller/brands/new", "Новый бренд", false],
   ["/seller/brands/$id", "Редактировать бренд", false],
+  ...materialRouteEntries,
   ["/seller/showcase", "Витрина", false],
 ] as const;
 const chat = lazyRouteComponent(() => import("../features/seller/ui/orders/SellerChatScreen"), "SellerChatScreen");

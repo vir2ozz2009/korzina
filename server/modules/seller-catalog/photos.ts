@@ -40,6 +40,7 @@ export function retireUnusedPhotos(storage: DurableObjectStorage, ids: string[],
     AND NOT EXISTS(SELECT 1 FROM variants WHERE photo_id=media.id)
     AND NOT EXISTS(SELECT 1 FROM categories WHERE photo_id=media.id)
     AND NOT EXISTS(SELECT 1 FROM brands WHERE photo_id=media.id)
+    AND NOT EXISTS(SELECT 1 FROM materials WHERE photo_id=media.id)
     AND NOT EXISTS(
       SELECT 1 FROM orders o JOIN json_each(o.snapshot,'$.lines') line
       WHERE json_extract(line.value,'$.productId')=?

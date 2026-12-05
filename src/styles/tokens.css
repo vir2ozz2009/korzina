@@ -6,12 +6,10 @@
  * Схема как в шаблоне MagicPath / shadcn: значения в :root, связь с Tailwind v4 через @theme inline.
  * Поэтому любой токен можно переопределить во время выполнения (например, акцент магазина).
  */
-
 :root {
   /* Бренд */
   --brand-from: #ff004d;
   --brand-to: #ff7a1a;
-
   /* Основа */
   --background: #f3f3f3; /* фон экранов */
   --card: #ffffff; /* карточки, шапки, шторки */
@@ -19,7 +17,6 @@
   --foreground-body: #515151; /* длинные описания */
   --muted-foreground: #77777f; /* вторичный текст, подписи, фасовка */
   --subtle-foreground: #8a8a8a; /* третичный: зачёркнутая цена, «доступно N шт.» */
-
   /* Действия */
   --primary: #ff335f; /* CTA, капсула количества, цена со скидкой, бейдж скидки */
   --primary-foreground: #ffffff;
@@ -30,13 +27,11 @@
   --secondary-foreground: #292929;
   --inverse: #383838; /* тёмная плавающая кнопка (поиск) */
   --inverse-foreground: #ffffff;
-
   /* Поля и линии */
   --input: #f3f3f3; /* фон полей ввода и малого степпера */
   --placeholder: #87878c;
   --border: #e7e7e9; /* разделители */
   --ring: #ff335f;
-
   /* Статусы (пилюли) */
   --status-neutral: #f1f1f3;
   --status-neutral-foreground: #65656e;
@@ -46,7 +41,6 @@
   --status-danger-foreground: #ab0e36;
   --status-success: #e8f6ed; /* уточнить по кадру 846:55167 */
   --status-success-foreground: #1d6b3d;
-
   /* Радиусы */
   --radius-xs: 9px; /* бейдж скидки */
   --radius-sm: 10px; /* тег, поле-строка с копированием */
@@ -54,11 +48,9 @@
   --radius-lg: 20px; /* плитки категорий и брендов, карточка статуса */
   --radius-xl: 24px; /* карточки секций, шапки, шторки */
   --radius-pill: 999px; /* кнопки, капсулы, степперы */
-
   /* Тени: интерфейс плоский, тень только у плавающих элементов */
   --shadow-float: 0 2px 8px rgb(0 0 0 / 0.08);
   --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.08);
-
   /* Размеры */
   --control-sm: 36px; /* малый степпер в корзине */
   --control-md: 44px; /* кнопки, иконки-кнопки, капсула цены */
@@ -68,7 +60,6 @@
   --category-cell: 105px; /* ячейка мозаики категорий, кадр 325:21413 */
   --page-x: 12px; /* боковой отступ экрана */
   --content-max: 480px; /* колонка на десктопе */
-
   --app-height: 100dvh;
   --safe-top: env(safe-area-inset-top, 0px);
   --screen-header-height: 4.5rem;
@@ -120,20 +111,17 @@
       black calc(100% - var(--product-fade)),
       transparent
     );
-
   /* Движение */
   --duration-push: 280ms;
   --duration-fade: 120ms;
   --duration-skeleton: 1.5s;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
-
 @theme inline {
   --animate-route-push: route-push var(--duration-push) var(--ease-out);
   --animate-route-back: route-back var(--duration-push) var(--ease-out);
   --animate-content-fade: content-fade var(--duration-fade) ease-out;
   --animate-content-reveal: content-fade 150ms ease-out;
-
   --color-background: var(--background);
   --color-card: var(--card);
   --color-foreground: var(--foreground);
@@ -161,19 +149,18 @@
   --color-status-danger-foreground: var(--status-danger-foreground);
   --color-status-success: var(--status-success);
   --color-status-success-foreground: var(--status-success-foreground);
-
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-pill: var(--radius-pill);
-
   --shadow-float: var(--shadow-float);
   --shadow-sheet: var(--shadow-sheet);
-
+  --material-view-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+  --material-banner-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --material-collection-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
-
   /* Типографика: размер / межстрочный / насыщенность */
   --text-display: 28px;
   --text-display--line-height: 36px;
@@ -205,6 +192,16 @@
   --text-caption: 13px;
   --text-caption--line-height: 17px;
   --text-caption--font-weight: 500; /* название на плитке, «Все ›» */
+  /* 14.2 · approved canvas typography. */
+  --text-material-banner: 14px;
+  --text-material-banner--line-height: 18px;
+  --text-material-banner--font-weight: 400;
+  --text-material-collection: 13px;
+  --text-material-collection--line-height: 17px;
+  --text-material-collection--font-weight: 600;
+  --text-material-grid: 16px;
+  --text-material-grid--line-height: 20px;
+  --text-material-grid--font-weight: 600;
   --text-small: 12px;
   --text-small--line-height: 16px;
   --text-small--font-weight: 400; /* подписи плиток */
@@ -212,7 +209,6 @@
   --text-micro--line-height: 15px;
   --text-micro--font-weight: 600; /* пилюли статусов, подписи шапки */
 }
-
 @keyframes route-push {
   from {
     transform: translateX(100%);
@@ -239,7 +235,6 @@
     opacity: 1;
   }
 }
-
 body:has([data-search-input]:focus) [data-shop-actions] {
   visibility: hidden;
 }

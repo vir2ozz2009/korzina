@@ -20,6 +20,7 @@ export {
   favoriteProductPurchases,
 } from "../modules/favorite-product/schema";
 export { favorites } from "../modules/favorites/schema";
+export { collectionProducts, materialOrders, materials } from "../modules/materials/schema";
 export { media, mediaUsage } from "../modules/media/schema";
 export {
   personalBatchRevocations,

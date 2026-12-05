@@ -17,7 +17,19 @@ const contentBoxContract = z
 export type ContentBox = z.infer<typeof contentBoxContract>;
 export const cropPositionContract = z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 export type CropPosition = z.infer<typeof cropPositionContract>;
+const rgb = z.array(z.number().int().min(0).max(255)).length(3);
+const materialProfileContract = z.object({
+  width: z.number().int().positive().max(65536),
+  height: z.number().int().positive().max(65536),
+  edges: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).length(8),
+  top: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).length(8),
+  deviation: z.number().min(0).max(255),
+  cells: z.array(rgb).length(256),
+});
 export const photoMetadataContract = z.object({
+  materialProfile: materialProfileContract
+    .optional()
+    .describe("Цветовые участки и яркость реального фото для баннеров и подборок"),
   edgeColor: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i)
