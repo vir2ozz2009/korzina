@@ -46,7 +46,7 @@ export function bannerTextFits(
   const full = draft.photoId && draft.bannerView === "full",
     side = draft.photoId && draft.bannerView === "side";
   const frame = (viewport - 24) * 0.85,
-    width = side ? frame * 0.52 - 24 : frame - 24;
+    width = side ? frame * 0.56 - 28 : frame - 24;
   const title = lines(draft.title, width, 18, full ? 700 : 600) * 23;
   const body = draft.text ? lines(draft.text, width, 14, 400) * 18 : 0;
   return title + body + (body ? 4 : 0) <= 136 && (!full || (title <= 47 && body <= 55));

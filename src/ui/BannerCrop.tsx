@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { pictureGeometry } from "../shared/material-art";
+import { bannerPhotoSize, pictureGeometry } from "../shared/material-art";
 import { bannerViewOf } from "./BannerCard";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
@@ -22,7 +22,9 @@ export function BannerCrop({
     ...m.crop,
     scale: m.crop.scale || 1,
   });
-  const [width, setWidth] = useState(frameWidth);
+  const side = bannerViewOf(m) === "side";
+  const photoSize = bannerPhotoSize(frameWidth, side);
+  const [width, setWidth] = useState(photoSize.width);
   const frame = useRef<HTMLDivElement>(null);
   const pointers = useRef(
     new Map<
@@ -39,14 +41,14 @@ export function BannerCrop({
     distance: number;
   } | null>(null);
   const p = useMaterialProfile(m.photo, m.photoProfile),
-    g = pictureGeometry(width, 160, p, crop);
+    g = pictureGeometry(width, photoSize.height, p, crop);
   useLayoutEffect(() => {
-    const read = () => setWidth(frame.current?.clientWidth || frameWidth);
+    const read = () => setWidth(frame.current?.clientWidth || photoSize.width);
     const observer = new ResizeObserver(read);
     if (frame.current) observer.observe(frame.current);
     read();
     return () => observer.disconnect();
-  }, [frameWidth]);
+  }, [photoSize.width]);
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   const zoom = (n: number) =>
     setCrop((c) => ({
@@ -71,9 +73,10 @@ export function BannerCrop({
       <p className="text-meta text-muted-foreground">Двигайте фото пальцем, увеличивайте щипком</p>
       <div
         ref={frame}
-        className="banner-crop-surface relative h-40 touch-none overflow-hidden rounded-xl bg-input after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:border-2 after:border-primary"
+        className="banner-crop-surface relative touch-none overflow-hidden rounded-xl bg-input after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:border-2 after:border-primary"
         style={{
-          width: frameWidth,
+          width: photoSize.width,
+          height: photoSize.height,
           maxWidth: "100%",
           margin: "0 auto",
         }}
@@ -101,7 +104,7 @@ export function BannerCrop({
               setCrop((c) => ({
                 ...c,
                 x: g.width > width ? clamp(c.x - (next.x - old.x) / (g.width - width)) : 0.5,
-                y: g.height > 160 ? clamp(c.y - (next.y - old.y) / (g.height - 160)) : 0.5,
+                y: g.height > photoSize.height ? clamp(c.y - (next.y - old.y) / (g.height - photoSize.height)) : 0.5,
               }));
             }
           }
@@ -123,7 +126,7 @@ export function BannerCrop({
             top: g.top,
           }}
         />
-        {bannerViewOf(m) !== "image" && (
+        {bannerViewOf(m) === "full" && (
           <div className="banner-crop-zone pointer-events-none absolute right-2 bottom-2 left-2 rounded-sm border border-dashed border-primary-foreground bg-foreground/20 px-3 py-4 text-left text-material-banner leading-5 text-primary-foreground [text-shadow:var(--material-banner-shadow)]">
             здесь будет текст
           </div>

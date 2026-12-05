@@ -1,6 +1,7 @@
 import { ChevronRight, ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { bannerStyle, bottomShadeStyle, pictureGeometry, shadeFor } from "../shared/material-art";
+import { bannerBackgroundStyle } from "../shared/banner-background";
+import { bannerPhotoSize, bottomShadeStyle, pictureGeometry, shadeFor } from "../shared/material-art";
 import type { BannerView, MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 export const bannerViewOf = (m: Material): BannerView => m.bannerView || (m.photoOrigin === "upload" ? "full" : "side");
@@ -64,50 +65,31 @@ export function BannerCard({
   useLayoutEffect(() => {
     onFitChange?.(fits);
   }, [fits, onFitChange]);
-  const geometry = pictureGeometry(size.width, 160, p, m.crop);
-  const sideScale = Math.min((size.width * 0.52) / p.width, 160 / p.height);
-  const sideWidth = p.width * sideScale,
-    sideHeight = p.height * sideScale;
+  const photoSize = bannerPhotoSize(size.width, effective === "side");
+  const geometry = pictureGeometry(photoSize.width, photoSize.height, p, m.crop);
   const shade = effective === "full" ? shadeFor(p, size.width, 160, m.crop, size.copy) : 0;
   const plateau = Math.min(120, size.copy + 16),
     fade = Math.min(148, size.copy + 40);
   const linked = m.action !== "none";
-  const style = bannerStyle(effective === "side", p);
+  const style = effective === "side" ? bannerBackgroundStyle(m.bannerBackground) : undefined;
   const children = (
     <>
       {hasPhoto && (
-        <span className={`banner-art absolute inset-0 overflow-hidden ${effective === "side" ? "left-[48%]" : ""}`}>
-          {effective === "side" ? (
-            <span
-              className="absolute right-0 overflow-hidden"
-              style={{
-                width: sideWidth,
-                height: sideHeight,
-                top: (160 - sideHeight) / 2,
-                maskImage: "linear-gradient(to right,transparent,black 28px)",
-              }}
-            >
-              <img
-                className="h-full w-full max-h-none max-w-none object-contain"
-                src={m.photo}
-                alt=""
-                onError={() => setFailed(m.photo)}
-              />
-            </span>
-          ) : (
-            <img
-              className="absolute max-h-none max-w-none object-fill"
-              src={m.photo}
-              alt=""
-              onError={() => setFailed(m.photo)}
-              style={{
-                width: geometry.width,
-                height: geometry.height,
-                left: geometry.left,
-                top: geometry.top,
-              }}
-            />
-          )}
+        <span
+          className={`banner-art absolute overflow-hidden ${effective === "side" ? "inset-y-2 right-2 w-[44%] rounded-xl" : "inset-0"}`}
+        >
+          <img
+            className="absolute max-h-none max-w-none object-fill"
+            src={m.photo}
+            alt=""
+            onError={() => setFailed(m.photo)}
+            style={{
+              width: geometry.width,
+              height: geometry.height,
+              left: geometry.left,
+              top: geometry.top,
+            }}
+          />
         </span>
       )}
       {effective === "full" && (
@@ -119,7 +101,7 @@ export function BannerCard({
       {view !== "image" && (
         <span
           ref={copy}
-          className={`material-copy absolute right-3 bottom-3 left-3 flex flex-col gap-1 whitespace-pre-wrap font-normal [overflow-wrap:anywhere] ${effective === "side" ? "right-auto w-[calc(52%_-_1.5rem)]" : ""} ${effective === "full" ? "text-primary-foreground [text-shadow:var(--material-banner-shadow)]" : ""}`}
+          className={`material-copy absolute right-3 bottom-3 left-3 flex flex-col gap-1 whitespace-pre-wrap font-normal [overflow-wrap:anywhere] ${effective === "side" ? "right-auto w-[calc(56%_-_1.75rem)]" : ""} ${effective === "full" ? "text-primary-foreground [text-shadow:var(--material-banner-shadow)]" : ""}`}
         >
           <span ref={title} className={`text-title-3 ${effective === "full" ? "font-bold" : ""}`}>
             {m.title || "Заголовок баннера"}

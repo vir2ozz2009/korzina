@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bannerStyle, collectionStyle, luminance, shadeFor, topShade } from "./material-art";
+import { collectionStyle, luminance, shadeFor, topShade } from "./material-art";
 import { analyzeMaterialPixels } from "./material-photo";
 import { bannerTextFits } from "./material-text";
 
@@ -12,7 +12,6 @@ it("ДО-03/05б: реальные пиксели определяют одно�
   const contrast = (alpha: number) => 1.05 / (luminance([255, 255, 255].map((c) => c * (1 - alpha))) + 0.05);
   expect(contrast(shadeFor(white, 311, 160, crop, 64))).toBeGreaterThanOrEqual(4.5);
   expect(contrast(topShade(white, 104, 139, crop))).toBeGreaterThanOrEqual(4.5);
-  expect(bannerStyle(true, white).color).toBe("#292929");
   expect(collectionStyle(true, true, white).color).toBe("#292929");
   for (let y = 0; y < 64; y++)
     for (let x = 32; x < 64; x++) for (let c = 0; c < 3; c++) pixels[(y * 64 + x) * 4 + c] = 0;

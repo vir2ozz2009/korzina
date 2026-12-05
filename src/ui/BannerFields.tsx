@@ -1,5 +1,6 @@
 import { Image } from "lucide-react";
 import { viewShadeStyle } from "../shared/material-art";
+import { BannerBackgroundPicker } from "./BannerBackgroundPicker";
 import { bannerViewOf } from "./BannerCard";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -52,10 +53,10 @@ export function BannerFields({
                 }
               >
                 <span
-                  className={`view-art view-${value} relative mb-2 block h-12 overflow-hidden rounded-sm ${value === "side" ? "bg-background" : "bg-input"}`}
+                  className={`view-art view-${value} relative mb-2 block h-12 overflow-hidden rounded-sm ${value === "side" ? "bg-card" : "bg-input"}`}
                 >
                   <img
-                    className={`absolute inset-0 h-full ${value === "side" ? "left-1/2 w-1/2 object-contain [mask-image:linear-gradient(to_right,transparent,black_30%)]" : "w-full object-cover"}`}
+                    className={`absolute object-cover ${value === "side" ? "inset-y-1 right-1 h-[calc(100%_-_0.5rem)] w-[44%] rounded-sm" : "inset-0 h-full w-full"}`}
                     src={m.photo}
                     alt=""
                   />
@@ -70,6 +71,12 @@ export function BannerFields({
               </button>
             ))}
           </fieldset>
+          {view === "side" && (
+            <BannerBackgroundPicker
+              value={m.bannerBackground}
+              onChange={(bannerBackground) => patch({ bannerBackground })}
+            />
+          )}
         </Card>
       )}
       <Card className="banner-photo-field">
@@ -78,7 +85,7 @@ export function BannerFields({
           <Button variant="secondary" icon={<Image size={18} />} name="photoId" onClick={onPhoto}>
             Загрузить фото
           </Button>
-          {m.photo && view !== "side" && (
+          {m.photo && (
             <Button variant="ghost" onClick={onCrop}>
               Изменить кадр
             </Button>

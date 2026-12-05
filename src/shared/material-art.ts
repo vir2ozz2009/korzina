@@ -17,13 +17,8 @@ const linear = (n: number) => {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 export const luminance = (rgb: number[]) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
-const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-function sideText(p: PhotoProfile) {
-  const colors = p.edges.map(hexRgb);
-  const dark = luminance([41, 41, 41]);
-  const darkContrast = Math.min(...colors.map((c) => (luminance(c) + 0.05) / (dark + 0.05)));
-  const whiteContrast = Math.min(...colors.map((c) => 1.05 / (luminance(c) + 0.05)));
-  return darkContrast >= whiteContrast ? "#292929" : "#ffffff";
+export function bannerPhotoSize(width: number, side: boolean) {
+  return { width: side ? width * 0.44 : width, height: side ? 144 : 160 };
 }
 // Real photo cells conservatively bound the brightest RGB in each region.
 // Geometry and adaptation limits follow the approved canvas.
@@ -51,12 +46,6 @@ export function shadeFor(p: PhotoProfile, w: number, h: number, crop: MaterialDr
   return Math.min(0.62, Math.ceil(alpha * 100) / 100 + 0.01);
 }
 
-export function bannerStyle(side: boolean, p: PhotoProfile): CSSProperties {
-  return {
-    background: side ? `linear-gradient(to bottom,${p.edges.join(",")})` : undefined,
-    color: side ? sideText(p) : undefined,
-  };
-}
 export function bottomShadeStyle(shade: number, plateau: number, fade: number): CSSProperties {
   return {
     background: `linear-gradient(to top,rgba(0,0,0,${shade}) 0px,rgba(0,0,0,${shade}) ${plateau}px,transparent ${fade}px,transparent 100%)`,
