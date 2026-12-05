@@ -1,5 +1,4 @@
 import { Image } from "lucide-react";
-import { viewShadeStyle } from "../shared/material-art";
 import { BannerBackgroundPicker } from "./BannerBackgroundPicker";
 import { bannerViewOf } from "./BannerCard";
 import { Button } from "./Button";
@@ -60,7 +59,6 @@ export function BannerFields({
                     src={m.photo}
                     alt=""
                   />
-                  {value === "full" && <span className="absolute inset-0" style={viewShadeStyle()} />}
                   {value !== "image" && (
                     <span
                       className={`view-lines absolute left-2 h-2.5 border-y-[0.1875rem] ${value === "side" ? "bottom-[1.125rem] w-[35%] border-foreground" : "bottom-2.5 z-1 w-[48%] border-primary-foreground [filter:var(--material-view-shadow)]"}`}

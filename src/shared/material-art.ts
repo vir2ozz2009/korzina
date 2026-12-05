@@ -20,46 +20,6 @@ export const luminance = (rgb: number[]) => 0.2126 * linear(rgb[0]) + 0.7152 * l
 export function bannerPhotoSize(width: number, side: boolean) {
   return { width: side ? width * 0.44 : width, height: side ? 144 : 160 };
 }
-// Real photo cells conservatively bound the brightest RGB in each region.
-// Geometry and adaptation limits follow the approved canvas.
-export function shadeFor(p: PhotoProfile, w: number, h: number, crop: MaterialDraft["crop"], copyHeight: number) {
-  const g = pictureGeometry(w, h, p, crop);
-  const top = h - 12 - copyHeight;
-  let alpha = 0;
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const left = g.left + (x * g.width) / 16,
-        right = left + g.width / 16,
-        cellTop = g.top + (y * g.height) / 16,
-        bottom = cellTop + g.height / 16;
-      if (right < 12 || left > w - 12 || bottom < top || cellTop > h - 12) continue;
-      const rgb = p.cells[y * 16 + x] || [255, 255, 255];
-      let low = 0,
-        high = 0.62;
-      for (let n = 0; n < 12; n++) {
-        const mid = (low + high) / 2;
-        if (1.05 / (luminance(rgb.map((c) => c * (1 - mid))) + 0.05) >= 4.5) high = mid;
-        else low = mid;
-      }
-      alpha = Math.max(alpha, high);
-    }
-  return Math.min(0.62, Math.ceil(alpha * 100) / 100 + 0.01);
-}
-
-export function bottomShadeStyle(shade: number, plateau: number, fade: number): CSSProperties {
-  const transition = fade - plateau;
-  const stops = [
-    [shade, 0],
-    [shade, plateau],
-    [shade * 0.84, plateau + transition * 0.25],
-    [shade * 0.5, plateau + transition * 0.5],
-    [shade * 0.16, plateau + transition * 0.75],
-    [0, fade],
-  ].map(([alpha, position]) => `rgba(0,0,0,${alpha}) ${position}px`);
-  return {
-    background: `linear-gradient(to top,${stops.join(",")},transparent 100%)`,
-  };
-}
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function titleColor(colors: string[]) {
   const ls = colors.map((c) => luminance(rgb(c)));
@@ -101,8 +61,4 @@ export function topShadeStyle(alpha: number, plateau: number, fade: number): CSS
   return {
     background: `linear-gradient(to bottom,rgba(0,0,0,${alpha}) 0px,rgba(0,0,0,${alpha}) ${plateau}px,transparent ${fade}px,transparent 100%)`,
   };
-}
-
-export function viewShadeStyle(): CSSProperties {
-  return { background: "linear-gradient(transparent 20%,rgba(0,0,0,.6))" };
 }

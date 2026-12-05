@@ -1,16 +1,15 @@
 import { expect, it } from "vitest";
-import { collectionStyle, luminance, shadeFor, topShade } from "./material-art";
+import { collectionStyle, luminance, topShade } from "./material-art";
 import { analyzeMaterialPixels } from "./material-photo";
 import { bannerTextFits } from "./material-text";
 
-it("ДО-03/05б: реальные пиксели определяют однородность, фон и минимальное затемнение", () => {
+it("ДО-05б: реальные пиксели определяют однородность, фон и верхнее затемнение плитки", () => {
   const pixels = new Uint8ClampedArray(64 * 64 * 4).fill(255),
     white = analyzeMaterialPixels(64, 64, pixels);
   expect(white.deviation).toBe(0);
   expect(white.edges).toEqual(Array(8).fill("#ffffff"));
   const crop = { x: 0.5, y: 0.5, scale: 1 };
   const contrast = (alpha: number) => 1.05 / (luminance([255, 255, 255].map((c) => c * (1 - alpha))) + 0.05);
-  expect(contrast(shadeFor(white, 311, 160, crop, 64))).toBeGreaterThanOrEqual(4.5);
   expect(contrast(topShade(white, 104, 139, crop))).toBeGreaterThanOrEqual(4.5);
   expect(collectionStyle(true, true, white).color).toBe("#292929");
   for (let y = 0; y < 64; y++)

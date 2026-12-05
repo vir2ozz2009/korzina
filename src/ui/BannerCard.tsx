@@ -1,7 +1,7 @@
 import { ChevronRight, ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { bannerBackgroundStyle } from "../shared/banner-background";
-import { bannerPhotoSize, bottomShadeStyle, pictureGeometry, shadeFor } from "../shared/material-art";
+import { bannerPhotoSize, pictureGeometry } from "../shared/material-art";
 import type { BannerView, MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 export const bannerViewOf = (m: Material): BannerView => m.bannerView || (m.photoOrigin === "upload" ? "full" : "side");
@@ -67,9 +67,6 @@ export function BannerCard({
   }, [fits, onFitChange]);
   const photoSize = bannerPhotoSize(size.width, effective === "side");
   const geometry = pictureGeometry(photoSize.width, photoSize.height, p, m.crop);
-  const shade = effective === "full" ? shadeFor(p, size.width, 160, m.crop, size.copy) : 0;
-  const plateau = Math.min(120, size.copy + 16),
-    fade = Math.min(148, size.copy + 52);
   const linked = m.action !== "none";
   const style = effective === "side" ? bannerBackgroundStyle(m.bannerBackground) : undefined;
   const children = (
@@ -91,12 +88,6 @@ export function BannerCard({
             }}
           />
         </span>
-      )}
-      {effective === "full" && (
-        <span
-          className="banner3-shade pointer-events-none absolute inset-0"
-          style={bottomShadeStyle(shade, plateau, fade)}
-        />
       )}
       {view !== "image" && (
         <span
