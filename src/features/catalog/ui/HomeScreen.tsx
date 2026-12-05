@@ -49,7 +49,7 @@ export function HomeScreen() {
   return (
     <>
       <Suspense fallback={null}>
-        <HomeMaterialSlots onChange={setMaterialSlots} />
+        <HomeMaterialSlots enabled={document?.hasMaterials ?? false} onChange={setMaterialSlots} />
       </Suspense>
       <HomeTemplate
         title={bootstrap?.name ?? "Магазин"}

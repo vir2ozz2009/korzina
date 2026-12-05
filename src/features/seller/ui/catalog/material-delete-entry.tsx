@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { loadProductMaterialDeleteStep } from "../../../materials";
+import { loadSellerMaterials } from "../../../materials";
 export const ProductMaterialDeleteStep = lazy(() =>
-  loadProductMaterialDeleteStep().then((m) => ({ default: m.ProductMaterialDeleteStep })),
+  loadSellerMaterials().then((m) => ({ default: m.ProductMaterialDeleteStep })),
 );

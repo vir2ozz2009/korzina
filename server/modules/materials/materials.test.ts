@@ -184,3 +184,17 @@ it("ДО-05/16/17: предпросмотр не записывает, файл�
   expect(stale.status).toBe(409);
   expect((await getAuth(path(`/banners/${b.id}`), owner.headers)).status).toBe(200);
 });
+
+it("ДО-11/18: документ каталога включает индексированный признак материалов, в том числе без товаров", async () => {
+  const document = async () =>
+    (await getAuth("/api/catalog/document?shop=lavka&limit=16")).json<{ hasMaterials: boolean }>();
+  expect((await document()).hasMaterials).toBe(false);
+  await catalogSql("UPDATE variants SET visible=0");
+  const banner = await saved("banners", { ...draft({ title: "Информация магазина" }), publish: true });
+  expect((await document()).hasMaterials).toBe(true);
+  expect((await home()).banners.map((m) => m.id)).toEqual([banner.id]);
+  expect(
+    (await postAuth(path(`/banners/${banner.id}/hide`), { expectedVersion: banner.version }, owner.headers)).status,
+  ).toBe(200);
+  expect((await document()).hasMaterials).toBe(false);
+});

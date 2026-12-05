@@ -3,7 +3,8 @@ import { useEffect } from "react";
 import { materialLinksMessage } from "../../shared/material-links";
 import { Button } from "../../ui/Button";
 import type { Links } from "./request";
-export function useProductMaterialLinks(store: string, ids: string[], enabled = true) {
+
+function useProductMaterialLinks(store: string, ids: string[], enabled = true) {
   const query = useQuery({
     queryKey: ["materials", store, "product-links", ids],
     enabled,
@@ -21,7 +22,7 @@ export function useProductMaterialLinks(store: string, ids: string[], enabled = 
     .filter((link, i, all) => all.findIndex((l) => l.id === link.id) === i);
   return { ...query, versions, links };
 }
-export function ProductMaterialWarning({ links }: { links: { title: string }[] }) {
+function ProductMaterialWarning({ links }: { links: { title: string }[] }) {
   return links.length ? (
     <p className="text-small text-muted-foreground">
       {materialLinksMessage("product", links.length)}: {links.map((l) => l.title).join(", ")}

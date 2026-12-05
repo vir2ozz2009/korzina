@@ -13,9 +13,9 @@ import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
 import { ListItem } from "../../../../ui/ListItem";
 import { Sheet } from "../../../../ui/Sheet";
-import { loadMaterialRoutes } from "../../../materials";
+import { loadSellerMaterials } from "../../../materials";
 
-const MaterialRoutes = lazy(() => loadMaterialRoutes().then((m) => ({ default: m.MaterialRoutes })));
+const MaterialRoutes = lazy(() => loadSellerMaterials().then((m) => ({ default: m.MaterialRoutes })));
 
 import { useCabinet } from "../../api";
 import { useCatalogAccess } from "../../catalog-api";

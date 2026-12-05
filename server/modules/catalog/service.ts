@@ -76,7 +76,10 @@ export function readDocument(
   )
     throw new ApiError("NOT_FOUND", "Раздел недоступен");
   const state = storage.sql
-    .exec<{ version: number; hide: number }>("SELECT version, hide_out_of_stock AS hide FROM catalog_state WHERE id=1")
+    .exec<{ version: number; hide: number; hasMaterials: number }>(
+      `SELECT version, hide_out_of_stock AS hide,
+      EXISTS(SELECT 1 FROM materials WHERE published=1) AS hasMaterials FROM catalog_state WHERE id=1`,
+    )
     .one();
   if (input.after && input.version !== undefined && input.version !== state.version)
     throw new ApiError("VERSION_CONFLICT", "Каталог обновился. Обновите список.");
@@ -86,6 +89,7 @@ export function readDocument(
   const countQuery = input.count ? documentCountQuery(input, Boolean(state.hide)) : undefined;
   return {
     catalogVersion: state.version,
+    hasMaterials: Boolean(state.hasMaterials),
     count: countQuery ? storage.sql.exec<{ count: number }>(countQuery.sql, ...countQuery.params).one().count : null,
     categories,
     brands,

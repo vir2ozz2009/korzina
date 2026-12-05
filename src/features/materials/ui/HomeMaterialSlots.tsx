@@ -3,10 +3,20 @@ import { ErrorState } from "../../../ui/AsyncErrorState";
 import { useHomeMaterials } from "../api";
 import type { HomeMaterialSlotsValue } from "../buyer-entry";
 import { BannerRail, CollectionRail } from "./HomeMaterials";
-export function HomeMaterialSlots({ onChange }: { onChange: (slots: HomeMaterialSlotsValue) => void }) {
-  const query = useHomeMaterials();
+export default function HomeMaterialSlots({
+  enabled,
+  onChange,
+}: {
+  enabled: boolean;
+  onChange: (slots: HomeMaterialSlotsValue) => void;
+}) {
+  const query = useHomeMaterials(enabled);
   const { data, error, isError, refetch } = query;
   useEffect(() => {
+    if (!enabled) {
+      onChange({ available: false });
+      return;
+    }
     if (!data && !isError) return;
     onChange({
       available: !!data?.banners.length || !!data?.collections.length || isError,
@@ -17,6 +27,6 @@ export function HomeMaterialSlots({ onChange }: { onChange: (slots: HomeMaterial
       ) : undefined,
       collections: data && <CollectionRail items={data.collections} />,
     });
-  }, [data, error, isError, refetch, onChange]);
+  }, [enabled, data, error, isError, refetch, onChange]);
   return null;
 }

@@ -74,6 +74,7 @@ const section = z.object({
   image: catalogImageContract.nullable(),
 });
 export const catalogDocumentContract = z.object({
+  hasMaterials: z.boolean().default(false),
   catalogVersion: z.number().int(),
   count: z.number().int().nonnegative().nullable(),
   categories: z.array(section),
