@@ -68,6 +68,13 @@ const regularShopDigests: Record<string, string> = {
   "0044_regular_orders.sql": "14627652f56a489a7880378ef3f6bbbc41899512bd3e16520378e3a61f5d9283",
   "0045_regular_order_index.sql": "1c12e6a73f501c6fa3583fdf004f487bb3f119b914c9cf9c4667019295cb7145",
 };
+// Materials references/triggers are safe only together with the old-Worker
+// photo-retention guard. Authorize this exact pair, never generic trigger DDL.
+// The workflow separately authorizes the immutable candidate and its Demo run.
+const materialsShopDigests: Record<string, string> = {
+  "0046_materials.sql": "c8e048df1b1e5e0bf6af1a63a7f77cc1e85d881bb1b2b5ea2ca974ea93527b0d",
+  "0049_material_photo_retention.sql": "96d152bd69dc1b7cef3db24c41a27db5b8e08afdfd209196c4bf1d6b7c2c1c9b",
+};
 const favoriteCandidate = "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d";
 const favoritePlatform = "0014_favorite_product_reset.sql";
 const favoritePlatformDigest = "c9bb9e9152af5de00b5810ea9447f483f046cb33562ef42edeb4915a46c40bd1";
@@ -90,6 +97,12 @@ export function assertCompatibleMigrations(
     .sort();
   const seen = new Set<number>();
   const releaseTables = new Set<string>();
+  const retainedMaterials =
+    context?.kind === "shop" &&
+    Object.entries(materialsShopDigests).every(
+      ([name, digest]) =>
+        typeof next[name] === "string" && createHash("sha256").update(next[name]).digest("hex") === digest,
+    );
   // Only a throwaway empty schema is used. This never opens a production DB.
   const db = new DatabaseSync(":memory:");
   try {
@@ -114,6 +127,10 @@ export function assertCompatibleMigrations(
         Object.hasOwn(regularShopDigests, name) &&
         createHash("sha256").update(next[name]).digest("hex") === regularShopDigests[name]
       ) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (retainedMaterials && Object.hasOwn(materialsShopDigests, name)) {
         db.exec(next[name]);
         continue;
       }
