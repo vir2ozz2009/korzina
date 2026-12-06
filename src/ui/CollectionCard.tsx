@@ -1,6 +1,6 @@
 import { ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { collectionStyle, pictureGeometry, topShade, topShadeStyle } from "../shared/material-art";
+import { collectionStyle, pictureGeometry } from "../shared/material-art";
 import type { MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 
@@ -52,9 +52,6 @@ export function CollectionCard({
     };
   }, []);
   const geometry = pictureGeometry(size.width, size.height, info, m.crop);
-  const alpha = hasPhoto && !uniform ? topShade(info, size.width, size.height, m.crop) : 0;
-  const plateau = Math.min(size.title + 8, size.height * 0.22),
-    fade = size.height / 3;
   const style = collectionStyle(uniform, hasPhoto, info);
   const contents = (
     <>
@@ -88,12 +85,6 @@ export function CollectionCard({
         <ImageOff
           className="collection34-placeholder absolute top-[58%] left-1/2 -translate-x-1/2 text-subtle-foreground"
           size={28}
-        />
-      )}
-      {hasPhoto && !uniform && (
-        <span
-          className="collection34-shade pointer-events-none absolute inset-0"
-          style={topShadeStyle(alpha, plateau, fade)}
         />
       )}
       <span

@@ -8,12 +8,12 @@ import { resolveDocumentImage } from "./document-images";
 import { offerPages, offersQuery } from "./offers";
 
 const catalogKeys = {
-  document: (version?: number) => ["shop", shopKey, "catalog", version ?? "current"] as const,
+  document: (version?: number, home = false) => ["shop", shopKey, "catalog", version ?? "current", home] as const,
 };
 type CatalogDocument = InferResponseType<typeof shopApi.api.catalog.document.$get>;
-function catalogQuery(version?: number) {
+function catalogQuery(version?: number, home = false) {
   return infiniteQueryOptions({
-    queryKey: catalogKeys.document(version),
+    queryKey: catalogKeys.document(version, home),
     ...queryPolicy.catalog,
     enabled: buyerStorefrontOpen,
     initialPageParam: undefined as { after: string; version: number } | undefined,
@@ -24,6 +24,7 @@ function catalogQuery(version?: number) {
         {
           query: {
             limit: "16",
+            ...(home && { home: "1" as const }),
             ...(pageParam
               ? { after: pageParam.after, version: String(pageParam.version) }
               : version
@@ -48,7 +49,7 @@ function catalogQuery(version?: number) {
     },
   });
 }
-export const useCatalog = (version?: number) => useInfiniteQuery(catalogQuery(version));
+export const useCatalog = (version?: number, home = false) => useInfiniteQuery(catalogQuery(version, home));
 export function useOffers(pages: CatalogDocument[]) {
   const queries = useQueries({
     queries: offerPages(pages).map((ids) => ({ ...offersQuery(ids), enabled: buyerStorefrontOpen })),

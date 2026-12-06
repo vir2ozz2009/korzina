@@ -42,6 +42,11 @@ export function useCatalogPhotos(store: string, initial: Existing[], limit = 12)
     pending: items.some((item) => item.status !== "ready"),
     dirty: order.join("|") !== initial.map((item) => item.id).join("|") || !!Object.keys(positions).length,
     error: uploads.error,
+    previewPosition: order[0] ? (positions[order[0]] ?? source.get(order[0])?.cropPosition ?? center) : center,
+    replace: (files: File[]) => {
+      const eligible = files.filter((file) => file.type !== "application/pdf").slice(0, 1);
+      if (eligible.length) setOrder(uploads.add(eligible));
+    },
     add: (files: File[]) => {
       const eligible = files
         .filter((file) => file.type !== "application/pdf")

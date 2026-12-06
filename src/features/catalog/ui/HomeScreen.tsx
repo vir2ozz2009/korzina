@@ -20,7 +20,7 @@ const VariantsSheet = lazy(() => import("./VariantsSheet").then((module) => ({ d
 
 export function HomeScreen() {
   const [version, setVersion] = useState<number>();
-  const catalog = useCatalog(version);
+  const catalog = useCatalog(version, true);
   const document = catalog.data?.pages[0];
   const items = catalog.data?.pages.flatMap((page) => page.items) ?? [];
   const offers = useOffers(catalog.data?.pages ?? []);

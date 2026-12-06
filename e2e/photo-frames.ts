@@ -25,42 +25,29 @@ export async function expectSquarePhotos(frames: Locator) {
   }
 }
 
-export async function expectCategoryFrames(rail: Locator, shapes: readonly string[]) {
-  await expect(rail.locator("[data-size]").first()).toBeVisible();
-  const tiles = await rail.evaluate((element) => {
-    const cell = (element.getBoundingClientRect().width + 8) / 3.3 - 8;
-    return Array.from(element.querySelectorAll("[data-size]")).map((tile) => {
-      const size = tile.getAttribute("data-size");
-      const { width, height } = tile.getBoundingClientRect();
-      const photo = tile.querySelector("[data-category-photo]");
-      const frame = photo?.getBoundingClientRect();
+export async function expectCategoryFrames(rail: Locator) {
+  await expect(rail.locator(".category-card").first()).toBeVisible();
+  const boxes = await rail.evaluate((element) => {
+    const rail = element.getBoundingClientRect();
+    return [...element.querySelectorAll(".category-card")].map((card) => {
+      const rect = card.getBoundingClientRect();
+      const photo = card.querySelector(".category-photo")?.getBoundingClientRect();
+      const name = card.querySelector(".category-name");
       return {
-        size,
-        width,
-        height,
-        cell,
-        photo: frame && {
-          width: frame.width,
-          height: frame.height,
-          fit: photo && getComputedStyle(photo).objectFit,
-          area: photo?.parentElement?.parentElement?.getBoundingClientRect().toJSON(),
-          titleBottom: tile.querySelector("span")?.getBoundingClientRect().bottom,
-          top: frame.top,
-        },
+        width: rect.width,
+        y: rect.y,
+        expected: (rail.width - 32) / 4.4,
+        photo: photo && { width: photo.width, height: photo.height },
+        nameHeight: name?.getBoundingClientRect().height,
       };
     });
   });
-  expect(tiles.filter(({ photo }) => photo).map((tile) => tile.size)).toEqual(expect.arrayContaining([...shapes]));
-  for (const { size, cell, width, height, photo } of tiles) {
-    const wide = size?.startsWith("2") ?? false;
-    const tall = size?.endsWith("2") ?? false;
-    expect(Math.abs(width - (wide ? 2 * cell + 8 : cell)), `Ширина плитки категории ${size}`).toBeLessThan(1);
-    expect(Math.abs(height - (tall ? 2 * cell + 8 : cell)), `Высота плитки категории ${size}`).toBeLessThan(1);
-    if (!photo) continue;
-    expect(photo.fit).toBe("contain");
-    const scale = size === "1x1" ? 0.7 : 1;
-    expect(Math.abs(photo.width - photo.area.width * scale)).toBeLessThan(1);
-    expect(Math.abs(photo.height - photo.area.height * scale)).toBeLessThan(1);
-    expect(photo.top).toBeGreaterThanOrEqual(photo.titleBottom ?? 0);
+  for (const box of boxes) {
+    expect(Math.abs(box.width - box.expected)).toBeLessThan(1);
+    expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(1);
+    expect(box.photo).toBeDefined();
+    expect(Math.abs((box.photo?.width ?? 0) - (box.photo?.height ?? 1))).toBeLessThan(1);
+    expect(box.nameHeight).toBeLessThanOrEqual(34);
   }
+  if (boxes.length > 4) expect(await rail.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
 }

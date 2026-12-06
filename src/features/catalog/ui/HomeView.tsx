@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import { categoryMosaic } from "../../../shared/catalog/mosaic";
 import type { CatalogCategorySize } from "../../../shared/contracts/catalog";
 import { BrandTile } from "../../../ui/BrandTile";
-import { CategoryRail } from "../../../ui/CategoryRail";
-import { CategoryTile } from "../../../ui/CategoryTile";
+import { CategoryCard } from "../../../ui/CategoryCard";
 import { ProductTile, type ProductTileProps } from "../../../ui/ProductTile";
 import type { ProductImageValue } from "../../../ui/product-image";
 import { SectionHeader } from "../../../ui/SectionHeader";
@@ -30,23 +28,19 @@ export function HomeView({
   allProductsHref,
 }: HomeViewProps) {
   return (
-    <div className="home14 space-y-3">
+    <div className="home14 home-cat space-y-3">
       {banners}
       {categories.length > 0 && (
         <section className="space-y-2">
           <SectionHeader title="Категории" href="/categories" />
-          <CategoryRail>
-            {categoryMosaic(categories).map(({ category, size, column, row }) => (
-              <CategoryTile
-                key={category.id}
-                {...category}
-                href={`/c/${encodeURIComponent(category.id)}`}
-                size={size}
-                column={column}
-                row={row}
-              />
+          <nav
+            className="category-rail flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [container-type:inline-size] [&::-webkit-scrollbar]:hidden [&>.category-card]:w-[calc((100%_-_2rem)/4.4)]"
+            aria-label="Категории"
+          >
+            {categories.map((category) => (
+              <CategoryCard key={category.id} {...category} href={`/c/${encodeURIComponent(category.id)}`} />
             ))}
-          </CategoryRail>
+          </nav>
         </section>
       )}
       {collections}

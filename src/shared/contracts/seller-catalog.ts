@@ -175,4 +175,5 @@ export type SellerGroup = {
   hasProducts: boolean;
   photo: SellerPhoto | null;
   image: CatalogImage | null;
+  automaticImage?: CatalogImage | null;
 };

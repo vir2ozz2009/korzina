@@ -7,6 +7,7 @@ import { Card } from "../../../ui/Card";
 import { IconButton } from "../../../ui/IconButton";
 import { materialRow, photoThumb } from "../../../ui/material-classes";
 import { StatusPill } from "../../../ui/StatusPill";
+import { HomeRailToggle } from "../../seller";
 import { useMaterialCommand } from "../command";
 import { materialLabel, productCount, visual } from "../model";
 import { useSellerMaterials } from "../seller-api";
@@ -42,6 +43,7 @@ export function MaterialList({
   }
   return (
     <div className="seller-list14 -mx-3 -mt-3 space-y-3 p-3">
+      {kind === "collections" && <HomeRailToggle store={store} section="collections" />}
       <Button full icon={<Plus size={20} />} disabled={command.locked} onClick={() => open("new")}>
         Создать
       </Button>

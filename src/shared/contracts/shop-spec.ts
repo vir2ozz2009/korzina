@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { catalogSpec } from "./catalog-spec.ts";
 import { favoriteProductDraft } from "./favorite-product.ts";
+import { homeSections } from "./home-sections.ts";
 import { materialsSpec } from "./materials.ts";
 import { mediaSpec } from "./media.ts";
 import { promoTerms } from "./promo.ts";
@@ -8,6 +9,9 @@ import { referralTerms } from "./referrals.ts";
 import { saveReceivingHours } from "./seller-receiving.ts";
 
 export const shopSpec = z.object({
+  homeSections: homeSections
+    .optional()
+    .describe("Показ лент категорий и подборок только на главной; без значения обе включены"),
   media: z.array(mediaSpec).describe("Фото и файлы магазина"),
   materials: materialsSpec.optional(),
   catalog: catalogSpec.describe("Каталог товаров, фасовок, категорий и брендов"),

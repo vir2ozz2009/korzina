@@ -1,6 +1,6 @@
 import type { CatalogPageInput } from "../../../src/shared/contracts/catalog";
 
-const documentFormat = "category-mosaic-v2";
+const documentFormat = "category-home-v3";
 
 function matches(request: Request, etag: string) {
   return request.headers
@@ -24,6 +24,7 @@ export async function cachedDocument(
 ) {
   const cache = await caches.open("catalog-documents");
   const page = new URLSearchParams({ limit: String(input.limit) });
+  if (input.home) page.set("home", input.home);
   if (input.count) page.set("count", input.count);
   if (input.productIds) page.set("productIds", input.productIds);
   if (input.after) page.set("after", input.after);

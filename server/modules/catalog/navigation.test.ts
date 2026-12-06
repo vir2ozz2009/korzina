@@ -49,3 +49,24 @@ it("внешние demo-фото сохраняют URL; удалённые и �
   await catalogSql("UPDATE categories SET photo_id=NULL WHERE id='milk'");
   await catalogSql("UPDATE brands SET photo_id=NULL WHERE id='brand-1'");
 });
+
+it("CAT-HOME: автоматическое фото берётся из первого товара с фото в покупательском порядке, включая подкатегории", async () => {
+  await catalogSql(
+    "INSERT INTO categories(id,name,parent_id,visible,position) VALUES('photo-root','Фото',NULL,1,50),('photo-child','Подкатегория','photo-root',1,0)",
+  );
+  await catalogSql("UPDATE products SET category_id='photo-root' WHERE id='product-01'");
+  await catalogSql("UPDATE products SET category_id='photo-child' WHERE id='product-05'");
+  await catalogSql("UPDATE variants SET stock=0 WHERE product_id='product-01'");
+  await catalogSql("UPDATE variants SET stock=3 WHERE product_id='product-05'");
+  const photo = async () =>
+    (await (await catalogRequest("document")).json<Document>()).categories.find((c) => c.id === "photo-root")?.image
+      ?.src;
+  const second = (await (await catalogRequest("document?productIds=product-05")).json<Document>()).items[0].image.src;
+  expect(await photo()).toBe(second);
+  await catalogSql("UPDATE variants SET stock=5 WHERE product_id='product-01'");
+  const first = (await (await catalogRequest("document?productIds=product-01")).json<Document>()).items[0].image.src;
+  expect(await photo()).toBe(first);
+  await catalogSql("UPDATE categories SET visible=0 WHERE id='photo-child'");
+  await catalogSql("UPDATE products SET visible=0 WHERE id='product-01'");
+  expect(await photo()).toBeUndefined();
+});

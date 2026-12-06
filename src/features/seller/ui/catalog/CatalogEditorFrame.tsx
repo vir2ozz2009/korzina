@@ -15,6 +15,7 @@ export function CatalogEditorFrame({
   onSave,
   header,
   children,
+  simple,
 }: {
   store: string;
   fallback: string;
@@ -24,6 +25,7 @@ export function CatalogEditorFrame({
   onSave: () => void;
   header?: CatalogHeader;
   children: ReactNode;
+  simple?: boolean;
 }) {
   const nav = useCatalogNav(store);
   const blocker = useBlocker({ enableBeforeUnload: dirty, shouldBlockFn: () => dirty, withResolver: true });
@@ -41,7 +43,11 @@ export function CatalogEditorFrame({
         onConfirm={() => blocker.proceed?.()}
       />
     </>,
-    dirty ? (
+    simple ? (
+      <Button full loading={busy} disabled={busy} onClick={onSave}>
+        Сохранить
+      </Button>
+    ) : dirty ? (
       <div className="space-y-2">
         <p className="text-meta">Несохранённые изменения</p>
         <div className="grid grid-cols-2 gap-2">

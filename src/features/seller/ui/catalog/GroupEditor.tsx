@@ -3,11 +3,13 @@ import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerGroup, SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
 import { HttpError } from "../../../../shared/http-error";
 import { Button } from "../../../../ui/Button";
+import { Card } from "../../../../ui/Card";
 import { ListItem } from "../../../../ui/ListItem";
 import { Radio } from "../../../../ui/Radio";
 import { Sheet } from "../../../../ui/Sheet";
 import { useCatalogCommand } from "../../catalog-api";
 import { CatalogEditorFrame, type CatalogFrame } from "./CatalogEditorFrame";
+import { CategoryFields } from "./CategoryFields";
 import { GroupFields, useGroupDraft } from "./GroupFields";
 import { useCatalogNav } from "./navigation";
 
@@ -29,6 +31,7 @@ export function GroupEditor({
   frame,
   initial,
   groups,
+  showcase,
 }: {
   store: string;
   kind: SellerGroupKind;
@@ -37,10 +40,11 @@ export function GroupEditor({
   frame: CatalogFrame;
   initial?: SellerGroup;
   groups: SellerGroup[];
+  showcase?: boolean;
 }) {
   const nav = useCatalogNav(store);
   const category = kind === "categories";
-  const parentId = initial?.parentId ?? nav.params.get("parent");
+  const parentId = showcase ? null : (initial?.parentId ?? nav.params.get("parent"));
   const draft = useGroupDraft(store, initial, parentId);
   const write = useCatalogCommand<{ group: SellerGroup }>(store);
   const remove = useCatalogCommand<{ transferred: number }>(store);
@@ -49,7 +53,7 @@ export function GroupEditor({
   const [deleting, setDeleting] = useState(false);
   const [needsTransfer, setNeedsTransfer] = useState(initial?.hasProducts ?? false);
   const [destination, setDestination] = useState<string | null>();
-  const base = `/seller/${kind}`;
+  const base = showcase ? "/seller/showcase/categories" : `/seller/${kind}`;
   const path = `/groups/${kind}${initial ? `/${encodeURIComponent(initial.id)}` : ""}`;
   const busy = write.isPending || remove.isPending;
   function save() {
@@ -96,8 +100,13 @@ export function GroupEditor({
       dirty={canWrite && draft.dirty}
       busy={busy}
       onSave={save}
+      simple={showcase}
     >
-      <GroupFields draft={draft} kind={kind} disabled={!canWrite || busy} error={nameError} />
+      {showcase ? (
+        <CategoryFields draft={draft} initial={initial} disabled={!canWrite || busy} error={nameError} />
+      ) : (
+        <GroupFields draft={draft} kind={kind} disabled={!canWrite || busy} error={nameError} />
+      )}
       {write.error && (
         <p role="alert" className="text-status-danger-foreground">
           {write.error.message}
@@ -105,30 +114,78 @@ export function GroupEditor({
       )}
       {initial && (
         <>
-          {category && <ListItem title="Подкатегории" onClick={() => nav.open(base, { parent: initial.id })} />}
-          <ListItem
-            title={category ? "Товары категории" : "Товары бренда"}
-            onClick={() => nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })}
-          />
-          {initial.onStorefront && draft.visible && (
-            <Button
-              full
-              variant="secondary"
-              onClick={() =>
-                window.open(
-                  new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
-                  "_blank",
-                  "noopener,noreferrer",
-                )
-              }
-            >
-              Посмотреть на витрине
-            </Button>
+          {!showcase && category && (
+            <ListItem title="Подкатегории" onClick={() => nav.open(base, { parent: initial.id })} />
           )}
-          {canWrite && (
-            <Button full variant="ghost" className="text-status-danger-foreground" onClick={() => setDeleting(true)}>
-              {category ? "Удалить категорию" : "Удалить бренд"}
-            </Button>
+          {!showcase && (
+            <>
+              <ListItem
+                title={category ? "Товары категории" : "Товары бренда"}
+                onClick={() =>
+                  nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })
+                }
+              />
+              {initial.onStorefront && draft.visible && (
+                <Button
+                  full
+                  variant="secondary"
+                  onClick={() =>
+                    window.open(
+                      new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
+                      "_blank",
+                      "noopener,noreferrer",
+                    )
+                  }
+                >
+                  Посмотреть на витрине
+                </Button>
+              )}
+              {canWrite && (
+                <Button
+                  full
+                  variant="ghost"
+                  className="text-status-danger-foreground"
+                  onClick={() => setDeleting(true)}
+                >
+                  {category ? "Удалить категорию" : "Удалить бренд"}
+                </Button>
+              )}
+            </>
+          )}
+          {showcase && (
+            <Card>
+              <Button
+                full
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  write.mutate(
+                    {
+                      path,
+                      input: {
+                        name: initial.name,
+                        visible: !initial.visible,
+                        parentId: null,
+                        photo: initial.photo ? { id: initial.photo.id } : null,
+                        expectedRevision: initial.revision,
+                      },
+                    },
+                    { onSuccess: () => nav.leave(base, true) },
+                  )
+                }
+              >
+                {initial.visible ? "Скрыть" : "Показать"}
+              </Button>
+              <Button
+                full
+                variant="ghost"
+                className="text-status-danger-foreground"
+                disabled={busy}
+                onClick={() => setDeleting(true)}
+              >
+                Удалить
+              </Button>
+            </Card>
           )}
         </>
       )}
