@@ -13,7 +13,7 @@ export function Showcase({ store, frame, canWrite }: { store: string; frame: Cat
   return frame(
     <QueryBoundary query={query} template="list">
       {({ sections }) => (
-        <div className="showcase-cat space-y-3">
+        <div className="showcase-cat -mx-3 -mt-3 space-y-3 p-3">
           <ListItem title="Цвет витрины" icon={<Palette />} onClick={() => nav.open("/seller/shop-color", { store })} />
           <ListItem
             title="Категории"

@@ -13,12 +13,10 @@ export function CollectionCard({
   onOpen?: () => void;
   large?: boolean;
 }) {
-  const host = useRef<HTMLElement | null>(null),
-    title = useRef<HTMLSpanElement>(null);
+  const host = useRef<HTMLElement | null>(null);
   const [size, setSize] = useState({
       width: 104,
       height: 138.667,
-      title: 17,
     }),
     [failed, setFailed] = useState("");
   const src = m.photo,
@@ -28,21 +26,18 @@ export function CollectionCard({
   useLayoutEffect(() => {
     const read = () => {
       const width = host.current?.clientWidth || 104,
-        height = host.current?.clientHeight || (width * 4) / 3,
-        t = title.current?.getBoundingClientRect().height || 17;
+        height = host.current?.clientHeight || (width * 4) / 3;
       setSize((s) =>
-        s.width === width && s.height === height && s.title === t
+        s.width === width && s.height === height
           ? s
           : {
               width,
               height,
-              title: t,
             },
       );
     };
     const observer = new ResizeObserver(read);
     if (host.current) observer.observe(host.current);
-    if (title.current) observer.observe(title.current);
     read();
     let active = true;
     document.fonts.ready.then(() => active && read());
@@ -88,7 +83,6 @@ export function CollectionCard({
         />
       )}
       <span
-        ref={title}
         className={`collection34-title absolute top-2 right-1.5 left-1.5 whitespace-pre-wrap font-semibold [overflow-wrap:anywhere] ${large ? "text-material-grid" : "text-material-collection"} ${hasPhoto && !uniform ? "[text-shadow:var(--material-collection-shadow)]" : ""}`}
       >
         {m.title || "Название подборки"}

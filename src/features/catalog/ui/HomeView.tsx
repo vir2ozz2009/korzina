@@ -34,6 +34,7 @@ export function HomeView({
         <section className="space-y-2">
           <SectionHeader title="Категории" href="/categories" />
           <nav
+            data-scroll-restoration-id="home-categories"
             className="category-rail flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [container-type:inline-size] [&::-webkit-scrollbar]:hidden [&>.category-card]:w-[calc((100%_-_2rem)/4.4)]"
             aria-label="Категории"
           >

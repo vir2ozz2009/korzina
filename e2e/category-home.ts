@@ -58,6 +58,14 @@ export function registerCategoryHomeTests() {
           expect((await caption.textContent())?.replaceAll("\u00ad", "")).toBe("Полуфабрикаты");
           expect(await caption.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
         }
+        const rail = home.getByRole("navigation", { name: "Категории", exact: true });
+        await rail.getByRole("link").last().scrollIntoViewIfNeeded();
+        const railOffset = await rail.evaluate((e) => e.scrollLeft);
+        expect(railOffset).toBeGreaterThan(0);
+        await rail.getByRole("link").last().click();
+        await home.goBack();
+        await expect(rail).toBeVisible();
+        await expect.poll(() => rail.evaluate((e) => e.scrollLeft)).toBe(railOffset);
         await page.goto("/seller/categories?shop=test2&store=test2");
         const response = await seller.request.get(groupsPath);
         expect(
@@ -71,11 +79,11 @@ export function registerCategoryHomeTests() {
           if (route.request().method() === "POST") await route.abort("connectionfailed");
           else await route.continue();
         });
-        await toggle.uncheck();
+        await toggle.click();
         await expect(page.getByRole("alert")).toHaveText("Не удалось сохранить");
         await expect(toggle).toBeChecked();
         await page.unroute("**/api/seller/catalog/home-sections?*");
-        await toggle.uncheck();
+        await toggle.click();
         await expect(toggle).not.toBeChecked();
         await home.reload();
         await expect(home.getByRole("heading", { name: "Категории", exact: true })).toHaveCount(0);
@@ -86,16 +94,16 @@ export function registerCategoryHomeTests() {
         await page.goto("/seller/showcase?shop=test2&store=test2");
         await expect(page.getByRole("button", { name: /Категории Скрыта с главной/ })).toBeVisible();
         await page.getByRole("button", { name: /Подборки Товары по теме/ }).click();
-        await page.getByRole("switch", { name: "Показывать на главной" }).uncheck();
+        await page.getByRole("switch", { name: "Показывать на главной" }).click();
         await expect(page.getByRole("switch", { name: "Показывать на главной" })).not.toBeChecked();
         await page.goto("/seller/showcase/categories?shop=test2&store=test2");
-        await toggle.check();
+        await toggle.click();
         await expect(toggle).toBeChecked();
         await home.goto("/?shop=test2");
         await expect(home.getByRole("navigation", { name: "Категории", exact: true })).toBeVisible();
         await expect(home.getByRole("heading", { name: "Подборки", exact: true })).toHaveCount(0);
         await page.goto("/seller/collections?shop=test2&store=test2");
-        await page.getByRole("switch", { name: "Показывать на главной" }).check();
+        await page.getByRole("switch", { name: "Показывать на главной" }).click();
         await expect(page.getByRole("switch", { name: "Показывать на главной" })).toBeChecked();
         await page.goto("/seller/showcase/categories/bakery?shop=test2&store=test2");
         await page.getByRole("textbox", { name: "Название", exact: true }).fill(bakery.name);
@@ -154,7 +162,7 @@ export function registerCategoryHomeTests() {
         await page.locator(".row-open").filter({ hasText: name }).click();
         await page.getByRole("button", { name: "Удалить", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Удалить категорию?", exact: true });
-        await dialog.getByRole("radio", { name: "Без категории", exact: true }).check();
+        await dialog.getByRole("radio", { name: "Без категории", exact: true }).click();
         await dialog.getByRole("button", { name: "Перенести и удалить", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
         await expect(page.locator(".row-open").filter({ hasText: name })).toHaveCount(0);

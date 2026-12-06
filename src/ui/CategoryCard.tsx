@@ -49,7 +49,7 @@ export function CategoryCard({
       </span>
       <span
         lang="ru"
-        className='category-name line-clamp-2 min-h-[calc(2_*_var(--text-caption--line-height))] whitespace-normal break-normal [overflow-wrap:anywhere] [-webkit-hyphens:auto] [hyphens:auto] [hyphenate-character:"-"] [hyphenate-limit-chars:10_3_3] text-caption'
+        className='category-name line-clamp-2 whitespace-normal break-normal [overflow-wrap:anywhere] [-webkit-hyphens:auto] [hyphens:auto] [hyphenate-character:"-"] [hyphenate-limit-chars:10_3_3] text-caption'
       >
         {/[а-яё]{10,}/iu.test(name) ? (
           <Suspense fallback={name}>

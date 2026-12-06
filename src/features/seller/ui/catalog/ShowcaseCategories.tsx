@@ -39,7 +39,7 @@ export function ShowcaseCategories({ store, frame }: { store: string; frame: Cat
   return frame(
     <QueryBoundary query={query} template="list">
       {() => (
-        <div className="seller-list-cat space-y-3">
+        <div className="seller-list-cat -mx-3 -mt-3 space-y-3 p-3">
           <HomeRailToggle store={store} section="categories" />
           <Button
             full

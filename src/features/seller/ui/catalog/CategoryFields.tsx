@@ -29,7 +29,7 @@ export function CategoryFields({
     ? { src: own.src ?? "", cropPosition: photos.previewPosition }
     : displayImage(initial?.automaticImage ?? null);
   return (
-    <div className="form-cat space-y-3">
+    <div className="space-y-3">
       {initial && (
         <div>
           <StatusPill tone={!initial.visible ? "neutral" : !initial.hasStorefrontProducts ? "warning" : "success"}>
@@ -54,7 +54,7 @@ export function CategoryFields({
           error={error}
         />
       </Card>
-      <Card className="category-photo-field">
+      <Card className="category-photo-field [&>h2]:m-0">
         <h2 className="text-title-3">Фото</h2>
         <p className="text-small text-muted-foreground">{own ? "Своё фото" : "Из первого товара"}</p>
         <input

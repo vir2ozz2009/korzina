@@ -140,11 +140,11 @@ it("T18/26/27/28: forecast sums packs/unique buyers, indexed range and active re
   await select(f.headers);
   const { order } = await purchase(f.headers);
   const result = await runInDurableObject(catalogStub(), async (_i, ctx) => {
-    const now = Date.parse("2026-12-04T03:00:00Z");
+    const now = Date.now();
     ctx.storage.sql.exec(
       "UPDATE regular_subscriptions SET due_at=?,last_created=? WHERE customer=?",
-      Date.parse("2026-12-06T03:00:00Z"),
-      Date.parse("2026-11-29T02:00:00Z"),
+      now + 2 * 86_400_000,
+      now - 5 * 86_400_000 - 3_600_000,
       f.subject,
     );
     const forecast = regularForecast(ctx.storage, zone, now);
