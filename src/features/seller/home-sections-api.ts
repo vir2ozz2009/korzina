@@ -14,18 +14,17 @@ export function useHomeSections(store: string) {
 export function useHomeSectionsCommand(store: string) {
   const client = useQueryClient();
   const command = useCatalogCommand<HomeSectionsData>(store);
+  const onSuccess = (data: HomeSectionsData) => {
+    client.setQueryData(key(store), data);
+    void client.invalidateQueries({ queryKey: ["shop"] });
+    void client.invalidateQueries({ queryKey: ["materials"] });
+  };
   return {
     ...command,
     save: (sections: HomeSections, expectedRevision: number) =>
-      command.mutate(
-        { path: "/home-sections", input: { sections, expectedRevision } },
-        {
-          onSuccess: (data) => {
-            client.setQueryData(key(store), data);
-            void client.invalidateQueries({ queryKey: ["shop"] });
-            void client.invalidateQueries({ queryKey: ["materials"] });
-          },
-        },
-      ),
+      command.mutate({ path: "/home-sections", input: { sections, expectedRevision } }, { onSuccess }),
+    retry: () => {
+      if (command.variables) command.mutate(command.variables, { onSuccess });
+    },
   };
 }

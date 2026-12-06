@@ -58,15 +58,23 @@ export function registerCategoryHomeTests() {
         const auto = await page.locator(".category-live img").getAttribute("src");
         await page
           .locator('input[type="file"]')
-          .setInputFiles("e2e/fixtures/banner-side/fd472251-8d6b-4437-93d5-12658958e696.webp");
+          .setInputFiles("e2e/fixtures/banner-side/a9b44c7f-3948-41ca-b294-84e5a9f0e717.webp");
         await expect(page.getByRole("button", { name: "Изменить кадр" })).toBeEnabled();
         await page.getByRole("button", { name: "Изменить кадр" }).click();
         await expect(page.getByText("Трафарет", { exact: true })).toHaveCount(0);
+        const frame = page.getByRole("button", { name: "Положение кадра. Используйте клавиши со стрелками." });
+        await expect(frame.getByRole("img")).toHaveJSProperty("naturalHeight", 1200);
+        for (let step = 0; step < 10; step++) await frame.press("ArrowDown");
+        await expect(page.getByRole("region", { name: "Предпросмотр кадра" }).locator("img")).toHaveCSS(
+          "object-position",
+          "50% 90%",
+        );
         await page.getByRole("button", { name: "Готово", exact: true }).click();
         await page.getByRole("button", { name: "Сохранить", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
         await page.locator(".row-open").filter({ hasText: "Полуфабрикаты" }).click();
         await expect(page.locator(".category-live img")).not.toHaveAttribute("src", auto ?? "");
+        await expect(page.locator(".category-live img")).toHaveCSS("object-position", "50% 90%");
         await page.getByRole("button", { name: "Убрать своё фото" }).click();
         await expect(page.locator(".category-live img")).toHaveAttribute("src", auto ?? "");
         await page.getByRole("button", { name: "Сохранить", exact: true }).click();
@@ -110,7 +118,12 @@ export function registerCategoryHomeTests() {
         await expect(page.getByRole("alert")).toHaveText("Не удалось сохранить");
         await expect(toggle).toBeChecked();
         await page.unroute("**/api/seller/catalog/home-sections?*");
-        await saveRailToggle(page);
+        const retried = page.waitForResponse(
+          (r) => r.url().includes("/api/seller/catalog/home-sections?") && r.request().method() === "POST",
+        );
+        await page.getByRole("button", { name: "Повторить", exact: true }).click();
+        expect((await retried).status()).toBe(200);
+        await expect(page.getByRole("alert")).toHaveCount(0);
         await expect(toggle).not.toBeChecked();
         await home.reload();
         await expect(home.getByRole("heading", { name: "Категории", exact: true })).toHaveCount(0);
