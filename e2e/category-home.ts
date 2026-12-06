@@ -1,5 +1,29 @@
 import { expectCategoryFrames } from "./photo-frames";
-import { expect, test } from "./test";
+import { type Browser, expect, type Page, test } from "./test";
+
+async function categoryContext(browser: Browser, baseURL: string | undefined, ip: string) {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    extraHTTPHeaders: { "CF-Connecting-IP": ip },
+  });
+  // The local API fixture identity must not become a cross-origin image header.
+  await context.route("https://media.demo.korzina.app/**", async (route) => {
+    const headers = await route.request().allHeaders();
+    delete headers["cf-connecting-ip"];
+    await route.continue({ headers });
+  });
+  return context;
+}
+async function saveRailToggle(page: Page) {
+  const saved = page.waitForResponse(
+    (r) => r.url().includes("/api/seller/catalog/home-sections?") && r.request().method() === "POST",
+  );
+  await page.getByRole("switch", { name: "Показывать на главной" }).click();
+  const response = await saved;
+  expect(response.status(), await response.text()).toBe(200);
+  await expect(page.getByRole("switch", { name: "Показывать на главной" })).toBeEnabled();
+}
 
 export function registerCategoryHomeTests() {
   test.describe("CAT-HOME", () => {
@@ -9,12 +33,15 @@ export function registerCategoryHomeTests() {
     }) => {
       test.setTimeout(90_000);
       test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Нужна локальная сессия продавца");
-      const seller = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
-      const buyer = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+      const seller = await categoryContext(browser, baseURL, "192.0.2.85");
+      const buyer = await categoryContext(browser, baseURL, "192.0.2.86");
+      const settingsPath = "/api/seller/catalog/home-sections?store=test2";
+      let originalSections: { categories: boolean; collections: boolean } | undefined;
       try {
         expect((await seller.request.post("/__e2e/test2/seller")).status()).toBe(204);
         const page = await seller.newPage(),
           home = await buyer.newPage();
+        originalSections = (await (await seller.request.get(settingsPath)).json()).sections;
         const groupsPath = "/api/seller/catalog/groups/categories?store=test2";
         const original = (await (await seller.request.get(groupsPath)).json()).groups;
         const bakery = original.find((c: { id: string }) => c.id === "bakery");
@@ -83,7 +110,7 @@ export function registerCategoryHomeTests() {
         await expect(page.getByRole("alert")).toHaveText("Не удалось сохранить");
         await expect(toggle).toBeChecked();
         await page.unroute("**/api/seller/catalog/home-sections?*");
-        await toggle.click();
+        await saveRailToggle(page);
         await expect(toggle).not.toBeChecked();
         await home.reload();
         await expect(home.getByRole("heading", { name: "Категории", exact: true })).toHaveCount(0);
@@ -94,23 +121,36 @@ export function registerCategoryHomeTests() {
         await page.goto("/seller/showcase?shop=test2&store=test2");
         await expect(page.getByRole("button", { name: /Категории Скрыта с главной/ })).toBeVisible();
         await page.getByRole("button", { name: /Подборки Товары по теме/ }).click();
-        await page.getByRole("switch", { name: "Показывать на главной" }).click();
+        await saveRailToggle(page);
         await expect(page.getByRole("switch", { name: "Показывать на главной" })).not.toBeChecked();
         await page.goto("/seller/showcase/categories?shop=test2&store=test2");
-        await toggle.click();
+        await saveRailToggle(page);
         await expect(toggle).toBeChecked();
         await home.goto("/?shop=test2");
         await expect(home.getByRole("navigation", { name: "Категории", exact: true })).toBeVisible();
         await expect(home.getByRole("heading", { name: "Подборки", exact: true })).toHaveCount(0);
         await page.goto("/seller/collections?shop=test2&store=test2");
-        await page.getByRole("switch", { name: "Показывать на главной" }).click();
+        await saveRailToggle(page);
         await expect(page.getByRole("switch", { name: "Показывать на главной" })).toBeChecked();
         await page.goto("/seller/showcase/categories/bakery?shop=test2&store=test2");
         await page.getByRole("textbox", { name: "Название", exact: true }).fill(bakery.name);
         await page.getByRole("button", { name: "Сохранить", exact: true }).click();
       } finally {
-        await seller.close();
-        await buyer.close();
+        try {
+          if (originalSections) {
+            const current = await (await seller.request.get(settingsPath)).json();
+            if (JSON.stringify(current.sections) !== JSON.stringify(originalSections)) {
+              const restored = await seller.request.post(settingsPath, {
+                headers: { "Idempotency-Key": crypto.randomUUID() },
+                data: { sections: originalSections, expectedRevision: current.revision },
+              });
+              expect(restored.ok()).toBeTruthy();
+            }
+          }
+        } finally {
+          await seller.close();
+          await buyer.close();
+        }
       }
     });
 
@@ -120,7 +160,7 @@ export function registerCategoryHomeTests() {
     }) => {
       test.setTimeout(60_000);
       test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Нужна локальная сессия продавца");
-      const context = await browser.newContext({ baseURL });
+      const context = await categoryContext(browser, baseURL, "192.0.2.87");
       try {
         expect((await context.request.post("/__e2e/test2/seller")).status()).toBe(204);
         const page = await context.newPage();
