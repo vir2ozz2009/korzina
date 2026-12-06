@@ -24,7 +24,11 @@ export function HomeRailToggle({ store, section }: { store: string; section: key
         </p>
       )}
       {(command.error || query.error) && (
-        <Button variant="secondary" onClick={() => void query.refetch()}>
+        <Button
+          variant="secondary"
+          disabled={command.isPending || query.isFetching}
+          onClick={() => (command.isError ? command.retry() : void query.refetch())}
+        >
           Повторить
         </Button>
       )}
