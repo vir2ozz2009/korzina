@@ -151,7 +151,7 @@ jobs:
       E2E_BASE_URL: ${{ needs.preview.outputs.url }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       CI_BROWSER_REPORT: '1'
-      CI_REQUIRED_IMAGES: ${{ (matrix.suite.name == 'core' || contains(matrix.suite.files, 'e2e/smoke')) && 'home-390.png,product-390.png,category-kit-360-0.png,category-kit-360-1.png,category-kit-360-2.png,category-kit-360-3.png,category-kit-390-0.png,category-kit-390-1.png,category-kit-390-2.png,category-kit-390-3.png,category-kit-412-0.png,category-kit-412-1.png,category-kit-412-2.png,category-kit-412-3.png' || '' }}
+      CI_REQUIRED_IMAGES: ${{ (matrix.suite.name == 'core' || contains(matrix.suite.files, 'e2e/smoke')) && 'home-390.png,product-390.png,category-rail-360.png,category-rail-390.png,category-rail-412.png' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
