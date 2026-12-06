@@ -171,6 +171,14 @@ test("витрина своего магазина → фасовка/корзи
   for (const width of [360, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
     await expectCategoryFrames(rail.getByRole("navigation", { name: "Категории" }));
+    // Preserve the required CI artifacts with the new uniform category cards.
+    for (const [index, tile] of (await rail.locator(".category-card").all()).slice(0, 4).entries()) {
+      await tile.scrollIntoViewIfNeeded();
+      await tile
+        .locator("img")
+        .evaluateAll((images) => Promise.all(images.map((image) => (image as HTMLImageElement).decode())));
+      await tile.screenshot({ path: `test-results/category-kit-${width}-${index}.png`, animations: "disabled" });
+    }
   }
   await expectSquarePhotos(page.locator("#kit-product-rows [data-product-photo]"));
   await page.getByRole("button", { name: "Шаблоны", exact: true }).click();

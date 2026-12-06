@@ -3,7 +3,7 @@ import { expect, test } from "./test";
 
 export function registerCategoryHomeTests() {
   test.describe("CAT-HOME", () => {
-    test("CAT-HOME: категории как подборки, фото, порядок, независимые ленты и возврат при ошибке", async ({
+    test("CAT-HOME: категории как подборки, фото, порядок, независимые ленты и возврат при ошибке @home-cart", async ({
       browser,
       baseURL,
     }) => {
@@ -48,9 +48,9 @@ export function registerCategoryHomeTests() {
         await page.getByRole("button", { name: "Сохранить порядок", exact: true }).click();
         await expect(page.getByRole("button", { name: "Сохранить порядок", exact: true })).toHaveCount(0);
         const ordered = await page.locator(".row-open .text-label").allTextContents();
+        await home.goto("/?shop=test2");
         for (const width of [360, 390, 412]) {
           await home.setViewportSize({ width, height: 844 });
-          await home.goto("/?shop=test2");
           const rail = home.getByRole("navigation", { name: "Категории", exact: true });
           await expectCategoryFrames(rail);
           const caption = rail.locator('a[title="Полуфабрикаты"] .category-name');
@@ -114,7 +114,10 @@ export function registerCategoryHomeTests() {
       }
     });
 
-    test("CAT-HOME: создание, несохранённый ввод, скрытие и удаление с переносом", async ({ browser, baseURL }) => {
+    test("CAT-HOME: создание, несохранённый ввод, скрытие и удаление с переносом @home-cart", async ({
+      browser,
+      baseURL,
+    }) => {
       test.setTimeout(60_000);
       test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Нужна локальная сессия продавца");
       const context = await browser.newContext({ baseURL });
