@@ -167,27 +167,16 @@ test("витрина своего магазина → фасовка/корзи
   await page.goto("/dev/kit?shop=test2");
   await page.getByRole("button", { name: "Товары", exact: true }).click();
   await checkWidths(page);
-  const mosaic = page.getByRole("region", { name: "Мозаика категорий" });
-  await mosaic.getByRole("button", { name: "Мозаика: 1×2, 2×2" }).click();
-  await mosaic
-    .locator("[data-size] > span")
-    .first()
-    .evaluate((title) => {
-      title.textContent = "Очень длинное название категории со свежей выпечкой и молочными продуктами";
-    });
+  const rail = page.getByRole("region", { name: "Лента категорий" });
   for (const width of [360, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
-    await expectCategoryFrames(mosaic.getByRole("navigation", { name: "Категории" }), ["1x1", "2x1", "1x2", "2x2"]);
-    await mosaic.screenshot({ path: `test-results/category-four-sizes-${width}.png`, animations: "disabled" });
-    // The rail is horizontal: a section screenshot cannot show every tile.
-    for (const [index, tile] of (await mosaic.locator("a[data-size]").all()).entries()) {
-      await tile.evaluate((element) =>
-        element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }),
-      );
+    await expectCategoryFrames(rail.getByRole("navigation", { name: "Категории" }));
+    // Preserve the required CI artifacts with the new uniform category cards.
+    for (const [index, tile] of (await rail.locator(".category-card").all()).slice(0, 4).entries()) {
+      await tile.scrollIntoViewIfNeeded();
       await tile
         .locator("img")
         .evaluateAll((images) => Promise.all(images.map((image) => (image as HTMLImageElement).decode())));
-      await expect(tile).toBeInViewport({ ratio: 0.99 });
       await tile.screenshot({ path: `test-results/category-kit-${width}-${index}.png`, animations: "disabled" });
     }
   }

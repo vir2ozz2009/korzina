@@ -1,6 +1,7 @@
 import type { Material, MaterialKind } from "../../../src/shared/contracts/materials";
 import { bannerBackground } from "../../../src/shared/contracts/materials";
 import { ApiError } from "../../../src/shared/errors";
+import { readHomeSections } from "../../shop/home-sections";
 import { documentImage } from "../catalog/images";
 import { materialPhotoJsonSql } from "./photos";
 
@@ -158,7 +159,9 @@ export function readHomeMaterials(storage: DurableObjectStorage, shopId: string)
     .toArray()
     .map((row) => materialOf(row, shopId))
     .filter((row) => row.status === "Показывается");
-  const collections = readMaterials(storage, shopId, "collections", undefined, true);
+  const collections = readHomeSections(storage).collections
+    ? readMaterials(storage, shopId, "collections", undefined, true)
+    : { items: [], next: null };
   return { banners, collections: collections.items, next: collections.next, serverNow: Date.now() };
 }
 

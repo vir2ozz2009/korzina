@@ -37,6 +37,7 @@
     "@tanstack/react-router": "1.170.46",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.19",
+    "hyphen": "1.14.1",
     "jose": "6.2.18",
     "leaflet": "1.9.4",
     "libheif-js": "1.23.5",

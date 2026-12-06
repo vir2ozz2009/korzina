@@ -21,7 +21,13 @@ export function ProductRoute({ id, frame, ...props }: EditorRoute & { currency: 
     </QueryBoundary>,
   );
 }
-export function GroupRoute({ id, frame, kind, ...props }: EditorRoute & { kind: SellerGroupKind }) {
+export function GroupRoute({
+  id,
+  frame,
+  kind,
+  showcase,
+  ...props
+}: EditorRoute & { kind: SellerGroupKind; showcase?: boolean }) {
   const query = useCatalogGroups(props.store, kind);
   if (!query.data || query.isError)
     return frame(
@@ -32,5 +38,7 @@ export function GroupRoute({ id, frame, kind, ...props }: EditorRoute & { kind: 
   const group = query.data.groups.find((row) => row.id === id);
   if (id !== "new" && !group)
     return frame(<EmptyState title={kind === "categories" ? "Категория не найдена" : "Бренд не найден"} />);
-  return <GroupEditor {...props} kind={kind} frame={frame} initial={group} groups={query.data.groups} />;
+  return (
+    <GroupEditor {...props} showcase={showcase} kind={kind} frame={frame} initial={group} groups={query.data.groups} />
+  );
 }

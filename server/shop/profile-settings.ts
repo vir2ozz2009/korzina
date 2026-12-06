@@ -11,10 +11,10 @@ import { readPublicSettings } from "./public-settings";
 import { shopTimeZoneSql } from "./time-zone";
 
 type Env = ShopEnv["Bindings"];
-type Section = "profile" | "theme";
+type Section = "profile" | "theme" | "home_sections";
 type Revision = { revision: number; author?: string; updatedAt?: number };
 
-function savedRevision(storage: DurableObjectStorage, section: Section): Revision {
+export function savedRevision(storage: DurableObjectStorage, section: Section): Revision {
   const row = storage.sql
     .exec<{ value: string }>("SELECT value FROM settings WHERE key=?", `store_${section}_revision`)
     .toArray()[0];

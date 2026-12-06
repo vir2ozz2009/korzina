@@ -3,6 +3,7 @@ import { cropPositionContract, photoMetadataContract } from "./media";
 
 const id = z.string().min(1).max(120);
 export const catalogPageInput = z.object({
+  home: z.literal("1").optional(),
   after: id.optional(),
   productIds: z.string().max(2000).optional(),
   count: z.literal("1").optional(),

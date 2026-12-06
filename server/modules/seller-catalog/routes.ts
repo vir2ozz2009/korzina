@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { saveHomeSections } from "../../../src/shared/contracts/home-sections";
 import {
   sellerBulkInput,
   sellerCatalogId,
@@ -19,6 +20,8 @@ import { authCommand, validationFailure } from "../../auth/request";
 import { readSeller, type Seller } from "../../auth/roles";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { readHomeSections } from "../../shop/home-sections";
+import { putSetting, recordStoreRevision, savedRevision } from "../../shop/profile-settings";
 import { readsSellerCatalog, writesSellerCatalog } from "./access";
 import { confirmCatalogStock, runCatalogBulk } from "./bulk";
 import { sellerGroup, sellerGroups } from "./groups-read";
@@ -55,6 +58,10 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
       .one();
     return c.json({ shop: c.env.shop, canRead: true as const, canWrite: c.get("canWrite"), currency });
   })
+  .get("/home-sections", (c) => {
+    if (!c.get("canWrite")) throw new ApiError("FORBIDDEN", "Недостаточно прав");
+    return c.json({ ...savedRevision(c.env.storage, "home_sections"), sections: readHomeSections(c.env.storage) });
+  })
   .get("/products", zValidator("query", sellerProductQuery, validationFailure), (c) => {
     const revision = catalogVersion(c.env.storage);
     if (c.req.query("rev") === String(revision) && !c.req.valid("query").cursor)
@@ -81,6 +88,15 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
       },
     }),
     authCommand,
+  )
+  .post("/home-sections", zValidator("json", saveHomeSections, validationFailure), (c) =>
+    command(c, () => {
+      const { sections, expectedRevision } = c.req.valid("json");
+      recordStoreRevision(c.env.storage, "home_sections", c.get("seller"), expectedRevision);
+      putSetting(c.env.storage, "home_sections", JSON.stringify(sections));
+      c.env.storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
+      return { ...savedRevision(c.env.storage, "home_sections"), sections: readHomeSections(c.env.storage) };
+    }),
   )
   .post("/products", zValidator("json", sellerProductInput, validationFailure), (c) =>
     command(c, () => saveSellerProduct(c.env, c.get("seller").accountId, c.req.valid("json"))),

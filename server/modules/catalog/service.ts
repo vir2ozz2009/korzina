@@ -1,5 +1,6 @@
 import type { CatalogOffer, CatalogPageInput, CatalogTile } from "../../../src/shared/contracts/catalog";
 import { ApiError } from "../../../src/shared/errors";
+import { readHomeSections } from "../../shop/home-sections";
 import { catalogGroupPromos, groupOfferJson } from "../promo/group-catalog";
 import { catalogImage, documentImage } from "./images";
 import { readNavigation } from "./navigation";
@@ -91,7 +92,7 @@ export function readDocument(
     catalogVersion: state.version,
     hasMaterials: Boolean(state.hasMaterials),
     count: countQuery ? storage.sql.exec<{ count: number }>(countQuery.sql, ...countQuery.params).one().count : null,
-    categories,
+    categories: input.home && !readHomeSections(storage).categories ? [] : categories,
     brands,
     items,
     next: rows.length > input.limit ? (items.at(-1)?.id ?? null) : null,

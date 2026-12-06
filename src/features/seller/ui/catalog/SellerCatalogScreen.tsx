@@ -1,11 +1,10 @@
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Header } from "../../../../app/shell/Header";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { Screen } from "../../../../app/shell/Screen";
 import { SellerTabs } from "../../../../app/shell/SellerTabs";
 import { sellerHistory } from "../../../../app/shell/tab-history";
-import type { SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
 import { defaultShopTimeZone } from "../../../../shared/datetime";
 import { HttpError } from "../../../../shared/http-error";
 import { Chip } from "../../../../ui/Chip";
@@ -13,27 +12,25 @@ import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
 import { ListItem } from "../../../../ui/ListItem";
 import { Sheet } from "../../../../ui/Sheet";
-import { loadSellerMaterials } from "../../../materials";
-
-const MaterialRoutes = lazy(() => loadSellerMaterials().then((m) => ({ default: m.MaterialRoutes })));
-
 import { useCabinet } from "../../api";
-import { useCatalogAccess } from "../../catalog-api";
 import { CabinetLogin } from "../CabinetLogin";
+import { CatalogContent } from "./CatalogContent";
 import type { CatalogFrame } from "./CatalogEditorFrame";
-import { GroupRoute, ProductRoute } from "./CatalogEditorRoutes";
-import { CatalogGroups } from "./CatalogGroups";
-import { CatalogProducts } from "./CatalogProducts";
 import { catalogScreenTitle, catalogSections as sections } from "./catalog-screen-title";
 import { useCatalogNav } from "./navigation";
-import { Showcase } from "./Showcase";
 
 export function SellerCatalogScreen() {
   const nav = useCatalogNav();
   const params = nav.location.pathname.split("/");
   const section = sections.find(([name]) => name === params[2]);
-  const type = params[2] === "collections" || params[2] === "banners" ? params[2] : (section?.[0] ?? "showcase");
-  const id = params[3] ? decodeURIComponent(params[3]) : undefined;
+  const homeCategories = params[2] === "showcase" && params[3] === "categories";
+  const type = homeCategories
+    ? "home-categories"
+    : params[2] === "collections" || params[2] === "banners"
+      ? params[2]
+      : (section?.[0] ?? "showcase");
+  const rawId = params[homeCategories ? 4 : 3];
+  const id = rawId ? decodeURIComponent(rawId) : undefined;
   const store = nav.params.get("store") ?? undefined;
   const scopedCategory = nav.params.get("category");
   const scopedBrand = nav.params.get("brand");
@@ -48,7 +45,13 @@ export function SellerCatalogScreen() {
   const tried = useRef(false);
   const login = cabinet.error instanceof HttpError && cabinet.error.status === 401;
   const denied = cabinet.error instanceof HttpError && cabinet.error.status === 403;
-  const title = catalogScreenTitle(type, id, section?.[1]);
+  const title = homeCategories
+    ? id
+      ? id === "new"
+        ? "Новая категория"
+        : "Категория"
+      : "Категории"
+    : catalogScreenTitle(type, id, section?.[1]);
 
   const frame: CatalogFrame = (children, footer, header) => (
     <div className={editor ? "[--tab-height:0]" : undefined}>
@@ -88,22 +91,27 @@ export function SellerCatalogScreen() {
                 ) : undefined
               }
             />
-            {!id && section && !nav.params.get("parent") && !nav.params.get("category") && !nav.params.get("brand") && (
-              <fieldset
-                aria-label="Разделы каталога"
-                className="grid grid-cols-3 gap-2 border-b border-border bg-card px-3 pt-1 pb-4"
-              >
-                {sections.map(([name, label]) => (
-                  <Chip
-                    key={name}
-                    selected={type === name}
-                    onClick={() => nav.open(`/seller/${name}`, { store: cabinet.data?.current?.slug ?? store })}
-                  >
-                    {label}
-                  </Chip>
-                ))}
-              </fieldset>
-            )}
+            {!homeCategories &&
+              !id &&
+              section &&
+              !nav.params.get("parent") &&
+              !nav.params.get("category") &&
+              !nav.params.get("brand") && (
+                <fieldset
+                  aria-label="Разделы каталога"
+                  className="grid grid-cols-3 gap-2 border-b border-border bg-card px-3 pt-1 pb-4"
+                >
+                  {sections.map(([name, label]) => (
+                    <Chip
+                      key={name}
+                      selected={type === name}
+                      onClick={() => nav.open(`/seller/${name}`, { store: cabinet.data?.current?.slug ?? store })}
+                    >
+                      {label}
+                    </Chip>
+                  ))}
+                </fieldset>
+              )}
           </>
         }
         after={
@@ -164,87 +172,5 @@ export function SellerCatalogScreen() {
       id={id}
       frame={frame}
     />
-  );
-}
-
-function CatalogContent({
-  store,
-  id,
-  type,
-  frame,
-  storefront,
-  canReadSales,
-  account,
-  promoZone,
-}: {
-  store: string;
-  type: "products" | SellerGroupKind | "showcase" | "collections" | "banners";
-  id?: string;
-  frame: CatalogFrame;
-  storefront: string;
-  canReadSales: boolean;
-  account: string;
-  promoZone?: string;
-}) {
-  const access = useCatalogAccess(store);
-  const visible = access.data;
-  if (!visible || access.isError)
-    return frame(
-      <QueryBoundary query={access} template="list">
-        {() => null}
-      </QueryBoundary>,
-    );
-  const { currency, canWrite } = visible;
-  const withAccess: CatalogFrame = (children, footer, header) =>
-    frame(
-      <>
-        {!canWrite && type !== "showcase" && <p className="text-meta text-muted-foreground">Только просмотр</p>}
-        {children}
-      </>,
-      canWrite ? footer : undefined,
-      header,
-    );
-  if (type === "collections" || type === "banners")
-    return canWrite ? (
-      <Suspense fallback={null}>
-        <MaterialRoutes
-          store={store}
-          account={account}
-          kind={type}
-          id={id}
-          frame={withAccess}
-          storefront={storefront}
-        />
-      </Suspense>
-    ) : (
-      frame(<EmptyState title="Недостаточно прав" />)
-    );
-  if (type === "showcase") return <Showcase store={store} canWrite={canWrite} frame={withAccess} />;
-  if (type === "products")
-    return id ? (
-      <ProductRoute
-        key={`${store}:${id}`}
-        store={store}
-        id={id}
-        currency={currency}
-        promoZone={promoZone}
-        canWrite={canWrite}
-        storefront={storefront}
-        frame={withAccess}
-      />
-    ) : (
-      <CatalogProducts
-        store={store}
-        currency={currency}
-        canWrite={canWrite}
-        canReadSales={canReadSales}
-        account={account}
-        frame={withAccess}
-      />
-    );
-  return id ? (
-    <GroupRoute store={store} id={id} kind={type} canWrite={canWrite} storefront={storefront} frame={withAccess} />
-  ) : (
-    <CatalogGroups store={store} kind={type} canWrite={canWrite} frame={withAccess} />
   );
 }

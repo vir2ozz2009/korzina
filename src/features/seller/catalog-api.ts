@@ -96,7 +96,12 @@ export function useCatalogCommand<T>(store: string) {
         queryKey: root(store),
         predicate: ({ queryKey }) => queryKey[2] !== "products",
       });
-      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["shop"],
+        predicate: ({ queryKey }) =>
+          typeof queryKey[2] === "string" &&
+          ["catalog", "product-list", "catalog-search", "product"].includes(queryKey[2]),
+      });
     },
   });
 }

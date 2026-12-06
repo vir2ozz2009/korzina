@@ -1,6 +1,6 @@
 import { ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { collectionStyle, pictureGeometry, topShade, topShadeStyle } from "../shared/material-art";
+import { collectionStyle, pictureGeometry } from "../shared/material-art";
 import type { MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 
@@ -13,12 +13,10 @@ export function CollectionCard({
   onOpen?: () => void;
   large?: boolean;
 }) {
-  const host = useRef<HTMLElement | null>(null),
-    title = useRef<HTMLSpanElement>(null);
+  const host = useRef<HTMLElement | null>(null);
   const [size, setSize] = useState({
       width: 104,
       height: 138.667,
-      title: 17,
     }),
     [failed, setFailed] = useState("");
   const src = m.photo,
@@ -28,21 +26,18 @@ export function CollectionCard({
   useLayoutEffect(() => {
     const read = () => {
       const width = host.current?.clientWidth || 104,
-        height = host.current?.clientHeight || (width * 4) / 3,
-        t = title.current?.getBoundingClientRect().height || 17;
+        height = host.current?.clientHeight || (width * 4) / 3;
       setSize((s) =>
-        s.width === width && s.height === height && s.title === t
+        s.width === width && s.height === height
           ? s
           : {
               width,
               height,
-              title: t,
             },
       );
     };
     const observer = new ResizeObserver(read);
     if (host.current) observer.observe(host.current);
-    if (title.current) observer.observe(title.current);
     read();
     let active = true;
     document.fonts.ready.then(() => active && read());
@@ -52,9 +47,6 @@ export function CollectionCard({
     };
   }, []);
   const geometry = pictureGeometry(size.width, size.height, info, m.crop);
-  const alpha = hasPhoto && !uniform ? topShade(info, size.width, size.height, m.crop) : 0;
-  const plateau = Math.min(size.title + 8, size.height * 0.22),
-    fade = size.height / 3;
   const style = collectionStyle(uniform, hasPhoto, info);
   const contents = (
     <>
@@ -90,14 +82,7 @@ export function CollectionCard({
           size={28}
         />
       )}
-      {hasPhoto && !uniform && (
-        <span
-          className="collection34-shade pointer-events-none absolute inset-0"
-          style={topShadeStyle(alpha, plateau, fade)}
-        />
-      )}
       <span
-        ref={title}
         className={`collection34-title absolute top-2 right-1.5 left-1.5 whitespace-pre-wrap font-semibold [overflow-wrap:anywhere] ${large ? "text-material-grid" : "text-material-collection"} ${hasPhoto && !uniform ? "[text-shadow:var(--material-collection-shadow)]" : ""}`}
       >
         {m.title || "Название подборки"}

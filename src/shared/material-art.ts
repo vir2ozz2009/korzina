@@ -57,8 +57,3 @@ export function collectionStyle(uniform: boolean, hasPhoto: boolean, info: Photo
     color: uniform ? titleColor(info.top) : hasPhoto ? "#ffffff" : "#292929",
   };
 }
-export function topShadeStyle(alpha: number, plateau: number, fade: number): CSSProperties {
-  return {
-    background: `linear-gradient(to bottom,rgba(0,0,0,${alpha}) 0px,rgba(0,0,0,${alpha}) ${plateau}px,transparent ${fade}px,transparent 100%)`,
-  };
-}

@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import type { SellerOrdersQuery } from "../shared/contracts/seller-order";
 import { workdayFocuses } from "../shared/workday-kinds";
-import { materialRouteEntries } from "./material-routes";
+import { catalogRoutes } from "./catalog-route-entries";
 import { moneyBack, moneyRoutes } from "./money-routes";
 import { promoBack, promotionRoutes } from "./promotion-routes";
 import { rootRoute } from "./root";
@@ -119,19 +119,7 @@ const orderSearch = (
       ? input.action
       : undefined,
 });
-const catalogRoutes = [
-  ["/seller/products", "Товары", true],
-  ["/seller/products/new", "Новый товар", false],
-  ["/seller/products/$id", "Редактировать товар", false],
-  ["/seller/categories", "Категории", true],
-  ["/seller/categories/new", "Новая категория", false],
-  ["/seller/categories/$id", "Редактировать категорию", false],
-  ["/seller/brands", "Бренды", true],
-  ["/seller/brands/new", "Новый бренд", false],
-  ["/seller/brands/$id", "Редактировать бренд", false],
-  ...materialRouteEntries,
-  ["/seller/showcase", "Витрина", false],
-] as const;
+
 const chat = lazyRouteComponent(() => import("../features/seller/ui/orders/SellerChatScreen"), "SellerChatScreen");
 export const sellerRoutes = [
   ...moneyRoutes,
