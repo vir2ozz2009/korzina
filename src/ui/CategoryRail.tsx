@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+
+/** Горизонтальная лента карточек категорий; часть следующей карточки подсказывает прокрутку. */
 export function CategoryRail({ children }: { children: ReactNode }) {
   return (
     <div className="min-w-0 [container-type:inline-size]">
       <nav
         aria-label="Категории"
-        className="grid grid-flow-col-dense auto-cols-(--mosaic-cell) grid-rows-[repeat(2,var(--mosaic-cell))] gap-(--mosaic-gap) overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-start gap-(--category-gap) overflow-x-auto overscroll-x-contain [scrollbar-width:none] *:w-(--category-card) *:shrink-0 [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </nav>

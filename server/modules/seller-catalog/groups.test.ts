@@ -1,5 +1,4 @@
 import { beforeAll, expect, it } from "vitest";
-import { categoryMosaic } from "../../../src/shared/catalog/mosaic";
 import type { SellerGroup, SellerGroupInput } from "../../../src/shared/contracts/seller-catalog";
 import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
@@ -101,5 +100,5 @@ it("§12.2 сохранённые размер и порядок приходя�
   }>();
   const visible = publicGroups.filter((row) => !row.parentId && row.hasProducts);
   expect(visible.map((row) => row.id)).toEqual(categories.map((row) => row.id));
-  expect(categoryMosaic(visible)[0]).toMatchObject({ size: "2x2", column: 1, row: 1 });
+  expect(visible[0]).toMatchObject({ tileSize: "2x2" });
 });

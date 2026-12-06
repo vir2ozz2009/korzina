@@ -60,7 +60,7 @@ export function PhotoAnalysisKit() {
           <output aria-label="contentBox" className="block text-small">
             contentBox: {item.contentBox ? JSON.stringify(item.contentBox) : "нет — фото целиком"}
           </output>
-          <div className="h-36 w-36">
+          <div className="w-24">
             <CategoryTile
               name="Ваше фото"
               href="#preview"

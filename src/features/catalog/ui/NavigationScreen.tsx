@@ -30,7 +30,7 @@ export function NavigationScreen({ brands = false }: { brands?: boolean }) {
           Все товары ›
         </Button>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className={brands ? "grid grid-cols-2 gap-3" : "grid grid-cols-3 items-start gap-x-2 gap-y-3"}>
         {brands
           ? items.map((item) => (
               <div key={item.id} className="flex justify-center">
@@ -42,14 +42,12 @@ export function NavigationScreen({ brands = false }: { brands?: boolean }) {
               </div>
             ))
           : categories.map((item) => (
-              <div key={item.id} className="min-w-0">
-                <CategoryTile
-                  list
-                  name={item.name}
-                  image={item.image ?? undefined}
-                  href={`/c/${encodeURIComponent(item.id)}`}
-                />
-              </div>
+              <CategoryTile
+                key={item.id}
+                name={item.name}
+                image={item.image ?? undefined}
+                href={`/c/${encodeURIComponent(item.id)}`}
+              />
             ))}
       </div>
       {!brands && !!items.length && (
