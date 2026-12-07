@@ -6,7 +6,7 @@ import { buyerEvent } from "./buyer-notification-event";
 import { type Button, type CardContext, chatSummary, type Notice, rowFor, saveAction } from "./notification-model";
 
 export { buyerEvent } from "./buyer-notification-event";
-export { type Button, type CardContext, type Notice, rowFor, saveAction, topicFor } from "./notification-model";
+export { type Button, type CardContext, type Notice, rowFor, saveAction } from "./notification-model";
 export function orderCard(
   storage: DurableObjectStorage,
   context: CardContext,

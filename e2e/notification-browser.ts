@@ -1,7 +1,7 @@
 import { placePickup } from "./seller-orders";
-import { expect, test } from "./test";
+import { type Browser, expect } from "./test";
 
-test("17а: две вкладки получают один сигнал; смена ведущей не повторяет уведомление", async ({ browser, baseURL }) => {
+export async function checkBrowserNotificationTabs(browser: Browser, baseURL: string) {
   const seller = await browser.newContext({ baseURL }),
     buyer = await browser.newContext({ baseURL });
   const alerts: string[] = [];
@@ -49,4 +49,4 @@ test("17а: две вкладки получают один сигнал; сме
     await seller.close();
     await buyer.close();
   }
-});
+}

@@ -106,7 +106,7 @@ export function buyerEvent(
             `Было: ${l.before.name} · ${l.before.unit} × ${l.before.quantity} · ${money(l.before.totalMinor)}`,
           l.after &&
             `Предлагаем: ${l.after.name} · ${l.after.unit} × ${l.after.quantity} · ${money(l.after.totalMinor)}`,
-          `Разница: ${money(l.deltaMinor)}`,
+          `Разница: ${l.deltaMinor < 0 ? "−" : l.deltaMinor > 0 ? "+" : ""}${money(Math.abs(l.deltaMinor))}`,
         ]
           .filter(Boolean)
           .join("\n"),

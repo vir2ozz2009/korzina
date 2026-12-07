@@ -1,7 +1,7 @@
 import { telegramLaunch } from "../../app/telegram/launch";
 export const browserSettingsEvent = "korzina:browser-notifications";
 let audio: AudioContext | undefined;
-export function soundKey(store: string, account: string) {
+function soundKey(store: string, account: string) {
   return `korzina:notification-sound:${account}:${store}`;
 }
 export function browserSound(store: string, account: string) {

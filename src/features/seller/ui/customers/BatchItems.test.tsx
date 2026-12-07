@@ -9,7 +9,14 @@ vi.mock("../../http", () => ({
   sellerHttp: async () => ({
     json: async () => ({
       items: [
-        { recipientId: "r1", recipientName: "Анна", offerId: "o1", state: "issued", error: null },
+        {
+          recipientId: "r1",
+          recipientName: "Анна",
+          offerId: "o1",
+          state: "issued",
+          error: null,
+          notification: "Отправлено",
+        },
         { recipientId: "r2", recipientName: "Гость", offerId: null, state: "failed", error: "Нужен Telegram" },
       ],
       nextCursor: null,
@@ -27,7 +34,8 @@ it("shows named outcomes in Russian and opens an issued offer", async () => {
       <BatchItems store="test2" id="batch" />
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: /Анна.*Выдано/u }));
+  fireEvent.click(await screen.findByRole("link", { name: /Анна.*Предложение выдано/u }));
+  expect(screen.getByText("Отправлено")).toBeTruthy();
   expect(navigate).toHaveBeenCalledWith(
     expect.objectContaining({ to: "/seller/personal-offers/$id", params: { id: "o1" } }),
   );

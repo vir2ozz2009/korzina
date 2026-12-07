@@ -84,13 +84,14 @@ function useSellerOrdersLive(
       if (lastCount !== undefined) title({ topic: "sales", notificationCount: lastCount });
     });
     async function reconcile() {
+      const before = lastCount;
       try {
         const url = new URL("/api/seller/orders/badge", location.origin);
         url.searchParams.set("store", store);
         const result = (await (await sellerHttp(url, { signal: scope.signal })).json()) as {
           notificationCount?: number;
         };
-        if (!scope.signal.aborted) {
+        if (!scope.signal.aborted && lastCount === before) {
           const update = { topic: "sales", notificationCount: result.notificationCount } as const;
           title(update);
           channel?.postMessage(update);
@@ -220,6 +221,7 @@ function useSellerOrdersLive(
       } else void lead(signal);
     }
     document.addEventListener("visibilitychange", visibility);
+    if (document.visibilityState !== "visible") void reconcile();
     visibility();
     return () => {
       unsubscribe();

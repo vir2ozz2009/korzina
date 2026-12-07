@@ -97,7 +97,12 @@ export function signalBuyerOrders(ctx: DurableObjectState, number: number, defer
             currency: "",
           }
         : undefined;
-      const notification = notice && order ? buyerEvent(ctx.storage, notice, order, Date.now()) : undefined;
+      let notification: ReturnType<typeof buyerEvent>;
+      try {
+        notification = notice && order ? buyerEvent(ctx.storage, notice, order, Date.now()) : undefined;
+      } catch {
+        // Notification formatting cannot turn a committed order command into an HTTP failure.
+      }
       socket.send(
         JSON.stringify({
           topic: "orders",

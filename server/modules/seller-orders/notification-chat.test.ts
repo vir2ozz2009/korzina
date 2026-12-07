@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { setupPlatform } from "../../testing/platform";
 import { catalogStub } from "../catalog/testing";
+import { buyerEvent } from "./buyer-notification-event";
 import {
   buyerNotice,
   notificationFixture,
@@ -9,13 +10,44 @@ import {
   notificationShop,
   telegramMock,
 } from "./notification.testing";
-import { chatSummary, type Notice } from "./notification-model";
+import { chatSummary, type Notice, rowFor } from "./notification-model";
 import { sendWorkdayNotifications } from "./workday-notifications";
 
 beforeAll(setupPlatform);
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+it.each([-10000, 10000])("ДО-08: замена с разницей %i не прерывает live и сохраняет знак суммы", async (delta) => {
+  const { number } = await notificationFixture();
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    const now = Date.now();
+    const line = { name: "Учебный товар", unit: "шт.", quantity: 1, totalMinor: 50000 };
+    storage.sql.exec(
+      "UPDATE orders SET snapshot=json_set(snapshot,'$.currency','RUB'),fulfillment_state=? WHERE number=?",
+      JSON.stringify({
+        composition: {
+          id: "proposal",
+          expiresAt: now + 30000,
+          lines: [
+            {
+              id: "line",
+              status: "pending",
+              before: line,
+              after: { ...line, totalMinor: 50000 + delta },
+              deltaMinor: delta,
+            },
+          ],
+        },
+      }),
+      number,
+    );
+    buyerNotice(storage, number, "difference", "composition.proposed", now);
+    const event = storage.sql.exec<Notice>("SELECT * FROM workday_notice WHERE id='difference'").one();
+    const order = rowFor(storage, number);
+    if (!order) throw new Error("Missing fixture order");
+    expect(buyerEvent(storage, event, order, now)?.title).toContain(`Разница: ${delta < 0 ? "−" : "+"}100 ₽`);
+  });
 });
 it("ДО-11–12: фиксированные 60 секунд, прочитанные исключаются, следующая серия не повторяет старые реплики", async () => {
   const { number } = await notificationFixture(),
