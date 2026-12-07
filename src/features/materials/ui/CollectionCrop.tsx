@@ -11,6 +11,7 @@ import { useMaterialProfile } from "../../../ui/useMaterialProfile";
 const WIDTH = 240,
   HEIGHT = 320;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
+const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 0 });
 
 // The frame shows the real CollectionCard, so the editor and the storefront use one geometry.
 export function CollectionCrop({
@@ -84,7 +85,7 @@ export function CollectionCrop({
         <IconButton aria-label="Уменьшить фото" disabled={crop.scale <= 1} onClick={() => zoom(crop.scale - 0.1)}>
           <Minus size={20} />
         </IconButton>
-        <output className="self-center text-label">{Math.round(crop.scale * 100)}%</output>
+        <output className="self-center text-label">{percent.format(crop.scale)}</output>
         <IconButton aria-label="Увеличить фото" disabled={crop.scale >= 3} onClick={() => zoom(crop.scale + 0.1)}>
           <Plus size={20} />
         </IconButton>
