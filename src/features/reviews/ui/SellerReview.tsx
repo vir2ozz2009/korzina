@@ -10,6 +10,7 @@ import { Stars } from "../../../ui/RatingStars";
 import { Sheet } from "../../../ui/Sheet";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { TextArea } from "../../../ui/TextArea";
+import { useReviewAccess } from "../access";
 import { reviewRequest, sellerReviewKey } from "../api";
 import { useReviewCommand } from "../command";
 import { Reply, ReviewError, ReviewLoadError, reviewDate } from "./ReviewParts";
@@ -26,9 +27,11 @@ export function SellerReview({
   settings?: ReviewSettings;
   close: () => void;
 }) {
+  const allowed = useReviewAccess(store);
   const query = useQuery({
     queryKey: [...sellerReviewKey(store, account), "review", id],
     retry: false,
+    enabled: allowed,
     queryFn: ({ signal }) =>
       reviewRequest(store)<PrivateReview>(`/${encodeURIComponent(id)}`, undefined, undefined, signal),
   });
@@ -55,6 +58,7 @@ export function SellerReview({
     if (!row) return;
     if (await command.perform({ ...input, id: row.id, expectedVersion: row.version })) setAnswer(undefined);
   };
+  if (!allowed) return <p role="alert">Нет доступа к отзывам</p>;
   return (
     <>
       <Sheet

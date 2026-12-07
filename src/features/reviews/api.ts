@@ -12,10 +12,12 @@ import type {
 import { checkResponse, HttpError } from "../../shared/http-error";
 import { shopKey } from "../../shared/shop-api";
 import { sellerSessionHeaders } from "../seller";
+import { recordReviewAccess, reviewAccessGeneration } from "./access";
 export const reviewsKey = ["shop", shopKey, "reviews"] as const;
 export type ReviewRequest = <T>(path: string, body?: unknown, key?: string, signal?: AbortSignal) => Promise<T>;
 export function reviewRequest(store?: string): ReviewRequest {
   return async <T>(path: string, body?: unknown, key?: string, signal?: AbortSignal): Promise<T> => {
+    const accessGeneration = reviewAccessGeneration(store);
     const epoch = buyerSessionEpoch(),
       url = new URL(`/api/${store ? "seller/" : ""}reviews${path}`, location.origin);
     if (store) url.searchParams.set("store", store);
@@ -32,13 +34,19 @@ export function reviewRequest(store?: string): ReviewRequest {
       },
     });
     if (!store && epoch !== buyerSessionEpoch()) throw new HttpError(401, "Сессия изменилась");
+    if (!path.startsWith("/public/")) {
+      if (accessGeneration !== reviewAccessGeneration(store)) throw new HttpError(403, "Доступ к отзывам изменился");
+      if (response.status === 401 || response.status === 403) recordReviewAccess(store, false);
+      else if (response.ok) recordReviewAccess(store, true);
+    }
     await checkResponse(response);
     return response.json();
   };
 }
-export function useOwnReviews(order: number) {
+export function useOwnReviews(order: number, enabled = true) {
   return useQuery({
     queryKey: [...reviewsKey, "own", order],
+    enabled,
     retry: false,
     staleTime: 0,
     queryFn: ({ signal }) => reviewRequest()<OwnReviews>(`?order=${order}`, undefined, undefined, signal),
@@ -62,16 +70,25 @@ export function usePublicReviews(product: string, full = false) {
   });
 }
 export const sellerReviewKey = (store: string, account: string) => ["seller-reviews", store, account] as const;
-export function useReviewSettings(store: string, account: string) {
+export function useReviewSettings(store: string, account: string, enabled = true) {
   return useQuery({
     queryKey: [...sellerReviewKey(store, account), "settings"],
+    enabled,
     retry: false,
     queryFn: ({ signal }) => reviewRequest(store)<ReviewSettings>("/settings", undefined, undefined, signal),
   });
 }
-export function useSellerReviews(store: string, account: string, search: string, product: string, filter: string) {
+export function useSellerReviews(
+  store: string,
+  account: string,
+  search: string,
+  product: string,
+  filter: string,
+  enabled = true,
+) {
   return useInfiniteQuery({
     queryKey: [...sellerReviewKey(store, account), "list", search, product, filter],
+    enabled,
     retry: false,
     initialPageParam: "",
     queryFn: ({ pageParam, signal }) =>

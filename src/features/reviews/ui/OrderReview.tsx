@@ -5,12 +5,14 @@ import { errorKind } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { RatingStar, Stars } from "../../../ui/RatingStars";
+import { useReviewAccess } from "../access";
 import { reviewRequest, useOwnReviews } from "../api";
 import { useReviewCommand } from "../command";
 import { ReviewEditor } from "./ReviewEditor";
 import { Reply, ReviewError, ReviewLoadError } from "./ReviewParts";
 export function OrderReview({ number, line }: { number: number; line: OrderLine }) {
-  const query = useOwnReviews(number),
+  const allowed = useReviewAccess();
+  const query = useOwnReviews(number, allowed),
     data = query.data,
     own = data?.items.find((r) => r.productId === line.productId);
   const [editing, setEditing] = useState(false),
@@ -21,6 +23,7 @@ export function OrderReview({ number, line }: { number: number; line: OrderLine 
     setEditing(false);
     requestAnimationFrame(() => ref.current?.focus());
   };
+  if (!allowed) return null;
   if (query.isError)
     return errorKind(query.error) === "access" ? null : <ReviewLoadError retry={() => void query.refetch()} />;
   if (!data || (!data.eligible && !own)) return null;

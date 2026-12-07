@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sellerReviewKey } from "../api";
 import { ProductReviews } from "./ProductReviews";
 import { ReviewSettings } from "./ReviewSettings";
+import { SellerReview } from "./SellerReview";
 import { renderReviews } from "./testing";
 
 beforeEach(() => sessionStorage.clear());
@@ -82,4 +83,45 @@ it("О-16: public section uses same first two comments and full list starts at b
   await screen.findByRole("dialog", { name: "Оценки и отзывы" });
   await waitFor(() => expect(screen.getAllByText("Комментарий 1")).toHaveLength(2));
   expect(screen.getByText("Комментарий 3")).toBeTruthy();
+});
+
+it("О-08/12: revoked products on save removes protected text and the reply draft immediately", async () => {
+  const row = {
+    id: "r1",
+    productId: "p1",
+    name: "Томаты",
+    pack: "500 г",
+    stars: 5,
+    comment: "Приватный комментарий",
+    reply: null,
+    hidden: true,
+    version: 0,
+    buyerUpdatedAt: 1,
+    publicationStatus: "Комментарий скрыт",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url, init) =>
+      init.method === "POST"
+        ? Response.json({ error: { code: "FORBIDDEN", message: "Нет доступа" } }, { status: 403 })
+        : Response.json(row),
+    ),
+  );
+  await renderReviews(
+    <SellerReview
+      store="revoked"
+      account="a1"
+      id="r1"
+      settings={{ enabled: true, comments: true, version: 0 }}
+      close={() => {}}
+    />,
+  );
+  await screen.findByText("Приватный комментарий");
+  fireEvent.click(screen.getByRole("button", { name: "Ответить" }));
+  const field = screen.getByRole("textbox", { name: "Ответ магазина" });
+  fireEvent.change(field, { target: { value: "Неотправленный ответ" } });
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  await screen.findByText("Нет доступа к отзывам");
+  expect(screen.queryByText("Приватный комментарий")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
 });

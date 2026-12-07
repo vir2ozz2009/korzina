@@ -9,17 +9,19 @@ import { SearchField } from "../../../ui/SearchField";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import type { CatalogFrame } from "../../seller";
 import { useCatalogNav } from "../../seller";
+import { useReviewAccess } from "../access";
 import { useReviewSettings, useSellerReviews } from "../api";
 import { ReviewLoadError, reviewDate } from "./ReviewParts";
 import { ReviewSettings } from "./ReviewSettings";
 import { SellerReview } from "./SellerReview";
 export function SellerReviews({ store, account, frame }: { store: string; account: string; frame: CatalogFrame }) {
+  const allowed = useReviewAccess(store);
   const nav = useCatalogNav(store),
-    settings = useReviewSettings(store, account);
+    settings = useReviewSettings(store, account, allowed);
   const product = nav.params.get("product") ?? "",
     search = nav.params.get("q") ?? "",
     filter = nav.params.get("filter") ?? "all";
-  const query = useSellerReviews(store, account, useDeferredValue(search), product, filter);
+  const query = useSellerReviews(store, account, useDeferredValue(search), product, filter, allowed);
   const [selected, setSelected] = useState<string>();
   const items = [...new Map(query.data?.pages.flatMap((p) => p.items).map((r) => [r.id, r]) ?? []).values()];
   const update = (values: Record<string, string>) =>
@@ -27,7 +29,7 @@ export function SellerReviews({ store, account, frame }: { store: string; accoun
   const access =
     (settings.isError && errorKind(settings.error) === "access") ||
     (query.isError && errorKind(query.error) === "access");
-  if (access) return frame(<p>Нет доступа к отзывам</p>);
+  if (!allowed || access) return frame(<p>Нет доступа к отзывам</p>);
   return frame(
     <div className="r143-stack flex min-w-0 flex-col gap-3 r143-seller">
       <Card className="r143-settings">

@@ -9,6 +9,7 @@ import { Stars } from "../../../ui/RatingStars";
 import { Sheet } from "../../../ui/Sheet";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { TextArea } from "../../../ui/TextArea";
+import { useReviewAccess } from "../access";
 import { reviewRequest, reviewsKey } from "../api";
 import { useReviewCommand } from "../command";
 import { ReviewError } from "./ReviewParts";
@@ -29,6 +30,7 @@ export function ReviewEditor({
   settings: OwnReviews["settings"];
   close: () => void;
 }) {
+  const allowed = useReviewAccess();
   const [stars, setStars] = useState(own?.stars ?? 0),
     [text, setText] = useState(own?.comment ?? ""),
     [confirm, setConfirm] = useState("");
@@ -60,6 +62,7 @@ export function ReviewEditor({
       )
         close();
     };
+  if (!allowed) return <p role="alert">Войдите в магазин</p>;
   return (
     <>
       <Sheet
