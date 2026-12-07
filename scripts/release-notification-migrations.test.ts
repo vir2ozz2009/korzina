@@ -15,28 +15,15 @@ const previous = Object.fromEntries(Object.entries(files).filter(([name]) => nam
 const context = { kind: "shop" as const, candidateSha: "a".repeat(40), notificationRuntime: true };
 const read = (path: string) => readFileSync(path, "utf8");
 
-it("keeps the original incompatible candidate blocked and permits the reviewed migration set only with its runtime", () => {
-  expect(() =>
-    compareMigrationRevisions(
-      "a27e25f5039ceea95ad6894a37fbf9250c22194c",
-      "02b347c8ae8126adbb2196309439b84e794e998b",
-      process.cwd(),
-    ),
-  ).toThrow();
-  expect(() =>
-    compareMigrationRevisions(
-      "a27e25f5039ceea95ad6894a37fbf9250c22194c",
-      "2a2a38549f7f6e8114ac023fc1d3200befc77bc5",
-      process.cwd(),
-    ),
-  ).toThrow();
-  expect(() =>
-    compareMigrationRevisions(
-      "a27e25f5039ceea95ad6894a37fbf9250c22194c",
-      "8158432263d21f51e9021a7348e8f490539ba995",
-      process.cwd(),
-    ),
-  ).toThrow();
+it.each([
+  "02b347c8ae8126adbb2196309439b84e794e998b",
+  "2a2a38549f7f6e8114ac023fc1d3200befc77bc5",
+  "8158432263d21f51e9021a7348e8f490539ba995",
+])("blocks the unsafe immutable candidate %s", (sha) => {
+  expect(() => compareMigrationRevisions("a27e25f5039ceea95ad6894a37fbf9250c22194c", sha, process.cwd())).toThrow();
+});
+
+it("permits only the reviewed complete migration set with its matching runtime", () => {
   expect(notificationRuntimeMatches(read)).toBe(true);
   expect(() => assertCompatibleMigrations(previous, files, context)).not.toThrow();
   expect(() => assertCompatibleMigrations(previous, files, { ...context, notificationRuntime: false })).toThrow();
