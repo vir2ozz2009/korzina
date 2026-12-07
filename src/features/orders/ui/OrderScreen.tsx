@@ -159,7 +159,12 @@ export function OrderScreen() {
             />
           )}
           {order.adjustments?.some((a) => a.kind === "favorite_product") ? (
-            <FavoriteOrderSnapshot order={order} lineAfter={(line) => <OrderReview number={number} line={line} />} />
+            <FavoriteOrderSnapshot
+              order={order}
+              lineAfter={
+                order.stage === "completed" ? (line) => <OrderReview number={number} line={line} /> : undefined
+              }
+            />
           ) : (
             <Card className="space-y-3">
               <h2 className="text-title-3">Состав заказа</h2>
@@ -174,7 +179,7 @@ export function OrderScreen() {
                     currency={order.currency}
                     variant="order"
                   />
-                  <OrderReview number={number} line={line} />
+                  {order.stage === "completed" && <OrderReview number={number} line={line} />}
                 </div>
               ))}
             </Card>

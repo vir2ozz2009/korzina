@@ -10,6 +10,7 @@ function productQuery(id: string) {
     queryKey: ["shop", shopKey, "product", id],
     // Full product includes stock/price, so it follows the live policy.
     ...queryPolicy.stock,
+    refetchOnWindowFocus: "always",
     queryFn: async ({ signal }) => {
       const response = await shopApi.api.catalog.products[":id"].$get({ param: { id } }, { init: { signal } });
       await checkResponse(response);

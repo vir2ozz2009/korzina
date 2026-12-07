@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
 import { selectOffer } from "../../../shared/catalog/offer";
-import { ratingNumber } from "../../../shared/contracts/reviews";
+import { ratingNumber } from "../../../shared/rating";
 import type { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";

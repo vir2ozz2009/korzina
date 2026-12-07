@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { PublicReview, Rating } from "../../../shared/contracts/reviews";
-import { ratingLabel } from "../../../shared/contracts/reviews";
+import { ratingLabel } from "../../../shared/reviews";
 import { shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
-import { RatingStar, Stars } from "../../../ui/RatingStars";
+import { RatingStar } from "../../../ui/RatingStar";
+import { Stars } from "../../../ui/RatingStars";
 import type { useReviewCommand } from "../command";
 export const reviewDate = (time: number) =>
   new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: shopTimeZone }).format(time);

@@ -42,6 +42,7 @@ export function useCatalogAccess(store: string) {
 export function useCatalogProducts(store: string, filters: SellerProductQuery, enabled = true) {
   return useInfiniteQuery({
     queryKey: [...root(store), "products", filters],
+    refetchOnWindowFocus: "always",
     enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>

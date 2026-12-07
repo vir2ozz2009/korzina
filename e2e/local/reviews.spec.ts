@@ -1,4 +1,4 @@
-import { expect, test } from "./test";
+import { expect, test } from "../test";
 
 test("14.3: received order → review → seller response/hide → author edit → public projection", async ({
   browser,

@@ -10,6 +10,7 @@ function searchQuery(q: string, filters: CatalogFilters = {}, active = true) {
   return queryOptions({
     queryKey: ["shop", shopKey, "catalog-search", q, filters] as const,
     ...queryPolicy.stock,
+    refetchOnWindowFocus: "always",
     enabled: active && q.length >= 2 && buyerStorefrontOpen,
     queryFn: async ({ signal }) => {
       const response = await shopApi.api.catalog.search.$get(
@@ -39,6 +40,7 @@ export function useShoppingMatches(q: string, enabled: boolean) {
   return useQuery({
     queryKey: ["shop", shopKey, "shopping-search", q] as const,
     ...queryPolicy.stock,
+    refetchOnWindowFocus: "always",
     enabled: enabled && buyerStorefrontOpen,
     queryFn: async ({ signal }) => {
       const response = await shopApi.api.catalog["shopping-search"].$post({ json: { q } }, { init: { signal } });

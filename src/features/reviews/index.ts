@@ -1,4 +1,2 @@
-export { OrderReview } from "./ui/OrderReview";
-export { ProductReviews } from "./ui/ProductReviews";
-export { useReviewsReturn } from "./useReviewsReturn";
+export { OrderReview, ProductReviews } from "./buyer-entry";
 export const loadSellerReviews = () => import("./ui/SellerReviews");

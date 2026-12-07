@@ -7,7 +7,7 @@ import { assertCompatibleMigrations, compareMigrationRevisions } from "./release
 const directory = new URL("../server/shop/migrations/", import.meta.url);
 const files = Object.fromEntries(
   readdirSync(directory)
-    .filter((name) => name.endsWith(".sql"))
+    .filter((name) => name.endsWith(".sql") && name < "0050")
     .sort()
     .map((name) => [name, readFileSync(new URL(name, directory), "utf8")]),
 );

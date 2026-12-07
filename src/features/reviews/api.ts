@@ -48,6 +48,7 @@ export function useOwnReviews(order: number, enabled = true) {
     queryKey: [...reviewsKey, "own", order],
     enabled,
     retry: false,
+    refetchOnWindowFocus: "always",
     staleTime: 0,
     queryFn: ({ signal }) => reviewRequest()<OwnReviews>(`?order=${order}`, undefined, undefined, signal),
   });
@@ -56,6 +57,7 @@ export function usePublicReviews(product: string, full = false) {
   return useInfiniteQuery({
     queryKey: [...reviewsKey, "public", product, full],
     retry: false,
+    refetchOnWindowFocus: "always",
     staleTime: 30_000,
     refetchOnMount: "always",
     initialPageParam: "",
@@ -75,6 +77,7 @@ export function useReviewSettings(store: string, account: string, enabled = true
     queryKey: [...sellerReviewKey(store, account), "settings"],
     enabled,
     retry: false,
+    refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => reviewRequest(store)<ReviewSettings>("/settings", undefined, undefined, signal),
   });
 }
@@ -90,6 +93,7 @@ export function useSellerReviews(
     queryKey: [...sellerReviewKey(store, account), "list", search, product, filter],
     enabled,
     retry: false,
+    refetchOnWindowFocus: "always",
     initialPageParam: "",
     queryFn: ({ pageParam, signal }) =>
       reviewRequest(store)<ReviewPage<PrivateReview>>(

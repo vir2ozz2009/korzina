@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { OwnReviews, PrivateReview } from "../../../shared/contracts/reviews";
-import { codePoints } from "../../../shared/contracts/reviews";
+import { codePoints } from "../../../shared/reviews";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { Stars } from "../../../ui/RatingStars";

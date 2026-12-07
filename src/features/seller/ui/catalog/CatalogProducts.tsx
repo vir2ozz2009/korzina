@@ -8,7 +8,7 @@ import { Button } from "../../../../ui/Button";
 import { Chip } from "../../../../ui/Chip";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { ListItem } from "../../../../ui/ListItem";
-import { RatingStar } from "../../../../ui/RatingStars";
+import { RatingStar } from "../../../../ui/RatingStar";
 import { SearchField } from "../../../../ui/SearchField";
 import { type BulkResult, useCatalogCommand, useCatalogProducts } from "../../catalog-api";
 import { CatalogActions } from "./CatalogActions";

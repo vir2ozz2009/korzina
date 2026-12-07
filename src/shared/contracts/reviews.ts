@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { codePoints } from "../reviews";
 
 const reviewId = z.string().min(1).max(120);
 const reviewSettings = z.object({
@@ -12,7 +13,6 @@ export const ratingContract = z.discriminatedUnion("enabled", [
   z.object({ enabled: z.literal(true), count: z.number().int().nonnegative(), average: z.number().nullable() }),
 ]);
 export type Rating = z.infer<typeof ratingContract>;
-export const codePoints = (s: string) => Array.from(s).length;
 const comment = z
   .string()
   .refine((s) => codePoints(s.trim()) <= 2000, "Не больше 2000 символов")
@@ -78,25 +78,3 @@ export const reviewResultInput = z.object({
   order: z.number().int().positive().optional(),
   id: reviewId.optional(),
 });
-export const reviewStatus = (settings: ReviewSettings, comment: string, hidden: boolean) =>
-  !settings.enabled
-    ? "Отзывы выключены магазином"
-    : !comment
-      ? "Оценка учтена"
-      : !settings.comments || hidden
-        ? "Комментарий увидит только магазин"
-        : "Комментарий опубликован";
-export const ratingNumber = (n: number) => n.toFixed(1).replace(".", ",");
-export function ratingLabel(rating: Rating) {
-  if (!rating.enabled) return "";
-  const n = rating.count,
-    ending =
-      n % 100 >= 11 && n % 100 <= 14
-        ? "оценок"
-        : n % 10 === 1
-          ? "оценка"
-          : n % 10 >= 2 && n % 10 <= 4
-            ? "оценки"
-            : "оценок";
-  return n && rating.average !== null ? `${ratingNumber(rating.average)} · ${n} ${ending}` : "Пока нет оценок";
-}

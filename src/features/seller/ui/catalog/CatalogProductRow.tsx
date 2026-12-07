@@ -1,7 +1,7 @@
-import { ratingNumber } from "../../../../shared/contracts/reviews";
 import type { SellerProductRow } from "../../../../shared/contracts/seller-catalog";
+import { ratingNumber } from "../../../../shared/rating";
 import { ProductRow } from "../../../../ui/ProductRow";
-import { RatingStar } from "../../../../ui/RatingStars";
+import { RatingStar } from "../../../../ui/RatingStar";
 import { StatusPill } from "../../../../ui/StatusPill";
 export function CatalogProductRow({
   row,

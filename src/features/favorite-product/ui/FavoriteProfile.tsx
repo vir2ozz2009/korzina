@@ -7,7 +7,7 @@ import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
-import { RatingStar } from "../../../ui/RatingStars";
+import { RatingStar } from "../../../ui/RatingStar";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";

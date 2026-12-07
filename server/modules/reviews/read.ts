@@ -1,11 +1,7 @@
 import { and, desc, eq, lt, or, sql } from "drizzle-orm";
-import {
-  type PrivateReview,
-  type Rating,
-  type ReviewPageInput,
-  reviewStatus,
-} from "../../../src/shared/contracts/reviews";
+import type { PrivateReview, Rating, ReviewPageInput } from "../../../src/shared/contracts/reviews";
 import { ApiError } from "../../../src/shared/errors";
+import { reviewStatus } from "../../../src/shared/reviews";
 import type { ShopEnv } from "../../shop/env";
 import { buyerOrderRow, unpackOrder } from "../checkout/buyer-orders";
 import { reviewState, productReviews as reviews, reviewTotals } from "./schema";

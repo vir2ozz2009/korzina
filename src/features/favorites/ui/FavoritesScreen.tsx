@@ -27,6 +27,7 @@ export function FavoritesScreen() {
     queryKey: ["shop", shopKey, "favorites", "tiles", ids],
     enabled: ids.length > 0,
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     queryFn: async ({ signal }) => {
       const pages = [];
       for (let start = 0; start < ids.length; start += 120) {

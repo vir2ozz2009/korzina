@@ -12,6 +12,7 @@ export function offersQuery(ids: string[]) {
   return queryOptions({
     queryKey: ["shop", shopKey, "offers", ids] as const,
     ...queryPolicy.stock,
+    refetchOnWindowFocus: "always",
     queryFn: async ({ signal }) => {
       const response = await shopApi.api.catalog.live.$get({ query: { ids: ids.join(",") } }, { init: { signal } });
       await checkResponse(response);

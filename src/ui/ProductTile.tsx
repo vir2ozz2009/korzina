@@ -4,7 +4,7 @@ import { DiscountBadge } from "./DiscountBadge";
 import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { imageSource, type ProductImageValue } from "./product-image";
-import { RatingStar } from "./RatingStars";
+import { RatingStar } from "./RatingStar";
 export interface ProductTileProps extends PriceProps {
   rating?: string;
   readOnly?: boolean;
