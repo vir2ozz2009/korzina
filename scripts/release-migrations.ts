@@ -78,6 +78,11 @@ const materialsShopDigests: Record<string, string> = {
 const favoriteCandidate = "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d";
 const favoritePlatform = "0014_favorite_product_reset.sql";
 const favoritePlatformDigest = "c9bb9e9152af5de00b5810ea9447f483f046cb33562ef42edeb4915a46c40bd1";
+// Reviewed additive reviews schema and projection triggers for this accepted SHA.
+// Keep arbitrary triggers and other candidates subject to the normal guard.
+const reviewsCandidate = "a27e25f5039ceea95ad6894a37fbf9250c22194c";
+const reviewsShop = "0050_reviews.sql";
+const reviewsShopDigest = "02535699356bc84c449cc8095519dd2a283c3686fe6f7fe1b59c64949f14a2d8";
 const partialIndex = new RegExp(
   `^CREATE\\s+INDEX\\s+${identifier}\\s+ON\\s+(${identifier})\\s*\\([\\s\\S]+\\)\\s+WHERE\\s+[\\s\\S]+$`,
   "i",
@@ -131,6 +136,15 @@ export function assertCompatibleMigrations(
         continue;
       }
       if (retainedMaterials && Object.hasOwn(materialsShopDigests, name)) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (
+        context?.kind === "shop" &&
+        context.candidateSha === reviewsCandidate &&
+        name === reviewsShop &&
+        createHash("sha256").update(next[name]).digest("hex") === reviewsShopDigest
+      ) {
         db.exec(next[name]);
         continue;
       }
