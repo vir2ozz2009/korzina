@@ -142,6 +142,7 @@ export async function sendWorkdayNotifications(
     for (const event of entries) {
       const permit = (!event.bot || event.bot === bot.id) && (await allowed(storage, env, shop, bot.id, event));
       const own =
+        side(event) === "seller" &&
         event.actor &&
         (await env.PLATFORM.withSession("first-primary")
           .prepare("SELECT 1 FROM accounts WHERE id=? AND telegram_id=?")
