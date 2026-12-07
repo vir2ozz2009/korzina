@@ -2,6 +2,7 @@ import type { AuthSecrets } from "../../auth/config";
 import { TelegramRequestError, telegramApi } from "../../auth/telegram-api";
 import { staffBot } from "../../platform/team/bot";
 import { staffRecipientPermissions } from "../../platform/team/notifications";
+import { ensureLegacyNotification } from "./notification-compatibility";
 import { type Delivery, type NotificationBody, notificationSide as side } from "./notification-model";
 export async function deliverNotification(
   storage: DurableObjectStorage,
@@ -41,7 +42,7 @@ export async function deliverNotification(
   if (edit && card.revision > body.revision) {
     for (const e of accepted)
       sql.exec(
-        "UPDATE workday_notice_delivery SET outcome='superseded' WHERE event=? AND recipient=? AND outcome IS NULL",
+        "UPDATE workday_notice_delivery SET outcome='superseded' WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
         e.id,
         recipient,
       );
@@ -52,7 +53,7 @@ export async function deliverNotification(
     accepted.filter(
       (e) =>
         sql.exec(
-          "UPDATE workday_notice_delivery SET outcome='unknown',operation=?,bot=? WHERE event=? AND recipient=? AND outcome IS NULL",
+          "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation=?,bot=? WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
           operation,
           bot.id,
           e.id,
@@ -135,17 +136,22 @@ export async function deliverNotification(
       return;
     }
     for (const e of claimed) {
-      if (known && error.retryable && e.attempts < 7)
-        sql.exec(
-          "UPDATE workday_notice_delivery SET outcome=NULL,attempts=attempts+1,due_at=? WHERE event=? AND recipient=?",
+      if (known && error.retryable && e.attempts < 7) {
+        const due =
           now +
-            Math.ceil(
-              Math.max(error.retryAfterMs, Math.min(3_600_000, 10_000 * 2 ** e.attempts) * (1 + Math.random() / 4)),
-            ),
-          e.id,
-          recipient,
-        );
-      else if (known && error.permanent)
+          Math.ceil(
+            Math.max(error.retryAfterMs, Math.min(3_600_000, 10_000 * 2 ** e.attempts) * (1 + Math.random() / 4)),
+          );
+        storage.transactionSync(() => {
+          sql.exec(
+            "UPDATE workday_notice_delivery SET outcome=NULL,attempts=attempts+1,due_at=? WHERE event=? AND recipient=?",
+            due,
+            e.id,
+            recipient,
+          );
+          ensureLegacyNotification(storage, e.id, recipient, due, e.attempts + 1);
+        });
+      } else if (known && error.permanent)
         sql.exec(
           "UPDATE workday_notice_delivery SET outcome='failed',reason=? WHERE event=? AND recipient=?",
           edit ? "Сообщение недоступно для правки" : "Бот недоступен",

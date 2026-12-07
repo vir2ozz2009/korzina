@@ -20,7 +20,7 @@ export function saveRegularProgram(storage: DurableObjectStorage, input: z.infer
   );
   if (!next.active)
     storage.sql.exec(
-      "UPDATE workday_notice_delivery SET outcome='revoked' WHERE outcome IS NULL AND event IN (SELECT id FROM workday_notice WHERE kind='regular')",
+      "UPDATE workday_notice_delivery SET outcome='revoked' WHERE (outcome IS NULL OR outcome='queued') AND event IN (SELECT id FROM workday_notice WHERE kind='regular')",
     );
   return next;
 }

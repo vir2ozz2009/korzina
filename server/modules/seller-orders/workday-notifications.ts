@@ -5,6 +5,7 @@ import { staffRecipients } from "../../platform/team/notifications";
 import { shopTimeZoneSql } from "../../shop/time-zone";
 import { validRegularEvent } from "../regular-orders/reminders";
 import { cleanupNotificationRecords } from "./notification-cleanup";
+import { ensureLegacyNotification } from "./notification-compatibility";
 import { deliverNotification } from "./notification-delivery";
 import {
   type CardContext,
@@ -62,7 +63,7 @@ export async function sendWorkdayNotifications(
   if (moreStock) await storage.setAlarm(now + 1000);
   // Terminal identities survive expiry: a restored/late producer cannot revive a send with unknown outcome.
   sql.exec(
-    "UPDATE workday_notice_delivery SET outcome='failed',reason='Срок отправки истёк' WHERE outcome IS NULL AND event IN (SELECT id FROM workday_notice WHERE expires_at<=?)",
+    "UPDATE workday_notice_delivery SET outcome='failed',reason='Срок отправки истёк' WHERE (outcome IS NULL OR outcome='queued') AND event IN (SELECT id FROM workday_notice WHERE expires_at<=?)",
     now,
   );
   sql.exec("UPDATE workday_notice SET expanded=1 WHERE expanded=0 AND expires_at<=?", now);
@@ -79,7 +80,10 @@ export async function sendWorkdayNotifications(
     )
     .toArray();
   const hasDue = sql
-    .exec("SELECT 1 FROM workday_notice_delivery WHERE outcome IS NULL AND due_at<=? LIMIT 1", now)
+    .exec(
+      "SELECT 1 FROM workday_notice_delivery WHERE (outcome IS NULL OR outcome='queued') AND due_at<=? LIMIT 1",
+      now,
+    )
     .toArray().length;
   if (!pending.length && !hasDue) {
     await scheduleNotifications(storage, now);
@@ -96,7 +100,7 @@ export async function sendWorkdayNotifications(
     const recipients = await audience(storage, env, shop, bot.id, event);
     storage.transactionSync(() => {
       if (!sql.exec("UPDATE workday_notice SET expanded=1 WHERE id=? AND expanded=0", event.id).rowsWritten) return;
-      for (const recipient of recipients)
+      for (const recipient of recipients) {
         sql.exec(
           "INSERT OR IGNORE INTO workday_notice_delivery(event,recipient,due_at,bot) VALUES(?,?,?,?)",
           event.id,
@@ -104,11 +108,13 @@ export async function sendWorkdayNotifications(
           Math.max(now, event.due_at),
           bot.id,
         );
+        ensureLegacyNotification(storage, event.id, recipient, Math.max(now, event.due_at));
+      }
     });
   }
   const queue = sql
     .exec<Delivery>(
-      `SELECT e.*,d.recipient AS chat,d.attempts,d.bot FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE d.outcome IS NULL AND d.due_at<=? AND e.expires_at>? ORDER BY d.due_at,e.rowid LIMIT 100`,
+      `SELECT e.*,d.recipient AS chat,d.attempts,d.bot FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND (d.outcome IS NULL OR d.outcome='queued') AND d.due_at<=? AND e.expires_at>? ORDER BY d.due_at,e.rowid LIMIT 100`,
       now,
       now,
     )
@@ -150,7 +156,7 @@ export async function sendWorkdayNotifications(
           .first());
       if (!permit || own)
         sql.exec(
-          "UPDATE workday_notice_delivery SET outcome='revoked',reason=? WHERE event=? AND recipient=? AND outcome IS NULL",
+          "UPDATE workday_notice_delivery SET outcome='revoked',reason=? WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
           own ? "Собственное действие" : "Доступ изменился",
           event.id,
           event.chat,
@@ -172,7 +178,7 @@ export async function sendWorkdayNotifications(
     if (!body) {
       for (const e of accepted)
         sql.exec(
-          "UPDATE workday_notice_delivery SET outcome='failed',reason=COALESCE(reason,'Событие больше не актуально') WHERE event=? AND recipient=? AND outcome IS NULL",
+          "UPDATE workday_notice_delivery SET outcome='failed',reason=COALESCE(reason,'Событие больше не актуально') WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
           e.id,
           recipient,
         );
@@ -188,7 +194,7 @@ async function scheduleNotifications(storage: DurableObjectStorage, now: number,
   const next = sql
     .exec<{ due: number | null }>(
       `SELECT MIN(due) AS due FROM (
- SELECT ${missingChannel ? "e.expires_at" : "MAX(d.due_at,?)"} AS due FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE d.outcome IS NULL
+ SELECT ${missingChannel ? "e.expires_at" : "MAX(d.due_at,?)"} AS due FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND (d.outcome IS NULL OR d.outcome='queued')
  UNION ALL SELECT ${missingChannel ? "expires_at" : "MAX(due_at,?)"} FROM workday_notice WHERE expanded=0
  UNION ALL SELECT expires_at FROM notification_actions
  UNION ALL SELECT MIN(expires_at) FROM workday_notice WHERE expanded=1 AND expires_at<9223372036854775807)`,

@@ -50,6 +50,9 @@ import m0048 from "./0048_materials_presence.sql?raw";
 import m0049 from "./0049_material_photo_retention.sql?raw";
 import m0050 from "./0050_reviews.sql?raw";
 import m0051 from "./0051_order_notifications.sql?raw";
+import m0052 from "./0052_notification_rollback.sql?raw";
+import m0053 from "./0053_notification_claim_cursor.sql?raw";
+import m0054 from "./0054_notification_retry_identity.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -107,5 +110,8 @@ export const migrations = {
     m0049,
     m0050,
     m0051,
+    m0052,
+    m0053,
+    m0054,
   },
 };

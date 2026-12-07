@@ -70,7 +70,7 @@ it("T11/13/16/17: safe transport retry keeps one grant; callback checks identity
     expect(
       storage.sql
         .exec(
-          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND d.outcome IS NULL",
+          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND (d.outcome IS NULL OR d.outcome='queued')",
         )
         .toArray(),
     ).toEqual([]);
@@ -105,7 +105,7 @@ it("T05/12/14/18: missed days, 0%, disabled promotions and changed period never 
     expect(
       storage.sql
         .exec(
-          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND d.outcome IS NULL",
+          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND (d.outcome IS NULL OR d.outcome='queued')",
         )
         .toArray(),
     ).toHaveLength(1);

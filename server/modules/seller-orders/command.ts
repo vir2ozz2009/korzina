@@ -191,7 +191,7 @@ export function changeSellerOrder(
                 : undefined;
         if (event)
           storage.sql.exec(
-            "INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at) VALUES(?,?,?,?,?,?,?)",
+            "INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at,runtime) VALUES(?,?,?,?,?,?,?,17)",
             `payment:${id}`,
             event,
             number,

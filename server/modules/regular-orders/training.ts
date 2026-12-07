@@ -33,7 +33,7 @@ export async function prepareTrainingReminder(env: ShopEnv["Bindings"], actor: S
     );
     processRegularDue(env.storage, zone, true, env.features.promotions, Math.max(now, due), customer);
     env.storage.sql.exec(
-      "UPDATE workday_notice_delivery SET due_at=? WHERE event IN (SELECT id FROM workday_notice WHERE kind='regular' AND recipient=?) AND outcome IS NULL",
+      "UPDATE workday_notice_delivery SET due_at=? WHERE event IN (SELECT id FROM workday_notice WHERE kind='regular' AND recipient=?) AND (outcome IS NULL OR outcome='queued')",
       now,
       id,
     );
