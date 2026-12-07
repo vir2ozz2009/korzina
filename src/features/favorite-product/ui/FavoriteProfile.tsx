@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
@@ -7,6 +7,7 @@ import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
+import { RatingStar } from "../../../ui/RatingStar";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
@@ -74,7 +75,7 @@ export function FavoriteProfile() {
             {future && (
               <div className="favorite-rule">
                 <span className="favorite-label">
-                  <Star size={14} />
+                  <RatingStar size={14} />
                   Любимый товар с завтрашнего дня
                 </span>
                 <strong>{future.unavailable ? "Выбранный товар недоступен" : future.name}</strong>

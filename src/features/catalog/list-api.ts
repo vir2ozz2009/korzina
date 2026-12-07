@@ -14,6 +14,7 @@ function productListQuery(scope: CatalogScope, filters: CatalogFilters = {}, ena
   return infiniteQueryOptions({
     queryKey: productListKey(scope, filters),
     ...queryPolicy.stock,
+    refetchOnWindowFocus: "always",
     enabled: enabled && buyerStorefrontOpen,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page: CatalogPage) => page.next ?? undefined,

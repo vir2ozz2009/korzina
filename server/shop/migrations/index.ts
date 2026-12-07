@@ -48,6 +48,7 @@ import m0046 from "./0046_materials.sql?raw";
 import m0047 from "./0047_material_photo_profile.sql?raw";
 import m0048 from "./0048_materials_presence.sql?raw";
 import m0049 from "./0049_material_photo_retention.sql?raw";
+import m0050 from "./0050_reviews.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -103,5 +104,6 @@ export const migrations = {
     m0047,
     m0048,
     m0049,
+    m0050,
   },
 };

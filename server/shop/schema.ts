@@ -33,6 +33,7 @@ export {
   promoUses,
 } from "../modules/promo/schema";
 export { referralLinks, referralOfferOrigins, referrals } from "../modules/referrals/schema";
+export { productReviews, reviewState, reviewTotals } from "../modules/reviews/schema";
 
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

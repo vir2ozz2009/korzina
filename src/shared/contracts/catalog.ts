@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cropPositionContract, photoMetadataContract } from "./media";
+import { ratingContract } from "./reviews";
 
 const id = z.string().min(1).max(120);
 export const catalogPageInput = z.object({
@@ -53,6 +54,7 @@ const groupPromo = z.discriminatedUnion("type", [
 export type CatalogGroupPromo = z.infer<typeof groupPromo>;
 
 const offer = z.object({
+  rating: ratingContract.optional(),
   id,
   productId: id.nullable(),
   priceMinor: z.number().int().nullable(),

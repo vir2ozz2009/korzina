@@ -12,6 +12,12 @@ export const shopSpec = z.object({
   homeSections: homeSections
     .optional()
     .describe("Показ лент категорий и подборок только на главной; без значения обе включены"),
+  reviews: z
+    .object({ enabled: z.boolean(), comments: z.boolean() })
+    .optional()
+    .describe(
+      "Отзывы: настройки доступности и показа комментариев. При копии магазина начать с отзывами выключено, комментариями включено; отзывы, ответы и авторов не переносить.",
+    ),
   media: z.array(mediaSpec).describe("Фото и файлы магазина"),
   materials: materialsSpec.optional(),
   catalog: catalogSpec.describe("Каталог товаров, фасовок, категорий и брендов"),

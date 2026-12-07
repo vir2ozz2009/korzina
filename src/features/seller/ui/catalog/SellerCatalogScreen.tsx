@@ -24,11 +24,14 @@ export function SellerCatalogScreen() {
   const params = nav.location.pathname.split("/");
   const section = sections.find(([name]) => name === params[2]);
   const homeCategories = params[2] === "showcase" && params[3] === "categories";
-  const type = homeCategories
-    ? "home-categories"
-    : params[2] === "collections" || params[2] === "banners"
-      ? params[2]
-      : (section?.[0] ?? "showcase");
+  const type =
+    params[2] === "reviews"
+      ? "reviews"
+      : homeCategories
+        ? "home-categories"
+        : params[2] === "collections" || params[2] === "banners"
+          ? params[2]
+          : (section?.[0] ?? "showcase");
   const rawId = params[homeCategories ? 4 : 3];
   const id = rawId ? decodeURIComponent(rawId) : undefined;
   const store = nav.params.get("store") ?? undefined;

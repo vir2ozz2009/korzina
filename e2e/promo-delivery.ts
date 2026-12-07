@@ -4,7 +4,7 @@ import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 import type { PromoOffer, PromoTerms } from "../src/shared/contracts/promo";
 import { checkDeliveryLayout } from "./delivery-layout";
-import { checkDeliveryOrders } from "./delivery-orders";
+import { checkDeliveryOrders, stubDeliveryRegular } from "./delivery-orders";
 
 const items: CartLine[] = [
   {
@@ -40,7 +40,6 @@ const fulfillment = {
 const availability = { mode: "delivery", available: true, payee: "shop", tariff: "fixed", feeMinor: 12000 };
 const receiving = { mode: "delivery", address: "Адрес в зоне доставки · пример" };
 const buyer = { confirmed: true, completed: 0, exactUsed: false };
-
 export async function checkDelivery(page: Page, store = "test2") {
   await page.unrouteAll({ behavior: "wait" });
   const errors: string[] = [];
@@ -49,6 +48,7 @@ export async function checkDelivery(page: Page, store = "test2") {
     if (message.type() === "error") errors.push(message.text());
   });
   await page.route(/\/api\/auth\/(guest|telegram)(?:\?|$)/, (route) => route.fulfill({ json: { kind: "telegram" } }));
+  await stubDeliveryRegular(page);
   await page.route(/\/api\/favorites(?:\?|$)/, (route) => route.fulfill({ json: { ids: [], revision: 0 } }));
   await page.route(/\/api\/auth\/session(?:\?|$)/, (route) => route.fulfill({ json: { subject: null } }));
   const shop = {

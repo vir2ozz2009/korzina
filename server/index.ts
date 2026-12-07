@@ -112,6 +112,8 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .use("/seller/statistics/*", sellerOrderGateway)
   .use("/favorites/*", forwarding)
   .use("/profile/*", forwarding)
+  .use("/reviews/*", forwarding)
+  .use("/seller/reviews/*", sellerOrderGateway)
   .use("/media/*", (c, next) =>
     c.req.query("as") === "seller" && c.req.query("store") ? sellerOrderGateway(c, next) : forwarding(c, next),
   )

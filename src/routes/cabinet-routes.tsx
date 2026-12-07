@@ -33,11 +33,16 @@ const catalog = lazyRouteComponent(
 const catalogSearch = (
   input: Record<string, unknown>,
 ): ReturnType<typeof search> &
-  Partial<Record<"back" | "q" | "filter" | "parent" | "category" | "brand" | "variant" | "collection", string>> => ({
+  Partial<
+    Record<
+      "back" | "q" | "filter" | "parent" | "category" | "brand" | "variant" | "collection" | "product" | "productName",
+      string
+    >
+  > => ({
   ...search(input),
   back: catalogReportBack(input.back),
   ...Object.fromEntries(
-    ["q", "filter", "parent", "category", "brand", "variant", "collection"].flatMap((key) =>
+    ["q", "filter", "parent", "category", "brand", "variant", "collection", "product", "productName"].flatMap((key) =>
       typeof input[key] === "string" ? [[key, input[key]]] : [],
     ),
   ),
