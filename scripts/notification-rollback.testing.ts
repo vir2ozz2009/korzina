@@ -3,11 +3,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { runInNewContext } from "node:vm";
+import { ensureLegacyNotification } from "../server/modules/seller-orders/notification-compatibility";
 
 const previousNotificationSha = "a27e25f5039ceea95ad6894a37fbf9250c22194c";
 const gitNotificationFile = (path: string) =>
   execFileSync("git", ["show", `${previousNotificationSha}:${path}`], { encoding: "utf8" });
 
+// Native change-count is sufficient only with the companion actual-Workers claim-contract tests.
 function sqliteNotificationStorage(db: DatabaseSync) {
   let transaction = 0;
   return {
@@ -136,7 +138,7 @@ export function notificationRollbackFixture(compatible = true) {
   for (const path of readdirSync(directory)
     .filter((path) => path.endsWith(".sql") && path >= "0051")
     .sort()) {
-    if (!compatible && path.startsWith("0052")) continue;
+    if (!compatible && path >= "0052") continue;
     db.exec(readFileSync(directory + path, "utf8"));
   }
   const storage = sqliteNotificationStorage(db);
@@ -151,4 +153,6 @@ export function queuedNotification(db: DatabaseSync, id: string, kind = "new", r
     recipient ?? "456",
     now,
   );
+  if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='notification_compat_insert'").get())
+    ensureLegacyNotification(sqliteNotificationStorage(db), id, recipient ?? "456", now);
 }

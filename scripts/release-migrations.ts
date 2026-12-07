@@ -226,8 +226,9 @@ export function compareMigrationRevisions(previous: string, next: string, cwd: s
     const b = load(next);
     const notificationRuntime =
       kind === "shop" &&
+      previous === "a27e25f5039ceea95ad6894a37fbf9250c22194c" &&
       !a.files["0051_order_notifications.sql"] &&
-      !!b.files["0052_notification_rollback.sql"] &&
+      !!b.files["0053_notification_claim_cursor.sql"] &&
       notificationRuntimeMatches((path) => git("show", `${next}:${path}`));
     assertCompatibleMigrations(a.files, b.files, { kind, candidateSha: next, notificationRuntime });
     assertCompatibleJournals(a.journal, b.journal, a.files, b.files);

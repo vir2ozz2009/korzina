@@ -73,7 +73,7 @@ it("ДО-18: 429 учитывает Retry-After; неизвестный send п�
     buyerNotice(storage, number, "unknown", "new", now);
     await sendWorkdayNotifications(storage, notificationSecrets(), notificationShop, now);
     expect(storage.sql.exec("SELECT outcome,due_at FROM workday_notice_delivery").one()).toMatchObject({
-      outcome: null,
+      outcome: "queued",
       due_at: now + 120000,
     });
     await sendWorkdayNotifications(storage, notificationSecrets(), notificationShop, now + 119999);

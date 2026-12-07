@@ -15,11 +15,18 @@ const previous = Object.fromEntries(Object.entries(files).filter(([name]) => nam
 const context = { kind: "shop" as const, candidateSha: "a".repeat(40), notificationRuntime: true };
 const read = (path: string) => readFileSync(path, "utf8");
 
-it("keeps the original incompatible candidate blocked and permits the reviewed pair only with its runtime", () => {
+it("keeps the original incompatible candidate blocked and permits the reviewed migration set only with its runtime", () => {
   expect(() =>
     compareMigrationRevisions(
       "a27e25f5039ceea95ad6894a37fbf9250c22194c",
       "02b347c8ae8126adbb2196309439b84e794e998b",
+      process.cwd(),
+    ),
+  ).toThrow();
+  expect(() =>
+    compareMigrationRevisions(
+      "a27e25f5039ceea95ad6894a37fbf9250c22194c",
+      "2a2a38549f7f6e8114ac023fc1d3200befc77bc5",
       process.cwd(),
     ),
   ).toThrow();
@@ -36,21 +43,19 @@ it("keeps the original incompatible candidate blocked and permits the reviewed p
     expect(() => assertCompatibleMigrations(previous, renamed, context)).toThrow();
   }
   expect(() =>
-    assertCompatibleMigrations(previous, { ...files, "0053_bad.sql": "DELETE FROM orders;" }, context),
+    assertCompatibleMigrations(previous, { ...files, "0054_bad.sql": "DELETE FROM orders;" }, context),
   ).toThrow();
 });
 
 it("refuses altered or missing runtime guards even when the migration files match", () => {
-  for (const path of [
-    "server/modules/seller-orders/notification-delivery.ts",
-    "server/modules/seller-orders/notification-compatibility.ts",
-    "server/modules/seller-orders/notifications.ts",
-    "server/modules/seller-orders/stock-notification.ts",
-    "server/modules/seller-orders/workday-notifications.ts",
-    "server/modules/order-changes/write.ts",
-    "server/modules/seller-orders/command.ts",
-    "server/modules/regular-orders/reminders.ts",
-  ]) {
+  const guarded: string[] = [];
+  expect(
+    notificationRuntimeMatches((file) => {
+      guarded.push(file);
+      return read(file);
+    }),
+  ).toBe(true);
+  for (const path of guarded) {
     expect(notificationRuntimeMatches((file) => read(file) + (file === path ? "\n" : ""))).toBe(false);
     expect(
       notificationRuntimeMatches((file) => {

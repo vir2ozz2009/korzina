@@ -2,7 +2,7 @@
 export function cleanupNotificationRecords(storage: DurableObjectStorage, now: number) {
   const rows = storage.sql
     .exec<{ id: string }>(
-      `SELECT id FROM workday_notice e WHERE expanded=1 AND expires_at<=? AND NOT EXISTS(SELECT 1 FROM workday_notice_delivery d WHERE d.event=e.id AND d.outcome IS NULL) LIMIT 100`,
+      `SELECT id FROM workday_notice e WHERE expanded=1 AND expires_at<=? AND NOT EXISTS(SELECT 1 FROM workday_notice_delivery d WHERE d.event=e.id AND (d.outcome IS NULL OR d.outcome='queued')) LIMIT 100`,
       now,
     )
     .toArray();

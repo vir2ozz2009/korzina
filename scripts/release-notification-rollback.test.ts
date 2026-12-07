@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { adoptLegacyNotifications } from "../server/modules/seller-orders/notification-compatibility";
 import {
   notificationRollbackFixture as fixture,
   queuedNotification as notice,
@@ -19,7 +18,7 @@ it("reproduces D17A-REL01 with the immutable previous dispatcher and 0051 alone"
 });
 
 it("returns pending new orders to the original sender without a false cancellation or replay on re-upgrade", async () => {
-  const { db, storage, old } = fixture();
+  const { db, old } = fixture();
   try {
     notice(db, "new:1:seller");
     await old.run(now);
@@ -28,7 +27,6 @@ it("returns pending new orders to the original sender without a false cancellati
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='new:1:seller'").get()).toEqual({
       outcome: "unknown",
     });
-    adoptLegacyNotifications(storage);
     await old.run(now + 1000);
     expect(old.sent).toHaveLength(1);
     expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -39,7 +37,7 @@ it("returns pending new orders to the original sender without a false cancellati
 });
 
 it("keeps a real old send with unknown result terminal, including a late repeated producer", async () => {
-  const { db, storage, old } = fixture();
+  const { db, old } = fixture();
   try {
     notice(db, "new:1:seller");
     old.fail(new Error("synthetic lost response"));
@@ -47,7 +45,6 @@ it("keeps a real old send with unknown result terminal, including a late repeate
     db.exec(
       "INSERT OR IGNORE INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at) VALUES('new:1:seller','new',1,'456',10000,'RUB',1)",
     );
-    adoptLegacyNotifications(storage);
     await old.run(now + 1000);
     expect(old.sent).toHaveLength(1);
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='new:1:seller'").get()).toEqual({
@@ -59,17 +56,16 @@ it("keeps a real old send with unknown result terminal, including a late repeate
 });
 
 it("projects a buyer stage for the old renderer, and synchronizes its outcome before a re-upgrade", async () => {
-  const { db, storage, old } = fixture();
+  const { db, old } = fixture();
   try {
     notice(db, "event:1:buyer", "order.accept", "123");
     await old.run(now);
-    expect(old.sent).toHaveLength(0);
+    expect(old.sent).toHaveLength(1);
     await old.run(now + 1000);
     expect(old.sent.map((body) => body.text)).toEqual(["Заказ принят\nЗаказ №1"]);
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='event:1:buyer'").get()).toEqual({
       outcome: "sent",
     });
-    adoptLegacyNotifications(storage);
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='event:1:buyer'").get()).toEqual({
       outcome: "sent",
     });
@@ -80,17 +76,23 @@ it("projects a buyer stage for the old renderer, and synchronizes its outcome be
   }
 });
 
-it("adopts an unfinished legacy projection without rearming sent/unknown claims", async () => {
-  const { db, storage, old } = fixture();
+it("keeps a compatible projection until a current claim, then suppresses it before API", async () => {
+  const { db, old } = fixture();
   try {
     notice(db, "stage", "order.accept", "123");
-    await old.run(now);
-    adoptLegacyNotifications(storage);
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='stage'").get()).toEqual({
-      outcome: null,
+      outcome: "queued",
     });
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='legacy:stage:123'").get()).toEqual({
-      outcome: "superseded",
+      outcome: null,
+    });
+    db.exec(
+      "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1 WHERE event='stage' AND outcome='queued'",
+    );
+    await old.run(now);
+    expect(old.sent).toHaveLength(0);
+    expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='legacy:stage:123'").get()).toEqual({
+      outcome: "unknown",
     });
   } finally {
     db.close();
@@ -105,7 +107,7 @@ it("does not intercept current-runtime claims, including an explicit retry of th
       expect(
         db
           .prepare(
-            "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation='sendMessage' WHERE event='current' AND outcome IS NULL",
+            "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation='sendMessage' WHERE event='current' AND (outcome IS NULL OR outcome='queued')",
           )
           .run().changes,
       ).toBe(1);
@@ -117,7 +119,7 @@ it("does not intercept current-runtime claims, including an explicit retry of th
   }
 });
 
-it("preserves every existing table column, terminal claims and named old writes through 0052", async () => {
+it("preserves every existing table column, terminal claims and named old writes through 0052/0053", async () => {
   const { db, old } = fixture(false);
   try {
     db.exec(
@@ -138,6 +140,7 @@ it("preserves every existing table column, terminal claims and named old writes 
       return { sql, rows: db.prepare(sql).all() };
     });
     db.exec(readFileSync("server/shop/migrations/0052_notification_rollback.sql", "utf8"));
+    db.exec(readFileSync("server/shop/migrations/0053_notification_claim_cursor.sql", "utf8"));
     for (const table of before) expect(db.prepare(table.sql).all()).toEqual(table.rows);
     db.exec(
       "UPDATE orders SET status='accepted',version=version+1 WHERE number=1; UPDATE carts SET revision=revision+1 WHERE customer='fixture'",

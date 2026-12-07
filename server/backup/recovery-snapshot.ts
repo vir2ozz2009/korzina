@@ -30,7 +30,11 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
   const deliveries = table("workday_notice_delivery");
   if (deliveries)
     for (const row of deliveries.rows)
-      if (row[deliveries.columns.indexOf("outcome")] === null) row[deliveries.columns.indexOf("outcome")] = "revoked";
+      if (
+        row[deliveries.columns.indexOf("outcome")] === null ||
+        row[deliveries.columns.indexOf("outcome")] === "queued"
+      )
+        row[deliveries.columns.indexOf("outcome")] = "revoked";
   const products = table("products");
   if (products && products.columns.includes("stock_notices"))
     for (const row of products.rows) row[products.columns.indexOf("stock_notices")] = null;

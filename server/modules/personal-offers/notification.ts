@@ -64,7 +64,7 @@ export function notificationLabel(
   if (!requested) return "Уведомление не запрошено";
   if (outcome === "sent") return "Отправлено";
   if (outcome === "unknown") return "Результат отправки неизвестен";
-  if (outcome === null && !reason) return "Ожидает отправки";
+  if ((outcome === null || outcome === "queued") && !reason) return "Ожидает отправки";
   if (reason || outcome) return `Не отправлено: ${reason ?? "предложение больше не действует"}`;
   return "Ожидает отправки";
 }
