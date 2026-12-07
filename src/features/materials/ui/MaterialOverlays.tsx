@@ -93,8 +93,7 @@ export function MaterialOverlays({
             />
           ) : (
             <CollectionCrop
-              src={preview.photo}
-              crop={draft.crop}
+              material={{ ...preview, crop: draft.crop }}
               onDone={(crop) => {
                 patch({ crop });
                 e.setModal("");
