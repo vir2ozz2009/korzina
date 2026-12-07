@@ -60,6 +60,14 @@ export function CollectionCard({
               src={src}
               alt=""
               onError={() => setFailed(src)}
+              style={
+                (m.crop.scale || 1) > 1
+                  ? {
+                      transform: `scale(${m.crop.scale})`,
+                      transformOrigin: `${m.crop.x * 100}% ${m.crop.y * 100}%`,
+                    }
+                  : undefined
+              }
             />
           ) : (
             <img
