@@ -56,8 +56,8 @@ export function processRegularDue(
       );
       if (send)
         storage.sql.exec(
-          `INSERT OR IGNORE INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at)
-        SELECT ?,'regular',number,?,total_minor,currency,? FROM seller_order_index WHERE number=?`,
+          `INSERT OR IGNORE INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at,runtime)
+        SELECT ?,'regular',number,?,total_minor,currency,?,17 FROM seller_order_index WHERE number=?`,
           `regular:${row.last_order}:${row.version}`,
           row.customer.slice(9),
           now,

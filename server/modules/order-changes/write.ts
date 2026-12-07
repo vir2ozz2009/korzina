@@ -56,7 +56,7 @@ export function queueBuyerChange(
   const telegramId = snapshot.telegramLinked && /^telegram:(\d+)$/u.exec(row.customer)?.[1];
   if (!telegramId) return;
   storage.sql.exec(
-    "INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at) VALUES(?,?,?,?,?,?,?)",
+    "INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at,runtime) VALUES(?,?,?,?,?,?,?,17)",
     `change:${eventId}`,
     kind,
     row.number,

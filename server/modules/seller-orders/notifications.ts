@@ -4,6 +4,7 @@ import { scheduleRegular } from "../regular-orders/reminders";
 import { sendBuyerChatNotifications } from "./buyer-chat-notification";
 import { signalSellerNotificationResults } from "./live";
 import { type Notice, orderCard } from "./notification-card";
+import { adoptLegacyNotifications } from "./notification-compatibility";
 import { sendWorkdayNotifications } from "./workday-notifications";
 
 export async function expandNewOrders(
@@ -58,11 +59,12 @@ export async function sendOrderNotifications(
     .toArray()[0]?.value;
   if (!shop) return;
   if (ctx) sendBuyerChatNotifications(storage, ctx, now);
+  const legacy = adoptLegacyNotifications(storage);
   const more = await expandNewOrders(storage, env, shop, now);
   const dispatched = await sendWorkdayNotifications(storage, env, shop, now);
   if (dispatched && ctx) await signalSellerNotificationResults(ctx, env.PLATFORM);
   await scheduleRegular(storage, now);
-  if (more) {
+  if (more || legacy) {
     const current = await storage.getAlarm();
     if (current === null || current > now + 1000) await storage.setAlarm(now + 1000);
   }

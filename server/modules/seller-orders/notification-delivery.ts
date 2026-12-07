@@ -52,7 +52,7 @@ export async function deliverNotification(
     accepted.filter(
       (e) =>
         sql.exec(
-          "UPDATE workday_notice_delivery SET outcome='unknown',operation=?,bot=? WHERE event=? AND recipient=? AND outcome IS NULL",
+          "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation=?,bot=? WHERE event=? AND recipient=? AND outcome IS NULL",
           operation,
           bot.id,
           e.id,
