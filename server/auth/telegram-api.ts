@@ -18,6 +18,7 @@ const safeDescriptions = new Set([
   "Bad Request: message is too long",
   "Bad Request: message text is empty",
   "Internal Server Error",
+  "Bad Request: message is not modified",
 ]);
 
 function telegramErrorDetails(payload: unknown): TelegramErrorDetails {
@@ -26,7 +27,11 @@ function telegramErrorDetails(payload: unknown): TelegramErrorDetails {
   return {
     ...(typeof error_code === "number" && Number.isSafeInteger(error_code) && { error_code }),
     ...(typeof description === "string" && {
-      description: safeDescriptions.has(description) ? description : "[redacted]",
+      description: description.startsWith("Bad Request: message is not modified")
+        ? "Bad Request: message is not modified"
+        : safeDescriptions.has(description)
+          ? description
+          : "[redacted]",
     }),
   };
 }

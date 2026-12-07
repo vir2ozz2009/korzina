@@ -42,11 +42,7 @@ export function expireCompositionChanges(storage: DurableObjectStorage, now: num
       const marker = `recovery-composition:${number}:${proposal.id}`;
       const suppressed = storage.sql.exec("DELETE FROM settings WHERE key=?", marker).rowsWritten;
       if (!suppressed) queueBuyerChange(storage, state, id, "composition", now);
-      else
-        storage.sql.exec(
-          "UPDATE workday_notice SET expanded=1 WHERE id=? AND recipient IS NOT NULL",
-          `stage:${number}:${stage}`,
-        );
+      else storage.sql.exec("UPDATE workday_notice SET expanded=1 WHERE source_event=? AND recipient IS NOT NULL", id);
       return true;
     });
     if (changed) notify(number);

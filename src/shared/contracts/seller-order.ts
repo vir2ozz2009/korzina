@@ -32,6 +32,7 @@ export type SellerOrderEvent = {
 };
 export type SellerOrder = Omit<OrderResult, "paymentStatus"> &
   RefundSummary & {
+    paymentOnly?: boolean;
     composition?: CompositionSummary;
     timeChange?: TimeChange;
     topUpPayment?: OrderResult["paymentOption"];

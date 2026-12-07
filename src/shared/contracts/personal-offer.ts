@@ -16,6 +16,7 @@ const scope = z.discriminatedUnion("type", [
 export const personalOfferInput = z
   .strictObject({
     recipientId: identifier,
+    notifyTelegram: z.boolean().optional(),
     replaceId: identifier.optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
     goal: z.enum(["next", "permanent"]),

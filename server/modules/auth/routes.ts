@@ -24,7 +24,7 @@ import { managedBot } from "../../platform/admin/shop-bot";
 import type { ShopEnv } from "../../shop/env";
 import { settings } from "../../shop/schema";
 import { mergeBuyer } from "../buyer/merge";
-import { hasBuyerOrders } from "../checkout/buyer-orders";
+import { buyerOrderRow, hasBuyerOrders } from "../checkout/buyer-orders";
 import { hasTelegramProfile, initTelegramProfile, saveTelegramUsername } from "../profile/service";
 import { contactRegion, readContact, savePhone } from "./contact";
 import {
@@ -110,7 +110,18 @@ export const customerAuth = new Hono<ShopEnv>()
     if (existing) limitCustomer(c, existing.sessionId);
     const bot = await managedBot(c.env.platform, c.env.shop.id);
     if (!bot?.token || !bot.telegramId) throw new ApiError("AUTH_UNAVAILABLE", "Telegram магазина пока не подключён");
+    const watchOrder = c.req.valid("json").watchOrder;
+    if (watchOrder) {
+      if (!existing) throw new ApiError("FORBIDDEN", "Заказ недоступен");
+      buyerOrderRow(c.env.storage, existing.subject, watchOrder);
+    }
     const result = await startExchange(c.env.storage, owner, bot.username, returnUrl);
+    if (watchOrder)
+      c.env.storage.sql.exec(
+        "UPDATE customer_telegram_exchanges SET watch_order=? WHERE id=?",
+        watchOrder,
+        await digest(result.exchange),
+      );
     if (prepared) {
       writeCustomer(c.env.db, prepared);
       c.header("Set-Cookie", sessionCookie(c.req.raw, customerCookie(c.env.shop.id), prepared.token, customerTtl));
@@ -134,6 +145,26 @@ export const customerAuth = new Hono<ShopEnv>()
       attachGuest(c.env, existing, target.subject);
       writeCustomer(c.env.db, prepared, existing.subject !== target.subject);
       c.env.storage.sql.exec("UPDATE customer_telegram_exchanges SET completed_at=? WHERE id=?", Date.now(), id);
+      const watch = c.env.storage.sql
+        .exec<{ watch_order: number | null }>("SELECT watch_order FROM customer_telegram_exchanges WHERE id=?", id)
+        .one().watch_order;
+      if (watch) {
+        const order = buyerOrderRow(c.env.storage, target.subject, watch);
+        c.env.storage.sql.exec(
+          "UPDATE orders SET snapshot=json_set(snapshot,'$.telegramLinked',json('true')) WHERE number=?",
+          watch,
+        );
+        c.env.storage.sql.exec(
+          "INSERT OR IGNORE INTO workday_notice(id,kind,order_number,recipient,revision,created_at,expires_at) VALUES(?,'watch',?,?,?,?,?)",
+          `watch:${watch}:${target.subject}`,
+          watch,
+          target.subject.slice(9),
+          order.version,
+          Date.now(),
+          Date.now() + 86_400_000,
+        );
+        c.env.changes.order(watch);
+      }
     });
     c.header("Set-Cookie", sessionCookie(c.req.raw, customerCookie(c.env.shop.id), prepared.token, customerTtl));
     return c.json({ ...prepared.session, pending: false });

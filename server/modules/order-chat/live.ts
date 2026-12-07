@@ -2,6 +2,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { digest, newToken } from "../../auth/tokens";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { buyerEvent, type Notice, rowFor } from "../seller-orders/notification-card";
 
 type Shop = ShopEnv["Bindings"];
 type Subscription = { subject: string; session: string; favoriteFlags?: string };
@@ -53,7 +54,7 @@ export async function upgradeBuyerOrders(env: Shop, request: Request) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
-export function signalBuyerOrders(ctx: DurableObjectState, number: number) {
+export function signalBuyerOrders(ctx: DurableObjectState, number: number, deferred?: { id: string; text: string }) {
   if (!ctx.getWebSockets(liveTag).length) return;
   const row = ctx.storage.sql
     .exec<{ customer: string; version: number }>("SELECT customer,version FROM orders WHERE number=?", number)
@@ -66,7 +67,50 @@ export function signalBuyerOrders(ctx: DurableObjectState, number: number) {
       .exec("SELECT 1 FROM sessions WHERE token_hash=? AND subject=? AND expires_at>?", session, subject, Date.now())
       .toArray();
     if (!allowed) socket.close(1008, "Access expired");
-    else socket.send(JSON.stringify({ topic: "orders", id: number, cursor: row.version }));
+    else {
+      const order = rowFor(ctx.storage, number);
+      const source = ctx.storage.sql
+        .exec<{ id: number; event: string; actor: string; created_at: number }>(
+          "SELECT id,event,actor,created_at FROM buyer_order_events WHERE order_number=? AND event NOT LIKE 'chat.%' AND created_at>? ORDER BY id DESC LIMIT 1",
+          number,
+          Date.now() - 30_000,
+        )
+        .toArray()[0];
+      const notice: Notice | undefined = source
+        ? {
+            id: `live:${source.id}`,
+            kind: source.event,
+            actor: source.actor,
+            created_at: source.created_at,
+            source_event: source.id,
+            order_number: number,
+            revision: row.version,
+            recipient: row.customer,
+            product: null,
+            variant: null,
+            remaining: null,
+            product_id: null,
+            variant_id: null,
+            due_at: 0,
+            expires_at: source.created_at + 86400000,
+            amount: 0,
+            currency: "",
+          }
+        : undefined;
+      const notification = notice && order ? buyerEvent(ctx.storage, notice, order, Date.now()) : undefined;
+      socket.send(
+        JSON.stringify({
+          topic: "orders",
+          id: number,
+          cursor: row.version,
+          ...(deferred
+            ? { notification: deferred.text, notificationId: deferred.id }
+            : notification?.sound
+              ? { notification: notification.title, notificationId: notice?.id }
+              : {}),
+        }),
+      );
+    }
   }
 }
 

@@ -34,7 +34,10 @@ export function countdown(created: number, period: number, zone: string) {
   return { date, at, throughDate: calendarDate(date, period - 1) };
 }
 function cancelRegularQueue(storage: DurableObjectStorage, customer: string) {
-  storage.sql.exec("DELETE FROM order_notification_outbox WHERE kind='regular' AND recipient=?", customer.slice(9));
+  storage.sql.exec(
+    "UPDATE workday_notice_delivery SET outcome='revoked' WHERE outcome IS NULL AND event IN (SELECT id FROM workday_notice WHERE kind='regular' AND recipient=?)",
+    customer.slice(9),
+  );
 }
 export function disableRegular(storage: DurableObjectStorage, customer: string) {
   storage.sql.exec(

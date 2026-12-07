@@ -55,22 +55,37 @@ export const shopWebhook = new Hono<{ Bindings: Env & AuthSecrets }>().post(
       })
       .safeParse(body);
     if (callback.success) {
-      const query = callback.data.callback_query,
-        match = /^regular_off:([0-9a-f-]{36})$/.exec(query.data);
-      if (!match || query.message.chat.id !== query.from.id) return c.json({ ok: true });
+      const query = callback.data.callback_query;
       const shop = exports.Shop.get(exports.Shop.idFromName(shopId));
-      const accepted = await shop.disableRegularTelegram(shopId, String(query.from.id), match[1]);
+      const regular = /^regular_off:([0-9a-f-]{36})$/.exec(query.data);
+      const notification = /^notify:([0-9a-f-]{36})$/.exec(query.data);
+      let answer = regular ? "Нет доступа" : "Недостаточно прав";
+      if (query.message.chat.id === query.from.id) {
+        if (notification)
+          answer = await shop.notificationTelegram({
+            shopId,
+            telegramId: String(query.from.id),
+            bot: bot.telegramId,
+            token: notification[1],
+          });
+        else if (regular)
+          answer = (await shop.disableRegularTelegram(shopId, String(query.from.id), regular[1]))
+            ? "Напоминания отключены"
+            : answer;
+      }
       const token = await decryptBotToken(bot.token, shopId, c.env.ENCRYPTION_KEY);
-      await telegramApi(token, "answerCallbackQuery", {
-        callback_query_id: query.id,
-        text: accepted ? "Напоминания отключены" : "Нет доступа",
-      });
+      await telegramApi(token, "answerCallbackQuery", { callback_query_id: query.id, text: answer }).catch(() => {});
       return c.json({ ok: true });
     }
     const update = telegramMessage.safeParse(body);
     if (!update.success) return c.json({ ok: true });
     const { chat, from, text } = update.data.message;
     if (chat.id !== from.id || !text) return c.json({ ok: true });
+    await exports.Shop.get(exports.Shop.idFromName(shopId)).notificationTelegram({
+      shopId,
+      telegramId: String(from.id),
+      bot: bot.telegramId,
+    });
     const token = await decryptBotToken(bot.token, shopId, c.env.ENCRYPTION_KEY);
     const origin = new URL(c.req.url).origin;
     const start = text.startsWith("/start ") ? text.slice(7) : "";

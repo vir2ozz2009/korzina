@@ -38,4 +38,7 @@ export const telegramFinishInput = z.strictObject({
 });
 export const emptyInput = z.strictObject({});
 export const guestInput = emptyInput.extend({ bearer: z.boolean().optional() });
-export const telegramStartInput = emptyInput.extend({ returnPath: z.string().max(1024).optional() });
+export const telegramStartInput = emptyInput.extend({
+  returnPath: z.string().max(1024).optional(),
+  watchOrder: z.number().int().positive().optional(),
+});

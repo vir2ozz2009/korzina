@@ -19,6 +19,7 @@ export function TimeControls({
   change,
   editable,
   compositionPending,
+  initialOpen = false,
 }: {
   number: number;
   revision: number;
@@ -28,8 +29,9 @@ export function TimeControls({
   change?: TimeChange;
   editable: boolean;
   compositionPending?: boolean;
+  initialOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [choice, setChoice] = useState<TimeChoice>();
   const availability = useOrderAvailability(number, open, store);
   const command = useChangeTime(number, store);

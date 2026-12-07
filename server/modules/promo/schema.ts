@@ -52,6 +52,8 @@ export const promoUses = sqliteTable(
 export const personalOfferLinks = sqliteTable(
   "personal_offer_links",
   {
+    notifyTelegram: integer("notify_telegram", { mode: "boolean" }).notNull().default(false),
+    notificationReason: text("notification_reason"),
     offerId: text("offer_id")
       .primaryKey()
       .notNull()

@@ -32,7 +32,11 @@ export async function prepareTrainingReminder(env: ShopEnv["Bindings"], actor: S
       customer,
     );
     processRegularDue(env.storage, zone, true, env.features.promotions, Math.max(now, due), customer);
-    env.storage.sql.exec("UPDATE order_notification_outbox SET due_at=? WHERE kind='regular' AND recipient=?", now, id);
+    env.storage.sql.exec(
+      "UPDATE workday_notice_delivery SET due_at=? WHERE event IN (SELECT id FROM workday_notice WHERE kind='regular' AND recipient=?) AND outcome IS NULL",
+      now,
+      id,
+    );
   });
   return { ok: true, processed: !!subscription(env.storage, customer)?.processed };
 }

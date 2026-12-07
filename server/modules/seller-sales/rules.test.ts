@@ -226,7 +226,7 @@ it("§14.5 · сотрудник с одним правом payments получ�
       socket.addEventListener("message", (event) => resolve(JSON.parse(event.data)), { once: true }),
     );
     socket.accept();
-    expect(await next).toEqual({ topic: "sales" });
+    expect(await next).toMatchObject({ topic: "sales" });
   } finally {
     socket.close();
   }

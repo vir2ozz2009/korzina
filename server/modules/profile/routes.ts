@@ -55,6 +55,7 @@ export const profileRoutes = new Hono<ShopEnv>()
         c.req.query("cursor"),
         now,
         cart,
+        c.req.query("offer"),
       ),
     );
   })

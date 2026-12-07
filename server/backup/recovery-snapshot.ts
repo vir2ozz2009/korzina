@@ -31,6 +31,11 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
   if (deliveries)
     for (const row of deliveries.rows)
       if (row[deliveries.columns.indexOf("outcome")] === null) row[deliveries.columns.indexOf("outcome")] = "revoked";
+  const products = table("products");
+  if (products && products.columns.includes("stock_notices"))
+    for (const row of products.rows) row[products.columns.indexOf("stock_notices")] = null;
+  const actions = table("notification_actions");
+  if (actions) actions.rows = [];
   const settings = table("settings");
   const orders = table("order_outbox");
   if (settings) {
@@ -71,7 +76,15 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
 // Rolling them back would revive revoked sessions or repeat a payment/order mutation.
 export function recoverLiveSnapshot(snapshot: Snapshot, live: Snapshot): Snapshot {
   const copy = structuredClone(snapshot);
-  for (const name of ["sessions", "customer_telegram_exchanges", "idempotency", "regular_subscriptions"]) {
+  for (const name of [
+    "sessions",
+    "customer_telegram_exchanges",
+    "idempotency",
+    "regular_subscriptions",
+    "promo_preferences",
+    "notification_channels",
+    "notification_cards",
+  ]) {
     const target = copy.tables.find((t) => t.name === name),
       current = live.tables.find((t) => t.name === name);
     if (target) target.rows = structuredClone(current?.rows ?? []);

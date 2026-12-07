@@ -144,5 +144,27 @@ export function sellerOrder(
       returnedMinor: finance.returnedMinor || undefined,
     }),
   };
+  if (actor.role !== "owner" && !actor.permissions.includes("orders"))
+    return {
+      ...result,
+      paymentOnly: true,
+      customerId: "",
+      customerName: undefined,
+      phone: null,
+      telegramUsername: undefined,
+      lines: [],
+      composition: undefined,
+      timeChange: undefined,
+      time: null,
+      regularSelection: undefined,
+      cashback: undefined,
+      adjustments: undefined,
+      favoriteProduct: undefined,
+      compositionConditions: undefined,
+      receiving: { mode: "pickup" },
+      fulfillment: { available: true, mode: "pickup", pickup: { address: "", hours: "" } },
+      events: result.events.filter((e) => moneyEvents.has(e.event)),
+      permissions: { ...result.permissions, assembly: false, chat: false },
+    };
   return permissions.payments ? result : withoutSellerPaymentData(result);
 }

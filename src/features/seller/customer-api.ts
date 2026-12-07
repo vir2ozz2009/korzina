@@ -212,7 +212,13 @@ export function useCustomerOrders(store: string, id: string, filter = "all") {
 export function useIssuePersonalOffer(store: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ input, key }: { input: PersonalOfferInput; key: string }) =>
+    mutationFn: async ({
+      input,
+      key,
+    }: {
+      input: PersonalOfferInput;
+      key: string;
+    }): Promise<{ id: string; notification: string }> =>
       (
         await sellerHttp(sellerCustomerUrl(store, "personal-offers"), {
           method: "POST",

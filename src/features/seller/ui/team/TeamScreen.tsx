@@ -13,6 +13,7 @@ import { Card } from "../../../../ui/Card";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { ListItem } from "../../../../ui/ListItem";
 import { useCabinet } from "../../api";
+import { BrowserNotifications } from "./BrowserNotifications";
 import { TeamInviteForm, TeamMemberForm } from "./TeamForms";
 import { TeamHistory } from "./TeamHistory";
 import { TeamNotifications } from "./TeamNotifications";
@@ -43,7 +44,16 @@ export function TeamScreen() {
             history ? (
               <TeamHistory key={current.slug} store={current.slug} timeZone={current.timeZone ?? defaultShopTimeZone} />
             ) : notifications ? (
-              <TeamNotifications store={current.slug} />
+              <>
+                {(current.role === "owner" || current.teamRole === "manager") && (
+                  <TeamNotifications store={current.slug} />
+                )}
+                <BrowserNotifications
+                  key={`${current.slug}:${cabinet.data?.telegramId}`}
+                  store={current.slug}
+                  account={cabinet.data?.telegramId ?? ""}
+                />
+              </>
             ) : bot ? (
               <ShopBot store={current.slug} canManage={current.permissions.includes("shop_settings")} />
             ) : (

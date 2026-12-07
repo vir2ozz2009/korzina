@@ -95,7 +95,8 @@ it("D-15.1-02/T11: старый callback через webhook выключает �
   }
   expect((await callback({ secret: "0".repeat(64) })).status).toBe(403);
   expect((await callback({ chat: telegram + 1 })).status).toBe(200);
-  expect(send).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledOnce();
+  expect(String(send.mock.calls[0]?.[0])).toContain("answerCallbackQuery");
   for (const invalid of [
     { from: telegram + 1 },
     { callbackData: `regular_off:${crypto.randomUUID()}` },

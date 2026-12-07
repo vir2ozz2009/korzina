@@ -22,7 +22,7 @@ it.each([
   [400, "Bad Request: chat not found", "Bad Request: chat not found"],
   [400, "Bad Request: secret-token chat_id=990000033 buyer@example.com", "[redacted]"],
 ])("PF-D-D01: HTTP %i logs safe Telegram diagnostics without replay", async (status, description, safeDescription) => {
-  const number = await placeFixtureOrder("fixture-buyer", await proof("fixture-buyer", "attached"));
+  const number = await placeFixtureOrder("telegram:990000033", await proof("telegram:990000033", "attached"));
   await setShopBot(env.PLATFORM, "korzina-demo-lavka", "93110");
   const fetchSpy = vi
     .fn<typeof fetch>()
@@ -31,6 +31,11 @@ it.each([
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   await runInDurableObject(catalogStub(), async (_instance, { storage }) => {
     const now = Date.now();
+    storage.sql.exec("DELETE FROM workday_notice");
+    storage.sql.exec(
+      "UPDATE orders SET payment_status='confirmed',snapshot=json_set(snapshot,'$.telegramLinked',json('true')) WHERE number=?",
+      number,
+    );
     storage.sql.exec("DELETE FROM order_notification_outbox");
     storage.sql.exec(
       `INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at)
@@ -57,19 +62,28 @@ it.each([
 });
 
 it("PF-D-D01: preparation failures log the error class without message or stack", async () => {
-  const number = await placeFixtureOrder("fixture-buyer", await proof("fixture-buyer", "attached"));
+  const number = await placeFixtureOrder("telegram:990000033", await proof("telegram:990000033", "attached"));
   await setShopBot(env.PLATFORM, "korzina-demo-lavka", "93110");
   const fetchSpy = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchSpy);
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   await runInDurableObject(catalogStub(), async (_instance, { storage }) => {
     const now = Date.now();
+    storage.sql.exec("DELETE FROM workday_notice");
+    storage.sql.exec(
+      "UPDATE orders SET payment_status='confirmed',snapshot=json_set(snapshot,'$.telegramLinked',json('true')) WHERE number=?",
+      number,
+    );
     storage.sql.exec("DELETE FROM order_notification_outbox");
     storage.sql.exec(
       `INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at)
       VALUES('preparation','paid',?,'990000033',10000,'private-invalid-currency',?)`,
       number,
       now,
+    );
+    storage.sql.exec(
+      "UPDATE orders SET snapshot=json_set(snapshot,'$.currency','private-invalid-currency') WHERE number=?",
+      number,
     );
     await sendOrderNotifications(storage, { ...env, ENCRYPTION_KEY: botFixtureKey }, now);
     expect(warn).toHaveBeenCalledExactlyOnceWith(warning, { errorClass: "RangeError" });
@@ -80,7 +94,7 @@ it("PF-D-D01: preparation failures log the error class without message or stack"
 
 it("PF-D-D01: dated cash order with empty zones sends once through the alarm pipeline", async () => {
   const shop = "korzina-demo-lavka";
-  const number = await placeFixtureOrder("fixture-buyer", await proof("fixture-buyer", "attached"));
+  const number = await placeFixtureOrder("telegram:990000033", await proof("telegram:990000033", "attached"));
   const bot = await setShopBot(env.PLATFORM, shop, "93110");
   const owner = await sellerFixture(shop);
   await env.PLATFORM.prepare("UPDATE accounts SET telegram_id='990000001' WHERE id=?").bind(owner.accountId).run();
@@ -97,6 +111,11 @@ it("PF-D-D01: dated cash order with empty zones sends once through the alarm pip
   await runInDurableObject(catalogStub(), async (_instance, { storage }) => {
     const now = Date.parse("2026-12-01T09:07:25Z");
     storage.sql.exec("DELETE FROM workday_notice");
+    storage.sql.exec("DELETE FROM workday_notice");
+    storage.sql.exec(
+      "UPDATE orders SET payment_status='confirmed',snapshot=json_set(snapshot,'$.telegramLinked',json('true')) WHERE number=?",
+      number,
+    );
     storage.sql.exec("DELETE FROM order_notification_outbox");
     storage.sql.exec("UPDATE settings SET value=? WHERE key='seller_notification_watermark'", number - 1);
     storage.sql.exec("INSERT INTO order_outbox(order_number,event,created_at) VALUES(?,'placed',?)", number, now);
@@ -111,10 +130,11 @@ it("PF-D-D01: dated cash order with empty zones sends once through the alarm pip
     const secrets = { ...env, ENCRYPTION_KEY: botFixtureKey };
     await sendOrderNotifications(storage, secrets, now);
     await sendOrderNotifications(storage, secrets, now + 60_000);
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
+    expect(new Set(sent.map((message) => message.chat_id)).size).toBe(2);
     expect(sent[0]).toMatchObject({
       chat_id: "990000001",
-      text: expect.stringContaining("Сегодня, 1 декабря · 15:00 · Самовывоз"),
+      text: expect.stringContaining("Сегодня, 1 декабря · 15:00–17:00 · Самовывоз"),
     });
     expect(warn).not.toHaveBeenCalled();
     expect(storage.sql.exec("SELECT * FROM order_notification_outbox").toArray()).toEqual([]);

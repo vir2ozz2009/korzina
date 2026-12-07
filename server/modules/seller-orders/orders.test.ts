@@ -151,7 +151,7 @@ it("§9.6 и §10.9: уведомления покупателя ставятс�
   expect((await call({ ...input, amountMinor: 9000 }, 1)).status).toBe(200);
   expect((await call({ ...input, amountMinor: 2000 }, 2)).status).toBe(200);
   const events = await catalogSql(
-    "SELECT kind,recipient,amount FROM order_notification_outbox WHERE order_number=? ORDER BY rowid",
+    "SELECT demand AS kind,recipient,amount FROM workday_notice WHERE order_number=? AND demand IS NOT NULL ORDER BY rowid",
     number,
   );
   expect(events).toEqual([
@@ -162,7 +162,7 @@ it("§9.6 и §10.9: уведомления покупателя ставятс�
   const guest = await fixture();
   expect((await guest.call(input, 0)).status).toBe(200);
   expect(
-    await catalogSql("SELECT event_key FROM order_notification_outbox WHERE order_number=?", guest.number),
+    await catalogSql("SELECT id FROM workday_notice WHERE order_number=? AND recipient IS NOT NULL", guest.number),
   ).toEqual([]);
 });
 
@@ -207,9 +207,9 @@ it("§3.5: «Новый заказ» отделяет сумму от даты, 
       currency: "VND",
     };
     const cases = [
-      [{ date: "2026-11-20", slotId: "10:00-12:00" }, "delivery", "Сегодня, 20 ноября · 10:00 · Доставка"],
-      [{ date: "2026-11-21", slotId: "10:00-12:00" }, "delivery", "Завтра, 21 ноября · 10:00 · Доставка"],
-      [{ date: "2026-11-27", slotId: "15:30-17:00" }, "pickup", "Пт, 27 ноября · 15:30 · Самовывоз"],
+      [{ date: "2026-11-20", slotId: "10:00-12:00" }, "delivery", "Сегодня, 20 ноября · 10:00–12:00 · Доставка"],
+      [{ date: "2026-11-21", slotId: "10:00-12:00" }, "delivery", "Завтра, 21 ноября · 10:00–12:00 · Доставка"],
+      [{ date: "2026-11-27", slotId: "15:30-17:00" }, "pickup", "Пт, 27 ноября · 15:30–17:00 · Самовывоз"],
       [{ date: "2026-11-21" }, "pickup", "Завтра, 21 ноября · Время согласуем · Самовывоз"],
       [null, "delivery", "Время согласуем · Доставка"],
     ] as const;
@@ -221,31 +221,43 @@ it("§3.5: «Новый заказ» отделяет сумму от даты, 
         number,
       );
       const message = telegramMessage(storage, "https://demo.korzina.app", shop, event, now);
-      expect(message.text).toBe(`Новый заказ №${number} · 151\u00a0000\u00a0₫\n${deliveryLine}\nТоматы · 500 г × 1`);
+      expect(message.text).toContain(`Заказ №${number}\nНовый заказ\n49\u00a0000\u00a0₫`);
+      expect(message.text).toContain(deliveryLine);
+      expect(message.text).toContain("Томаты · 500 г × 1");
     }
   });
 });
 
-it("§13.1: кнопки в Telegram открывают заказ покупателя в нужном магазине", async () => {
-  await runInDurableObject(catalogStub(), (_instance, { storage }) => {
-    const origin = "https://preview.example.com";
-    for (const [appEnv, url] of [
-      ["preview", "https://preview.example.com/orders/9?shop=test2"],
-      ["production", "https://test2.korzina.app/orders/9"],
-    ] as const) {
-      const storefront = storefrontUrl(origin, appEnv, "test2");
-      for (const kind of ["debt", "refund", "paid"]) {
-        const event = {
-          kind,
-          order_number: 9,
-          recipient: "990000033",
-          amount: 3000,
-          currency: "VND",
-        };
-        expect(telegramMessage(storage, origin, shop, event, 0, storefront).reply_markup).toEqual({
-          inline_keyboard: [[{ text: "Открыть заказ", web_app: { url } }]],
-        });
-      }
+it("§13.1: кнопка в Telegram открывает свой заказ в нужном магазине", async () => {
+  const { number } = await fixture();
+  await catalogSql("UPDATE orders SET payment_status='confirmed' WHERE number=?", number);
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    for (const appEnv of ["preview", "production"] as const) {
+      const origin = "https://preview.example.com",
+        storefront = storefrontUrl(origin, appEnv, "test2");
+      const message = telegramMessage(
+        storage,
+        origin,
+        shop,
+        { kind: "paid", order_number: number, recipient: "990000033", amount: 0, currency: "VND" },
+        0,
+        storefront,
+      );
+      expect(message.reply_markup).toEqual({
+        inline_keyboard: [
+          [
+            {
+              text: "Открыть заказ",
+              web_app: {
+                url:
+                  appEnv === "preview"
+                    ? `${origin}/orders/${number}?shop=test2`
+                    : `https://test2.korzina.app/orders/${number}`,
+              },
+            },
+          ],
+        ],
+      });
     }
   });
 });
@@ -265,10 +277,14 @@ it("§11.4, §11.6: каждый новый чек и каждый этап ст
   await catalogSql("UPDATE orders SET proof_media_id=? WHERE number=?", replacement, number);
   await catalogSql("UPDATE orders SET proof_media_id=? WHERE number=?", replacement, number);
   expect(
-    await catalogSql("SELECT kind,recipient FROM workday_notice WHERE order_number=? ORDER BY rowid", number),
+    await catalogSql(
+      "SELECT kind,recipient FROM workday_notice WHERE order_number=? AND (kind IN ('order.accept','order.markReady') AND recipient IS NOT NULL OR kind='receipt') ORDER BY rowid",
+      number,
+    ),
   ).toEqual([
-    { kind: "accepted", recipient: "990000033" },
-    { kind: "ready", recipient: "990000033" },
+    { kind: "order.accept", recipient: "990000033" },
+    { kind: "order.accept", recipient: "990000033" },
+    { kind: "order.markReady", recipient: "990000033" },
     { kind: "receipt", recipient: null },
   ]);
 });

@@ -2,7 +2,9 @@ import { ApiError } from "../../../src/shared/errors";
 import { credential, sellerCookie } from "../../auth/cookies";
 import { readSellerSession, type Seller } from "../../auth/roles";
 import { newToken, tokenHash } from "../../auth/tokens";
+import { browserNotificationTopics } from "../../platform/team/notifications";
 import type { ShopEnv } from "../../shop/env";
+import { browserOrderCount, browserOrderEvent } from "./browser-notifications";
 import { orderListRevision } from "./list";
 
 type Shop = ShopEnv["Bindings"];
@@ -48,11 +50,15 @@ export async function upgradeSellerOrders(ctx: DurableObjectState, env: Shop, re
   const topic = liveTopic(seller);
   const account = `seller:${seller.accountId}`;
   const { 0: client, 1: socket } = new WebSocketPair();
-  for (const old of ctx.getWebSockets(account))
-    if (old.readyState === WebSocket.OPEN) old.close(1000, "New connection");
   ctx.acceptWebSocket(socket, [liveTag, account]);
   socket.serializeAttachment({ session: row.session_hash, shop: env.shop.id } satisfies Subscription);
-  socket.send(JSON.stringify(topic === "orders" ? { topic, cursor: orderListRevision(env.storage) } : { topic }));
+  socket.send(
+    JSON.stringify({
+      topic,
+      ...(topic === "orders" ? { cursor: orderListRevision(env.storage) } : {}),
+      notificationCount: browserOrderCount(env.storage, seller),
+    }),
+  );
   return new Response(null, { status: 101, webSocket: client });
 }
 
@@ -64,10 +70,36 @@ export async function signalSellerOrders(ctx: DurableObjectState, database: D1Da
     sockets.map(async (socket) => {
       try {
         const { session, shop } = socket.deserializeAttachment() as Subscription;
-        const topic = liveTopic(await readSellerSession(database, session, shop));
-        if (socket.readyState === WebSocket.OPEN) socket.send(topic === "orders" ? data : JSON.stringify({ topic }));
+        const seller = await readSellerSession(database, session, shop);
+        const topic = liveTopic(seller);
+        const notification = browserOrderEvent(
+          ctx.storage,
+          number,
+          await browserNotificationTopics(database, shop, seller.accountId),
+        );
+        const message = {
+          ...(topic === "orders" ? JSON.parse(data) : { topic }),
+          notificationCount: browserOrderCount(ctx.storage, seller),
+          ...(notification ? { notification } : {}),
+        };
+        if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
       } catch {
         if (socket.readyState === WebSocket.OPEN) socket.close(1008, "Access expired");
+      }
+    }),
+  );
+}
+
+export async function signalSellerNotificationResults(ctx: DurableObjectState, database: D1Database) {
+  await Promise.all(
+    ctx.getWebSockets(liveTag).map(async (socket) => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      try {
+        const { session, shop } = socket.deserializeAttachment() as Subscription;
+        liveTopic(await readSellerSession(database, session, shop));
+        socket.send(JSON.stringify({ topic: "offers" }));
+      } catch {
+        socket.close(1008, "Access expired");
       }
     }),
   );

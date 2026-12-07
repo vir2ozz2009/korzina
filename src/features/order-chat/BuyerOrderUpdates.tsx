@@ -7,7 +7,9 @@ import { hasBuyerMarker } from "../../shared/shop-session";
 import { useContact } from "../contact";
 import { buyerChangeOrdersKey, buyerChatKey, orderRequest } from "../order-changes";
 
-type Signal = { topic: "orders"; id?: number } | { topic: "pricing" };
+type Signal =
+  | { topic: "orders"; id?: number; cursor?: number; notification?: string; notificationId?: string }
+  | { topic: "pricing" };
 export function BuyerOrderUpdates() {
   const client = useQueryClient();
   const contact = useContact(false);
@@ -23,6 +25,7 @@ export function BuyerOrderUpdates() {
   }).data;
   useEffect(() => {
     if (!account) return;
+    const lifetime = new AbortController();
     const name = `korzina:buyer-live:${shopKey}:${account}`;
     const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(name) : undefined;
     let leader: AbortController | undefined;
@@ -41,13 +44,17 @@ export function BuyerOrderUpdates() {
       });
     };
     function received(signal: Signal, broadcast: boolean) {
+      if (lifetime.signal.aborted) return;
       if (signal?.topic === "pricing") {
         window.dispatchEvent(new Event("korzina:pricing"));
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "regular-orders"] });
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "referrals"] });
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
-      } else if (signal?.topic === "orders") refresh(signal.id);
-      else return;
+      } else if (signal?.topic === "orders") {
+        refresh(signal.id);
+        if (document.visibilityState === "visible" && signal.notification)
+          window.dispatchEvent(new CustomEvent("korzina:buyer-notification", { detail: signal }));
+      } else return;
       if (broadcast) channel?.postMessage(signal);
     }
     if (channel)
@@ -133,6 +140,7 @@ export function BuyerOrderUpdates() {
     visibility();
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      lifetime.abort();
       stop();
       channel?.close();
       document.removeEventListener("visibilitychange", visibility);

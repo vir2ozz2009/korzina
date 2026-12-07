@@ -84,6 +84,7 @@ export const customerTelegramExchanges = sqliteTable(
     id: text("id").primaryKey(),
     owner: text("owner").notNull(),
     telegramSubject: text("telegram_subject"),
+    watchOrder: integer("watch_order"),
     requiresMerge: integer("requires_merge").notNull().default(0),
     returnUrl: text("return_url"),
     completedAt: integer("completed_at"),

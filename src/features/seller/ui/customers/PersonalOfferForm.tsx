@@ -1,19 +1,19 @@
 import { useRef, useState } from "react";
 import type { PersonalOfferInput } from "../../../../shared/contracts/personal-offer";
-import type { PromoTerms } from "../../../../shared/contracts/promo";
 import { errorKind } from "../../../../shared/http-error";
 import { currencyUnit, minorInput, parseMinorInput, toBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
-import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { Sheet } from "../../../../ui/Sheet";
 import { useIssuePersonalOffer, usePersonalOfferCatalog } from "../../customer-api";
-import { type BatchSelection, useIssuePersonalBatch } from "../../personal-batch-api";
+import { useIssuePersonalBatch } from "../../personal-batch-api";
 import { DiscardOffer } from "./DiscardOffer";
 import { GroupConfirm } from "./GroupConfirm";
 import { OfferExample } from "./GroupPersonalExample";
 import { OfferBatchResult } from "./OfferBatchResult";
 import { OfferFields, offerSheet } from "./OfferFields";
+import { OfferRecipients } from "./OfferRecipients";
+import type { PersonalOfferFormProps } from "./offer-types";
 import { offerValidity } from "./offerValidity";
 import { PersonalConditions } from "./PersonalConditions";
 import { PersonalGoal, useOfferBasics } from "./PersonalGoal";
@@ -22,6 +22,7 @@ import { PersonalMethod } from "./PersonalMethod";
 import { PersonalPeriod, useOfferPeriod } from "./PersonalPeriod";
 import { useOfferScope } from "./PersonalScope";
 import { PersonalSummary } from "./PersonalSummary";
+import { SingleOfferResult } from "./SingleOfferResult";
 export function PersonalOfferForm({
   store,
   id,
@@ -34,19 +35,7 @@ export function PersonalOfferForm({
   onIssued,
   visible = true,
   onBack,
-}: {
-  store: string;
-  id: string;
-  timeZone?: string;
-  permanent?: { id: string; revision: number; label: string };
-  initial?: { goal: "next" | "permanent"; terms: PromoTerms; currency: string };
-  recipientName?: string;
-  batch?: { selection: BatchSelection; total: number; eligible: number };
-  close: () => void;
-  onIssued?: () => void;
-  visible?: boolean;
-  onBack?: () => void;
-}) {
+}: PersonalOfferFormProps) {
   const issue = useIssuePersonalOffer(store);
   const group = useIssuePersonalBatch(store);
   const catalog = usePersonalOfferCatalog(store);
@@ -65,6 +54,7 @@ export function PersonalOfferForm({
       : "",
   );
   const { scope, setScope, ids, setIds } = useOfferScope(initial);
+  const [notifyTelegram, setNotifyTelegram] = useState(true);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [confirmGroup, setConfirmGroup] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
@@ -97,6 +87,7 @@ export function PersonalOfferForm({
   function draft(): PersonalOfferInput {
     return {
       recipientId: id,
+      notifyTelegram,
       goal,
       kind,
       discount:
@@ -122,7 +113,6 @@ export function PersonalOfferForm({
         { input, key: attempt.current.key },
         {
           onSuccess: () => {
-            close();
             onIssued?.();
           },
           onError: () => setConfirmReplace(false),
@@ -167,6 +157,18 @@ export function PersonalOfferForm({
           catalog={catalog.data}
           back={() => setShowExample(false)}
         />
+      ) : !batch && issue.data ? (
+        <SingleOfferResult
+          store={store}
+          id={issue.data.id}
+          name={recipientName ?? "Покупатель"}
+          notification={issue.data.notification}
+          close={close}
+          fresh={() => {
+            issue.reset();
+            setNotifyTelegram(true);
+          }}
+        />
       ) : batch && batchResult ? (
         <OfferBatchResult store={store} result={batchResult} close={close} busyChanged={setRetryBusy} />
       ) : batch && confirmGroup ? (
@@ -190,10 +192,7 @@ export function PersonalOfferForm({
             setDirty(true);
           }}
         >
-          <Card>
-            <p className="text-small text-muted-foreground">Получатель</p>
-            <p className="font-medium">{batch ? `${batch.total} покупателей` : (recipientName ?? "Покупатель")}</p>
-          </Card>
+          <OfferRecipients {...{ store, id, batch, recipientName, notifyTelegram, setNotifyTelegram }} />
           <PersonalMethod {...{ kind, setKind, goal, setGoal, setPeriod }} batch={!!batch} />
           <PersonalGoal
             {...{ goal, setGoal, setKind, setPeriod, setDiscountType, discountType, setValue, setCap, currency }}

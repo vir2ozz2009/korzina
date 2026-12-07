@@ -60,15 +60,28 @@ export function sendChatMessage(
         JSON.stringify(input),
       )
       .one();
-    const recipient = actor.side === "seller" && order.telegram && /^telegram:(\d+)$/u.exec(order.customer)?.[1];
-    if (actor.side === "buyer" || recipient)
-      storage.sql.exec(
-        "INSERT INTO workday_notice(id,kind,order_number,recipient,expires_at) VALUES(?,'chat',?,?,?)",
-        `chat:${id}`,
-        number,
-        recipient || null,
-        now + 86_400_000,
-      );
+    const recipient =
+      actor.side === "seller" && ((order.telegram && /^telegram:(\d+)$/u.exec(order.customer)?.[1]) || order.customer);
+    if (actor.side === "buyer" || recipient) {
+      const current = storage.sql
+        .exec<{ id: string }>(
+          "SELECT id FROM workday_notice WHERE kind='chat' AND order_number=? AND recipient IS ? AND due_at>? AND expanded=0 ORDER BY created_at LIMIT 1",
+          number,
+          recipient || null,
+          now,
+        )
+        .toArray()[0];
+      if (!current)
+        storage.sql.exec(
+          "INSERT INTO workday_notice(id,kind,order_number,recipient,created_at,due_at,expires_at) VALUES(?,'chat',?,?,?,?,?)",
+          `chat:${id}`,
+          number,
+          recipient || null,
+          now,
+          now + 60_000,
+          now + 86_400_000,
+        );
+    }
     env.changes.order(number);
     const entry: OrderChatEntry = { id, createdAt: now, kind: "message", side: actor.side, ...input };
     return { status: 200, body: entry };

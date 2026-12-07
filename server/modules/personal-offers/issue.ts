@@ -3,6 +3,8 @@ import type { PromoTerms } from "../../../src/shared/contracts/promo";
 import { ApiError } from "../../../src/shared/errors";
 import { readOffer, writeOffer } from "../promo/offers";
 
+import { promoResult, queuePersonalOffer } from "./notification";
+
 export function personalTerms(input: PersonalOfferInput, code?: string): PromoTerms {
   return {
     name: "Личная скидка",
@@ -23,6 +25,7 @@ export function issuePersonalOffer(
   input: PersonalOfferInput,
   actor: string,
   timeZone?: string,
+  bot?: string,
 ) {
   const recipient = storage.sql
     .exec<{ subject: string }>(
@@ -83,5 +86,6 @@ export function issuePersonalOffer(
       Date.now(),
       offer.id,
     );
-  return offer;
+  queuePersonalOffer(storage, offer.id, recipient.subject, input.notifyTelegram !== false, bot);
+  return { ...offer, notification: promoResult(storage, offer.id) };
 }

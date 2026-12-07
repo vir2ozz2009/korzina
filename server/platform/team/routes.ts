@@ -14,6 +14,7 @@ import { auditFilters, readTeamAudit } from "./audit";
 import { staffBot, staffBotStatus } from "./bot";
 import { createStaffInvite, listStaffInvites, readStaffInvite, revokeStaffInvite } from "./invitations";
 import { getTeam, getTeamMember, revokeTeamMember, updateTeamMember } from "./members";
+import { notificationProbe } from "./notification-probe";
 import { changeNotification, staffNotificationSettings } from "./notifications";
 import { sendStaffTest } from "./test-message";
 
@@ -47,6 +48,18 @@ export const teamRoutes = new Hono<TeamEnv>()
     await next();
   })
   .use("*", authenticateSeller)
+  .get("/notifications/probe", owner, async (c) =>
+    c.json(await notificationProbe(c.env, c.get("shopId"), c.get("seller").accountId, "read")),
+  )
+  .post(
+    "/notifications/probe",
+    owner,
+    authBodyLimit,
+    idempotency,
+    zValidator("json", z.strictObject({ action: z.enum(["create", "check"]) }), validationFailure),
+    async (c) =>
+      c.json(await notificationProbe(c.env, c.get("shopId"), c.get("seller").accountId, c.req.valid("json").action)),
+  )
   .get("/bot", async (c) => c.json(await staffBotStatus(c.env.PLATFORM, c.get("shopId"), c.get("seller").accountId)))
   .get("/notifications", requirePermission("shop_settings"), async (c) => {
     const shop = c.get("shopId");

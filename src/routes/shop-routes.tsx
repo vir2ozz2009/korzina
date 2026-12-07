@@ -73,7 +73,12 @@ const orderHistory = createRoute({
 const buyerOrder = createRoute({
   getParentRoute: () => rootRoute,
   path: "/orders/$number",
-  validateSearch: (input): { repeat?: "1"; changed?: string } => ({
+  validateSearch: (
+    input,
+  ): { repeat?: "1"; changed?: string; notificationAction?: "proof" | "pay" | "time" | "review" } => ({
+    notificationAction: (["proof", "pay", "time", "review"] as const).find(
+      (key) => input[key] === "1" || input[key] === 1,
+    ),
     changed: typeof input.changed === "string" ? input.changed : undefined,
     repeat: input.repeat === "1" || input.repeat === 1 ? "1" : undefined,
   }),
@@ -119,6 +124,9 @@ const profile = createRoute({
 const profileOffers = createRoute({
   getParentRoute: () => rootRoute,
   path: "/profile/offers",
+  validateSearch: (input): { offer?: string } => ({
+    offer: typeof input.offer === "string" && input.offer.length <= 120 ? input.offer : undefined,
+  }),
   staticData: { template: "list", transition: "push", title: "Ваши доступные предложения" },
   component: lazyRouteComponent(() => import("../features/profile/ui/OffersScreen"), "OffersScreen"),
 });

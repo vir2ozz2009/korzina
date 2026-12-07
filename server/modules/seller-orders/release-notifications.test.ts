@@ -19,7 +19,7 @@ it("stable seller notification opens the stable platform redirect", async () => 
       { kind: "new", order_number: number, recipient: "990000001", amount: 49000, currency: "VND" },
       Date.now(),
     );
-    expect(message.reply_markup?.inline_keyboard[0][0].web_app.url).toBe(
+    expect(message.reply_markup?.inline_keyboard.flat().find((button) => button.text === "Открыть")?.web_app?.url).toBe(
       `https://console.korzina.app/api/platform/storefront/${shop}?destination=seller&order=${number}`,
     );
   });
@@ -57,8 +57,9 @@ it.each([
       },
       Date.parse("2026-12-01T18:30:00Z"),
     );
-    expect(message.text).toContain(`${day} · 15:00 · Самовывоз`);
-    expect(message.text).toContain(`Новый заказ №${number}`);
+    expect(message.text).toContain(`${day} · 15:00–17:00 · Самовывоз`);
+    expect(message.text).toContain(`Заказ №${number}`);
+    expect(message.text).toContain("Новый заказ");
     // Reading legacy settings must not rewrite shop data.
     expect(
       storage.sql.exec<{ value: string }>("SELECT value FROM settings WHERE key='receiving_schedule'").one().value,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { personalOfferInput } from "../../../src/shared/contracts/personal-offer";
 import { ApiError } from "../../../src/shared/errors";
 import { issuePersonalOffer } from "./issue";
+import { notificationLabel } from "./notification";
 
 export const selectionInput = z.discriminatedUnion("type", [
   z.strictObject({
@@ -80,7 +81,13 @@ export function createBatch(storage: DurableObjectStorage, actor: string, input:
   return id;
 }
 
-export function processBatch(storage: DurableObjectStorage, id: string, actor: string, timeZone?: string) {
+export function processBatch(
+  storage: DurableObjectStorage,
+  id: string,
+  actor: string,
+  timeZone?: string,
+  bot?: string,
+) {
   const batch = storage.sql
     .exec<{ terms: string }>("SELECT terms FROM personal_issue_batches WHERE id=?", id)
     .toArray()[0];
@@ -95,7 +102,7 @@ export function processBatch(storage: DurableObjectStorage, id: string, actor: s
     try {
       storage.transactionSync(() => {
         const input = personalOfferInput.parse({ ...JSON.parse(batch.terms), recipientId: item.recipient });
-        const offer = issuePersonalOffer(storage, input, actor, timeZone);
+        const offer = issuePersonalOffer(storage, input, actor, timeZone, bot);
         storage.sql.exec(
           "UPDATE personal_issue_batch_items SET state='issued',offer_id=? WHERE batch_id=? AND recipient_id=? AND state='pending'",
           offer.id,
@@ -158,15 +165,24 @@ export function batchItems(storage: DurableObjectStorage, id: string, after?: st
       state: string;
       offerId: string | null;
       error: string | null;
+      notify: number;
+      outcome: string | null;
+      reason: string | null;
     }>(
-      `SELECT b.recipient_id AS recipientId,b.state,b.offer_id AS offerId,b.error,
+      `SELECT b.recipient_id AS recipientId,b.state,b.offer_id AS offerId,b.error,l.notify_telegram AS notify,d.outcome,COALESCE(d.reason,l.notification_reason) AS reason,
         (SELECT i.name FROM orders o JOIN seller_order_index i ON i.number=o.number WHERE o.customer=r.subject AND i.name IS NOT NULL AND trim(i.name)<>'' ORDER BY o.created_at DESC,o.number DESC LIMIT 1) AS recipientName
-       FROM personal_issue_batch_items b LEFT JOIN customer_refs r ON r.id=b.recipient_id
+       FROM personal_issue_batch_items b LEFT JOIN customer_refs r ON r.id=b.recipient_id LEFT JOIN personal_offer_links l ON l.offer_id=b.offer_id LEFT JOIN workday_notice_delivery d ON d.event='promo:'||b.offer_id AND d.recipient=substr(l.customer,10)
        WHERE b.batch_id=? AND (? IS NULL OR b.recipient_id>?) ORDER BY b.recipient_id LIMIT 51`,
       id,
       after ?? null,
       after ?? null,
     )
     .toArray();
-  return { items: rows.slice(0, 50), nextCursor: rows.length > 50 ? rows[49].recipientId : null };
+  return {
+    items: rows.slice(0, 50).map((row) => ({
+      ...row,
+      notification: notificationLabel(!!row.notify, row.outcome, row.reason),
+    })),
+    nextCursor: rows.length > 50 ? rows[49].recipientId : null,
+  };
 }

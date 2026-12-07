@@ -56,19 +56,13 @@ export function saveBuyerComposition(
     };
     state.snapshot.compositionConditions ??= savedCompositionConditions(state.snapshot);
     applyLines(storage, state, plan.lines, reserved);
-    const id = writeOrderChange(
+    writeOrderChange(
       storage,
       state,
       customer,
       "composition.applied",
       { by: "buyer", changeId: state.work.composition.id, lines: plan.lines, totals: plan.totals },
       now,
-    );
-    storage.sql.exec(
-      "INSERT INTO workday_notice(id,kind,order_number,expires_at) VALUES(?,'composition',?,?)",
-      `composition:${id}`,
-      number,
-      now + 86_400_000,
     );
     return { status: 200, body: buyerOrder(state.row, storage) };
   });
