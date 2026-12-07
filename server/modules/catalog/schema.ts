@@ -46,6 +46,7 @@ export const brands = sqliteTable(
 export const products = sqliteTable(
   "products",
   {
+    stockNotices: text("stock_notices"),
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),

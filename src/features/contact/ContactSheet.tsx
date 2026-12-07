@@ -23,7 +23,9 @@ function LoginContent({
   resume,
   close,
   setMergeTitle,
+  watchOrder,
 }: {
+  watchOrder?: number;
   initial: ContactLoginMode;
   resume?: TelegramBrowserAttempt;
   close: () => void;
@@ -48,7 +50,7 @@ function LoginContent({
     const controller = new AbortController();
     startRequest.current = controller;
     try {
-      setAttempt(await startBrowserLogin(controller.signal));
+      setAttempt(await startBrowserLogin(controller.signal, watchOrder));
     } catch (error) {
       if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Попробуйте ещё раз");
     } finally {
@@ -198,10 +200,12 @@ function LoginContent({
 }
 
 export function ContactSheet({
+  watchOrder,
   mode,
   resume,
   close,
 }: {
+  watchOrder?: number;
   mode: ContactLoginMode;
   resume?: TelegramBrowserAttempt;
   close: () => void;
@@ -219,7 +223,7 @@ export function ContactSheet({
         }
       }}
     >
-      <LoginContent initial={mode} resume={resume} setMergeTitle={setMerge} close={close} />
+      <LoginContent watchOrder={watchOrder} initial={mode} resume={resume} setMergeTitle={setMerge} close={close} />
     </Sheet>
   );
 }

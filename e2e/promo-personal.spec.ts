@@ -13,6 +13,8 @@ test("13.1: personal offers appear in the common promotions list and filter", as
   };
   await page.route(/\/api\/seller\//u, async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname === "/api/seller/personal-offers/notification-preview")
+      return route.fulfill({ json: { total: 1, eligible: 1, reasons: [] } });
     if (url.pathname === "/api/seller/cabinet")
       return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
     if (url.pathname === "/api/seller/promotions")
@@ -104,6 +106,8 @@ test("13.1: manager without orders selects an audience and opens its example", a
   let forbiddenReads = 0;
   await page.route(/\/api\/seller\//u, async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/seller/personal-offers/notification-preview")
+      return route.fulfill({ json: { total: 1, eligible: 1, reasons: [] } });
     if (path === "/api/seller/cabinet")
       return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
     if (path === "/api/seller/customers") {

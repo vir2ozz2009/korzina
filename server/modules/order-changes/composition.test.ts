@@ -179,12 +179,22 @@ it("PF-B review: restoring a pending composition does not resend its expired buy
     const saved = snapshotShop(ctx.storage);
     expireCompositionChanges(ctx.storage, expires, () => {});
     expect(
-      ctx.storage.sql.exec("SELECT 1 FROM order_notification_outbox WHERE order_number=?", order.number).toArray(),
+      ctx.storage.sql
+        .exec(
+          "SELECT 1 FROM workday_notice WHERE order_number=? AND recipient IS NOT NULL AND expanded=0",
+          order.number,
+        )
+        .toArray(),
     ).toHaveLength(1);
     restoreShop(ctx.storage, recoveredSnapshot(saved));
     expireCompositionChanges(ctx.storage, expires, () => {});
     expect(
-      ctx.storage.sql.exec("SELECT 1 FROM order_notification_outbox WHERE order_number=?", order.number).toArray(),
+      ctx.storage.sql
+        .exec(
+          "SELECT 1 FROM workday_notice WHERE order_number=? AND recipient IS NOT NULL AND expanded=0",
+          order.number,
+        )
+        .toArray(),
     ).toHaveLength(0);
     expect(
       ctx.storage.sql

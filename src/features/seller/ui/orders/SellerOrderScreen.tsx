@@ -1,18 +1,17 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerOrder, SellerOrderCommand } from "../../../../shared/contracts/seller-order";
 import { HttpError } from "../../../../shared/http-error";
 import { Button } from "../../../../ui/Button";
-import { EmptyState } from "../../../../ui/EmptyState";
 import { Sheet } from "../../../../ui/Sheet";
 import { SellerChangeSummary, SellerComposition } from "../../../order-changes";
-import { useSellerOrder, useSellerOrderCommand } from "../../orders-api";
+import { useSellerOrderCommand } from "../../orders-api";
 import { OrderDetails } from "./OrderDetails";
 import { OrderHistory } from "./OrderHistory";
 import { OrderNextFooter } from "./OrderNextFooter";
 import { OrderPaymentSheet, type PaymentSheetAction } from "./OrderPaymentSheet";
+import { OrderQuery } from "./OrderQuery";
 import { OrderStageSheet, type StageSheetAction } from "./OrderStageSheet";
 import { isHandoff, mainAction, type OrderAction, rollbackStage } from "./order-actions";
 import { SellerCashbackReturnSheet } from "./SellerCashbackReturnSheet";
@@ -28,32 +27,14 @@ export function SellerOrderScreen() {
   return (
     <SellerOrdersShell title={Number.isSafeInteger(number) && number > 0 ? `Заказ №${number}` : "Заказ"}>
       {(store) => (
-        <OrderQuery key={`${store}:${number}`} store={store} number={number} entry={location.search.action} />
+        <OrderQuery
+          key={`${store}:${number}`}
+          store={store}
+          number={number}
+          render={(order) => <OrderView store={store} order={order} entry={location.search.action} />}
+        />
       )}
     </SellerOrdersShell>
-  );
-}
-
-function OrderQuery({ store, number, entry }: { store: string; number: number; entry?: Entry }) {
-  const query = useSellerOrder(store, number);
-  const navigate = useNavigate();
-  if (!Number.isSafeInteger(number) || number < 1 || (query.error instanceof HttpError && query.error.status === 404))
-    return (
-      <EmptyState
-        title="Заказ недоступен"
-        action="К заказам"
-        onAction={() =>
-          void navigate({
-            to: "/seller/orders",
-            search: (previous) => ({ shop: previous.shop, store }),
-          })
-        }
-      />
-    );
-  return (
-    <QueryBoundary query={query} template="order">
-      {(order) => <OrderView store={store} order={order} entry={entry} />}
-    </QueryBoundary>
   );
 }
 

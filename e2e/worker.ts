@@ -103,7 +103,7 @@ export class Shop extends Store {
     const storage = this.ctx.storage;
     const event = storage.sql
       .exec<Parameters<typeof telegramMessage>[3]>(
-        "SELECT kind,order_number,recipient,amount,currency FROM order_notification_outbox WHERE order_number=? AND kind='new' AND recipient='990000001'",
+        "SELECT kind,order_number,'990000001' AS recipient,amount,currency FROM workday_notice WHERE order_number=? AND kind='new' AND recipient IS NULL",
         number,
       )
       .toArray()[0];

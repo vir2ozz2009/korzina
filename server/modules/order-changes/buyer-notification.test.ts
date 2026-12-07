@@ -39,8 +39,10 @@ it("ДО-08: очередь15.3 — тема новых заказов, один
     const messages = spy.mock.calls.map(([, options]) => JSON.parse(String(options?.body)));
     expect(messages.find((message) => message.chat_id === "99153").text).toContain("К доплате");
     const noMoney = messages.find((message) => message.chat_id === "99154");
-    expect(noMoney.text).toBe(`Заказ №${order.number} изменён покупателем\n+ 1 × Молоко · 1 л`);
-    expect(noMoney.reply_markup.inline_keyboard[0][0].text).toBe("Открыть заказ");
+    expect(noMoney.text).toContain("Покупатель изменил заказ");
+    expect(noMoney.text).not.toContain("К доплате");
+    expect(noMoney.text).not.toContain("₽");
+    expect(noMoney.reply_markup.inline_keyboard[0][0].text).toBe("Открыть");
     const response = await getAuth(`/api/seller/orders/${order.number}?store=lavka`, picker.headers);
     expect(response.status, await response.clone().text()).toBe(200);
     const pickerOrder = await response.json<{ composition: { totals: object }; events: { details: string }[] }>();

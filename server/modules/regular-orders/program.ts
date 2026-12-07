@@ -18,6 +18,9 @@ export function saveRegularProgram(storage: DurableObjectStorage, input: z.infer
     "INSERT INTO settings(key,value) VALUES('regular_program',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
     JSON.stringify(next),
   );
-  if (!next.active) storage.sql.exec("DELETE FROM order_notification_outbox WHERE kind='regular'");
+  if (!next.active)
+    storage.sql.exec(
+      "UPDATE workday_notice_delivery SET outcome='revoked' WHERE outcome IS NULL AND event IN (SELECT id FROM workday_notice WHERE kind='regular')",
+    );
   return next;
 }

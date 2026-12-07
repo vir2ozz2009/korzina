@@ -1,7 +1,9 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
+import { Avatar } from "../../../../ui/Avatar";
 import { Button } from "../../../../ui/Button";
+import { Card } from "../../../../ui/Card";
 import { sellerCustomerUrl } from "../../customer-api";
 import { sellerHttp } from "../../http";
 import { rememberBatchResult } from "./batch-result-navigation";
@@ -22,6 +24,7 @@ export function BatchItems({ store, id, revocation }: { store: string; id: strin
         offerId?: string | null;
         state: string;
         error: string | null;
+        notification?: string;
       }[];
       nextCursor: string | null;
     }> => {
@@ -35,7 +38,11 @@ export function BatchItems({ store, id, revocation }: { store: string; id: strin
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   return (
-    <div className="space-y-2">
+    <section
+      className={revocation ? "space-y-2" : "notify-results space-y-3"}
+      aria-label="Результат отправки по получателям"
+    >
+      {!revocation && <h2 className="text-title-3">Уведомления в Telegram</h2>}
       {query.isPending && <p role="status">Загружаем результаты…</p>}
       {query.isError && (
         <p role="alert">
@@ -60,10 +67,13 @@ export function BatchItems({ store, id, revocation }: { store: string; id: strin
                   : "Ожидает";
           const label = `${item.recipientName || "Покупатель"} · #${(item.recipientId ?? item.offerId ?? "").slice(0, 6)} · ${state}${item.error ? ` · ${item.error}` : ""}`;
           return item.offerId && !revocation ? (
-            <button
+            <Card
               key={item.offerId}
-              type="button"
-              className="block min-h-11 text-left text-primary-text wrap-anywhere"
+              role="link"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.click();
+              }}
               onClick={() => {
                 const path = `/seller/personal-offers/${encodeURIComponent(item.offerId ?? "")}`;
                 const source = window.location.pathname + window.location.search;
@@ -76,8 +86,15 @@ export function BatchItems({ store, id, revocation }: { store: string; id: strin
                 });
               }}
             >
-              {label} · открыть
-            </button>
+              <div className="flex items-center gap-3">
+                <Avatar name={item.recipientName || "Покупатель"} />
+                <p className="text-body-lg">{item.recipientName || "Покупатель"}</p>
+              </div>
+              <p className="text-small text-muted-foreground">Предложение выдано</p>
+              <p className={`text-label ${item.notification === "Отправлено" ? "text-status-success-foreground" : ""}`}>
+                {item.notification}
+              </p>
+            </Card>
           ) : (
             <p key={item.recipientId}>{label}</p>
           );
@@ -87,6 +104,6 @@ export function BatchItems({ store, id, revocation }: { store: string; id: strin
           Показать ещё
         </Button>
       )}
-    </div>
+    </section>
   );
 }

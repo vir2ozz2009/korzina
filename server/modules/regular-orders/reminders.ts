@@ -11,7 +11,7 @@ export async function scheduleRegular(storage: DurableObjectStorage, now = Date.
   if (!regularProgram(storage).active) return;
   const due = storage.sql
     .exec<{ due: number | null }>(
-      "SELECT MIN(due_at) AS due FROM (SELECT due_at FROM regular_subscriptions WHERE enabled=1 AND due_at IS NOT NULL UNION ALL SELECT due_at FROM order_notification_outbox WHERE kind='regular')",
+      "SELECT MIN(due_at) AS due FROM (SELECT due_at FROM regular_subscriptions WHERE enabled=1 AND due_at IS NOT NULL UNION ALL SELECT d.due_at FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND d.outcome IS NULL)",
     )
     .one().due;
   if (due === null) return;
@@ -149,7 +149,7 @@ export function regularMessage(
     ].join("\n\n"),
     reply_markup: {
       inline_keyboard: [
-        [{ text: "Положить в корзину", web_app: { url: url.href } }],
+        [{ text: "Повторить заказ", web_app: { url: url.href } }],
         [{ text: "Больше не напоминать", callback_data: `regular_off:${row.token}` }],
       ],
     },

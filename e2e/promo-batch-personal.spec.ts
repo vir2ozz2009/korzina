@@ -23,6 +23,8 @@ test("13.1: group result opens an offer and Back restores the result", async ({ 
   const result = { id: "batch1", offer, currency: "VND", total: 1, issued: 1, failed: 0, pending: 0, errors: [] };
   await page.route(/\/api\/seller\//u, async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/seller/personal-offers/notification-preview")
+      return route.fulfill({ json: { total: 1, eligible: 1, reasons: [] } });
     if (path === "/api/seller/cabinet")
       return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
     if (path === "/api/seller/promotions")
@@ -44,7 +46,16 @@ test("13.1: group result opens an offer and Back restores the result", async ({ 
     if (path === "/api/seller/personal-offers/batches/batch1/items")
       return route.fulfill({
         json: {
-          items: [{ recipientId: "ref", recipientName: "Анна", offerId: "o1", state: "issued", error: null }],
+          items: [
+            {
+              recipientId: "ref",
+              recipientName: "Анна",
+              offerId: "o1",
+              state: "issued",
+              error: null,
+              notification: "Отправлено",
+            },
+          ],
           nextCursor: null,
         },
       });
@@ -76,7 +87,7 @@ test("13.1: group result opens an offer and Back restores the result", async ({ 
   await expect(page.getByText("Выбрано: 1")).toBeVisible();
   await page.getByRole("button", { name: "Подтвердить выдачу" }).click();
   await expect(page.getByText(/Условия: −10%/u)).toBeVisible();
-  const issued = page.getByRole("button", { name: /Анна.*Выдано/u });
+  const issued = page.getByRole("link").filter({ hasText: "Анна" });
   await expect(issued).toBeVisible();
   const path = "test-results/group-result-390.png";
   await page.screenshot({ path, animations: "disabled" });
@@ -85,5 +96,5 @@ test("13.1: group result opens an offer and Back restores the result", async ({ 
   await expect(page).toHaveURL(/\/seller\/personal-offers\/o1/u);
   await page.getByRole("button", { name: "Назад" }).first().click();
   await expect(page.getByText(/Условия: −10%/u)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Анна.*Выдано/u })).toBeVisible();
+  await expect(page.getByRole("link").filter({ hasText: "Анна" })).toBeVisible();
 });

@@ -17,7 +17,14 @@ const requiredPermission = {
   lowStock: "stock",
   messages: "chat",
 } as const;
-type Person = { telegram: string | null; name: string; role: TeamRole; permitted: string[]; connected: boolean };
+type Person = {
+  account: string;
+  telegram: string | null;
+  name: string;
+  role: TeamRole;
+  permitted: string[];
+  connected: boolean;
+};
 type Row = {
   id: string;
   telegram: string | null;
@@ -63,6 +70,7 @@ async function readNotificationModel(database: D1Database, shop: string, bot: st
             );
       return [
         {
+          account: row.id,
           name: row.name ?? (row.role === "owner" ? "Владелец" : "Сотрудник"),
           telegram: row.telegram,
           role: role.data,
@@ -156,4 +164,14 @@ export async function changeNotification(
     SELECT ?,?,?,? WHERE ${notificationManager} ON CONFLICT(shop_id,role,topic) DO UPDATE SET enabled=excluded.enabled`)
     .bind(context.shop, input.role, input.topic, +input.enabled, context.shop, context.actor);
   return teamMutation(database, actor, mutation, "team.notifications_updated", input, input);
+}
+
+export async function browserNotificationTopics(database: D1Database, shop: string, account: string) {
+  const { members, enabled } = await readNotificationModel(database, shop, "");
+  const member = members.find((person) => person.account === account);
+  return member
+    ? notificationTopic.options.filter(
+        (topic) => enabled(member.role, topic) && member.permitted.includes(requiredPermission[topic]),
+      )
+    : [];
 }

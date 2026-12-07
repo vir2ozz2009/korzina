@@ -6,8 +6,10 @@ import { calendarDate, defaultShopTimeZone, shopDateTime, shopDayStart } from ".
 import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import { readSeller } from "../../auth/roles";
+import { staffBot } from "../../platform/team/bot";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { schedulePlatformOrders } from "../../shop/order-projection";
 import { ensureSalesProjection } from "../seller-sales/projection";
 import { audience } from "./audience";
 import { batchInput, batchItems, batchResult, createBatch, processBatch } from "./batch";
@@ -16,6 +18,8 @@ import { personalOfferDetail, personalOfferEvents } from "./details";
 import { personalExample, personalExampleInput } from "./example";
 import { exampleRecipient, exampleRecipientInput } from "./example-recipient";
 import { issuePersonalOffer } from "./issue";
+import { promoResult } from "./notification";
+import { notificationPreview } from "./notification-preview";
 import { recipients } from "./recipients";
 import { revokePersonalOffer } from "./revoke";
 import { sellerPersonalOffers } from "./seller-list";
@@ -59,6 +63,7 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
             : shopDayStart(calendarDate(shopDateTime(Date.now(), zone).date, -days), zone);
       }
     }
+    const channel = await staffBot(c.env.platform, c.env.shop.id);
     const result = executeCommand(
       c.env.storage,
       c.env.db,
@@ -74,7 +79,9 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
         return { status: 200, body: { id: createBatch(c.env.storage, seller.accountId, input, cutoff) } };
       },
     );
-    return c.json(processBatch(c.env.storage, result.body.id, seller.accountId, c.env.timeZone));
+    const output = processBatch(c.env.storage, result.body.id, seller.accountId, c.env.timeZone, channel?.id);
+    await schedulePlatformOrders(c.env.storage);
+    return c.json(output);
   })
   .get("/batches/:id", (c) => c.json(batchResult(c.env.storage, c.req.param("id"))))
   .get("/batches/:id/items", (c) => c.json(batchItems(c.env.storage, c.req.param("id"), c.req.query("cursor"))))
@@ -84,7 +91,10 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
   .post("/batches/:id/run", authBodyLimit, authCommand, async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     if (!c.env.features.promotions) throw new ApiError("FEATURE_DISABLED", "Акции выключены");
-    return c.json(processBatch(c.env.storage, c.req.param("id"), seller.accountId, c.env.timeZone));
+    const channel = await staffBot(c.env.platform, c.env.shop.id);
+    const output = processBatch(c.env.storage, c.req.param("id"), seller.accountId, c.env.timeZone, channel?.id);
+    await schedulePlatformOrders(c.env.storage);
+    return c.json(output);
   })
   .post("/batches/:id/retry", authBodyLimit, authCommand, async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
@@ -98,7 +108,10 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
       );
       return { status: 200, body: { id } };
     });
-    return c.json(processBatch(c.env.storage, id, seller.accountId, c.env.timeZone));
+    const channel = await staffBot(c.env.platform, c.env.shop.id);
+    const output = processBatch(c.env.storage, id, seller.accountId, c.env.timeZone, channel?.id);
+    await schedulePlatformOrders(c.env.storage);
+    return c.json(output);
   })
   .post("/batches/:id/revoke", authBodyLimit, authCommand, async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
@@ -136,6 +149,12 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
     );
     return c.json(processBatchRevocation(c.env.storage, id, seller.accountId, c.env.timeZone));
   })
+  .post(
+    "/notification-preview",
+    authBodyLimit,
+    zValidator("json", exampleRecipientInput, validationFailure),
+    async (c) => c.json(await notificationPreview(c.env, c.req.valid("json").selection)),
+  )
   .post("/example-recipient", authBodyLimit, zValidator("json", exampleRecipientInput, validationFailure), (c) =>
     c.json(exampleRecipient(c.env, c.req.valid("json").selection)),
   )
@@ -164,6 +183,7 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
   .post("/", authBodyLimit, authCommand, zValidator("json", personalOfferInput, validationFailure), async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     const input = c.req.valid("json");
+    const channel = await staffBot(c.env.platform, c.env.shop.id);
     const result = executeCommand(
       c.env.storage,
       c.env.db,
@@ -171,13 +191,19 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
       c.get("command"),
       () => {
         if (!c.env.features.promotions) throw new ApiError("FEATURE_DISABLED", "Акции выключены");
-        const offer = issuePersonalOffer(c.env.storage, input, seller.accountId, c.env.timeZone);
+        const offer = issuePersonalOffer(c.env.storage, input, seller.accountId, c.env.timeZone, channel?.id);
         return { status: 200, body: offer };
       },
     );
+    await schedulePlatformOrders(c.env.storage);
     return c.json(result.body);
   })
-  .get("/:id", (c) => c.json(personalOfferDetail(c.env.storage, c.req.param("id"))))
+  .get("/:id", (c) =>
+    c.json({
+      ...personalOfferDetail(c.env.storage, c.req.param("id")),
+      notification: promoResult(c.env.storage, c.req.param("id")),
+    }),
+  )
   .get("/:id/events", async (c) => {
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     return c.json(
@@ -214,6 +240,7 @@ export const personalOfferRoutes = new Hono<ShopEnv>()
           return { status: 200, body: updated };
         },
       );
+      await schedulePlatformOrders(c.env.storage);
       return c.json(result.body);
     },
   );

@@ -3,7 +3,6 @@ import { Bike, Store } from "lucide-react";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
-import { useToast } from "../../../app/shell/ToastProvider";
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import { orderLineKey } from "../../../shared/contracts/order-changes";
 import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
@@ -23,13 +22,10 @@ import { BuyerEditEntry, TimeControls } from "../../order-changes";
 import { OrderReview } from "../../reviews";
 import { useBuyerOrder } from "../api";
 import { buyerStageLabel } from "./active-orders";
-import { CancelOrderSheet } from "./CancelOrderSheet";
-import { OrderContactsSheet } from "./OrderContactsSheet";
 import { OrderPayment, savedCompositionSheet } from "./OrderPayment";
-import { OrderProofSheet } from "./OrderProofSheet";
-import { RefundDetailsSheet } from "./RefundDetailsSheet";
-import { RepeatSheet } from "./RepeatSheet";
-import { TopUpSheet } from "./TopUpSheet";
+import { OrderSheets } from "./OrderSheets";
+import { useOrderNotifications } from "./useOrderNotifications";
+import { WatchOrder } from "./WatchOrder";
 
 export function OrderScreen() {
   const { number: raw } = useParams({ from: "/orders/$number" });
@@ -37,11 +33,19 @@ export function OrderScreen() {
   const query = useBuyerOrder(number);
   const order = query.data;
   const navigate = useNavigate();
-  const toast = useToast();
-  const { repeat: repeatEntry, changed } = useSearch({ from: "/orders/$number" });
+  const { repeat: repeatEntry, changed, notificationAction } = useSearch({ from: "/orders/$number" });
   const [sheet, setSheet] = useState<
     "cancel" | "repeat" | "proof" | "contacts" | "login" | "top-up" | "refund" | undefined
-  >(repeatEntry === "1" ? "repeat" : savedCompositionSheet(order, changed));
+  >(
+    repeatEntry === "1"
+      ? "repeat"
+      : notificationAction === "proof"
+        ? "proof"
+        : notificationAction === "pay"
+          ? "top-up"
+          : savedCompositionSheet(order, changed),
+  );
+  useOrderNotifications(number, order?.stage, notificationAction);
   const close = () => {
     setSheet(undefined);
     if (changed)
@@ -128,6 +132,7 @@ export function OrderScreen() {
               </ol>
             )}
           </Card>
+          <WatchOrder order={order} refresh={() => void query.refetch()} />
           <ListItem
             title={order.receiving.mode === "delivery" ? "Доставка" : "Самовывоз"}
             icon={order.receiving.mode === "delivery" ? <Bike size={22} /> : <Store size={22} />}
@@ -143,6 +148,7 @@ export function OrderScreen() {
             change={order.timeChange}
             editable={order.canCancel}
             compositionPending={!!order.composition?.expiresAt}
+            initialOpen={notificationAction === "time"}
           />
           <BuyerEditEntry order={order} />
           {order.composition && (
@@ -158,6 +164,7 @@ export function OrderScreen() {
               }
             />
           )}
+          <div id="order-items" />
           {order.adjustments?.some((a) => a.kind === "favorite_product") ? (
             <FavoriteOrderSnapshot
               order={order}
@@ -226,23 +233,7 @@ export function OrderScreen() {
           <Button full variant="ghost" onClick={home}>
             К покупкам
           </Button>
-          {sheet === "cancel" && <CancelOrderSheet order={order} close={close} refresh={() => void query.refetch()} />}
-          {sheet === "repeat" && <RepeatSheet number={number} currency={order.currency} close={close} />}
-          {sheet === "top-up" && <TopUpSheet order={order} close={close} initialPay={!!changed} />}
-          {sheet === "refund" && order.refund && !order.refund.details && (
-            <RefundDetailsSheet order={order} close={close} />
-          )}
-          {sheet === "proof" && (
-            <OrderProofSheet
-              order={order}
-              close={close}
-              saved={() => {
-                close();
-                toast("Чек сохранён");
-              }}
-            />
-          )}
-          {sheet === "contacts" && <OrderContactsSheet close={close} />}
+          <OrderSheets {...{ sheet, order, close, number, changed }} refresh={() => void query.refetch()} />
         </>
       )}
     </Screen>

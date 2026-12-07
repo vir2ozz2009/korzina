@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { PersonalOfferForm } from "./PersonalOfferForm";
 
+vi.mock("./OfferNotification", () => ({ OfferNotification: () => null }));
 const submit = vi.fn();
 const submitGroup = vi.fn();
 vi.mock("../../customer-api", () => ({

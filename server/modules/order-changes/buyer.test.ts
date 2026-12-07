@@ -49,9 +49,9 @@ it("ДО-01/02/05/07/10/11/17/18: атомарная правка, одна ст
   expect(await catalogSql("SELECT event FROM buyer_order_events WHERE order_number=?", order.number)).toEqual([
     { event: "composition.applied" },
   ]);
-  expect(await catalogSql("SELECT kind FROM workday_notice WHERE order_number=?", order.number)).toEqual([
-    { kind: "composition" },
-  ]);
+  expect(
+    await catalogSql("SELECT kind FROM workday_notice WHERE order_number=? AND recipient IS NULL", order.number),
+  ).toEqual([{ kind: "composition.applied" }]);
   expect((await order.save({ ...edits, quote: "other" }, key)).status).toBe(409);
   const second = input([{ kind: "quantity", lineId: "sku-01", quantity: 2 }], 1);
   const secondQuote = await order.preview(second);

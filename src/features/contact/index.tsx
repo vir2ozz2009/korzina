@@ -3,7 +3,15 @@ import { type ContactLoginMode, readTelegramAttempt, saveTelegramAttempt } from 
 
 const Sheet = lazy(() => import("./ContactSheet").then((module) => ({ default: module.ContactSheet })));
 
-export function ContactSheet({ mode, close }: { mode: ContactLoginMode | undefined; close: () => void }) {
+export function ContactSheet({
+  mode,
+  close,
+  watchOrder,
+}: {
+  mode: ContactLoginMode | undefined;
+  close: () => void;
+  watchOrder?: number;
+}) {
   const [resume, setResume] = useState(() => readTelegramAttempt("contact"));
   const activeMode = mode ?? resume?.mode;
   if (!activeMode) return null;
@@ -11,6 +19,7 @@ export function ContactSheet({ mode, close }: { mode: ContactLoginMode | undefin
     <Suspense fallback={null}>
       <Sheet
         mode={activeMode}
+        watchOrder={watchOrder}
         resume={resume}
         close={() => {
           saveTelegramAttempt("contact");

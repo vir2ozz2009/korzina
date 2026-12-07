@@ -5,10 +5,10 @@ import { commandHeaders, shopApi } from "../../shared/shop-api";
 import { ensureShopSession, rememberBuyer } from "../../shared/shop-session";
 import { finishTelegramAttempt, telegramReturnPath } from "../../shared/telegram-browser-attempt";
 
-export async function startBrowserLogin(signal: AbortSignal) {
+export async function startBrowserLogin(signal: AbortSignal, watchOrder?: number) {
   await ensureShopSession();
   const response = await shopApi.api.auth.telegram.start.$post(
-    { json: { returnPath: telegramReturnPath() } },
+    { json: { returnPath: telegramReturnPath(), watchOrder } },
     { headers: commandHeaders(), init: { signal } },
   );
   await checkResponse(response);

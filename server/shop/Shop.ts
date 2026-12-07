@@ -27,11 +27,13 @@ import { rescheduleCleanup, scheduleCleanup } from "./cleanup";
 import type { ShopEnv } from "./env";
 import { cleanupShop } from "./maintenance";
 import { migrations } from "./migrations";
+import { handleNotificationTelegram, type NotificationTelegramInput } from "./notification-telegram";
 import { hasPendingPlatformOrders, schedulePlatformOrders } from "./order-projection";
 import { scheduleRecoveredShop } from "./recovery-finish";
 import { handleShopRequest, type ShopRequestState } from "./request";
 import { shopRoutes } from "./routes";
 import { scheduleSaleDeadline } from "./sale-deadline";
+import { seedShopDemo } from "./seed-demo";
 export class Shop extends RecoveryShop {
   private requestState: ShopRequestState = {};
   private saleDeadline: number | null = null;
@@ -124,6 +126,11 @@ export class Shop extends RecoveryShop {
       }),
     );
   }
+  notificationTelegram(input: NotificationTelegramInput) {
+    return this.shopActivity(() =>
+      handleNotificationTelegram(this.activityContext, this.env, this.requestState, input),
+    );
+  }
   async disableRegularTelegram(shopId: string, telegramId: string, token: string) {
     if (!this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id)) return false;
     return this.shopActivity(async () => disableFromTelegram(this.ctx, telegramId, token));
@@ -190,27 +197,16 @@ export class Shop extends RecoveryShop {
     });
   }
   async seedDemoCatalog(shopId: string) {
-    if (this.env.APP_ENV === "production" || !this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id))
-      throw new ApiError("FORBIDDEN", "Сидирование недоступно");
-    return this.shopActivity(async () => {
-      const { seedCatalog } = await import("../modules/catalog/seed");
-      seedCatalog(this.ctx.storage);
-      if (this.env.APP_ENV === "demo" || this.env.APP_ENV === "preview") {
-        const { promoTrainingShop, seedPromoTraining } = await import("../modules/promo/training");
-        if (shopId === promoTrainingShop) seedPromoTraining(this.ctx.storage);
-      }
-      if (this.env.APP_ENV === "preview" && shopId === "korzina-demo-test2") {
-        const { seedPreviewPromos } = await import("../modules/promo/preview");
-        seedPreviewPromos(this.ctx.storage);
-      }
-    });
+    if (!this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id))
+      throw new ApiError("FORBIDDEN", "Другой магазин");
+    return this.shopActivity(() => seedShopDemo(this.ctx.storage, this.env.APP_ENV, shopId));
   }
   async schedulePlatformCleanup() {
     if (!this.ctx.id.equals(this.ctx.exports.Shop.idFromName(platformCleanupId))) throw new Error("Wrong coordinator");
     await this.shopActivity(() => scheduleCleanup(this.ctx.storage));
   }
   protected dispatchOrderNotifications() {
-    return sendOrderNotifications(this.ctx.storage, this.env);
+    return sendOrderNotifications(this.ctx.storage, this.env, Date.now(), this.ctx);
   }
   protected override async recoveryFinished() {
     this.requestState = {};

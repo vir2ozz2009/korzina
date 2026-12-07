@@ -145,7 +145,11 @@ export async function handleShopRequest(
       await scheduleCleanup(ctx.storage);
     if (
       changes.catalogChanged &&
-      storage.sql.exec("SELECT 1 FROM workday_notice WHERE expanded=0 AND kind='stock' LIMIT 1").toArray().length
+      storage.sql
+        .exec(
+          "SELECT 1 WHERE EXISTS(SELECT 1 FROM workday_notice WHERE expanded=0 AND kind='stock') OR EXISTS(SELECT 1 FROM products WHERE stock_notices IS NOT NULL)",
+        )
+        .toArray().length
     )
       await schedulePlatformOrders(storage);
     if (changes.catalogChanged || changes.settingsChanged) await refreshSaleDeadline(ctx.storage);

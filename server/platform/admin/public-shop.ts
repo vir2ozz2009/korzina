@@ -15,8 +15,13 @@ export const publicShop = new Hono<{ Bindings: Env }>().get("/:id", async (c) =>
   if (c.req.query("destination") === "seller") {
     const order = c.req.query("order");
     const chat = c.req.query("chat");
+    const product = c.req.query("product");
     url.pathname = order && /^[1-9]\d{0,14}$/u.test(order) ? `/seller/orders/${order}` : "/seller";
     if (chat && /^[1-9]\d{0,14}$/u.test(chat)) url.pathname = `/seller/orders/${chat}/chat`;
+    if (c.req.query("receipt") === "1") url.searchParams.set("action", "receipt");
+    if (product && /^[a-zA-Z0-9_-]{1,120}$/.test(product)) {
+      url.pathname = `/seller/products/${encodeURIComponent(product)}`;
+    }
     url.searchParams.set("store", row.slug);
   }
   return c.redirect(url.href, 302);

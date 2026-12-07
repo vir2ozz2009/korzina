@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
@@ -13,7 +13,8 @@ import { usePersonalOffers, useProfilePublicOffers } from "../api";
 import { UseOfferCode } from "./UseOfferCode";
 
 export function OffersScreen() {
-  const offers = usePersonalOffers();
+  const selected = useSearch({ from: "/profile/offers" }).offer;
+  const offers = usePersonalOffers(true, selected);
   const publicOffers = useProfilePublicOffers();
   const [publicLimit, setPublicLimit] = useState(10);
   const { query } = useCart();
@@ -21,8 +22,10 @@ export function OffersScreen() {
   const navigate = useNavigate();
   const items = offers.data?.pages.flatMap((page) => page.items) ?? [];
   const publicItems = publicOffers.data?.pages.flatMap((page) => page.items) ?? [];
-  const visiblePublic = offers.hasNextPage ? [] : publicItems.slice(0, Math.max(0, publicLimit - items.length));
-  const morePublic = !offers.hasNextPage && (publicItems.length > visiblePublic.length || publicOffers.hasNextPage);
+  const visiblePublic =
+    selected || offers.hasNextPage ? [] : publicItems.slice(0, Math.max(0, publicLimit - items.length));
+  const morePublic =
+    !selected && !offers.hasNextPage && (publicItems.length > visiblePublic.length || publicOffers.hasNextPage);
   return (
     <Screen template="list" header={<Header title="Ваши доступные предложения" />} state={{ query: offers }}>
       {items.map((offer) => (

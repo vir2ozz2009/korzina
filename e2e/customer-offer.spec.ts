@@ -46,6 +46,9 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
           nextCursor: null,
         },
       });
+    if (path === "/api/seller/personal-offers/notification-preview")
+      return route.fulfill({ json: { total: 1, eligible: 1, reasons: [] } });
+    if (path === "/api/seller/personal-offers/offer") return route.fulfill({ json: { notification: "Отправлено" } });
     if (path === "/api/seller/personal-offers" && route.request().method() === "POST") {
       expect(route.request().postDataJSON()).toMatchObject({
         recipientId: "ref",
@@ -54,9 +57,10 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
         discount: { type: "percent", value: 1000 },
         scope: { type: "all" },
         minimumMinor: 0,
+        notifyTelegram: true,
       });
       issued = true;
-      return route.fulfill({ json: { id: "offer", revision: 1 } });
+      return route.fulfill({ json: { id: "offer", revision: 1, notification: "Отправлено" } });
     }
     if (path === "/api/seller/personal-offers")
       return route.fulfill({
@@ -133,6 +137,8 @@ test("13.1: one-time personal offer form is usable at 360 and 390 px", async ({ 
     });
   }
   await page.getByRole("button", { name: "Выдать скидку" }).click();
-  await expect(page.getByText("Скидка выдана. Покупатель увидит её в профиле")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Предложение выдано: 1" })).toBeVisible();
+  await expect(page.getByText("Отправлено", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Готово", exact: true }).click();
   await expect(page.getByRole("button", { name: /Личное · −10%/u })).toBeVisible();
 });

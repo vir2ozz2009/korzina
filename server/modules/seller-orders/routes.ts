@@ -20,6 +20,7 @@ import { proposeChanges, quoteChanges } from "../order-changes/composition";
 import { pickReplacements } from "../order-changes/pick";
 import { changeTime, timeAvailability } from "../order-changes/time";
 import { ensureSalesProjection } from "../seller-sales/projection";
+import { browserOrderCount } from "./browser-notifications";
 import { changeSellerOrder, permitted } from "./command";
 import { orderListRevision, sellerOrders } from "./list";
 import { sellerLiveTicket, upgradeSellerOrders } from "./live";
@@ -38,7 +39,10 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
     if (c.req.path.endsWith("/live") && c.req.method === "GET")
       return upgradeSellerOrders(c.env.object, c.env, c.req.raw);
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
-    const canSubscribe = c.req.path.endsWith("/live-ticket") && seller.permissions.includes("payments");
+    const paymentPath = /\/orders\/[1-9]\d*(?:\/(?:receipts\/[0-9a-f-]+|transition))?$/.test(c.req.path);
+    const canSubscribe =
+      (c.req.path.endsWith("/live-ticket") || c.req.path.endsWith("/badge") || paymentPath) &&
+      seller.permissions.includes("payments");
     if (seller.role !== "owner" && !seller.permissions.includes("orders") && !canSubscribe)
       throw new ApiError("FORBIDDEN", "Нет доступа к заказам");
     c.set("seller", seller);
@@ -106,7 +110,7 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
     const { count } = storage.sql
       .exec<{ count: number }>("SELECT COUNT(*) AS count FROM seller_order_index WHERE stage='placed'")
       .one();
-    return c.json({ rev, count });
+    return c.json({ rev, count, notificationCount: browserOrderCount(storage, c.get("seller")) });
   })
   .get(
     "/:number/refund/:id",
@@ -181,8 +185,15 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
     authCommand,
     params,
     zValidator("json", sellerOrderCommand, validationFailure),
-    (c) =>
-      c.json(
-        changeSellerOrder(c.env, c.get("seller"), c.req.valid("param").number, c.req.valid("json"), c.get("command")),
-      ),
+    (c) => {
+      const actor = c.get("seller"),
+        input = c.req.valid("json");
+      if (
+        actor.role !== "owner" &&
+        !actor.permissions.includes("orders") &&
+        !["confirmTransfer", "rejectProof"].includes(input.action)
+      )
+        throw new ApiError("FORBIDDEN", "Недостаточно прав");
+      return c.json(changeSellerOrder(c.env, actor, c.req.valid("param").number, input, c.get("command")));
+    },
   );

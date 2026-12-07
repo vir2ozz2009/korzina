@@ -59,15 +59,21 @@ it("T11/13/16/17: safe transport retry keeps one grant; callback checks identity
     await sendOrderNotifications(storage, { ...env, ENCRYPTION_KEY: botFixtureKey }, now);
     expect(
       storage.sql
-        .exec<{ attempts: number }>("SELECT attempts FROM order_notification_outbox WHERE kind='regular'")
+        .exec<{ attempts: number }>(
+          "SELECT d.attempts FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular'",
+        )
         .one().attempts,
     ).toBe(1);
     await sendOrderNotifications(storage, { ...env, ENCRYPTION_KEY: botFixtureKey }, now + 60000);
     expect(calls).toHaveBeenCalledTimes(2);
     expect(subscription(storage, f.subject)?.offer_id).toBe(offer);
-    expect(storage.sql.exec("SELECT event_key FROM order_notification_outbox WHERE kind='regular'").toArray()).toEqual(
-      [],
-    );
+    expect(
+      storage.sql
+        .exec(
+          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND d.outcome IS NULL",
+        )
+        .toArray(),
+    ).toEqual([]);
     const row = subscription(storage, f.subject);
     if (!row) throw new Error("Missing preference");
     expect(disableFromTelegram(ctx, "15109", row.token)).toBe(false);
@@ -97,7 +103,11 @@ it("T05/12/14/18: missed days, 0%, disabled promotions and changed period never 
     processRegularDue(storage, zone, true, false, now - 86400000);
     expect(subscription(storage, f.subject)?.offer_id).toBeNull();
     expect(
-      storage.sql.exec("SELECT event_key FROM order_notification_outbox WHERE kind='regular'").toArray(),
+      storage.sql
+        .exec(
+          "SELECT d.event FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.kind='regular' AND d.outcome IS NULL",
+        )
+        .toArray(),
     ).toHaveLength(1);
   });
 });

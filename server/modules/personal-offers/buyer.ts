@@ -21,6 +21,7 @@ export function buyerPersonalOffers(
   cursor?: string,
   now = Date.now(),
   cart?: Cart,
+  selected?: string,
 ) {
   const revision = storage.sql
     .exec<{ rev: string }>(
@@ -60,12 +61,14 @@ export function buyerPersonalOffers(
       source: "referral" | null;
     }>(
       `SELECT p.id,p.terms,l.goal,p.ends_at AS ends,l.issued_at AS issued,l.source FROM personal_offer_links l JOIN promo_offers p ON p.id=l.offer_id
-    WHERE l.customer=? AND COALESCE(l.source,'')<>'regular' AND p.state='published' AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
+    WHERE (? IS NULL OR p.id=?) AND l.customer=? AND COALESCE(l.source,'')<>'regular' AND p.state='published' AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
     AND (l.goal='permanent' OR NOT EXISTS(SELECT 1 FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL))
     AND (? IS NULL OR COALESCE(p.ends_at,9223372036854775807)>COALESCE(?,9223372036854775807)
       OR (COALESCE(p.ends_at,9223372036854775807)=COALESCE(?,9223372036854775807)
         AND (l.issued_at<? OR (l.issued_at=? AND p.id>?))))
     ORDER BY p.ends_at IS NULL,p.ends_at,l.issued_at DESC,p.id LIMIT 11`,
+      selected ?? null,
+      selected ?? null,
       subject,
       now,
       now,

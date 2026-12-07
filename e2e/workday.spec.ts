@@ -6,6 +6,7 @@ import { checkBuyerComposition } from "./buyer-composition";
 import { checkBuyerCompositionMoney } from "./buyer-composition-money";
 import { checkBuyerCompositionPicker } from "./buyer-composition-picker";
 import { freshPage } from "./fresh-page";
+import { checkBrowserNotificationTabs } from "./notification-browser";
 import { checkOrderChanges } from "./order-changes";
 import { placePickup, preparePickup } from "./seller-orders";
 import { expect, type Page, test } from "./test";
@@ -70,7 +71,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
       })
       .toMatchObject({
         recipient: "990000001",
-        text: expect.stringMatching(new RegExp(`^Новый заказ №${order.number} · `)),
+        text: expect.stringMatching(new RegExp(`^Магазин\nЗаказ №${order.number}\nНовый заказ\n`)),
       });
     const cabinet = await seller.newPage();
     await cabinet.goto("/seller?store=test2");
@@ -193,6 +194,8 @@ test("Блок 9 · ближайшее получение, рабочий ден
     }
   }
   if (!baseURL) throw new Error("Нужен URL тестового магазина");
+  await test.step("17а · две вкладки и смена ведущей без повторного уведомления", () =>
+    checkBrowserNotificationTabs(browser, baseURL));
   await test.step("Блок 10 · изменение состава, доплата и выдача в одном заказе", () =>
     checkOrderChanges(browser, baseURL));
   await test.step("Блок 15.3 · самостоятельная правка, unknown и ready", () => checkBuyerComposition(browser, baseURL));

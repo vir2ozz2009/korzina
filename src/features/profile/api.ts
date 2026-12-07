@@ -16,16 +16,19 @@ const profileKey = ["shop", shopKey, "profile"] as const;
 const addressKey = [...profileKey, "addresses"] as const;
 const retryCommand = (tries: number, error: Error) => tries < 1 && errorKind(error) === "retry";
 
-export function usePersonalOffers(enabled = true) {
+export function usePersonalOffers(enabled = true, offer?: string) {
   const query = useInfiniteQuery({
-    queryKey: [...profileKey, "offers"],
+    queryKey: [...profileKey, "offers", offer],
     enabled,
     staleTime: 0,
     refetchOnMount: "always",
     initialPageParam: undefined as string | undefined,
     refetchOnWindowFocus: "always",
     queryFn: async ({ signal, pageParam }) => {
-      const response = await shopApi.api.profile.offers.$get({ query: { cursor: pageParam } }, { init: { signal } });
+      const response = await shopApi.api.profile.offers.$get(
+        { query: { cursor: pageParam, offer } },
+        { init: { signal } },
+      );
       await checkResponse(response);
       return response.json();
     },

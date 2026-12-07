@@ -1,13 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { HttpError } from "../../shared/http-error";
 import { useCabinet } from "./api";
+import { browserAlert } from "./browser-notifications";
+import { sellerHttp } from "./http";
 import { sellerMoneyRefresh } from "./money-api";
 import { invalidateSellerOrders, sellerOrdersSocket } from "./orders-api";
 
 type OrderUpdate = { topic: "orders"; cursor: number; id?: number };
-type Update = OrderUpdate | { topic: "sales" };
+type Update = (OrderUpdate | { topic: "sales" | "offers" }) & {
+  notificationCount?: number;
+  notification?: { id: string; kind: string; number: number };
+};
 
 export function SellerOrderUpdates() {
   const store = useRouterState({ select: (state) => state.location.search.store });
@@ -15,12 +20,25 @@ export function SellerOrderUpdates() {
   const current = cabinet.isError ? undefined : cabinet.data?.current;
   const orders = current?.permissions?.includes("orders") ?? false;
   const payments = current?.permissions?.includes("payments") ?? false;
-  useSellerOrdersLive(orders || payments ? (current?.slug ?? "") : "", cabinet.data?.telegramId, orders, payments);
+  useSellerOrdersLive(
+    orders || payments ? (current?.slug ?? "") : "",
+    cabinet.data?.telegramId,
+    orders,
+    payments,
+    current?.name ?? "Магазин",
+  );
   return null;
 }
 
-function useSellerOrdersLive(store: string, account: string | undefined, orders: boolean, payments: boolean) {
+function useSellerOrdersLive(
+  store: string,
+  account: string | undefined,
+  orders: boolean,
+  payments: boolean,
+  shop: string,
+) {
   const client = useQueryClient();
+  const router = useRouter();
   useEffect(() => {
     if (!store || !account) return;
     const name = `korzina:orders:${store}:${account}`;
@@ -52,15 +70,63 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
       void client.resetQueries(money);
       void client.invalidateQueries({ queryKey: ["seller", "cabinet"] });
     };
+    const scope = new AbortController();
+    const seen = new Set<string>();
+    const previousTitle = document.title;
+    let lastCount: number | undefined;
+    const title = (data: Update) => {
+      if (typeof data.notificationCount === "number") {
+        lastCount = data.notificationCount;
+        document.title = `${data.notificationCount ? `(${data.notificationCount}) ` : ""}Заказы · ${shop}`;
+      }
+    };
+    const unsubscribe = router.subscribe("onResolved", () => {
+      if (lastCount !== undefined) title({ topic: "sales", notificationCount: lastCount });
+    });
+    async function reconcile() {
+      const before = lastCount;
+      try {
+        const url = new URL("/api/seller/orders/badge", location.origin);
+        url.searchParams.set("store", store);
+        const result = (await (await sellerHttp(url, { signal: scope.signal })).json()) as {
+          notificationCount?: number;
+        };
+        if (!scope.signal.aborted && lastCount === before) {
+          const update = { topic: "sales", notificationCount: result.notificationCount } as const;
+          title(update);
+          channel?.postMessage(update);
+        }
+      } catch {
+        /* Keep the last confirmed count until the connection recovers. */
+      }
+    }
     const receive = (data: Update, broadcast: boolean) => {
+      if (scope.signal.aborted) return;
+      title(data);
+      if (broadcast && data.notification && !seen.has(data.notification.id)) {
+        seen.add(data.notification.id);
+        let fresh = true;
+        try {
+          const key = `${name}:seen`;
+          const recent = JSON.parse(localStorage.getItem(key) ?? "[]") as string[];
+          fresh = !recent.includes(data.notification.id);
+          if (fresh) localStorage.setItem(key, JSON.stringify([...recent.slice(-199), data.notification.id]));
+        } catch {
+          /* In-memory deduplication remains available. */
+        }
+        if (fresh) browserAlert(store, account, shop, data.notification);
+      }
       if (data?.topic === "orders" && Number.isSafeInteger(data.cursor)) refresh(data);
       else if (data?.topic === "sales" && payments) void client.invalidateQueries(sales);
+      else if (data?.topic === "offers") void client.invalidateQueries({ queryKey: ["seller-personal-offers", store] });
       else return;
       if (broadcast) channel?.postMessage(data);
     };
     channel?.addEventListener("message", (event: MessageEvent<Update | "refresh" | "access">) => {
       if (event.data === "access") refreshAccess();
-      else if (document.visibilityState === "visible") {
+      else {
+        if (event.data !== "refresh") title(event.data);
+        if (document.visibilityState !== "visible") return;
         if (event.data === "refresh") refresh();
         else receive(event.data, false);
       }
@@ -85,6 +151,7 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
           const untilOpen = setTimeout(() => connection.close(), 8_000);
           connection.addEventListener("open", () => clearTimeout(untilOpen), { once: true });
           connection.addEventListener("message", (event) => {
+            if (signal.aborted) return;
             try {
               receive(JSON.parse(event.data), true);
             } catch {
@@ -112,7 +179,21 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
         }
         // A failed connection uses a visible-only fallback.
       }
-      if (!signal.aborted) startPolling();
+      if (!signal.aborted) {
+        startPolling();
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 3000);
+          signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+        if (!signal.aborted) await lead(signal);
+      }
     }
 
     function stop() {
@@ -124,9 +205,9 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
       poll = undefined;
     }
     function visibility() {
-      if (document.visibilityState !== "visible") {
-        stop();
-        return;
+      if (document.visibilityState === "visible") {
+        refresh();
+        void reconcile();
       }
       if (session) return;
       session = new AbortController();
@@ -140,11 +221,15 @@ function useSellerOrdersLive(store: string, account: string | undefined, orders:
       } else void lead(signal);
     }
     document.addEventListener("visibilitychange", visibility);
+    if (document.visibilityState !== "visible") void reconcile();
     visibility();
     return () => {
+      unsubscribe();
+      scope.abort();
       stop();
       channel?.close();
       document.removeEventListener("visibilitychange", visibility);
+      document.title = previousTitle;
     };
-  }, [account, client, orders, payments, store]);
+  }, [account, client, orders, payments, store, shop, router]);
 }

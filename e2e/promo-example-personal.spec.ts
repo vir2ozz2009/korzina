@@ -31,6 +31,8 @@ test("13.1: personal example opens calculated and refreshes its selected product
   ];
   await page.route(/\/api\/seller\//u, async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/seller/personal-offers/notification-preview")
+      return route.fulfill({ json: { total: 1, eligible: 1, reasons: [] } });
     if (path === "/api/seller/cabinet")
       return route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } });
     if (path === "/api/seller/customers/ref")
