@@ -196,6 +196,7 @@ export function registerCategoryHomeTests() {
         await expect(page.locator(".material-row").filter({ hasText: name })).toContainText("Скрыта");
         await page.locator(".row-open").filter({ hasText: name }).click();
         await page.getByRole("button", { name: "Показать", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
         const product = await context.request.post("/api/seller/catalog/products?store=test2", {
           headers: { "Idempotency-Key": crypto.randomUUID() },
           data: {
