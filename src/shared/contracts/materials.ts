@@ -14,7 +14,7 @@ const title = z
 export const materialCrop = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
-  scale: z.number().min(1).max(3).default(1),
+  scale: z.number().min(0.1).max(3).default(1),
 });
 export const materialDraft = z.object({
   title,
