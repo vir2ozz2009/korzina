@@ -1,9 +1,9 @@
 import { runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, it } from "vitest";
-import { notificationOrigin } from "../../platform/storefront-url";
+import { notificationOrigin, storefrontUrl } from "../../platform/storefront-url";
 import { placeFixtureOrder, proof } from "../../testing/orders";
 import { setupPlatform } from "../../testing/platform";
-import { catalogStub } from "../catalog/testing";
+import { catalogSql, catalogStub } from "../catalog/testing";
 import { telegramMessage } from "./notifications";
 
 beforeAll(setupPlatform);
@@ -64,5 +64,40 @@ it.each([
     expect(
       storage.sql.exec<{ value: string }>("SELECT value FROM settings WHERE key='receiving_schedule'").one().value,
     ).toBe(JSON.stringify({ timeZone: scheduleZone }));
+  });
+});
+
+it("§13.1: кнопка в Telegram открывает свой заказ в нужном магазине", async () => {
+  const shop = "korzina-demo-lavka";
+  const number = await placeFixtureOrder("telegram:990000033", await proof("telegram:990000033", "attached"));
+  await catalogSql("UPDATE orders SET payment_status='confirmed' WHERE number=?", number);
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    for (const appEnv of ["preview", "production"] as const) {
+      const origin = "https://preview.example.com",
+        storefront = storefrontUrl(origin, appEnv, "test2");
+      const message = telegramMessage(
+        storage,
+        origin,
+        shop,
+        { kind: "paid", order_number: number, recipient: "990000033", amount: 0, currency: "VND" },
+        0,
+        storefront,
+      );
+      expect(message.reply_markup).toEqual({
+        inline_keyboard: [
+          [
+            {
+              text: "Открыть заказ",
+              web_app: {
+                url:
+                  appEnv === "preview"
+                    ? `${origin}/orders/${number}?shop=test2`
+                    : `https://test2.korzina.app/orders/${number}`,
+              },
+            },
+          ],
+        ],
+      });
+    }
   });
 });

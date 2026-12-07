@@ -3,7 +3,6 @@ import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import type { SellerOrder, SellerOrderCommand, SellerOrderPage } from "../../../src/shared/contracts/seller-order";
 import { assertSqlBudget, type SqlMetrics } from "../../metrics";
-import { storefrontUrl } from "../../platform/storefront-url";
 import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { placeFixtureOrder, proof, signIn, snapshot } from "../../testing/orders";
 import { setupPlatform } from "../../testing/platform";
@@ -224,40 +223,6 @@ it("§3.5: «Новый заказ» отделяет сумму от даты, 
       expect(message.text).toContain(`Заказ №${number}\nНовый заказ\n49\u00a0000\u00a0₫`);
       expect(message.text).toContain(deliveryLine);
       expect(message.text).toContain("Томаты · 500 г × 1");
-    }
-  });
-});
-
-it("§13.1: кнопка в Telegram открывает свой заказ в нужном магазине", async () => {
-  const { number } = await fixture();
-  await catalogSql("UPDATE orders SET payment_status='confirmed' WHERE number=?", number);
-  await runInDurableObject(catalogStub(), (_, { storage }) => {
-    for (const appEnv of ["preview", "production"] as const) {
-      const origin = "https://preview.example.com",
-        storefront = storefrontUrl(origin, appEnv, "test2");
-      const message = telegramMessage(
-        storage,
-        origin,
-        shop,
-        { kind: "paid", order_number: number, recipient: "990000033", amount: 0, currency: "VND" },
-        0,
-        storefront,
-      );
-      expect(message.reply_markup).toEqual({
-        inline_keyboard: [
-          [
-            {
-              text: "Открыть заказ",
-              web_app: {
-                url:
-                  appEnv === "preview"
-                    ? `${origin}/orders/${number}?shop=test2`
-                    : `https://test2.korzina.app/orders/${number}`,
-              },
-            },
-          ],
-        ],
-      });
     }
   });
 });

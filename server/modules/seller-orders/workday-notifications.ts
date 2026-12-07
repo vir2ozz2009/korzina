@@ -4,6 +4,7 @@ import { staffBot, staffBotToken } from "../../platform/team/bot";
 import { staffRecipients } from "../../platform/team/notifications";
 import { shopTimeZoneSql } from "../../shop/time-zone";
 import { validRegularEvent } from "../regular-orders/reminders";
+import { cleanupNotificationRecords } from "./notification-cleanup";
 import { deliverNotification } from "./notification-delivery";
 import {
   type CardContext,
@@ -40,7 +41,8 @@ async function allowed(storage: DurableObjectStorage, env: Env, shop: string, bo
         event_key: event.id,
       });
     const row = rowFor(storage, event.order_number ?? 0);
-    return !!row && row.customer === `telegram:${event.chat}` && JSON.parse(row.snapshot).telegramLinked === true;
+    const linked = row && JSON.parse(row.snapshot).telegramLinked;
+    return !!row && row.customer === `telegram:${event.chat}` && (linked === true || linked === 1);
   }
   if ((await staffRecipients(env.PLATFORM, shop, bot, event.chat, topicFor(event))).length) return true;
   return (
@@ -68,6 +70,7 @@ export async function sendWorkdayNotifications(
     "DELETE FROM notification_actions WHERE token IN (SELECT token FROM notification_actions WHERE expires_at<=? LIMIT 100)",
     now,
   );
+  cleanupNotificationRecords(storage, now);
   const pending = sql
     .exec<Notice>(
       "SELECT * FROM workday_notice WHERE expanded=0 AND expires_at>? AND due_at<=? ORDER BY rowid LIMIT 40",
@@ -186,12 +189,13 @@ async function scheduleNotifications(storage: DurableObjectStorage, now: number,
       `SELECT MIN(due) AS due FROM (
  SELECT ${missingChannel ? "e.expires_at" : "MAX(d.due_at,?)"} AS due FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE d.outcome IS NULL
  UNION ALL SELECT ${missingChannel ? "expires_at" : "MAX(due_at,?)"} FROM workday_notice WHERE expanded=0
- UNION ALL SELECT expires_at FROM notification_actions)`,
+ UNION ALL SELECT expires_at FROM notification_actions
+ UNION ALL SELECT MIN(expires_at) FROM workday_notice WHERE expanded=1 AND expires_at<9223372036854775807)`,
       ...(missingChannel ? [] : [now + 1000, now + 1000]),
     )
     .one().due;
   if (next !== null) {
     const current = await storage.getAlarm();
-    if (current === null || current > next) await storage.setAlarm(next);
+    if (current === null || current > Math.max(now + 1000, next)) await storage.setAlarm(Math.max(now + 1000, next));
   }
 }

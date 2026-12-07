@@ -122,3 +122,27 @@ it("ДО-20: отмена подавляет неотправленную гот
     expect(JSON.stringify(mock.requests)).not.toContain("Маршрут");
   });
 });
+it("ДО-26: уборка оставляет исходы и идентичность, удаляет детали и не планирует пустую очередь", async () => {
+  const { number } = await notificationFixture(),
+    mock = telegramMock();
+  mock.fetch.mockRejectedValueOnce(new TypeError("lost response"));
+  await runInDurableObject(catalogStub(), async (_, { storage }) => {
+    const now = Date.now();
+    buyerNotice(storage, number, "retained", "new", now);
+    await sendWorkdayNotifications(storage, notificationSecrets(), notificationShop, now);
+    storage.sql.exec("UPDATE workday_notice SET actor='retired',amount=123,currency='VND' WHERE id='retained'");
+    await storage.deleteAlarm();
+    await sendWorkdayNotifications(storage, notificationSecrets(), notificationShop, now + 86400001);
+    expect(storage.sql.exec("SELECT id,actor,amount,currency FROM workday_notice WHERE id='retained'").one()).toEqual({
+      id: "retained",
+      actor: null,
+      amount: 0,
+      currency: "",
+    });
+    expect(storage.sql.exec("SELECT outcome FROM workday_notice_delivery WHERE event='retained'").one().outcome).toBe(
+      "unknown",
+    );
+    expect(await storage.getAlarm()).toBeNull();
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+  });
+});

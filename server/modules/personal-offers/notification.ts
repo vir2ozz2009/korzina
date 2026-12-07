@@ -118,12 +118,13 @@ export function promoDelivery(
   const summary = [
     `Личное предложение от магазина ${context.name}`,
     benefit,
-    terms.scope.type === "all" ? "На все товары" : "На выбранные товары",
+    terms.scope.type === "all" ? "На товары без скидки" : "На выбранные товары без скидки",
     terms.minimumMinor ? `От ${formatMinor(terms.minimumMinor, offer.currency)}` : "Без минимальной суммы",
     ...(terms.discount.type === "percent" && terms.discount.capMinor
       ? [`Не больше ${formatMinor(terms.discount.capMinor, offer.currency)}`]
       : []),
     terms.throughDate ? `До ${terms.throughDate}` : "Без срока",
+    terms.personalLimit === 1 ? "На один заказ" : "На каждый заказ",
     ...(terms.code ? [`Код: ${terms.code}`] : []),
   ];
   const url = new URL(context.buyerUrl);

@@ -1,5 +1,5 @@
 import { defaultShopTimeZone, formatReceivingTime, formatShopTimestamp } from "../../../src/shared/datetime";
-import { formatMinor } from "../../../src/shared/money";
+import { formatMinor, minorInput } from "../../../src/shared/money";
 import type { OrderRow } from "../checkout/buyer-orders";
 import { unpackOrder } from "../checkout/buyer-orders";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
@@ -91,7 +91,7 @@ export function buyerEvent(
           row.number,
         )
         .one().amount;
-      if (earned > 0) title += `\nНачислено ${earned / 100} баллов`;
+      if (earned > 0) title += `\nНачислено ${minorInput(earned, snapshot.currency)} баллов`;
     }
   } else if (kind === "composition" || kind.startsWith("composition.")) {
     const proposal = work.composition,
