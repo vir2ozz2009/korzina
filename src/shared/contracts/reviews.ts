@@ -1,6 +1,7 @@
 import { z } from "zod";
-export const reviewId = z.string().min(1).max(120);
-export const reviewSettings = z.object({
+
+const reviewId = z.string().min(1).max(120);
+const reviewSettings = z.object({
   enabled: z.boolean(),
   comments: z.boolean(),
   version: z.number().int().nonnegative(),

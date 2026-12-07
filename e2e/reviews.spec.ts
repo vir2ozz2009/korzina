@@ -27,6 +27,12 @@ test("14.3: received order → review → seller response/hide → author edit �
     const editor = page.getByRole("dialog", { name: "Оценить товар" });
     await editor.getByRole("radio", { name: "5 из 5" }).check();
     await editor.getByLabel("Комментарий — необязательно").fill("Учебный отзыв 14.3");
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(editor.getByRole("button", { name: "Отправить" })).toBeInViewport();
+      expect(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await editor.getByRole("button", { name: "Отправить" }).click();
     await expect(editor).toBeHidden();
     await expect(page.getByText("Комментарий опубликован")).toBeVisible();
@@ -51,6 +57,7 @@ test("14.3: received order → review → seller response/hide → author edit �
     await page.getByRole("button", { name: "Изменить отзыв" }).click();
     await page.getByRole("dialog").getByLabel("Комментарий — необязательно").fill("Обновлённый учебный отзыв 14.3");
     await page.getByRole("dialog").getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Ваш отзыв", exact: true })).toBeHidden();
     await expect(page.getByText("Комментарий увидит только магазин")).toBeVisible();
     await expect(page.getByText("Спасибо за отзыв!")).toHaveCount(0);
     await staff.reload();

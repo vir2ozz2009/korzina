@@ -57,9 +57,9 @@ export function ownReviews(env: Env, customer: string, order: number) {
     items: items.map((r) => privateReview(env, r, settings)),
   };
 }
-export const publicProductSql = `p.published=1 AND p.visible=1 AND p.has_catalog_offer=1 AND
+const publicProductSql = `p.published=1 AND p.visible=1 AND p.has_catalog_offer=1 AND
  ((SELECT hide_out_of_stock FROM catalog_state WHERE id=1)=0 OR p.available_price IS NOT NULL)`;
-export function assertReviewProduct(env: Env, id: string) {
+function assertReviewProduct(env: Env, id: string) {
   if (!env.storage.sql.exec(`SELECT 1 FROM products p WHERE p.id=? AND ${publicProductSql}`, id).toArray().length)
     throw new ApiError("NOT_FOUND", "Товар больше недоступен");
 }
@@ -68,7 +68,7 @@ export function ratingFrom(enabled: boolean, count: number, sum: number): Rating
     ? { enabled: true, count, average: count ? Math.floor((sum * 10) / count + 0.5) / 10 : null }
     : { enabled: false };
 }
-export function readRating(env: Env, product: string) {
+function readRating(env: Env, product: string) {
   const settings = readReviewSettings(env);
   if (!settings.enabled) return { enabled: false } as const;
   const totals = env.db.select().from(reviewTotals).where(eq(reviewTotals.productId, product)).get();
