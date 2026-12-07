@@ -1,5 +1,6 @@
 import type { CatalogOffer, CatalogTile } from "../../../src/shared/contracts/catalog";
 import { effectivePrice } from "../promo/cart";
+import { ratingFrom } from "../reviews/read";
 import { documentImage } from "./images";
 import { mediaJsonSql } from "./queries";
 
@@ -26,8 +27,11 @@ export function readRecommendations(storage: DurableObjectStorage, shopId: strin
     brandId: string | null;
     photo: string | null;
     variants: string;
+    reviewsEnabled: number;
+    ratingCount: number;
+    ratingSum: number;
   }>(
-    `SELECT p.id,p.name,p.category_id AS categoryId,p.brand_id AS brandId,
+    `SELECT rs.enabled AS reviewsEnabled,coalesce(rt.count,0) AS ratingCount,coalesce(rt.sum,0) AS ratingSum,p.id,p.name,p.category_id AS categoryId,p.brand_id AS brandId,
       (SELECT ${mediaJsonSql} FROM product_photos pp JOIN media m ON m.id=pp.media_id
         WHERE pp.product_id=p.id AND m.ready=1 AND m.status='attached' ORDER BY pp.position LIMIT 1) AS photo,
       (SELECT json_group_array(json_object('id',v.id,'name',v.name,'photoId',v.photo_id,
@@ -36,8 +40,8 @@ export function readRecommendations(storage: DurableObjectStorage, shopId: strin
         FROM (SELECT * FROM variants WHERE product_id=p.id AND visible=1
           ${!manual || source.hideOutOfStock ? "AND sale_pause IS NULL AND NOT product_paused AND (stock IS NULL OR stock>0)" : ""}
           ORDER BY position,id) v) AS variants
-      FROM products p ${manual ? "JOIN json_each(?) r ON p.id=r.value" : ""}
-      WHERE p.published=1 AND p.visible=1 AND p.has_catalog_offer=1 AND p.id<>?
+      FROM products p LEFT JOIN review_totals rt ON rt.product_id=p.id CROSS JOIN review_state rs ${manual ? "JOIN json_each(?) r ON p.id=r.value" : ""}
+      WHERE rs.id=1 AND p.published=1 AND p.visible=1 AND p.has_catalog_offer=1 AND p.id<>?
       ${!manual ? "AND p.category_id=?" : ""}
       ${!manual || source.hideOutOfStock ? "AND p.available_price IS NOT NULL" : ""}
       ORDER BY ${manual ? "r.key LIMIT 10" : "p.id LIMIT 4"}`,
@@ -60,6 +64,7 @@ export function readRecommendations(storage: DurableObjectStorage, shopId: strin
         oldPriceMinor,
         stock,
         productId: row.id,
+        rating: ratingFrom(Boolean(row.reviewsEnabled), row.ratingCount, row.ratingSum),
         available: Boolean(available),
         visible: true,
       });

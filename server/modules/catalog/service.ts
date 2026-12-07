@@ -2,6 +2,7 @@ import type { CatalogOffer, CatalogPageInput, CatalogTile } from "../../../src/s
 import { ApiError } from "../../../src/shared/errors";
 import { readHomeSections } from "../../shop/home-sections";
 import { catalogGroupPromos, groupOfferJson } from "../promo/group-catalog";
+import { ratingFrom } from "../reviews/read";
 import { catalogImage, documentImage } from "./images";
 import { readNavigation } from "./navigation";
 import {
@@ -32,7 +33,10 @@ type Variant = {
   photoId: string | null;
 };
 
-type LiveRow = Row & { categoryId?: string } & Omit<CatalogOffer, "available" | "visible"> & {
+type LiveRow = Row & { categoryId?: string; reviewsEnabled: number; ratingCount: number; ratingSum: number } & Omit<
+    CatalogOffer,
+    "available" | "visible"
+  > & {
     productId: string;
     priceMinor: number;
     visible: number;
@@ -102,8 +106,14 @@ export function readDocument(
 export function readLive(storage: DurableObjectStorage, ids: string[], includeSoldOut = false, promotions = false) {
   const now = Date.now();
   const state = storage.sql
-    .exec<{ currency: string; hideOutOfStock: number; catalogVersion: number; groupOffers?: string }>(
-      `SELECT currency,hide_out_of_stock AS hideOutOfStock,version AS catalogVersion
+    .exec<{
+      currency: string;
+      hideOutOfStock: number;
+      catalogVersion: number;
+      reviewsEnabled: number;
+      groupOffers?: string;
+    }>(
+      `SELECT reviews_enabled AS reviewsEnabled,currency,hide_out_of_stock AS hideOutOfStock,version AS catalogVersion
       ${promotions ? `, ${groupOfferJson(now)}` : ""} FROM catalog_state WHERE id=1`,
     )
     .one();
@@ -133,6 +143,10 @@ export function readLive(storage: DurableObjectStorage, ids: string[], includeSo
         row.visible && row.productAvailable && !row.paused && (row.stock === null || row.stock > 0),
       );
       return {
+        ...(row.productAvailable &&
+          (!state.hideOutOfStock || available) && {
+            rating: ratingFrom(Boolean(state.reviewsEnabled), row.ratingCount, row.ratingSum),
+          }),
         id: row.id,
         productId: row.productId,
         priceMinor: row.priceMinor,

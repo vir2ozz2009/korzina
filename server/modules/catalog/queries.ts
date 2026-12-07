@@ -7,11 +7,11 @@ import { groupOfferJson } from "../promo/group-catalog";
 export function liveQuery(ids: string[], promotions = false, now = Date.now(), categoryScope = false) {
   const price = effectivePrice("v.", promotions, now);
   return {
-    sql: `SELECT v.id, v.product_id AS productId, ${price.price} AS priceMinor,
+    sql: `SELECT v.rating_count AS ratingCount, v.rating_sum AS ratingSum, v.id, v.product_id AS productId, ${price.price} AS priceMinor,
   ${price.old} AS oldPriceMinor, v.stock, v.visible, v.product_available AS productAvailable, (v.product_paused OR v.sale_pause IS NOT NULL) AS paused
   ${categoryScope ? " ,(SELECT category_id FROM products WHERE id=v.product_id) AS categoryId" : ""}
   FROM variants v
-  WHERE ${ids.length <= 80 ? ids.map(() => "v.id IS ?").join(" OR ") : "v.id IN (SELECT value FROM json_each(?))"}`,
+  WHERE ( ${ids.length <= 80 ? ids.map(() => "v.id IS ?").join(" OR ") : "v.id IN (SELECT value FROM json_each(?))"})`,
     params: ids.length <= 80 ? ids : [JSON.stringify(ids)],
   };
 }

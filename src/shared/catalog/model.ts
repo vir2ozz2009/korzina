@@ -10,7 +10,7 @@ export function storefrontProducts(items: CatalogTile[], offers: CatalogOffer[])
         ? [{ ...variant, ...offer, priceMinor: offer.priceMinor }]
         : [];
     });
-    return variants.length ? [{ ...product, variants }] : [];
+    return variants.length ? [{ ...product, rating: variants[0].rating, variants }] : [];
   });
 }
 export type StorefrontProduct = ReturnType<typeof storefrontProducts>[number];

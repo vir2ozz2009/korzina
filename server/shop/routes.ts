@@ -30,6 +30,7 @@ import { profileRoutes } from "../modules/profile/routes";
 import { sellerPromoRoutes } from "../modules/promo/routes";
 import { referralBuyerRoutes, referralSellerRoutes } from "../modules/referrals/routes";
 import { regularBuyerRoutes, regularSellerRoutes } from "../modules/regular-orders/routes";
+import { reviewsBuyerRoutes, reviewsPublicRoutes, reviewsSellerRoutes } from "../modules/reviews/routes";
 import { sellerCatalogRoutes } from "../modules/seller-catalog/routes";
 import { sellerMoneyRoutes } from "../modules/seller-money/routes";
 import { sellerOrderRoutes } from "../modules/seller-orders/routes";
@@ -93,6 +94,9 @@ export function shopRoutes() {
       .route("/seller/money", sellerMoneyRoutes)
       .route("/favorites", favoritesRoutes)
       .route("/profile", profileRoutes)
+      .route("/reviews/public", reviewsPublicRoutes)
+      .route("/reviews", reviewsBuyerRoutes)
+      .route("/seller/reviews", reviewsSellerRoutes)
       .route("/materials", materialPublicRoutes)
       .route("/seller/materials", materialSellerRoutes)
       .route("/catalog", catalogRoutes)

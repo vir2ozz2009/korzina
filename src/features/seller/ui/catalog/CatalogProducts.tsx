@@ -8,14 +8,12 @@ import { Button } from "../../../../ui/Button";
 import { Chip } from "../../../../ui/Chip";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { ListItem } from "../../../../ui/ListItem";
-import { Price } from "../../../../ui/Price";
-import { ProductImage } from "../../../../ui/ProductImage";
+import { RatingStar } from "../../../../ui/RatingStars";
 import { SearchField } from "../../../../ui/SearchField";
-import { StatusPill } from "../../../../ui/StatusPill";
 import { type BulkResult, useCatalogCommand, useCatalogProducts } from "../../catalog-api";
 import { CatalogActions } from "./CatalogActions";
-import { displayImage } from "./CatalogPhotos";
 import { CatalogProductActions } from "./CatalogProductActions";
+import { CatalogProductRow } from "./CatalogProductRow";
 import { useCatalogNav } from "./navigation";
 
 export const catalogStatus = { selling: "В продаже", unavailable: "Нет в наличии", hidden: "Скрыт" };
@@ -109,6 +107,9 @@ export function CatalogProducts({
   );
   return frame(
     <>
+      {canWrite && (
+        <ListItem title="Отзывы" icon={<RatingStar size={22} />} onClick={() => nav.open("/seller/reviews")} />
+      )}
       <div className="[&_[data-field-surface]]:bg-card">
         <SearchField value={search} onChange={(q) => change(q, filter)} />
       </div>
@@ -133,44 +134,12 @@ export function CatalogProducts({
                   <li key={row.id} data-product-status={row.status} className="min-w-0 rounded-xl bg-card">
                     <div className="flex items-center">
                       <div className="min-w-0 flex-1">
-                        <ListItem
-                          title={row.name}
-                          icon={<ProductImage {...displayImage(row.image)} alt="" className="size-14" />}
-                          subtitle={
-                            row.status === "unavailable"
-                              ? row.salePause
-                                ? "До завтра"
-                                : undefined
-                              : row.stock !== null
-                                ? `${row.stock} шт.`
-                                : row.status === "selling"
-                                  ? "Без лимита"
-                                  : undefined
-                          }
-                          value={
-                            <span className="flex flex-col items-end gap-1 text-right">
-                              {row.priceMinor !== null && (
-                                <Price
-                                  amountMinor={row.priceMinor}
-                                  from={row.variantCount > 1}
-                                  currency={currency}
-                                  size="title-3"
-                                />
-                              )}
-                              <StatusPill
-                                tone={
-                                  row.status === "selling"
-                                    ? "success"
-                                    : row.status === "unavailable"
-                                      ? "warning"
-                                      : "neutral"
-                                }
-                              >
-                                {catalogStatus[row.status]}
-                              </StatusPill>
-                            </span>
-                          }
-                          onClick={() => openProduct(row.id)}
+                        <CatalogProductRow
+                          row={row}
+                          currency={currency}
+                          canWrite={canWrite}
+                          onOpen={() => openProduct(row.id)}
+                          onReviews={() => nav.open("/seller/reviews", { product: row.id, productName: row.name })}
                         />
                       </div>
                       {canWrite && (

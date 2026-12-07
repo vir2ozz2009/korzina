@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import type { BuyerOrder } from "../shared/contracts/buyer-order";
+import type { OrderLine } from "../shared/contracts/order-changes";
 import { orderLineKey } from "../shared/contracts/order-changes";
 import type { SellerOrder } from "../shared/contracts/seller-order";
 import { deliveryBenefitLabel } from "../shared/delivery-benefit";
@@ -9,7 +11,15 @@ import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { imageSource } from "./product-image";
 
-export function FavoriteOrderSnapshot({ order, headingId }: { order: BuyerOrder | SellerOrder; headingId?: string }) {
+export function FavoriteOrderSnapshot({
+  order,
+  headingId,
+  lineAfter,
+}: {
+  order: BuyerOrder | SellerOrder;
+  headingId?: string;
+  lineAfter?: (line: OrderLine) => ReactNode;
+}) {
   const amount = (value: number) => formatMinor(value, order.currency);
   const paid = "balance" in order ? order.balance.paidMinor : order.composition?.totals.paidMinor;
   const confirmed = order.paymentStatus === "confirmed" && !("debtMinor" in order && order.debtMinor);
@@ -27,29 +37,38 @@ export function FavoriteOrderSnapshot({ order, headingId }: { order: BuyerOrder 
         </h2>
         {order.lines.map((line) => {
           const favorite = favoriteLine(line, order.adjustments, order.currency);
-          return favorite ? (
-            <div key={orderLineKey(line)} className="favorite-product-row">
-              <ProductImage {...imageSource(line.image ?? undefined)} alt={line.name} className="h-19 w-17 shrink-0" />
-              <div>
-                <h3>
-                  {line.name} · {line.quantity} шт.
-                </h3>
-                <p className="favorite-muted">{line.unit}</p>
-                <Price
-                  amountMinor={line.totalMinor}
-                  oldMinor={favorite.oldMinor}
-                  currency={order.currency}
-                  size="title-3"
-                />
-                <p className="favorite-muted">{favorite.priceReason}</p>
-              </div>
-            </div>
-          ) : (
-            <div key={orderLineKey(line)} className="favorite-money-row">
-              <span>
-                {line.name} · {line.unit} × {line.quantity}
-              </span>
-              <span>{amount(line.totalMinor)}</span>
+          return (
+            <div key={orderLineKey(line)} className="space-y-3">
+              {favorite ? (
+                <div key={orderLineKey(line)} className="favorite-product-row">
+                  <ProductImage
+                    {...imageSource(line.image ?? undefined)}
+                    alt={line.name}
+                    className="h-19 w-17 shrink-0"
+                  />
+                  <div>
+                    <h3>
+                      {line.name} · {line.quantity} шт.
+                    </h3>
+                    <p className="favorite-muted">{line.unit}</p>
+                    <Price
+                      amountMinor={line.totalMinor}
+                      oldMinor={favorite.oldMinor}
+                      currency={order.currency}
+                      size="title-3"
+                    />
+                    <p className="favorite-muted">{favorite.priceReason}</p>
+                  </div>
+                </div>
+              ) : (
+                <div key={orderLineKey(line)} className="favorite-money-row">
+                  <span>
+                    {line.name} · {line.unit} × {line.quantity}
+                  </span>
+                  <span>{amount(line.totalMinor)}</span>
+                </div>
+              )}
+              {lineAfter?.(line)}
             </div>
           );
         })}

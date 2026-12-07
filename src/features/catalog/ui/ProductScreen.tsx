@@ -18,8 +18,10 @@ import { ProductTile } from "../../../ui/ProductTile";
 import { useAddPromoItems, useCart } from "../../cart";
 import { favoriteOffer, ProductFavorite } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
+import { ProductReviews } from "../../reviews";
 import { useProduct } from "../product-api";
 import { ProductGroupOffers } from "./ProductGroupOffers";
+import { shareProduct } from "./share-product";
 import { toTiles } from "./toTiles";
 import { VariantsSheet } from "./VariantsSheet";
 
@@ -43,27 +45,6 @@ export function ProductScreen() {
   const details = data?.description.trim();
   const hasDetails = details || data?.ingredients?.trim() || data?.storageNotes?.trim();
   const selectedPhoto = variant?.photoId ? data?.images.findIndex((image) => image.id === variant.photoId) : undefined;
-  const share = async () => {
-    const url = new URL(`/p/${encodeURIComponent(id)}`, window.location.origin);
-    const shop = new URLSearchParams(window.location.search).get("shop");
-    if (shop) url.searchParams.set("shop", shop);
-    const telegram = window.Telegram?.WebApp as { openTelegramLink?: (url: string) => void } | undefined;
-    if (telegram?.openTelegramLink) {
-      const shareUrl = new URL("https://t.me/share/url");
-      shareUrl.searchParams.set("url", url.href);
-      telegram.openTelegramLink(shareUrl.href);
-      return;
-    }
-    try {
-      if (navigator.share) await navigator.share({ title: name, url: url.href });
-      else {
-        await navigator.clipboard.writeText(url.href);
-        toast("Ссылка скопирована");
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) toast("Не удалось поделиться ссылкой");
-    }
-  };
   const related = data
     ? toTiles({
         products: storefrontProducts(data.recommendations.items, data.recommendations.offers),
@@ -100,7 +81,7 @@ export function ProductScreen() {
               data && (
                 <>
                   <FavoriteButton id={id} />
-                  <IconButton aria-label="Поделиться" onClick={() => void share()}>
+                  <IconButton aria-label="Поделиться" onClick={() => void shareProduct(id, name, toast)}>
                     <Share2 size={22} />
                   </IconButton>
                 </>
@@ -133,6 +114,7 @@ export function ProductScreen() {
                 </Link>
               </p>
             )}
+            {data && <ProductReviews id={id} />}
             {data && variant && (
               <>
                 <Price
@@ -198,6 +180,7 @@ export function ProductScreen() {
                 </Link>
               </>
             )}
+            {data && <ProductReviews id={id} comments />}
           </div>
         }
         buyBar={

@@ -7,6 +7,7 @@ import { KitSection } from "../../ui/KitSection";
 import { Price } from "../../ui/Price";
 import { ProductRow } from "../../ui/ProductRow";
 import { ProductTile } from "../../ui/ProductTile";
+import { RatingStar, Stars } from "../../ui/RatingStars";
 import { CartPhotosKit } from "./CartPhotosKit";
 import { CategoriesKit } from "./CategoriesKit";
 import { croissantPhoto, demoProduct, tomatoPhoto } from "./kit-mock";
@@ -42,6 +43,7 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
         <div className="grid grid-cols-2 gap-2">
           <ProductTile
             {...demoProduct}
+            rating="4,8"
             cart={{ value: quantity, max: 3, onChange: setQuantity }}
             href="#product-example"
           />
@@ -58,6 +60,18 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
       <section id="kit-product-rows">
         <KitSection title="Строки товара">
           <ProductRow {...demoProduct} oldMinor={undefined} quantity={1} variant="order" />
+          <ProductRow
+            {...demoProduct}
+            quantity={1}
+            variant="seller"
+            rating={
+              <span className="flex items-center gap-1">
+                <RatingStar size={16} filled />
+                4,8 · 12
+              </span>
+            }
+          />
+          <Stars value={4} onChange={() => notify("Оценка выбрана")} />
           <ProductRow {...demoProduct} quantity={2} variant="order" />
           <ProductRow {...demoProduct} quantity={1} variant="change" previous="1 кг · 378 ₽" />
         </KitSection>

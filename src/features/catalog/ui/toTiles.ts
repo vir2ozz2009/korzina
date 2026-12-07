@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
 import { selectOffer } from "../../../shared/catalog/offer";
+import { ratingNumber } from "../../../shared/contracts/reviews";
 import type { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
@@ -41,6 +42,10 @@ export function toTiles({
       }),
       id: product.id,
       action: createElement(FavoriteButton, { id: product.id }),
+      rating:
+        product.rating?.enabled && product.rating.count >= 3 && product.rating.average !== null
+          ? ratingNumber(product.rating.average)
+          : undefined,
       name: product.name,
       image: product.image ?? undefined,
       href: `/p/${encodeURIComponent(product.id)}${search.size ? `?${search}` : ""}`,

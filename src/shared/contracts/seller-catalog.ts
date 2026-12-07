@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CatalogImage, CatalogTile } from "./catalog";
 import { cropPositionContract } from "./media";
+import type { Rating } from "./reviews";
 
 const id = z.string().min(1).max(120);
 const integer = z.number().int().nonnegative();
@@ -107,6 +108,8 @@ export type SellerVariant = {
   salePause: number | null;
 };
 export type SellerProductRow = {
+  rating?: Rating;
+  unit?: string;
   id: string;
   name: string;
   image: CatalogImage | null;

@@ -5,6 +5,7 @@ import { media } from "../media/schema";
 export const catalogState = sqliteTable("catalog_state", {
   id: integer("id").primaryKey(),
   version: integer("version").notNull().default(1),
+  reviewsEnabled: integer("reviews_enabled", { mode: "boolean" }).notNull().default(false),
   sellerStockVersion: integer("seller_stock_version").notNull().default(0),
   selectionVersion: integer("selection_version").notNull().default(1),
   currency: text("currency").notNull().default("RUB"),
@@ -103,6 +104,8 @@ export const variants = sqliteTable(
   "variants",
   {
     id: text("id").primaryKey(),
+    ratingCount: integer("rating_count").notNull().default(0),
+    ratingSum: integer("rating_sum").notNull().default(0),
     productId: text("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),

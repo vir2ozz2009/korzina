@@ -9,8 +9,15 @@ import { ApiError } from "../../../src/shared/errors";
 import { documentImage } from "../catalog/images";
 import { mediaJsonSql } from "../catalog/queries";
 import { uncategorizedId } from "../catalog/sale-pause";
+import { ratingFrom } from "../reviews/read";
 
-type Row = Omit<SellerProductRow, "image" | "status"> & { image: string | null; status: SellerProductStatus };
+type Row = Omit<SellerProductRow, "image" | "status" | "rating"> & {
+  image: string | null;
+  status: SellerProductStatus;
+  reviewsEnabled: number;
+  ratingCount: number;
+  ratingSum: number;
+};
 const statusSql = `CASE WHEN NOT p.visible OR NOT p.published OR NOT p.has_catalog_offer THEN 'hidden'
  WHEN p.available_price IS NULL THEN 'unavailable' ELSE 'selling' END`;
 const filters = {
@@ -22,21 +29,25 @@ const filters = {
   hidden: "(NOT p.visible OR NOT p.published OR NOT p.has_catalog_offer)",
   uncategorized: "p.category_id='__uncategorized__'",
 };
-const summary = `SELECT p.id,p.name,p.revision,p.sale_pause AS salePause,${statusSql} AS status,
+const summary = `SELECT (SELECT name FROM variants WHERE product_id=p.id ORDER BY position,id LIMIT 1) AS unit, rs.enabled AS reviewsEnabled,coalesce(rt.count,0) AS ratingCount,coalesce(rt.sum,0) AS ratingSum,p.id,p.name,p.revision,p.sale_pause AS salePause,${statusSql} AS status,
   (SELECT min(v.price_minor) FROM variants v WHERE v.product_id=p.id) AS priceMinor,
   (SELECT count(*) FROM variants v WHERE v.product_id=p.id) AS variantCount,
   (SELECT min(v.stock) FROM variants v WHERE v.product_id=p.id AND v.visible=1 AND v.stock>0) AS stock,
   (SELECT ${mediaJsonSql} FROM product_photos pp JOIN media m ON m.id=pp.media_id
     WHERE pp.product_id=p.id AND m.ready=1 AND m.status='attached' ORDER BY pp.position LIMIT 1) AS image
-  FROM products p`;
+  FROM products p LEFT JOIN review_totals rt ON rt.product_id=p.id CROSS JOIN review_state rs`;
 
-export function catalogVersion(storage: DurableObjectStorage) {
+export function sellerCatalogVersion(storage: DurableObjectStorage) {
   return storage.sql
     .exec<{
       version: number;
-    }>(`SELECT version+seller_stock_version+coalesce((SELECT max(number) FROM orders),0) AS version
-       FROM catalog_state WHERE id=1`)
-    .one().version;
+      ratingRevision: string;
+    }>(`SELECT version+seller_stock_version+coalesce((SELECT max(number) FROM orders),0) AS version,
+ (SELECT revision||'.'||version FROM review_state WHERE id=1) AS ratingRevision FROM catalog_state WHERE id=1`)
+    .one();
+}
+export function catalogVersion(storage: DurableObjectStorage) {
+  return sellerCatalogVersion(storage).version;
 }
 
 function fromCursor(encoded: string, scope: string, version: number) {
@@ -96,10 +107,13 @@ export function sellerProducts(
   const rows = storage.sql
     .exec<Row>(`${summary} WHERE ${filtersSql.join(" AND ")} ORDER BY p.id LIMIT ?`, ...params, pageSize + 1)
     .toArray();
-  const items: SellerProductRow[] = rows.slice(0, pageSize).map(({ image, ...row }) => ({
-    ...row,
-    image: documentImage(image, shopId),
-  }));
+  const items: SellerProductRow[] = rows
+    .slice(0, pageSize)
+    .map(({ image, reviewsEnabled, ratingCount, ratingSum, ...row }) => ({
+      rating: ratingFrom(Boolean(reviewsEnabled), ratingCount, ratingSum),
+      ...row,
+      image: documentImage(image, shopId),
+    }));
   return {
     items,
     nextCursor:
@@ -110,7 +124,9 @@ export function sellerProducts(
 }
 
 export function sellerProduct(storage: DurableObjectStorage, shopId: string, id: string): SellerProduct {
-  type ProductRow = Omit<SellerProduct, "variants" | "photos" | "recommendationIds"> & { recommendationIds: string };
+  type ProductRow = Omit<SellerProduct, "variants" | "photos" | "recommendationIds" | "rating"> & {
+    recommendationIds: string;
+  };
   const [product] = storage.sql
     .exec<ProductRow>(
       `SELECT p.id,p.name,p.description,p.ingredients,p.storage_notes AS storageNotes,

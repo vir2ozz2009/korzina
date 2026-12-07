@@ -3,6 +3,7 @@ import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import type { SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { loadSellerMaterials } from "../../../materials";
+import { loadSellerReviews } from "../../../reviews";
 import { useCatalogAccess } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
 import { GroupRoute, ProductRoute } from "./CatalogEditorRoutes";
@@ -11,6 +12,7 @@ import { CatalogProducts } from "./CatalogProducts";
 import { Showcase } from "./Showcase";
 import { ShowcaseCategories } from "./ShowcaseCategories";
 
+const Reviews = lazy(() => loadSellerReviews().then((m) => ({ default: m.SellerReviews })));
 const MaterialRoutes = lazy(() => loadSellerMaterials().then((m) => ({ default: m.MaterialRoutes })));
 
 export function CatalogContent({
@@ -24,7 +26,7 @@ export function CatalogContent({
   promoZone,
 }: {
   store: string;
-  type: "products" | SellerGroupKind | "showcase" | "home-categories" | "collections" | "banners";
+  type: "reviews" | "products" | SellerGroupKind | "showcase" | "home-categories" | "collections" | "banners";
   id?: string;
   frame: CatalogFrame;
   storefront: string;
@@ -64,6 +66,14 @@ export function CatalogContent({
       </Suspense>
     ) : (
       frame(<EmptyState title="Недостаточно прав" />)
+    );
+  if (type === "reviews")
+    return canWrite ? (
+      <Suspense fallback={null}>
+        <Reviews store={store} account={account} frame={frame} />
+      </Suspense>
+    ) : (
+      frame(<EmptyState title="Нет доступа к отзывам" />)
     );
   if (type === "showcase") return <Showcase store={store} canWrite={canWrite} frame={withAccess} />;
   if (type === "home-categories")

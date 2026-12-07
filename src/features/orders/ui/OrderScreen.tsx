@@ -20,6 +20,7 @@ import { StatusPill } from "../../../ui/StatusPill";
 import { PurchaseTotals } from "../../checkout";
 import { ContactSheet } from "../../contact";
 import { BuyerEditEntry, TimeControls } from "../../order-changes";
+import { OrderReview } from "../../reviews";
 import { useBuyerOrder } from "../api";
 import { buyerStageLabel } from "./active-orders";
 import { CancelOrderSheet } from "./CancelOrderSheet";
@@ -158,21 +159,23 @@ export function OrderScreen() {
             />
           )}
           {order.adjustments?.some((a) => a.kind === "favorite_product") ? (
-            <FavoriteOrderSnapshot order={order} />
+            <FavoriteOrderSnapshot order={order} lineAfter={(line) => <OrderReview number={number} line={line} />} />
           ) : (
             <Card className="space-y-3">
               <h2 className="text-title-3">Состав заказа</h2>
               {order.lines.map((line) => (
-                <ProductRow
-                  key={orderLineKey(line)}
-                  name={line.name}
-                  unit={line.unit}
-                  image={line.image ?? undefined}
-                  quantity={line.quantity}
-                  amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, order.adjustments)}
-                  currency={order.currency}
-                  variant="order"
-                />
+                <div key={orderLineKey(line)} className="space-y-3">
+                  <ProductRow
+                    name={line.name}
+                    unit={line.unit}
+                    image={line.image ?? undefined}
+                    quantity={line.quantity}
+                    amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, order.adjustments)}
+                    currency={order.currency}
+                    variant="order"
+                  />
+                  <OrderReview number={number} line={line} />
+                </div>
               ))}
             </Card>
           )}

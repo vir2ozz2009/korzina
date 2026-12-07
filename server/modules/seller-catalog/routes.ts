@@ -26,7 +26,7 @@ import { readsSellerCatalog, writesSellerCatalog } from "./access";
 import { confirmCatalogStock, runCatalogBulk } from "./bulk";
 import { sellerGroup, sellerGroups } from "./groups-read";
 import { deleteGroup, reorderCategories, saveGroup } from "./groups-write";
-import { catalogVersion, sellerProduct, sellerProducts } from "./products-read";
+import { catalogVersion, sellerCatalogVersion, sellerProduct, sellerProducts } from "./products-read";
 import { copySellerProduct, saveSellerProduct } from "./products-write";
 
 type CatalogEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { seller: Seller; canWrite: boolean } };
@@ -63,10 +63,18 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
     return c.json({ ...savedRevision(c.env.storage, "home_sections"), sections: readHomeSections(c.env.storage) });
   })
   .get("/products", zValidator("query", sellerProductQuery, validationFailure), (c) => {
-    const revision = catalogVersion(c.env.storage);
-    if (c.req.query("rev") === String(revision) && !c.req.valid("query").cursor)
-      return c.json({ revision, unchanged: true as const });
-    return c.json({ revision, ...sellerProducts(c.env.storage, c.env.shop.id, c.req.valid("query"), revision) });
+    const { version: revision, ratingRevision } = sellerCatalogVersion(c.env.storage);
+    if (
+      c.req.query("rev") === String(revision) &&
+      (c.req.query("ratingRev") ?? "0.0") === ratingRevision &&
+      !c.req.valid("query").cursor
+    )
+      return c.json({ revision, ratingRevision, unchanged: true as const });
+    return c.json({
+      revision,
+      ratingRevision,
+      ...sellerProducts(c.env.storage, c.env.shop.id, c.req.valid("query"), revision),
+    });
   })
   .get("/products/:id", idParam, (c) => c.json(sellerProduct(c.env.storage, c.env.shop.id, c.req.valid("param").id)))
   .get("/groups/:kind", zValidator("param", sellerGroupListParams, validationFailure), (c) =>
