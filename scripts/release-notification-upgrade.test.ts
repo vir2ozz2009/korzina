@@ -34,6 +34,9 @@ it("permits the immutable old sender's explicit known-failure retry without dupl
     old.recover();
     await old.run(now + 20000);
     expect(old.sent).toHaveLength(2);
+    expect(
+      db.prepare("SELECT COUNT(*) AS n FROM workday_notice WHERE kind='new' AND legacy_event IS NULL").get(),
+    ).toEqual({ n: 1 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM order_notification_outbox").get()).toEqual({ n: 0 });
     expect(db.prepare("SELECT outcome FROM workday_notice_delivery WHERE event='new:1:seller'").get()).toEqual({
       outcome: "unknown",

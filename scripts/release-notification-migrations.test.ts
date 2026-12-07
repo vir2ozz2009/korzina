@@ -30,6 +30,13 @@ it("keeps the original incompatible candidate blocked and permits the reviewed m
       process.cwd(),
     ),
   ).toThrow();
+  expect(() =>
+    compareMigrationRevisions(
+      "a27e25f5039ceea95ad6894a37fbf9250c22194c",
+      "8158432263d21f51e9021a7348e8f490539ba995",
+      process.cwd(),
+    ),
+  ).toThrow();
   expect(notificationRuntimeMatches(read)).toBe(true);
   expect(() => assertCompatibleMigrations(previous, files, context)).not.toThrow();
   expect(() => assertCompatibleMigrations(previous, files, { ...context, notificationRuntime: false })).toThrow();
@@ -43,7 +50,7 @@ it("keeps the original incompatible candidate blocked and permits the reviewed m
     expect(() => assertCompatibleMigrations(previous, renamed, context)).toThrow();
   }
   expect(() =>
-    assertCompatibleMigrations(previous, { ...files, "0054_bad.sql": "DELETE FROM orders;" }, context),
+    assertCompatibleMigrations(previous, { ...files, "0055_bad.sql": "DELETE FROM orders;" }, context),
   ).toThrow();
 });
 

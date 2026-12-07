@@ -379,6 +379,13 @@
       "when": 1796667600000,
       "tag": "0053_notification_claim_cursor",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1796669400000,
+      "tag": "0054_notification_retry_identity",
+      "breakpoints": true
     }
   ]
 }

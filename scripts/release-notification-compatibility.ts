@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 
-// The immutable old Worker is safe only with all three reviewed migrations and the matching runtime.
+// The immutable old Worker is safe only with all four reviewed migrations and the matching runtime.
 // The workflow still authorizes the exact candidate SHA and its successful Demo smoke.
 export const notificationMigrationDigests: Record<string, string> = {
   "0051_order_notifications.sql": "ee1990899c73f5405ae78264bd013c2493691e19a06117c228e9de683e4a3e68",
   "0052_notification_rollback.sql": "a76520a4ebec136be34b03225a6d6940796f2c493ad7e09b1c85547e2226fa23",
   "0053_notification_claim_cursor.sql": "77652f7888eb1c7234281f4f8f05a3af8423ed28a02e2c5923e20928194de891",
+  "0054_notification_retry_identity.sql": "b8c5ff7170bc2913a555e7fb99f3a7d6e7141efe2dfa3a95e6d06a43d90be858",
 };
 const runtimeDigests: Record<string, string> = {
   "server/modules/seller-orders/notification-delivery.ts":
@@ -27,8 +28,8 @@ const runtimeDigests: Record<string, string> = {
   "server/modules/regular-orders/training.ts": "614a662451bc1b419476daec13bd6f048a1774535d759b38f5c8af14fce78729",
   "server/modules/personal-offers/notification.ts": "13b643b07f0687839d4ab2eeece931823862e73d998a400003ce364af38704bc",
   "server/backup/recovery-snapshot.ts": "c64e2acaba4bc7fcdd1979536157811f359016f039bf4d5b2342412a90888d84",
-  "server/shop/migrations/index.ts": "e26824d7c1af141fb19e84e44ad35de4cadd833dbf86c322cfdf54c7e8f9565f",
-  "server/shop/migrations/meta/_journal.json": "a83cf7c719122aeb9bb100a2bb2784214b42247cf07df459b8990a5fe6b09435",
+  "server/shop/migrations/index.ts": "fc887f0f032fc34d1f3cd8d697eab8fed18eaa39e7ae43577fe149f868e2044f",
+  "server/shop/migrations/meta/_journal.json": "d0e85751e3818cafad5b57f9e440283c35e0da5e1adbaa2e3f66a6f8c7f6f10f",
 };
 export function notificationRuntimeMatches(read: (path: string) => string): boolean {
   try {

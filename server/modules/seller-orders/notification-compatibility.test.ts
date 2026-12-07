@@ -174,3 +174,48 @@ it("recovery suppresses the new waiting marker and preserves unknown without cha
     );
   });
 });
+
+it("the old sender's explicit retry keeps the original identity when legacy_event is omitted", async () => {
+  const { number } = await notificationFixture();
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    const now = Date.now();
+    buyerNotice(storage, number, "retry-identity", "paid", now);
+    storage.sql.exec(
+      "INSERT INTO workday_notice_delivery(event,recipient,due_at) VALUES('retry-identity',?,?)",
+      telegramBuyer,
+      now,
+    );
+    ensureLegacyNotification(storage, "retry-identity", telegramBuyer, now);
+    const row = storage.sql
+      .exec<{
+        event_key: string;
+        kind: string;
+        order_number: number;
+        recipient: string;
+        amount: number;
+        currency: string;
+      }>(
+        "SELECT event_key,kind,order_number,recipient,amount,currency FROM order_notification_outbox WHERE legacy_event='retry-identity'",
+      )
+      .one();
+    storage.sql.exec("DELETE FROM order_notification_outbox WHERE event_key=?", row.event_key);
+    // The old code retries only after a confirmed retryable API failure, with these exact columns.
+    storage.sql.exec(
+      "INSERT INTO order_notification_outbox(event_key,kind,order_number,recipient,amount,currency,due_at,attempts) VALUES(?,?,?,?,?,?,?,1)",
+      row.event_key,
+      row.kind,
+      row.order_number,
+      row.recipient,
+      row.amount,
+      row.currency,
+      now + 10000,
+    );
+    expect(storage.sql.exec("SELECT id FROM workday_notice WHERE id=?", row.event_key).toArray()).toEqual([]);
+    expect(
+      storage.sql.exec("SELECT outcome,attempts FROM workday_notice_delivery WHERE event='retry-identity'").one(),
+    ).toEqual({ outcome: "queued", attempts: 1 });
+    expect(
+      storage.sql.exec("SELECT legacy_event FROM order_notification_outbox WHERE event_key=?", row.event_key).one(),
+    ).toEqual({ legacy_event: "retry-identity" });
+  });
+});
