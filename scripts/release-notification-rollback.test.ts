@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { adoptLegacyNotifications } from "../server/modules/seller-orders/notification-compatibility";
 import {
@@ -111,6 +112,42 @@ it("does not intercept current-runtime claims, including an explicit retry of th
       expect(db.prepare("SELECT COUNT(*) AS n FROM order_notification_outbox").get()).toEqual({ n: 0 });
       if (attempt === 0) db.exec("UPDATE workday_notice_delivery SET outcome=NULL WHERE event='current'");
     }
+  } finally {
+    db.close();
+  }
+});
+
+it("preserves every existing table column, terminal claims and named old writes through 0052", async () => {
+  const { db, old } = fixture(false);
+  try {
+    db.exec(
+      "INSERT INTO settings VALUES('preserve','keep'); INSERT INTO sessions VALUES('fixture-hash','fixture','guest',9999999999999); INSERT INTO carts(customer,lines) VALUES('fixture','[]'); INSERT INTO media(id,owner,purpose,status,ready,bytes,mime,request_key,fingerprint,created_at) VALUES('photo','seller:fixture','product','attached',1,100,'image/webp','fixture','fixture',1)",
+    );
+    notice(db, "sent");
+    notice(db, "unknown");
+    db.exec("UPDATE workday_notice_delivery SET outcome=event");
+    const quote = (s: string) => `"${s.replaceAll('"', '""')}"`;
+    const tables = db
+      .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .all() as { name: string }[];
+    const before = tables.map(({ name }) => {
+      const columns = (db.prepare(`PRAGMA table_info(${quote(name)})`).all() as { name: string }[]).map((c) =>
+        quote(c.name),
+      );
+      const sql = `SELECT ${columns.join(",")} FROM ${quote(name)} ORDER BY ${columns.join(",")}`;
+      return { sql, rows: db.prepare(sql).all() };
+    });
+    db.exec(readFileSync("server/shop/migrations/0052_notification_rollback.sql", "utf8"));
+    for (const table of before) expect(db.prepare(table.sql).all()).toEqual(table.rows);
+    db.exec(
+      "UPDATE orders SET status='accepted',version=version+1 WHERE number=1; UPDATE carts SET revision=revision+1 WHERE customer='fixture'",
+    );
+    await old.run(now);
+    expect(old.sent).toHaveLength(0);
+    expect(db.prepare("SELECT id,status FROM media").all()).toEqual([{ id: "photo", status: "attached" }]);
+    expect(db.prepare("SELECT token_hash FROM sessions").all()).toEqual([{ token_hash: "fixture-hash" }]);
+    expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
   } finally {
     db.close();
   }

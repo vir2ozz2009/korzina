@@ -4,11 +4,11 @@ import { stripTypeScriptTypes } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { runInNewContext } from "node:vm";
 
-export const previousNotificationSha = "a27e25f5039ceea95ad6894a37fbf9250c22194c";
-export const gitNotificationFile = (path: string) =>
+const previousNotificationSha = "a27e25f5039ceea95ad6894a37fbf9250c22194c";
+const gitNotificationFile = (path: string) =>
   execFileSync("git", ["show", `${previousNotificationSha}:${path}`], { encoding: "utf8" });
 
-export function sqliteNotificationStorage(db: DatabaseSync) {
+function sqliteNotificationStorage(db: DatabaseSync) {
   let transaction = 0;
   return {
     sql: {
@@ -38,7 +38,7 @@ export function sqliteNotificationStorage(db: DatabaseSync) {
 
 // Run the immutable previous dispatchers and renderers, not rewritten versions of their SQL.
 // Only Telegram/platform I/O and unrelated formatting/scheduling use synthetic fixtures.
-export function previousNotificationDispatcher(storage: DurableObjectStorage) {
+function previousNotificationDispatcher(storage: DurableObjectStorage) {
   class RetryableTelegramError extends Error {
     retryable = true;
     retryAfterMs = 0;

@@ -13,7 +13,7 @@ export function expandStockNotices(storage: DurableObjectStorage) {
       >;
       for (const [variant, notice] of Object.entries(notices))
         storage.sql.exec(
-          "INSERT OR IGNORE INTO workday_notice(id,kind,product_id,variant_id,variant,remaining,created_at,expires_at,revision) VALUES(?,'stock',?,?,?,0,?,?,?)",
+          "INSERT OR IGNORE INTO workday_notice(id,kind,product_id,variant_id,variant,remaining,created_at,expires_at,revision) SELECT ?,'stock',?,?,?,0,?,?,? WHERE NOT EXISTS(SELECT 1 FROM workday_notice WHERE id=?)",
           notice.id,
           product.id,
           variant,
@@ -21,6 +21,7 @@ export function expandStockNotices(storage: DurableObjectStorage) {
           notice.at,
           notice.at + 86400000,
           notice.revision,
+          `stock-zero:${variant}:${notice.revision}`,
         );
       storage.sql.exec("UPDATE products SET stock_notices=NULL WHERE id=?", product.id);
     }

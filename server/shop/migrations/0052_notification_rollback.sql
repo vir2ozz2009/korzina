@@ -99,11 +99,13 @@ WHEN EXISTS(SELECT 1 FROM workday_notice WHERE id=NEW.event AND legacy_event IS 
  WHERE event=(SELECT legacy_event FROM workday_notice WHERE id=NEW.event) AND recipient=NEW.recipient;
 END;
 --> statement-breakpoint
--- Zero-stock identities also need a queue entry when the old Worker owns the alarm.
-CREATE TRIGGER notification_legacy_zero_stock AFTER UPDATE OF stock_notices ON products
-WHEN NEW.stock_notices IS NOT NULL BEGIN
- INSERT OR IGNORE INTO workday_notice(id,kind,product_id,variant_id,variant,remaining,created_at,expires_at,revision)
- SELECT json_extract(j.value,'$.id'),'stock',NEW.id,j.key,json_extract(j.value,'$.variant'),0,
- json_extract(j.value,'$.at'),json_extract(j.value,'$.at')+86400000,json_extract(j.value,'$.revision')
- FROM json_each(NEW.stock_notices) j;
+-- Keep the previous version's >5 to zero crossing, without parsing stock JSON on checkout.
+DROP TRIGGER workday_notice_stock;
+--> statement-breakpoint
+CREATE TRIGGER workday_notice_stock AFTER UPDATE OF stock ON variants
+WHEN OLD.stock>5 AND NEW.stock BETWEEN 0 AND 5 AND NEW.visible=1 AND NEW.product_available=1 BEGIN
+ INSERT INTO workday_notice(id,kind,product,variant,remaining,expires_at,created_at,product_id,variant_id,revision)
+ VALUES(CASE WHEN NEW.stock=0 THEN 'stock-zero:'||NEW.id||':'||NEW.stock_revision ELSE 'stock:'||lower(hex(randomblob(16))) END,
+ 'stock',NULL,NEW.name,NEW.stock,unixepoch('subsec')*1000+86400000,unixepoch('subsec')*1000,NEW.product_id,NEW.id,NEW.stock_revision)
+ ON CONFLICT(id) DO NOTHING;
 END;

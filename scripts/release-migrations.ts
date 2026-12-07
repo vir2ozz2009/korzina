@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
 
 const filename = /^(\d{4})_[a-zA-Z0-9_-]+\.sql$/;
@@ -61,7 +62,7 @@ export function assertCompatibleJournals(
   }
 }
 
-type MigrationContext = { kind: "shop" | "platform"; candidateSha: string };
+type MigrationContext = { kind: "shop" | "platform"; candidateSha: string; notificationRuntime?: boolean };
 // Reviewed regular-order triggers/index replacement; never authorize arbitrary DDL.
 const regularCandidate = "7e059cfe523156ed9f6c947416fa48fd9aeebf81";
 const regularShopDigests: Record<string, string> = {
@@ -108,6 +109,13 @@ export function assertCompatibleMigrations(
       ([name, digest]) =>
         typeof next[name] === "string" && createHash("sha256").update(next[name]).digest("hex") === digest,
     );
+  const compatibleNotifications =
+    context?.kind === "shop" &&
+    context.notificationRuntime &&
+    Object.entries(notificationMigrationDigests).every(
+      ([name, digest]) =>
+        typeof next[name] === "string" && createHash("sha256").update(next[name]).digest("hex") === digest,
+    );
   // Only a throwaway empty schema is used. This never opens a production DB.
   const db = new DatabaseSync(":memory:");
   try {
@@ -145,6 +153,10 @@ export function assertCompatibleMigrations(
         name === reviewsShop &&
         createHash("sha256").update(next[name]).digest("hex") === reviewsShopDigest
       ) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (compatibleNotifications && Object.hasOwn(notificationMigrationDigests, name)) {
         db.exec(next[name]);
         continue;
       }
@@ -212,7 +224,12 @@ export function compareMigrationRevisions(previous: string, next: string, cwd: s
     };
     const a = load(previous);
     const b = load(next);
-    assertCompatibleMigrations(a.files, b.files, { kind, candidateSha: next });
+    const notificationRuntime =
+      kind === "shop" &&
+      !a.files["0051_order_notifications.sql"] &&
+      !!b.files["0052_notification_rollback.sql"] &&
+      notificationRuntimeMatches((path) => git("show", `${next}:${path}`));
+    assertCompatibleMigrations(a.files, b.files, { kind, candidateSha: next, notificationRuntime });
     assertCompatibleJournals(a.journal, b.journal, a.files, b.files);
   }
 }
