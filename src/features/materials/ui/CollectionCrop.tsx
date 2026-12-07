@@ -33,7 +33,8 @@ export function CollectionCrop({
     : { x: g.width - WIDTH, y: g.height - HEIGHT };
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const previous = useRef<{ x: number; y: number; distance: number } | null>(null);
-  const zoom = (n: number) => setCrop((c) => ({ ...c, scale: Math.min(3, Math.max(0.1, n)) }));
+  const zoom = (update: (scale: number) => number) =>
+    setCrop((c) => ({ ...c, scale: Math.min(3, Math.max(0.1, update(c.scale))) }));
   const sample = () => {
     const list = [...pointers.current.values()];
     if (!list.length) return null;
@@ -66,7 +67,7 @@ export function CollectionCrop({
             const next = sample(),
               old = previous.current;
             if (next && old) {
-              if (next.distance && old.distance) zoom((crop.scale * next.distance) / old.distance);
+              if (next.distance && old.distance) zoom((scale) => (scale * next.distance) / old.distance);
               else
                 setCrop((c) => ({
                   ...c,
@@ -82,11 +83,15 @@ export function CollectionCrop({
         />
       </div>
       <fieldset className="crop-accessible flex flex-wrap justify-center gap-2" aria-label="Масштаб">
-        <IconButton aria-label="Уменьшить фото" disabled={crop.scale <= 0.1} onClick={() => zoom(crop.scale - 0.1)}>
+        <IconButton
+          aria-label="Уменьшить фото"
+          disabled={crop.scale <= 0.1}
+          onClick={() => zoom((scale) => scale - 0.1)}
+        >
           <Minus size={20} />
         </IconButton>
         <output className="self-center text-label">{percent.format(crop.scale)}</output>
-        <IconButton aria-label="Увеличить фото" disabled={crop.scale >= 3} onClick={() => zoom(crop.scale + 0.1)}>
+        <IconButton aria-label="Увеличить фото" disabled={crop.scale >= 3} onClick={() => zoom((scale) => scale + 0.1)}>
           <Plus size={20} />
         </IconButton>
       </fieldset>
