@@ -75,12 +75,6 @@ export function RegularCart({ revision, disabled }: { revision: number; disabled
     </>
   );
 }
-// HOME-QUICK: the home shortcut opens the profile with #regular and focuses this area once.
-function focusRegular(node: HTMLDivElement | null) {
-  if (!node || window.location.hash !== "#regular") return;
-  node.scrollIntoView({ block: "center" });
-  node.focus({ preventScroll: true });
-}
 export function RegularProfile() {
   const query = useRegular(),
     command = useRegularCommand(),
@@ -111,12 +105,7 @@ export function RegularProfile() {
     );
   return (
     <>
-      <Card
-        id="regular"
-        tabIndex={-1}
-        ref={focusRegular}
-        className="ro-profile-regular outline-none [&_.ro-heading]:items-start [&_.ro-heading>div]:min-w-0"
-      >
+      <Card className="ro-profile-regular [&_.ro-heading]:items-start [&_.ro-heading>div]:min-w-0">
         {state.enabled && (
           <>
             <div className="ro-heading flex items-center gap-2.5">

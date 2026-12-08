@@ -1,4 +1,3 @@
-export { useCashbackBalance } from "./api";
 export { SellerCashbackEntry } from "./seller-entry";
 export { storeCashbackAttempt } from "./session";
 export { CartCashback } from "./ui/CartCashback";

@@ -13,8 +13,6 @@ export interface HomeViewProps {
   products: (ProductTileProps & { id: string })[];
   moreProducts?: ReactNode;
   banners?: ReactNode;
-  /** HOME-QUICK: personal shortcuts between banners and categories. */
-  quick?: ReactNode;
   collections?: ReactNode;
   brands: { id: string; name: string; image?: ProductImageValue | null }[];
 }
@@ -22,7 +20,6 @@ export interface HomeViewProps {
 export function HomeView({
   categories,
   banners,
-  quick,
   collections,
   products,
   brands,
@@ -33,7 +30,6 @@ export function HomeView({
   return (
     <div className="home14 home-cat space-y-3">
       {banners}
-      {quick}
       {categories.length > 0 && (
         <section className="space-y-2">
           <SectionHeader title="Категории" href="/categories" />

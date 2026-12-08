@@ -16,7 +16,6 @@ import { HomeView } from "./HomeView";
 import { OrderingBanner } from "./OrderingBanner";
 import { toTiles } from "./toTiles";
 
-const QuickButtons = lazy(() => import("./QuickButtons").then((module) => ({ default: module.QuickButtons })));
 const VariantsSheet = lazy(() => import("./VariantsSheet").then((module) => ({ default: module.VariantsSheet })));
 
 export function HomeScreen() {
@@ -77,11 +76,6 @@ export function HomeScreen() {
           <HomeView
             key="catalog"
             banners={materialSlots?.banners}
-            quick={
-              <Suspense fallback={null}>
-                <QuickButtons />
-              </Suspense>
-            }
             collections={materialSlots?.collections}
             allProductsHref="/catalog"
             categories={(document?.categories ?? [])
