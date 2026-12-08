@@ -1,17 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarDays, CirclePlus, Heart, RotateCcw, Star } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { errorKind } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
+import { buyerOrderSearch } from "../../../shared/shop-api";
 import { hasBuyerMarker } from "../../../shared/shop-session";
 import { interactive } from "../../../ui/interactive";
 import { useCashbackBalance } from "../../cashback";
 import { useContact } from "../../contact";
 import { usePublicTerms } from "../../favorite-product";
 import { useFavorites } from "../../favorites";
-import { RepeatSheet, useActiveOrders } from "../../orders";
+import { useActiveOrders } from "../../orders";
 import { useRegular } from "../../regular-orders";
 import { type QuickKey, quickKeys } from "./quick-keys";
 
@@ -27,7 +28,6 @@ export function QuickButtons() {
   const terms = usePublicTerms();
   const favorites = useFavorites();
   const regular = useRegular(telegram);
-  const [repeat, setRepeat] = useState(false);
   const navigate = useNavigate();
 
   const denied = orders.isError && errorKind(orders.error) === "access";
@@ -44,7 +44,18 @@ export function QuickButtons() {
   if (!keys.length) return null;
 
   const buttons: Record<QuickKey, { label: ReactNode; icon: ReactNode; open: () => void }> = {
-    repeat: { label: "Повторить заказ", icon: <RotateCcw {...icon} />, open: () => setRepeat(true) },
+    repeat: {
+      label: "Повторить заказ",
+      icon: <RotateCcw {...icon} />,
+      // The order screen opens its existing repeat sheet for ?repeat=1.
+      open: () =>
+        last &&
+        void navigate({
+          to: "/orders/$number",
+          params: { number: String(last.number) },
+          search: (previous) => ({ ...buyerOrderSearch(previous), repeat: "1" as const }),
+        }),
+    },
     cashback: {
       label: (
         <>
@@ -72,26 +83,23 @@ export function QuickButtons() {
     },
   };
   return (
-    <>
-      <nav
-        aria-label="Быстрые разделы"
-        data-scroll-restoration-id="home-quick"
-        className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {keys.map((key) => (
-          <button
-            key={key}
-            type="button"
-            data-quick={key}
-            onClick={buttons[key].open}
-            className={`${interactive} flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill bg-card px-3.5 text-label`}
-          >
-            {buttons[key].icon}
-            {buttons[key].label}
-          </button>
-        ))}
-      </nav>
-      {repeat && last && <RepeatSheet number={last.number} currency={last.currency} close={() => setRepeat(false)} />}
-    </>
+    <nav
+      aria-label="Быстрые разделы"
+      data-scroll-restoration-id="home-quick"
+      className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {keys.map((key) => (
+        <button
+          key={key}
+          type="button"
+          data-quick={key}
+          onClick={buttons[key].open}
+          className={`${interactive} flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill bg-card px-3.5 text-label`}
+        >
+          {buttons[key].icon}
+          {buttons[key].label}
+        </button>
+      ))}
+    </nav>
   );
 }
