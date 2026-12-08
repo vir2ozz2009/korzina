@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390"><title>П4 · Пустая корзина</title>
+
+</head>
+<body>
+
+
+
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#292929}
+a{color:#292929;text-decoration:none}a:hover{color:#000}
+button{font-family:inherit;border:0;cursor:pointer;color:inherit}
+.t{background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.ph{position:relative;aspect-ratio:1/1}.ph img{width:100%;height:100%;display:block}
+.bdg{position:absolute;left:8px;top:8px;border-radius:9px;background:#ff335f;color:#fff;font-size:12px;font-weight:600;padding:3px 7px}
+.bd{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px}
+.nm{height:36px;font-size:14px;line-height:18px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.un{height:18px;font-size:13px;color:#77777f;display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.row{height:44px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
+.rb{width:44px;height:44px;border-radius:50%;background:#fff0f4;color:#ff335f;display:flex;align-items:center;justify-content:center;flex:none}
+.stp{flex:1;height:44px;border-radius:999px;background:#ff335f;color:#fff;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px}
+.stp button{width:44px;height:44px;background:transparent;color:#fff;font-size:22px}
+.pb{flex:1;height:44px;border-radius:999px;background:#fff0f4;color:#292929;display:flex;align-items:center;justify-content:center;gap:4px;font-size:16px;font-weight:700}
+.chip{height:40px;border-radius:999px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}
+.ib{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+
+.p{display:flex;flex-direction:column;gap:4px;min-width:0}
+.p.card{background:#fff;border-radius:20px;overflow:hidden;gap:0}
+.p.card .tx{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px}
+.p .tx{display:flex;flex-direction:column;gap:4px}
+.pp{position:relative;aspect-ratio:1/1;background:#fff;overflow:hidden}
+.p:not(.card) .pp{border-radius:20px;margin-bottom:4px}
+.pp img{width:100%;height:100%;display:block}
+.pr2{height:22px;display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-size:17px;font-weight:700}
+.add0{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:#fff;color:#ff335f;box-shadow:0 2px 8px rgb(0 0 0 / .12);display:flex;align-items:center;justify-content:center}
+.add1{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:#ff335f;color:#fff;box-shadow:0 2px 8px rgb(0 0 0 / .12);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+.addx{position:absolute;left:8px;right:8px;bottom:8px;height:44px;border-radius:999px;background:#ff335f;color:#fff;box-shadow:0 2px 8px rgb(0 0 0 / .12);display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.addx button{width:44px;height:44px;background:transparent;color:#fff;font-size:22px}
+.sc{height:44px;border-radius:999px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}
+.sc small{font-size:13px;color:#ff335f;font-weight:600}
+</style>
+
+<div style="width:390px;min-height:620px;background:#f3f3f3;position:relative;box-sizing:border-box;">
+<div style="padding:0 12px 24px;display:flex;flex-direction:column;gap:14px"><header style="display:flex;align-items:center;gap:6px;height:56px"><button aria-label="Назад" style="width:44px;height:44px;background:transparent;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1 style="flex:1;margin:0;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Корзина</h1></header><div style="padding:48px 16px 8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><span style="width:64px;height:64px;border-radius:50%;background:#fff0f4;color:#ff335f;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4h2l2.4 11h11l2-8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span><b style="font-size:20px;margin-top:8px">Корзина пуста</b><span style="font-size:14px;color:#77777f">Начните с того, что покупали раньше</span></div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><a href="#" class="sc" style="padding-left:6px"><span style="display:flex"><img src="img/tomato.webp" alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:0px;object-fit:cover;background:#f3f3f3"><img src="img/milk.webp" alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-10px;object-fit:contain;background:#f3f3f3"><img src="img/cro.webp" alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-10px;object-fit:cover;background:#f3f3f3"></span>Повторить заказ</a><a href="#" class="sc"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>Избранное</a><a href="#" class="sc"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Скидки</a></div><a href="#" style="height:48px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600">На главную</a></div>
+</div>
+
+
+</body>
+</html>
