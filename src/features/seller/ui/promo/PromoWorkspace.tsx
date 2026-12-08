@@ -10,6 +10,7 @@ import { Header } from "../../../../ui/Header";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
+import { PromoBroadcast } from "./PromoBroadcast";
 import { PromoActions, PromoCard } from "./PromoCard";
 import { PromoExample } from "./PromoExample";
 import { PromoListSection } from "./PromoListSection";
@@ -185,11 +186,13 @@ export function PromoWorkspace({
       state={{ query: (id ? detail : listState.list) as typeof listState.list }}
       after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
+      {!id && <PromoBroadcast {...{ store, account, permissions }} />}
       {!id && cashbackAllowed && <PromotionPrograms store={store} account={account} open={nav.open} />}
       {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
       {current && (
         <>
           <PromoCard key={`card:${current.id}`} current={current} currency={currency} catalog={catalog.data} />
+          <PromoBroadcast {...{ store, account, permissions, offer: current, currency }} />
           <PromoResults
             key={`results:${current.id}`}
             offer={current}

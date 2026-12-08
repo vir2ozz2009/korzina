@@ -5,6 +5,7 @@ import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import { ListItem } from "../../../../ui/ListItem";
+import { BroadcastEntry, BroadcastScreen } from "../../../broadcasts";
 import { SellerCashbackEntry } from "../../../cashback";
 import { SellerFavoriteEntry } from "../../../favorite-product";
 import { ReferralSellerLink } from "../../../referrals";
@@ -15,6 +16,10 @@ import { useCatalogNav } from "../catalog/navigation";
 import { PromoWorkspace } from "./PromoWorkspace";
 
 export function PromoScreen() {
+  const nav = useCatalogNav();
+  return nav.location.pathname.endsWith("/broadcasts") ? <BroadcastScreen /> : <PromotionScreen />;
+}
+function PromotionScreen() {
   const nav = useCatalogNav();
   const store = nav.params.get("store") ?? undefined;
   const cabinet = useCabinet(store);
@@ -40,6 +45,9 @@ export function PromoScreen() {
   if (!current.promotions)
     return (
       <Screen template="list" header={<Header title="Продвижение" />}>
+        {(current.role === "owner" || current.permissions.includes("publish")) && (
+          <BroadcastEntry open={() => nav.open("/seller/promotions/broadcasts", { store: current.slug })} />
+        )}
         {(current.role === "owner" || current.teamRole === "manager") && (
           <SellerCashbackEntry
             store={current.slug}

@@ -6,6 +6,7 @@ export function DialogContent({
   title,
   description,
   confirm = "Удалить",
+  cancel = "Отмена",
   onConfirm,
   loading = false,
 }: {
@@ -14,6 +15,7 @@ export function DialogContent({
   title: string;
   description: string;
   confirm?: string;
+  cancel?: string;
   onConfirm: () => void;
   loading?: boolean;
 }) {
@@ -44,7 +46,7 @@ export function DialogContent({
       </p>
       <div className="mt-5 grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={loading} onClick={() => onOpenChange(false)} autoFocus>
-          Отмена
+          {cancel}
         </Button>
         <Button loading={loading} onClick={onConfirm}>
           {confirm}

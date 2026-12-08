@@ -1,5 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export { broadcastReceipts, broadcasts } from "../modules/broadcasts/schema";
 export { carts } from "../modules/cart/schema";
 export { cashbackAccounts, cashbackEvents, cashbackOrders } from "../modules/cashback/schema";
 export { brands, catalogState, categories, productPhotos, products, variants } from "../modules/catalog/schema";

@@ -118,7 +118,10 @@ export const mediaRoutes = new Hono<MediaRouterEnv>()
       const result = executeCommand(c.env.storage, c.env.db, `media:${actor.id}`, c.get("command"), () => {
         const record = findMedia(c.env, c.req.param("id"));
         assertRead(actor, record);
-        if (record.purpose === "chat" && (input.action === "attach" || record.status === "attached"))
+        if (
+          (record.purpose === "chat" || record.purpose === "broadcast") &&
+          (input.action === "attach" || record.status === "attached")
+        )
           throw new ApiError("FORBIDDEN", "Фото привязывается к сообщению");
         if (record.purpose === "refund" && (input.action === "attach" || record.status === "attached"))
           throw new ApiError("FORBIDDEN", "QR привязывается к возврату");

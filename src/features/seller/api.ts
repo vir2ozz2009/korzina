@@ -68,6 +68,7 @@ export function useEnterCabinet() {
       }
     },
     onSuccess: async () => {
+      (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
       clearFavoriteAttempt("seller:");
@@ -78,6 +79,8 @@ export function useEnterCabinet() {
         "seller-referrals",
         "seller-cashback-example",
         "seller-favorite",
+        "seller-broadcasts",
+        "broadcast-products",
       ]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
@@ -98,13 +101,20 @@ export function useSellerLogout() {
       await checkResponse(response);
     },
     onSuccess: async () => {
+      (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
       clearFavoriteAttempt("seller:");
       embeddedSession = undefined;
       sellerOrderSearch.clear();
       clearChatDrafts();
-      for (const root of ["seller-cashback", "seller-cashback-example", "seller-favorite"]) {
+      for (const root of [
+        "seller-cashback",
+        "seller-cashback-example",
+        "seller-favorite",
+        "seller-broadcasts",
+        "broadcast-products",
+      ]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }

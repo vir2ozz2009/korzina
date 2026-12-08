@@ -12,6 +12,7 @@ import { schedulePlatformOrders } from "../server/shop/order-projection";
 import { botFixtureKey, setShopBot } from "../server/testing/shop-bot";
 import { weekdays } from "../src/shared/contracts/receiving-time";
 
+import { prepareBroadcastFixture } from "./broadcast-fixture";
 import { prepareReviews } from "./reviews-fixture";
 import { receiveE2eStaffInvite } from "./staff-invite-fixture";
 
@@ -22,6 +23,7 @@ const buyerPath = "/__e2e/test2/buyer";
 const sellerPath = "/__e2e/test2/seller";
 const staffInvitePath = "/__e2e/test2/staff-invite";
 const orderMessagePath = "/__e2e/test2/order-message";
+const broadcastsPath = "/__e2e/test2/broadcasts";
 const reviewsPath = "/__e2e/test2/reviews";
 const workdayPath = "/__e2e/test2/workday";
 const shopStatusPath = "/__e2e/test2/status";
@@ -33,6 +35,10 @@ export class Shop extends Store {
     const actor = await readCustomer(drizzle(this.ctx.storage), request, shopId);
     if (!actor) throw new Error("Missing E2E customer");
     return prepareReviews(this.ctx.storage, actor.subject);
+  }
+  prepareE2eBroadcasts(action: string) {
+    if (!this.isTestShop) throw new Error("Wrong test shop");
+    prepareBroadcastFixture(this.ctx.storage, action);
   }
   private previousSchedule: string | undefined;
 
@@ -145,6 +151,7 @@ export default {
     if (
       url.pathname !== path &&
       url.pathname !== sellerPath &&
+      url.pathname !== broadcastsPath &&
       url.pathname !== buyerPath &&
       url.pathname !== staffInvitePath &&
       url.pathname !== orderMessagePath &&
@@ -198,6 +205,10 @@ export default {
     }
     const namespace = exports.Shop as unknown as DurableObjectNamespace<Shop>;
     const shop = namespace.get(namespace.idFromName(shopId));
+    if (url.pathname === broadcastsPath) {
+      await shop.prepareE2eBroadcasts(await request.text());
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === reviewsPath) return Response.json({ number: await shop.prepareE2eReviews(request) });
     if (url.pathname === buyerPath) {
       const token = newToken();

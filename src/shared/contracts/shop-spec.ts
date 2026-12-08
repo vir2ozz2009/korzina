@@ -18,7 +18,11 @@ export const shopSpec = z.object({
     .describe(
       "Отзывы: настройки доступности и показа комментариев. При копии магазина начать с отзывами выключено, комментариями включено; отзывы, ответы и авторов не переносить.",
     ),
-  media: z.array(mediaSpec).describe("Фото и файлы магазина"),
+  media: z
+    .array(mediaSpec)
+    .describe(
+      "Фото и файлы магазина; broadcast — фото рассылки. История, аудитория, ключи и задания рассылок не импортируются и не копируются",
+    ),
   materials: materialsSpec.optional(),
   catalog: catalogSpec.describe("Каталог товаров, фасовок, категорий и брендов"),
   promotions: z

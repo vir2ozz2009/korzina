@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { handleError, notFound } from "../middleware/errors";
 import { requireFeature } from "../middleware/feature";
 import { customerAuth } from "../modules/auth/routes";
+import { broadcastRoutes } from "../modules/broadcasts/routes";
 import { cartRoutes } from "../modules/cart/routes";
 import { cashbackBuyerRoutes } from "../modules/cashback/buyer-routes";
 import { cashbackSellerRoutes } from "../modules/cashback/routes";
@@ -77,6 +78,7 @@ export function shopRoutes() {
       .route("/", purchaseRoutes)
       .route("/orders/chat", buyerChatRoutes)
       .route("/orders", buyerOrderRoutes)
+      .route("/seller/broadcasts", broadcastRoutes)
       .route("/seller/catalog", sellerCatalogRoutes)
       .route("/seller/orders", sellerOrderRoutes)
       .route("/seller/customers", customerRoutes)

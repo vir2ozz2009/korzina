@@ -13,7 +13,7 @@ export async function cleanupMedia(
     .exec<{ shop: string; id: string }>(
       `SELECT settings.value AS shop, media.id FROM media
        JOIN settings ON settings.key='shop_id'
-       WHERE media.expires_at<=? AND NOT EXISTS(SELECT 1 FROM materials WHERE photo_id=media.id) ORDER BY media.expires_at LIMIT ?`,
+       WHERE media.expires_at<=? AND NOT EXISTS(SELECT 1 FROM materials WHERE photo_id=media.id) AND NOT EXISTS(SELECT 1 FROM broadcasts WHERE photo_id=media.id) ORDER BY media.expires_at LIMIT ?`,
       now,
       batchSize,
     )

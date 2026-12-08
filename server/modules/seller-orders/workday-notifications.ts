@@ -74,14 +74,14 @@ export async function sendWorkdayNotifications(
   cleanupNotificationRecords(storage, now);
   const pending = sql
     .exec<Notice>(
-      "SELECT * FROM workday_notice WHERE expanded=0 AND expires_at>? AND due_at<=? ORDER BY rowid LIMIT 40",
+      "SELECT * FROM workday_notice WHERE expanded=0 AND kind<>'broadcast' AND expires_at>? AND due_at<=? ORDER BY rowid LIMIT 40",
       now,
       now,
     )
     .toArray();
   const hasDue = sql
     .exec(
-      "SELECT 1 FROM workday_notice_delivery WHERE (outcome IS NULL OR outcome='queued') AND due_at<=? LIMIT 1",
+      "SELECT 1 FROM workday_notice_delivery WHERE event NOT IN (SELECT id FROM workday_notice WHERE kind='broadcast') AND (outcome IS NULL OR outcome='queued') AND due_at<=? LIMIT 1",
       now,
     )
     .toArray().length;
@@ -114,7 +114,7 @@ export async function sendWorkdayNotifications(
   }
   const queue = sql
     .exec<Delivery>(
-      `SELECT e.*,d.recipient AS chat,d.attempts,d.bot FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND (d.outcome IS NULL OR d.outcome='queued') AND d.due_at<=? AND e.expires_at>? ORDER BY d.due_at,e.rowid LIMIT 100`,
+      `SELECT e.*,d.recipient AS chat,d.attempts,d.bot FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND e.kind<>'broadcast' AND (d.outcome IS NULL OR d.outcome='queued') AND d.due_at<=? AND e.expires_at>? ORDER BY d.due_at,e.rowid LIMIT 100`,
       now,
       now,
     )
@@ -194,7 +194,7 @@ async function scheduleNotifications(storage: DurableObjectStorage, now: number,
   const next = sql
     .exec<{ due: number | null }>(
       `SELECT MIN(due) AS due FROM (
- SELECT ${missingChannel ? "e.expires_at" : "MAX(d.due_at,?)"} AS due FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND (d.outcome IS NULL OR d.outcome='queued')
+ SELECT ${missingChannel ? "e.expires_at" : "MAX(d.due_at,?)"} AS due FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND e.kind<>'broadcast' AND (d.outcome IS NULL OR d.outcome='queued')
  UNION ALL SELECT ${missingChannel ? "expires_at" : "MAX(due_at,?)"} FROM workday_notice WHERE expanded=0
  UNION ALL SELECT expires_at FROM notification_actions
  UNION ALL SELECT MIN(expires_at) FROM workday_notice WHERE expanded=1 AND expires_at<9223372036854775807)`,

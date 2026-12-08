@@ -1,8 +1,18 @@
 import { z } from "zod";
 
-export const mediaPurpose = z.enum(["product", "logo", "cover", "payment_qr", "receipt", "chat", "review", "refund"]);
+export const mediaPurpose = z.enum([
+  "broadcast",
+  "product",
+  "logo",
+  "cover",
+  "payment_qr",
+  "receipt",
+  "chat",
+  "review",
+  "refund",
+]);
 export type MediaPurpose = z.infer<typeof mediaPurpose>;
-export const publicPurposes: readonly MediaPurpose[] = ["product", "logo", "cover", "payment_qr"];
+export const publicPurposes: readonly MediaPurpose[] = ["broadcast", "product", "logo", "cover", "payment_qr"];
 export const mediaWidths = [160, 400, 800, 1600] as const;
 export const maxMediaBytes = 10 * 1024 * 1024;
 

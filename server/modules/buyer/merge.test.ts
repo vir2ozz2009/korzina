@@ -5,6 +5,8 @@ import * as schema from "../../shop/schema";
 import { buyerMergeSteps } from "./merge";
 
 const exceptions = {
+  broadcasts:
+    "Инициатор рассылки — продавец, не покупатель. Снимок Telegram-чатов фиксируется при старте; merge не создаёт адресатов и повторных доставок.",
   regular_subscriptions:
     "Настройка существует только у Telegram-аккаунта. Слияние гостя не переносит выбор и не запускает отсчёт; настройка Telegram-аккаунта сохраняется.",
   referral_links:

@@ -1,19 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { assertCompatibleMigrations, compareMigrationRevisions } from "./release-migrations";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility";
 
+// 17а was released and approved at this immutable SHA. Later feature migrations
+// must not acquire its legacy-runtime authorization merely by becoming HEAD.
+const reviewedCandidate = "6252a1f3be751018df25d4fb9f8748c056f1417b";
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trimEnd();
 const directory = "server/shop/migrations/";
+const read = (path: string) => execFileSync("git", ["show", `${reviewedCandidate}:${path}`], { encoding: "utf8" });
 const files = Object.fromEntries(
-  readdirSync(directory)
-    .filter((name) => name.endsWith(".sql"))
-    .sort()
-    .map((name) => [name, readFileSync(directory + name, "utf8")]),
+  git("ls-tree", "-r", "--name-only", reviewedCandidate, directory)
+    .split("\n")
+    .filter((path) => path.endsWith(".sql"))
+    .map((path) => [path.slice(directory.length), read(path)]),
 );
 const previous = Object.fromEntries(Object.entries(files).filter(([name]) => name < "0051"));
 const context = { kind: "shop" as const, candidateSha: "a".repeat(40), notificationRuntime: true };
-const read = (path: string) => readFileSync(path, "utf8");
 
 it.each([
   "02b347c8ae8126adbb2196309439b84e794e998b",
@@ -61,6 +64,15 @@ it("refuses altered or missing runtime guards even when the migration files matc
 });
 
 it("checks the actual immutable candidate tree through the production comparison entrypoint", () => {
-  const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  expect(() => compareMigrationRevisions("a27e25f5039ceea95ad6894a37fbf9250c22194c", sha, process.cwd())).not.toThrow();
+  expect(() =>
+    compareMigrationRevisions("a27e25f5039ceea95ad6894a37fbf9250c22194c", reviewedCandidate, process.cwd()),
+  ).not.toThrow();
+});
+
+it("does not extend the reviewed legacy release to the current feature candidate", () => {
+  const sha = git("rev-parse", "HEAD");
+  expect(
+    notificationRuntimeMatches((path) => execFileSync("git", ["show", `${sha}:${path}`], { encoding: "utf8" })),
+  ).toBe(false);
+  expect(() => compareMigrationRevisions("a27e25f5039ceea95ad6894a37fbf9250c22194c", sha, process.cwd())).toThrow();
 });
