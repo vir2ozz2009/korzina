@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { isBroadcastMigration, retainedBroadcastMigrations } from "./release-broadcast-compatibility.ts";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
 
@@ -103,6 +104,7 @@ export function assertCompatibleMigrations(
     .sort();
   const seen = new Set<number>();
   const releaseTables = new Set<string>();
+  const retainedBroadcasts = context?.kind === "shop" && retainedBroadcastMigrations(next);
   const retainedMaterials =
     context?.kind === "shop" &&
     Object.entries(materialsShopDigests).every(
@@ -157,6 +159,10 @@ export function assertCompatibleMigrations(
         continue;
       }
       if (compatibleNotifications && Object.hasOwn(notificationMigrationDigests, name)) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (retainedBroadcasts && isBroadcastMigration(name)) {
         db.exec(next[name]);
         continue;
       }

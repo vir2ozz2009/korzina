@@ -54,6 +54,7 @@ import m0052 from "./0052_notification_rollback.sql?raw";
 import m0053 from "./0053_notification_claim_cursor.sql?raw";
 import m0054 from "./0054_notification_retry_identity.sql?raw";
 import m0055 from "./0055_telegram_broadcasts.sql?raw";
+import m0056 from "./0056_broadcast_photo_retention.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -115,5 +116,6 @@ export const migrations = {
     m0053,
     m0054,
     m0055,
+    m0056,
   },
 };
