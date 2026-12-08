@@ -1,8 +1,8 @@
+import { Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { errorKind } from "../../../shared/http-error";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
@@ -79,7 +79,7 @@ export function ProductFavorite({
       }}
     >
       <div className="favorite-badge">
-        <FavoriteMark />
+        <Star className="text-primary-text" size={22} />
         <div>
           <strong>{confirmed ?? `Скидка ${fromBasisPoints(t.rateBps)}% на любимый товар`}</strong>
           <p className="favorite-muted">

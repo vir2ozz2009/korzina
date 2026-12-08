@@ -16,6 +16,7 @@ export function useHomeRail(key: string, ids: readonly string[]) {
     );
     const item = items[index];
     positions.set(key, {
+      focus: positions.get(key)?.focus,
       id: item?.dataset.railItem,
       index,
       offset: rail.scrollLeft - (item?.offsetLeft ?? 0),

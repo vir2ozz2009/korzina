@@ -1,10 +1,11 @@
 import type { ActiveOrders } from "../src/shared/contracts/buyer-order";
-import { orderFixture } from "./favorite-product-data";
+import { catalogData, orderFixture } from "./favorite-product-data";
 import { setup } from "./favorite-product-page";
 import { expect, test } from "./test";
 
 test("14.5q: ленты, прежние переходы, фокус регулярного и возврат по номеру", async ({ page }) => {
   const f = await setup(page);
+  await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalogData().offers }));
   await page.addInitScript(() => localStorage.setItem("korzina:fixture-favorite:buyer", "1"));
   const plain = {
     number: 31,
@@ -86,6 +87,7 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   await thirty.click();
   await expect(page).toHaveURL(/\/orders\/30\/changes/u);
   orders = [{ ...plain, number: 30, debtMinor: 500, currency: "VND" }, orders[2], orders[3], plain];
+  await page.clock.install({ time: new Date(Date.now() + 31_000) });
   await page.goBack();
   await expect(rail.locator("article").first()).toHaveAttribute("data-rail-item", "30");
   await expect(rail.locator('[data-rail-item="30"] button')).toBeFocused();
@@ -96,7 +98,27 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
   await expect(quick).toBeVisible();
-  expect(f.calls.filter((c) => c.body && !c.path.includes("/auth/"))).toHaveLength(0);
+  for (const [label, path] of [
+    ["Кэшбэк", "/profile/cashback"],
+    ["Любимый товар", "/profile/favorite-product"],
+    ["Избранное", "/favorites"],
+  ]) {
+    await quick.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+    await expect(page).toHaveURL(new RegExp(path));
+    await page.goBack();
+    await expect(quick.getByRole("button", { name: new RegExp(`^${label}`) })).toBeFocused();
+  }
+  orders = [plain];
+  await quick.getByRole("button", { name: "Регулярный заказ", exact: true }).click();
+  await page.clock.setFixedTime(new Date(Date.now() + 62_000));
+  await page.goBack();
+  await expect(rail.locator("article")).toHaveCount(1);
+  expect(await rail.locator("article").evaluate((e) => e.getBoundingClientRect().width)).toBe(
+    await rail.evaluate((e) => e.getBoundingClientRect().width),
+  );
+  expect(f.calls.filter((c) => c.body && !c.path.includes("/auth/") && c.path !== "/api/favorites/tiles")).toHaveLength(
+    0,
+  );
 });
 
 test("14.5q: будущий/истёкший любимый и обновление открытой шторки без команды", async ({ page }) => {

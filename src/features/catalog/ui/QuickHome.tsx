@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Heart, Repeat2, Star, Wallet } from "lucide-react";
+import { CalendarDays, Heart, Repeat2, Star, Wallet } from "lucide-react";
 import { bootstrap } from "../../../app/bootstrap";
 import { cabinetStorefront } from "../../../app/cabinet-storefront";
 import { telegramLaunch } from "../../../app/telegram/launch";
@@ -77,7 +77,7 @@ export function QuickHome() {
       recurring.enabled && {
         id: "regular",
         label: "Регулярный заказ",
-        icon: <Repeat2 size={18} />,
+        icon: <CalendarDays size={18} />,
         open: () => void navigate({ to: "/profile", hash: "regular-order" }),
       },
   ].filter((choice) => !!choice);

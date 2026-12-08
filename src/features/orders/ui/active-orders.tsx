@@ -4,7 +4,7 @@ import { cabinetStorefront } from "../../../app/cabinet-storefront";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
-import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
+import { formatInterval, formatShopDay, shopDateTime } from "../../../shared/datetime";
 import { errorKind } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
@@ -81,7 +81,8 @@ export function ActiveOrders() {
                   <span>
                     {o.debtMinor || o.changeId
                       ? `Заказ №${o.number}`
-                      : o.time && formatReceivingTime(o.time, shopTimeZone)}
+                      : o.time &&
+                        `${formatShopDay(o.time.date, shopTimeZone, Date.now(), true)}${o.time.slotId ? `, ${formatInterval(o.time.slotId)}` : ""}`}
                   </span>
                 </span>
               </button>

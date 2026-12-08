@@ -37,8 +37,7 @@ export function toTiles({
     const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
     return {
       ...(group && {
-        promotion:
-          group.type === "gift" ? `${group.buy + group.gift} по цене ${group.buy}` : "В наборе",
+        promotion: group.type === "gift" ? `${group.buy + group.gift} по цене ${group.buy}` : "В наборе",
       }),
       id: product.id,
       action: createElement(FavoriteButton, { id: product.id }),
