@@ -65,7 +65,7 @@
 | [14.2](blocks/14.2.md) | Подборки и обложки; без историй | [A3](tasks/A3.md) | Среднее |
 | 14.3 | Отзывы и рейтинг | [A2](tasks/A2.md) | Среднее |
 | [14.4](blocks/14.4.md) | Рассылки в Telegram | [A12b](tasks/A12b.md) | Высокое |
-| [14.5q](blocks/14.5q.md) | Заказы лентой и быстрые кнопки на главной (выделены из 14.5) | [QUICK-HOME](tasks/QUICK-HOME.md), [COLL-TITLE](tasks/COLL-TITLE.md) | Среднее |
+| [14.5q](blocks/14.5q.md) | Заказы лентой и быстрые кнопки на главной (выделены из 14.5) | [QUICK-HOME](tasks/QUICK-HOME.md), [COLL-TITLE](tasks/COLL-TITLE.md), [SET-BADGE](tasks/SET-BADGE.md), [FAV-CHOSEN](tasks/FAV-CHOSEN.md) | Среднее |
 | [15.1](blocks/15.1.md) | Регулярные заказы | [A7](tasks/A7.md) | Высокое |
 | [15.3](blocks/15.3.md) | Добавление товаров к активному заказу | [A10](tasks/A10.md) | Высокое |
 | 16.3 | Установка кабинета и браузерные уведомления | [A18](tasks/A18.md) | Высокое |
