@@ -5,6 +5,7 @@ import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import { ListItem } from "../../../../ui/ListItem";
+import { BroadcastEntry } from "../../../broadcasts";
 import { SellerCashbackEntry } from "../../../cashback";
 import { SellerFavoriteEntry } from "../../../favorite-product";
 import { ReferralSellerLink } from "../../../referrals";
@@ -40,6 +41,9 @@ export function PromoScreen() {
   if (!current.promotions)
     return (
       <Screen template="list" header={<Header title="Продвижение" />}>
+        {(current.role === "owner" || current.permissions.includes("publish")) && (
+          <BroadcastEntry open={() => nav.open("/seller/broadcasts", { store: current.slug })} />
+        )}
         {(current.role === "owner" || current.teamRole === "manager") && (
           <SellerCashbackEntry
             store={current.slug}

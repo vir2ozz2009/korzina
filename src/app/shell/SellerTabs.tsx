@@ -40,7 +40,7 @@ export function SellerTabs({
       {tabs
         .filter(
           (tab) =>
-            (!("promotions" in tab) || promotions) &&
+            (!("promotions" in tab) || promotions || permissions?.includes("publish")) &&
             (!tab.permission || !permissions || permissions.includes(tab.permission)),
         )
         .map(({ path, title, Icon }) => (

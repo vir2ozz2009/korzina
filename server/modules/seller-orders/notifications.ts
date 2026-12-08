@@ -1,5 +1,6 @@
 import type { AuthSecrets } from "../../auth/config";
 import { shopTimeZoneSql } from "../../shop/time-zone";
+import { dispatchBroadcasts, scheduleBroadcasts } from "../broadcasts/dispatch";
 import { scheduleRegular } from "../regular-orders/reminders";
 import { sendBuyerChatNotifications } from "./buyer-chat-notification";
 import { signalSellerNotificationResults } from "./live";
@@ -61,6 +62,8 @@ export async function sendOrderNotifications(
   const more = await expandNewOrders(storage, env, shop, now);
   const dispatched = await sendWorkdayNotifications(storage, env, shop, now);
   if (dispatched && ctx) await signalSellerNotificationResults(ctx, env.PLATFORM);
+  if (!dispatched) await dispatchBroadcasts(storage, env, shop, now);
+  else await scheduleBroadcasts(storage, now);
   await scheduleRegular(storage, now);
   if (more) {
     const current = await storage.getAlarm();

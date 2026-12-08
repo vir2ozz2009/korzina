@@ -20,19 +20,21 @@ export async function mediaActor(env: ShopEnv["Bindings"], request: Request): Pr
 function canManage(actor: MediaActor, purpose: MediaPurpose) {
   if (purpose === "logo" || purpose === "cover") return !!actor.seller && managesSettings(actor.seller);
   const permission: Permission =
-    purpose === "chat"
-      ? "chat"
-      : purpose === "refund"
-        ? "refunds"
-        : purpose === "receipt"
-          ? "payments"
-          : purpose === "payment_qr"
-            ? actor.seller?.teamRole
-              ? "payment_methods"
-              : "payments"
-            : purpose === "review"
-              ? "orders"
-              : "products";
+    purpose === "broadcast"
+      ? "publish"
+      : purpose === "chat"
+        ? "chat"
+        : purpose === "refund"
+          ? "refunds"
+          : purpose === "receipt"
+            ? "payments"
+            : purpose === "payment_qr"
+              ? actor.seller?.teamRole
+                ? "payment_methods"
+                : "payments"
+              : purpose === "review"
+                ? "orders"
+                : "products";
   return !!actor.seller && (actor.seller.role === "owner" || actor.seller.permissions.includes(permission));
 }
 export function assertUpload(actor: MediaActor, purpose: MediaPurpose, mime: string) {

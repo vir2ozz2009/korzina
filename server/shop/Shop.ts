@@ -52,6 +52,9 @@ export class Shop extends RecoveryShop {
     ctx.blockConcurrencyWhile(async () => {
       await migrate(drizzle(ctx.storage), migrations);
       if (this.recoveryBlocked) return;
+      ctx.storage.sql.exec(
+        "UPDATE workday_notice_delivery SET outcome='unknown' WHERE operation='broadcast' AND outcome='sending'",
+      );
       this.saleDeadline = nextSaleDeadline(ctx.storage);
       this.pendingOrders = hasPendingPlatformOrders(ctx.storage);
       if (this.pendingOrders) await schedulePlatformOrders(ctx.storage);

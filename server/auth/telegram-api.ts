@@ -19,6 +19,7 @@ const safeDescriptions = new Set([
   "Bad Request: message text is empty",
   "Internal Server Error",
   "Bad Request: message is not modified",
+  "Bad Request: message to delete not found",
 ]);
 
 function telegramErrorDetails(payload: unknown): TelegramErrorDetails {

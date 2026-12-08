@@ -32,9 +32,15 @@ export function recoveredSnapshot(snapshot: Snapshot, catalogVersion?: number): 
     for (const row of deliveries.rows)
       if (
         row[deliveries.columns.indexOf("outcome")] === null ||
-        row[deliveries.columns.indexOf("outcome")] === "queued"
+        row[deliveries.columns.indexOf("outcome")] === "queued" ||
+        row[deliveries.columns.indexOf("outcome")] === "sending"
       )
         row[deliveries.columns.indexOf("outcome")] = "revoked";
+  const receipts = table("broadcast_receipts");
+  if (receipts)
+    for (const row of receipts.rows)
+      if (row[receipts.columns.indexOf("delete_outcome")] === "queued")
+        row[receipts.columns.indexOf("delete_outcome")] = "unknown";
   const products = table("products");
   if (products && products.columns.includes("stock_notices"))
     for (const row of products.rows) row[products.columns.indexOf("stock_notices")] = null;
