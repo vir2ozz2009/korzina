@@ -27,7 +27,8 @@ export function ProductFavorite({
   const contact = useContact(!!t);
   const linked = !!contact.data?.telegramLinked && errorKind(contact.error) !== "access";
   const status = useFavoriteStatus(!!t && linked);
-  const self = linked && errorKind(status.error) !== "access" ? status.data : undefined;
+  const denied = errorKind(status.error) === "access";
+  const self = linked && !denied ? status.data : undefined;
   const now = Date.now();
   const current =
     self?.current &&
@@ -45,7 +46,7 @@ export function ProductFavorite({
         : undefined;
   const confirmed =
     own ??
-    (!self && linked && selected && !selected.includes("срок закончился")
+    (!self && linked && !denied && selected && !selected.includes("срок закончился")
       ? selected.replace("Будет любимым с", "Выбран с")
       : undefined);
   const offer = !!contact.data && !contact.isError && (!linked || (!!self && !status.isError && !current && !future));
