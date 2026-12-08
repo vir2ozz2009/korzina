@@ -1,2 +1,2 @@
 export { FavoriteButton } from "./FavoriteButton";
-export { FavoritesProvider } from "./FavoritesProvider";
+export { FavoritesProvider, useFavorites } from "./FavoritesProvider";

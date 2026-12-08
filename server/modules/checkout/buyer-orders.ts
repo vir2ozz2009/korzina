@@ -132,7 +132,8 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
     return row && { ...row, cacheKey: BigInt(`0x${cacheKey.slice(0, 16)}`) };
   });
   if (!session) throw new ApiError("UNAUTHORIZED", "Войдите в магазин");
-  const revision = `1.${session.cacheKey}.${session.revision ?? 0}`;
+  // 2: the body also carries the latest completed order for the repeat shortcut.
+  const revision = `2.${session.cacheKey}.${session.revision ?? 0}`;
   return revisionResponse(request, revision, () => {
     const rows = storage.sql
       .exec<Pick<SummaryRow, "number" | "status" | "time" | "debt" | "currency" | "method" | "changeId" | "canEdit">>(
@@ -147,7 +148,16 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
         session.subject,
       )
       .toArray();
+    // Served by promo_completed_customer_idx; later cancellations never apply to completed rows.
+    const last = storage.sql
+      .exec<{ number: number; currency: string }>(
+        `SELECT number,json_extract(snapshot,'$.currency') AS currency FROM orders
+         WHERE customer=? AND status='completed' ORDER BY number DESC LIMIT 1`,
+        session.subject,
+      )
+      .toArray()[0];
     return {
+      lastCompleted: last ? { number: last.number, currency: last.currency } : null,
       count: rows.length,
       orders: rows.map((row) => ({
         number: row.number,

@@ -61,6 +61,8 @@ export type ActiveOrders =
           currency?: string;
         })[];
         count: number;
+        /** Newest own completed order; null — none. Absent in older cached answers. */
+        lastCompleted?: { number: number; currency: string } | null;
       };
     }
   | { rev: string; unchanged: true };
