@@ -34,7 +34,7 @@ async function buyer(phone: string) {
 type Active = { data: { lastCompleted: { number: number; currency: string } | null; orders: { number: number }[] } };
 
 it("HOME-QUICK Т-19: сводка повтора — последний выполненный по номеру, отменённые и активные пропускаются", async () => {
-  const owner = await buyer(snapshot.phone);
+  const owner = await buyer("+84912345679");
   const stranger = await buyer("+84912345670");
   const insert = async (customer: string, status: string) => {
     const [row] = await catalogSql(
