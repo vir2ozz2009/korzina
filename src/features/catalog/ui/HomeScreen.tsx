@@ -17,6 +17,7 @@ import { OrderingBanner } from "./OrderingBanner";
 import { toTiles } from "./toTiles";
 
 const VariantsSheet = lazy(() => import("./VariantsSheet").then((module) => ({ default: module.VariantsSheet })));
+const QuickHome = lazy(() => import("./QuickHome").then((module) => ({ default: module.QuickHome })));
 
 export function HomeScreen() {
   const [version, setVersion] = useState<number>();
@@ -47,7 +48,7 @@ export function HomeScreen() {
     if (mismatch && liveVersion !== version) setVersion(liveVersion);
   }, [mismatch, liveVersion, version]);
   return (
-    <>
+    <div className="q145-home">
       <Suspense fallback={null}>
         <HomeMaterialSlots enabled={document?.hasMaterials ?? false} onChange={setMaterialSlots} />
       </Suspense>
@@ -76,6 +77,11 @@ export function HomeScreen() {
           <HomeView
             key="catalog"
             banners={materialSlots?.banners}
+            quick={
+              <Suspense fallback={null}>
+                <QuickHome />
+              </Suspense>
+            }
             collections={materialSlots?.collections}
             allProductsHref="/catalog"
             categories={(document?.categories ?? [])
@@ -129,6 +135,6 @@ export function HomeScreen() {
           <VariantsSheet id={search.variants} />
         </Suspense>
       )}
-    </>
+    </div>
   );
 }

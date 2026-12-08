@@ -1,34 +1,12 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { bootstrap } from "../../app/bootstrap";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import type { Cart, CartCommandInput } from "../../shared/contracts/cart";
 import { cartContract } from "../../shared/contracts/cart";
-import { cashbackBalance } from "../../shared/contracts/cashback";
 import { checkResponse, errorKind, HttpError } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 import { ensureShopSession } from "../../shared/shop-session";
 
-export function useCashbackBalance(enabled = true) {
-  return useInfiniteQuery({
-    queryKey: ["shop", shopKey, "cashback"],
-    enabled: enabled && !!bootstrap?.features.cashback,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) => {
-      const epoch = buyerSessionEpoch();
-      const response = await shopApi.api.cashback.$get(
-        { query: pageParam ? { cursor: pageParam } : {} },
-        { init: { signal } },
-      );
-      await checkResponse(response);
-      const balance = cashbackBalance.parse(await response.json());
-      signal.throwIfAborted();
-      requireBuyerSession(epoch);
-      return balance;
-    },
-    getNextPageParam: (last) => last.cursor ?? undefined,
-    retry: false,
-  });
-}
+export { useCashbackBalance } from "./balance-api";
 
 type CashbackInput = Extract<CartCommandInput, { cashback: unknown } | { cashbackCompare: unknown }>;
 type CashbackRequest = { input: CashbackInput; key: string };

@@ -132,7 +132,7 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
     return row && { ...row, cacheKey: BigInt(`0x${cacheKey.slice(0, 16)}`) };
   });
   if (!session) throw new ApiError("UNAUTHORIZED", "Войдите в магазин");
-  const revision = `1.${session.cacheKey}.${session.revision ?? 0}`;
+  const revision = `2.${session.cacheKey}.${session.revision ?? 0}`;
   return revisionResponse(request, revision, () => {
     const rows = storage.sql
       .exec<Pick<SummaryRow, "number" | "status" | "time" | "debt" | "currency" | "method" | "changeId" | "canEdit">>(
@@ -149,6 +149,13 @@ export async function activeBuyerOrders({ db, storage, shop }: ShopEnv["Bindings
       .toArray();
     return {
       count: rows.length,
+      lastCompletedNumber:
+        storage.sql
+          .exec<{ number: number }>(
+            "SELECT number FROM orders WHERE customer=? AND status='completed' ORDER BY number DESC LIMIT 1",
+            session.subject,
+          )
+          .toArray()[0]?.number ?? null,
       orders: rows.map((row) => ({
         number: row.number,
         stage: row.status,

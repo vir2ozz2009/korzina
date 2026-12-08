@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { useToast } from "../../app/shell/ToastProvider";
+import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import { checkResponse, errorKind } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 import { hasBuyerMarker } from "../../shared/shop-session";
@@ -30,12 +31,17 @@ function useFavoriteState() {
     staleTime: 60_000,
     retry: false,
     queryFn: async ({ signal }) => {
+      const epoch = buyerSessionEpoch();
       const response = await shopApi.api.favorites.$get({}, { init: { signal } });
       await checkResponse(response);
-      return response.json();
+      const data = await response.json();
+      signal.throwIfAborted();
+      if (epoch !== buyerSessionEpoch()) throw new Error("Сессия изменилась");
+      return data;
     },
   });
-  const ids = signedIn ? [...new Set([...local, ...(query.data?.ids ?? [])])] : local;
+  const denied = query.isError && errorKind(query.error) === "access";
+  const ids = signedIn && !denied ? [...new Set([...local, ...(query.data?.ids ?? [])])] : local;
   const store = (next: string[]) => {
     setLocal(next);
     try {
@@ -102,7 +108,7 @@ function useFavoriteState() {
     signedIn,
     pending: change.isPending ? change.variables.productId : undefined,
     loading: signedIn && query.isPending && !local.length,
-    failed: signedIn && query.isError,
+    failed: signedIn && query.isError && !denied,
     mergeFailed,
     merging,
     retry: () => {

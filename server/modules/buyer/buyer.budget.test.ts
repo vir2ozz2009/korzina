@@ -57,6 +57,7 @@ it("при совпадении ревизии виджет выполняет �
   const number = await insert();
   const changed = await active(initial.headers.get("ETag") ?? "");
   expect(changed.status).toBe(200);
+  assertSqlBudget(sqlMetrics(changed), { sql: 3, rowsWritten: 0 });
   expect(await changed.json()).toMatchObject({ data: { orders: [{ number }, { number: legacy }] } });
   const cachedTag = changed.headers.get("ETag") ?? "";
   expect(cachedTag).not.toBe("");
@@ -71,6 +72,25 @@ it("при совпадении ревизии виджет выполняет �
   expect(detail.status).toBe(200);
   expect(await detail.json()).toMatchObject({ number, stage: "placed" });
   assertSqlBudget(sqlMetrics(detail), { sql: 3, rowsWritten: 0 });
+});
+
+it("14.5q: длинная завершённая история читается одним индексным поиском номера без снимков", async () => {
+  const { Cookie, subject } = await buyer();
+  await catalogSql(
+    `WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<250)
+    INSERT INTO orders(customer,created_at,status,payment_status,snapshot) SELECT ?,x,'completed','unpaid','{}' FROM n`,
+    subject,
+  );
+  const plan = await catalogSql(
+    "EXPLAIN QUERY PLAN SELECT number FROM orders WHERE customer=? AND status='completed' ORDER BY number DESC LIMIT 1",
+    subject,
+  );
+  expect(JSON.stringify(plan)).toContain("promo_completed_customer_idx");
+  expect(JSON.stringify(plan)).not.toMatch(/SCAN orders|TEMP B-TREE/u);
+  const response = await shopRequest("orders/active", { Cookie });
+  const metrics = sqlMetrics(response);
+  expect(await response.json()).toMatchObject({ data: { lastCompletedNumber: expect.any(Number), count: 0 } });
+  assertSqlBudget(metrics, { sql: 3, rowsWritten: 0 });
 });
 
 it("набор избранного для плиток отдаётся за один SQL в порядке добавления", async () => {

@@ -6,7 +6,7 @@ export { favoriteOffer, useShopPrices } from "./overlay";
 
 const CartEntry = lazy(() => import("./ui/BuyerEntry").then((m) => ({ default: m.CartFavorite })));
 const ProfileEntry = lazy(() => import("./ui/BuyerEntry").then((m) => ({ default: m.FavoriteProfileLink })));
-const ProductEntry = lazy(() => import("./ui/BuyerEntry").then((m) => ({ default: m.ProductFavorite })));
+const ProductEntry = lazy(() => import("./ui/ProductFavorite").then((m) => ({ default: m.ProductFavorite })));
 const SellerEntry = lazy(() => import("./ui/SellerParts").then((m) => ({ default: m.SellerFavoriteEntry })));
 export function CartFavorite(props: ComponentProps<typeof CartEntry>) {
   return (

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import type { ActiveOrders, RepeatPreview } from "../../shared/contracts/buyer-order";
 import type { RefundDetails } from "../../shared/contracts/order-refund";
 import { checkResponse, errorKind, HttpError } from "../../shared/http-error";
@@ -7,22 +8,25 @@ import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 export const orderKeys = ["shop", shopKey, "buyer-orders"] as const;
 export function useActiveOrders(enabled: boolean) {
   const client = useQueryClient();
-  const queryKey = [...orderKeys, "active"] as const;
+  const queryKey = [...orderKeys, "active", buyerSessionEpoch()] as const;
   return useQuery({
     queryKey,
     enabled,
     staleTime: 30_000,
     retry: false,
     queryFn: async ({ signal }) => {
+      const epoch = buyerSessionEpoch();
       const previous = client.getQueryData<Extract<ActiveOrders, { data: unknown }>>(queryKey);
       const response = await shopApi.api.orders.active.$get(
         {},
         {
           init: { signal },
-          headers: previous ? { "If-None-Match": `"${previous.rev}"` } : {},
+          headers: previous && "lastCompletedNumber" in previous.data ? { "If-None-Match": `"${previous.rev}"` } : {},
         },
       );
-      if (response.status === 304 && previous) return previous;
+      signal.throwIfAborted();
+      if (epoch !== buyerSessionEpoch()) throw new HttpError(401, "Сессия изменилась");
+      if (response.status === 304 && previous && "lastCompletedNumber" in previous.data) return previous;
       await checkResponse(response);
       return (await response.json()) as Extract<ActiveOrders, { data: unknown }>;
     },

@@ -1,5 +1,6 @@
+import { useLocation } from "@tanstack/react-router";
 import { Repeat2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
@@ -76,11 +77,20 @@ export function RegularCart({ revision, disabled }: { revision: number; disabled
   );
 }
 export function RegularProfile() {
+  const hash = useLocation({ select: (location) => location.hash });
+  const area = useRef<HTMLElement>(null);
+  const focused = useRef(false);
   const query = useRegular(),
     command = useRegularCommand(),
     [open, setOpen] = useState(false),
     [key] = useState(() => crypto.randomUUID()),
     toast = useToast();
+  useEffect(() => {
+    if (!query.data || hash !== "regular-order" || !area.current || focused.current) return;
+    focused.current = true;
+    area.current.scrollIntoView({ block: "center" });
+    area.current.focus({ preventScroll: true });
+  }, [hash, query.data]);
   if (query.isLoading)
     return (
       <Card>
@@ -105,52 +115,54 @@ export function RegularProfile() {
     );
   return (
     <>
-      <Card className="ro-profile-regular [&_.ro-heading]:items-start [&_.ro-heading>div]:min-w-0">
-        {state.enabled && (
-          <>
-            <div className="ro-heading flex items-center gap-2.5">
-              <Repeat2 size={22} />
-              <div>
-                <p className="text-label">Регулярный заказ · каждые {state.period} дней</p>
+      <section id="regular-order" ref={area} tabIndex={-1} aria-label="Регулярный заказ" className="q145-regular">
+        <Card className="ro-profile-regular [&_.ro-heading]:items-start [&_.ro-heading>div]:min-w-0">
+          {state.enabled && (
+            <>
+              <div className="ro-heading flex items-center gap-2.5">
+                <Repeat2 size={22} />
+                <div>
+                  <p className="text-label">Регулярный заказ · каждые {state.period} дней</p>
+                </div>
               </div>
+              {!state.program.active && (
+                <p className="ro-copy text-meta leading-5 text-muted-foreground">Приостановлено магазином</p>
+              )}
+            </>
+          )}
+          {state.offer && (
+            <p className="ro-profile-offer text-meta text-primary-strong wrap-anywhere">
+              {`Скидка ${fromBasisPoints(state.offer.rateBps)}% на следующий заказ · до ${expiry}`}
+            </p>
+          )}
+          {state.enabled && (
+            <div className="ro-inline-actions flex flex-wrap gap-x-6">
+              <button
+                type="button"
+                className="ro-link inline-flex min-h-11 items-center text-left text-meta leading-5 font-semibold text-primary-strong"
+                disabled={command.isPending}
+                onClick={() => setOpen(true)}
+              >
+                Изменить
+              </button>
+              <button
+                type="button"
+                className="ro-link inline-flex min-h-11 items-center text-left text-meta leading-5 font-semibold text-primary-strong"
+                disabled={command.isPending}
+                onClick={() =>
+                  command.mutate(
+                    { action: "disable", input: {}, key },
+                    { onSuccess: () => toast("Напоминания отключены") },
+                  )
+                }
+              >
+                Отключить
+              </button>
             </div>
-            {!state.program.active && (
-              <p className="ro-copy text-meta leading-5 text-muted-foreground">Приостановлено магазином</p>
-            )}
-          </>
-        )}
-        {state.offer && (
-          <p className="ro-profile-offer text-meta text-primary-strong wrap-anywhere">
-            {`Скидка ${fromBasisPoints(state.offer.rateBps)}% на следующий заказ · до ${expiry}`}
-          </p>
-        )}
-        {state.enabled && (
-          <div className="ro-inline-actions flex flex-wrap gap-x-6">
-            <button
-              type="button"
-              className="ro-link inline-flex min-h-11 items-center text-left text-meta leading-5 font-semibold text-primary-strong"
-              disabled={command.isPending}
-              onClick={() => setOpen(true)}
-            >
-              Изменить
-            </button>
-            <button
-              type="button"
-              className="ro-link inline-flex min-h-11 items-center text-left text-meta leading-5 font-semibold text-primary-strong"
-              disabled={command.isPending}
-              onClick={() =>
-                command.mutate(
-                  { action: "disable", input: {}, key },
-                  { onSuccess: () => toast("Напоминания отключены") },
-                )
-              }
-            >
-              Отключить
-            </button>
-          </div>
-        )}
-        {command.error && <p role="alert">{command.error.message}</p>}
-      </Card>
+          )}
+          {command.error && <p role="alert">{command.error.message}</p>}
+        </Card>
+      </section>
       {open && <PeriodSheet state={state} mode="profile" close={() => setOpen(false)} />}
     </>
   );
