@@ -55,15 +55,18 @@ export const broadcastRoutes = new Hono<BroadcastEnv>()
   })
   .get("/products", (c) => {
     const query = (c.req.query("query") ?? "").slice(0, 100);
+    const productId = (c.req.query("id") ?? "").slice(0, 120);
     const products = c.env.storage.sql
       .exec<{ id: string; name: string; detail: string; photoId: string | null }>(
         `SELECT p.id,p.name,
-      COALESCE((SELECT name FROM variants WHERE product_id=p.id AND visible=1 ORDER BY position,id LIMIT 1),'') AS detail,
+      COALESCE((SELECT name FROM variants WHERE product_id=p.id AND visible=1 ORDER BY position,id LIMIT 1),'') || CASE WHEN EXISTS(SELECT 1 FROM variants v WHERE v.product_id=p.id AND v.visible=1 AND (v.stock IS NULL OR v.stock>0)) THEN '' ELSE ' · Нет в наличии' END AS detail,
       (SELECT media_id FROM product_photos WHERE product_id=p.id ORDER BY position LIMIT 1) AS photoId
       FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
       WHERE p.published=1 AND p.visible=1 AND c.visible=1 AND (b.id IS NULL OR b.visible=1)
       AND EXISTS(SELECT 1 FROM variants v WHERE v.product_id=p.id AND v.visible=1)
-      AND (?='' OR instr(lower(p.name),lower(?))>0) ORDER BY p.name,p.id LIMIT 100`,
+      AND (?='' OR p.id=?) AND (?='' OR instr(lower(p.name),lower(?))>0) ORDER BY p.name,p.id LIMIT 100`,
+        productId,
+        productId,
         query,
         query,
       )

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Screen } from "../../../app/shell/Screen";
+import { broadcastSession, clearBroadcastSession } from "../../../shared/broadcast-drafts";
 import { defaultShopTimeZone } from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
@@ -8,7 +9,6 @@ import { DialogContent } from "../../../ui/DialogContent";
 import { Header } from "../../../ui/Header";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { CabinetLogin, useCabinet, useCatalogNav } from "../../seller";
-import { broadcastSession, clearBroadcastSession } from "../draft";
 import { useComposer } from "../useComposer";
 import { BroadcastForm } from "./BroadcastForm";
 import { BroadcastHistory } from "./BroadcastHistory";

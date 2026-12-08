@@ -4,7 +4,6 @@ import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
-import { clearBroadcastSession } from "../broadcasts";
 import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product";
 
 import { sellerOrderSearch } from "./order-search";
@@ -69,7 +68,7 @@ export function useEnterCabinet() {
       }
     },
     onSuccess: async () => {
-      clearBroadcastSession();
+      (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
       clearFavoriteAttempt("seller:");
@@ -102,7 +101,7 @@ export function useSellerLogout() {
       await checkResponse(response);
     },
     onSuccess: async () => {
-      clearBroadcastSession();
+      (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
       clearFavoriteAttempt("seller:");

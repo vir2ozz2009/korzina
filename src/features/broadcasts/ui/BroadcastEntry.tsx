@@ -1,9 +1,9 @@
 import { ChevronRight, Megaphone } from "lucide-react";
+import { emptyBroadcast, prepareBroadcast } from "../../../shared/broadcast-drafts";
 import type { PromoOffer } from "../../../shared/contracts/promo";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { emptyBroadcast, prepareBroadcast } from "../draft";
 export function BroadcastEntry({ open }: { open: () => void }) {
   return (
     <Card>

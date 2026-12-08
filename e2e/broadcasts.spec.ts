@@ -12,6 +12,23 @@ test("14.4: форма, шторка 360/390/412, акция, unknown старт
     expect((await context.request.post("/__e2e/test2/seller")).status()).toBe(204);
     expect((await context.request.post("/__e2e/test2/broadcasts", { data: "setup" })).status()).toBe(204);
     const title = `Овощная неделя ${Date.now()}`;
+    const promotion = await context.request.post("/api/seller/promotions?store=test2", {
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      data: {
+        action: "publish",
+        revision: 0,
+        terms: {
+          kind: "code",
+          name: title,
+          code: `ОВОЩИ${Date.now()}`,
+          discount: { type: "percent", value: 1000 },
+          scope: { type: "all" },
+          confirmed: false,
+        },
+      },
+    });
+    expect(promotion.ok(), await promotion.text()).toBeTruthy();
+    await promotion.json();
     const page = await context.newPage();
     await page.goto("/seller/promotions?shop=test2&store=test2");
     await page.getByRole("button", { name: "Рассылка", exact: true }).click();
@@ -54,23 +71,6 @@ test("14.4: форма, шторка 360/390/412, акция, unknown старт
     await expect(picker).toBeHidden();
     await page.getByRole("radio", { name: "Открыть магазин", exact: true }).check();
     // A real published promotion fills the same form; it never starts a broadcast.
-    const promotion = await context.request.post("/api/seller/promotions?store=test2", {
-      headers: { "Idempotency-Key": crypto.randomUUID() },
-      data: {
-        action: "publish",
-        revision: 0,
-        terms: {
-          kind: "code",
-          name: title,
-          code: `ОВОЩИ${Date.now()}`,
-          discount: { type: "percent", value: 1000 },
-          scope: { type: "all" },
-          confirmed: false,
-        },
-      },
-    });
-    expect(promotion.ok(), await promotion.text()).toBeTruthy();
-    await promotion.json();
     await page.getByRole("button", { name: "Назад", exact: true }).first().click();
     await page
       .getByRole("button", { name: new RegExp(title) })
@@ -114,7 +114,7 @@ test("14.4: форма, шторка 360/390/412, акция, unknown старт
     const state = await (await context.request.get("/api/seller/broadcasts?store=test2")).json();
     expect(state.rows.filter((row: { title: string }) => row.title === title)).toHaveLength(1);
   } finally {
-    await context.request.post("/__e2e/test2/broadcasts", { data: "finish" });
+    await context.request.post("/__e2e/test2/broadcasts", { data: "finish", timeout: 5000 });
     await context.close();
   }
 });

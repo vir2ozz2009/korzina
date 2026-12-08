@@ -95,6 +95,10 @@ it("ДО-02/06: единый предел UTF-16, пустые поля, вид�
   expect(broadcastInput.safeParse({ ...input, title: "🍅", text: "а".repeat(1020) }).success).toBe(true);
   expect(broadcastInput.safeParse({ ...input, title: "🍅", text: "а".repeat(1021) }).success).toBe(false);
   await catalogSql("UPDATE variants SET stock=0 WHERE product_id='product-01'");
+  const products = await (await getAuth(path("/products") + "&id=product-01", owner.headers)).json<{
+    products: { detail: string }[];
+  }>();
+  expect(products.products[0].detail).toContain("Нет в наличии");
   await started({ ...input, productId: "product-01" });
 });
 it("ДО-04: N фиксируется без предпочтений скидок; атомарный старт и повтор без дубля", async () => {

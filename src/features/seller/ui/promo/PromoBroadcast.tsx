@@ -17,7 +17,7 @@ export function PromoBroadcast({
 }) {
   const nav = useCatalogNav(store);
   if (!permissions.includes("publish")) return null;
-  const open = () => nav.open("/seller/broadcasts");
+  const open = () => nav.open("/seller/promotions/broadcasts");
   return offer ? (
     <BroadcastPromotionEntry {...{ offer, currency, open }} identity={`${store}:${account}`} />
   ) : (

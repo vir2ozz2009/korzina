@@ -81,7 +81,7 @@ export function BroadcastPhoto({
           onClick={() => setOpen(true)}
         >
           <Camera size={24} />
-          <span className="text-micro">Добавить фото</span>
+          <span className="w-full text-body">Добавить фото</span>
         </button>
       )}
       <SheetContent open={open} onOpenChange={setOpen} title="Фото сообщения" returnFocus={trigger} form>

@@ -1,8 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { type BroadcastInput, broadcastText } from "../../shared/contracts/broadcasts";
-import { HttpError } from "../../shared/http-error";
-import { type BroadcastProduct, broadcastRequest, readBroadcasts, sendBroadcast } from "./api";
 import {
   consumeBroadcastPreset,
   emptyBroadcast,
@@ -11,18 +8,20 @@ import {
   readBroadcastPreset,
   writeBroadcastAttempt,
   writeBroadcastDraft,
-} from "./draft";
+} from "../../shared/broadcast-drafts";
+import { type BroadcastInput, broadcastText } from "../../shared/contracts/broadcasts";
+import { HttpError } from "../../shared/http-error";
+import { type BroadcastProduct, broadcastRequest, readBroadcasts, sendBroadcast } from "./api";
 export function useComposer(store: string, identity: string) {
   const [initial] = useState(() => {
     const draft = readBroadcastDraft(),
       preset = readBroadcastPreset();
-    const replace = !!(preset && (draft.title || draft.text || draft.photoId || draft.productId));
+    const replace = !!(preset && draft !== preset && (draft.title || draft.text || draft.photoId || draft.productId));
     const input = preset && !replace ? preset : draft;
     return { input, preset, replace };
   });
   useEffect(() => {
     writeBroadcastDraft(initial.input);
-    consumeBroadcastPreset(initial.preset);
   }, [initial]);
   const [input, setInput] = useState(initial.input);
   const [target, setTarget] = useState(input.productId ? "product" : "shop");
@@ -56,6 +55,7 @@ export function useComposer(store: string, identity: string) {
     };
   }, []);
   function set(next: BroadcastInput) {
+    consumeBroadcastPreset(initial.preset);
     setInput(next);
     writeBroadcastDraft(next);
     setNotice("");
@@ -70,8 +70,23 @@ export function useComposer(store: string, identity: string) {
     setDialog("");
     setPhotoVersion((v) => v + 1);
   }
+  const productQuery = useQuery({
+    queryKey: ["broadcast-products", identity, input.productId],
+    enabled: !!input.productId,
+    retry: false,
+    queryFn: ({ signal }) =>
+      broadcastRequest<{ products: BroadcastProduct[] }>(
+        store,
+        `/products?id=${encodeURIComponent(input.productId ?? "")}`,
+        undefined,
+        undefined,
+        signal,
+      ),
+  });
+  const productUnavailable =
+    unavailable || (!!input.productId && productQuery.isSuccess && !productQuery.data?.products.length);
   const invalid = !input.text.trim() || (target === "product" && !input.productId);
-  const blocked = broadcastText(input).length > 1024 || unavailable || (attempted && invalid);
+  const blocked = broadcastText(input).length > 1024 || productUnavailable || (attempted && invalid);
   function validate() {
     setAttempted(true);
     if (invalid || blocked) {
@@ -177,19 +192,22 @@ export function useComposer(store: string, identity: string) {
       if (value === "shop") {
         set({ ...input, productId: null });
         setUnavailable(false);
-      }
+      } else if (selected) set({ ...input, productId: selected.id });
     },
-    selected,
+    selected: selected ?? productQuery.data?.products[0],
     attempted,
     sheet,
     setSheet,
     dialog,
-    setDialog,
+    setDialog: (value: string) => {
+      if (!value && dialog === "replace") consumeBroadcastPreset(initial.preset);
+      setDialog(value);
+    },
     notice,
     error,
     testError,
     busy,
-    unavailable,
+    unavailable: productUnavailable,
     photoVersion,
     query,
     blocked,

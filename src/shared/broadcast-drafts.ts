@@ -1,4 +1,4 @@
-import type { BroadcastInput } from "../../shared/contracts/broadcasts";
+import type { BroadcastInput } from "./contracts/broadcasts";
 export const emptyBroadcast = (): BroadcastInput => ({ title: "", text: "", photoId: null, productId: null });
 // Private session memory only. No draft, keys or recipient information in browser storage.
 let session = "";
@@ -6,10 +6,8 @@ let draft = emptyBroadcast();
 let preset: BroadcastInput | undefined;
 export function broadcastSession(identity: string) {
   if (session !== identity) {
+    clearBroadcastSession();
     session = identity;
-    draft = emptyBroadcast();
-    preset = undefined;
-    attempt = undefined;
   }
 }
 export function clearBroadcastSession() {

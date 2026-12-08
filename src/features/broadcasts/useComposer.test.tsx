@@ -2,8 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  broadcastSession,
+  clearBroadcastSession,
+  emptyBroadcast,
+  prepareBroadcast,
+  readBroadcastAttempt,
+  writeBroadcastDraft,
+} from "../../shared/broadcast-drafts";
 import type { BroadcastInput, BroadcastState } from "../../shared/contracts/broadcasts";
-import { clearBroadcastSession, emptyBroadcast, readBroadcastAttempt, writeBroadcastDraft } from "./draft";
 import { useComposer } from "./useComposer";
 
 vi.mock("./api", () => ({ readBroadcasts: vi.fn(), sendBroadcast: vi.fn(), broadcastRequest: vi.fn() }));
@@ -22,6 +29,7 @@ function composer() {
 }
 beforeEach(() => {
   clearBroadcastSession();
+  broadcastSession("test2:seller");
   writeBroadcastDraft(input);
   vi.mocked(readBroadcasts).mockResolvedValue(state);
 });
@@ -79,4 +87,15 @@ it("ДО-07: поздний ответ после смены личности н
     await pending;
   });
   expect(second.result.current.input.text).toBe("Новый продавец");
+});
+
+it("ДО-03/07: замена акции переживает повторное монтирование маршрута до решения продавца", () => {
+  prepareBroadcast("test2:seller", { ...input, title: "Акция", text: "Условия акции" });
+  const first = composer();
+  expect(first.result.current.dialog).toBe("replace");
+  first.unmount();
+  const second = composer();
+  expect(second.result.current.dialog).toBe("replace");
+  act(() => second.result.current.setDialog(""));
+  expect(second.result.current.input.text).toBe(input.text);
 });

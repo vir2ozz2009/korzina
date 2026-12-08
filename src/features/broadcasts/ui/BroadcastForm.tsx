@@ -70,7 +70,7 @@ export function BroadcastForm({
           error={textError || undefined}
         />
         <p
-          className={`b144-counter mt-1 text-right text-small ${count > 1024 ? "text-status-danger-foreground" : "text-muted-foreground"}`}
+          className={`b144-counter mt-1 text-right text-body ${count > 1024 ? "text-status-danger-foreground" : "text-muted-foreground"}`}
           aria-live="polite"
         >
           {count} / 1024
@@ -85,7 +85,7 @@ export function BroadcastForm({
           checked={target === "product"}
           onChange={() => {
             setTarget("product");
-            if (!input.productId) pick();
+            if (!input.productId && !selected) pick();
           }}
         />
       </fieldset>
@@ -96,7 +96,7 @@ export function BroadcastForm({
             disabled={locked}
             ref={pickerTrigger}
             onClick={pick}
-            className="b144-product-row flex min-h-16 w-full items-center gap-3 rounded-md bg-input p-2 text-left [&>img]:size-12 [&>img]:shrink-0 [&>img]:rounded-sm [&>img]:bg-card [&>img]:object-contain [&>span]:grid [&>span]:min-w-0 [&>span]:flex-1 [&>span]:gap-1 [&_strong]:text-label [&_small]:text-small [&_small]:text-muted-foreground [&>svg]:shrink-0"
+            className="b144-product-row flex min-h-16 w-full items-center gap-3 rounded-md bg-input p-2 text-left [&>img]:size-12 [&>img]:shrink-0 [&>img]:rounded-sm [&>img]:bg-card [&>img]:object-contain [&>span]:grid [&>span]:min-w-0 [&>span]:flex-1 [&>span]:gap-1 [&_strong]:text-body [&_small]:text-body [&_small]:text-muted-foreground [&>svg]:shrink-0"
             aria-invalid={unavailable || (attempted && !input.productId) || undefined}
           >
             {selected?.photo && <img src={selected.photo} alt="" />}

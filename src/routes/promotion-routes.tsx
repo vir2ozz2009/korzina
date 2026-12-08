@@ -10,13 +10,6 @@ export function promoBack(input: unknown) {
 export const promotionRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
-    path: "/seller/broadcasts",
-    validateSearch: search,
-    staticData: { template: "form", transition: "push", title: "Рассылка" },
-    component: lazyRouteComponent(() => import("../features/broadcasts/ui/BroadcastScreen"), "BroadcastScreen"),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
     path: "/seller/regular-orders",
     validateSearch: search,
     staticData: { template: "form", transition: "push", title: "Лояльность" },
