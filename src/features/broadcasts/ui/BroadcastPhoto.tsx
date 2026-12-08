@@ -63,7 +63,7 @@ export function BroadcastPhoto({
           <IconButton
             aria-label="Убрать фото"
             disabled={disabled}
-            className="absolute -top-1.5 -right-1.5 bg-card"
+            className="absolute! -top-1.5 -right-1.5 bg-card"
             onClick={() => {
               setPhoto(null);
               if (item) photos.remove(item.id);
