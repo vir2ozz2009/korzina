@@ -1,4 +1,4 @@
-import { expect, test } from "./test";
+import { expect, test } from "../test";
 
 test.use({ screenshot: "off" });
 test("14.4: форма, шторка 360/390/412, акция, unknown старта и reload без повторной отправки", async ({
@@ -6,7 +6,7 @@ test("14.4: форма, шторка 360/390/412, акция, unknown старт
   baseURL,
 }) => {
   test.setTimeout(90_000);
-  test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Учебная сессия доступна только локальному E2E worker");
+  expect(baseURL, "Учебная сессия доступна только локальному E2E worker").toMatch(/^http:\/\/127\.0\.0\.1(?::|\/)/);
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   try {
     expect((await context.request.post("/__e2e/test2/seller")).status()).toBe(204);
