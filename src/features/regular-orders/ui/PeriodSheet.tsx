@@ -73,7 +73,7 @@ export function PeriodSheet({
         <Button full loading={command.isPending} onClick={() => save(period)}>
           {command.error ? "Повторить" : "Готово"}
         </Button>
-        {mode === "cart" && state.selection && !state.enabled && (
+        {mode === "cart" && state.selection && (
           <Button full variant="ghost" disabled={command.isPending} onClick={() => save(null)}>
             Не делать заказ регулярным
           </Button>

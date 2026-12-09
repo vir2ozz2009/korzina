@@ -12,7 +12,6 @@ import { ListItem } from "../../../../ui/ListItem";
 import { imageSource, type ProductImageValue } from "../../../../ui/product-image";
 import { useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
-import { displayImage } from "./CatalogPhotos";
 import { useCatalogNav } from "./navigation";
 
 export function CatalogGroups({
@@ -54,7 +53,7 @@ export function CatalogGroups({
         return items.length ? (
           <ul className="space-y-2">
             {items.map((row, index) => {
-              const image = displayImage(row.image);
+              const image = row.image;
               return (
                 <li
                   key={row.id}

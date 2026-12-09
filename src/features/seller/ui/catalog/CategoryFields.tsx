@@ -7,7 +7,6 @@ import { Input } from "../../../../ui/Input";
 import { Sheet } from "../../../../ui/Sheet";
 import { StatusPill } from "../../../../ui/StatusPill";
 import { PhotoCropEditor } from "../../../media";
-import { displayImage } from "./CatalogPhotos";
 import type { useGroupDraft } from "./GroupFields";
 import { categoryStatus } from "./ShowcaseCategories";
 
@@ -25,9 +24,7 @@ export function CategoryFields({
   const input = useRef<HTMLInputElement>(null);
   const photos = draft.photos;
   const own = photos.items[0];
-  const image = own
-    ? { src: own.src ?? "", cropPosition: photos.previewPosition }
-    : displayImage(initial?.automaticImage ?? null);
+  const image = own ? { src: own.src ?? "", cropPosition: photos.previewPosition } : (initial?.automaticImage ?? null);
   return (
     <div className="space-y-3">
       {initial && (

@@ -73,19 +73,21 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
     return c.json({
       revision,
       ratingRevision,
-      ...sellerProducts(c.env.storage, c.env.shop.id, c.req.valid("query"), revision),
+      ...sellerProducts(c.env.storage, c.env.shop.id, c.req.valid("query"), revision, c.env.media.MEDIA_PUBLIC_URL),
     });
   })
-  .get("/products/:id", idParam, (c) => c.json(sellerProduct(c.env.storage, c.env.shop.id, c.req.valid("param").id)))
+  .get("/products/:id", idParam, (c) =>
+    c.json(sellerProduct(c.env.storage, c.env.shop.id, c.req.valid("param").id, c.env.media.MEDIA_PUBLIC_URL)),
+  )
   .get("/groups/:kind", zValidator("param", sellerGroupListParams, validationFailure), (c) =>
     c.json({
-      groups: sellerGroups(c.env.storage, c.env.shop.id, c.req.valid("param").kind),
+      groups: sellerGroups(c.env.storage, c.env.shop.id, c.req.valid("param").kind, c.env.media.MEDIA_PUBLIC_URL),
       revision: catalogVersion(c.env.storage),
     }),
   )
   .get("/groups/:kind/:id", zValidator("param", sellerGroupParams, validationFailure), (c) => {
     const { kind, id } = c.req.valid("param");
-    return c.json(sellerGroup(c.env.storage, c.env.shop.id, kind, id));
+    return c.json(sellerGroup(c.env.storage, c.env.shop.id, kind, id, c.env.media.MEDIA_PUBLIC_URL));
   })
   .use(
     "*",

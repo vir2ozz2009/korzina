@@ -19,7 +19,7 @@ export async function previewCollectionPage(env: ShopEnv["Bindings"], draft: Mat
   const scoped = { ...input, scope: "collection:preview" as const };
   return readPage(
     scoped,
-    async (p) => readDocument(env.storage, p, env.shop.id),
+    async (p) => readDocument(env.storage, p, env.shop.id, undefined, env.media.MEDIA_PUBLIC_URL),
     async (ids) => readLive(env.storage, ids, false, env.features.promotions),
     async (p) => readSelection(env.storage, p, draft.products),
   );

@@ -43,7 +43,7 @@ export type MaterialRow = {
   collection_available: number | null;
 };
 
-export function materialOf(row: MaterialRow, shopId: string, now = Date.now()): Material {
+export function materialOf(row: MaterialRow, shopId: string, now = Date.now(), origin = ""): Material {
   const data = JSON.parse(row.data) as Material;
   const expired = !!row.expired || (row.expires_at !== null && row.expires_at <= now);
   let status = "Показывается";
@@ -75,7 +75,7 @@ export function materialOf(row: MaterialRow, shopId: string, now = Date.now()): 
     targetName: row.product_name ?? row.collection_name ?? row.target_name,
     status,
     productCount: row.total,
-    photo: documentImage(row.image, shopId),
+    photo: documentImage(row.image, shopId, origin),
     resolvedPhotoId: row.image ? (JSON.parse(row.image) as { id: string }).id : null,
   };
 }
@@ -85,10 +85,11 @@ export function readMaterial(
   kind: MaterialKind,
   id: string,
   publicOnly = false,
+  origin = "",
 ) {
   const row = storage.sql.exec<MaterialRow>(`${materialSelect} WHERE a.kind=? AND a.id=?`, kind, id).toArray()[0];
   if (!row) throw new ApiError("NOT_FOUND", "Материал недоступен");
-  const material = materialOf(row, shopId);
+  const material = materialOf(row, shopId, Date.now(), origin);
   return publicOnly ? { ...material, products: [], productCount: row.available } : material;
 }
 export function orderVersion(storage: DurableObjectStorage, kind: MaterialKind) {
@@ -111,6 +112,7 @@ export function readMaterials(
   kind: MaterialKind,
   cursor?: string,
   publicOnly = false,
+  origin = "",
 ) {
   const version = orderVersion(storage, kind);
   const scope = `${shopId}:${kind}:${publicOnly}`;
@@ -140,7 +142,7 @@ export function readMaterials(
     last = current.at(-1);
   return {
     items: current.map((row) => {
-      const material = materialOf(row, shopId);
+      const material = materialOf(row, shopId, Date.now(), origin);
       return publicOnly ? { ...material, products: [], productCount: row.available } : material;
     }),
     orderVersion: version,
@@ -150,17 +152,17 @@ export function readMaterials(
         : null,
   };
 }
-export function readHomeMaterials(storage: DurableObjectStorage, shopId: string) {
+export function readHomeMaterials(storage: DurableObjectStorage, shopId: string, origin = "") {
   const banners = storage.sql
     .exec<MaterialRow>(
       `${materialSelect} WHERE a.kind='banners' AND a.published=1 AND a.expired=0 AND (a.expires_at IS NULL OR a.expires_at>?) ORDER BY a.position,a.id LIMIT 5`,
       Date.now(),
     )
     .toArray()
-    .map((row) => materialOf(row, shopId))
+    .map((row) => materialOf(row, shopId, Date.now(), origin))
     .filter((row) => row.status === "Показывается");
   const collections = readHomeSections(storage).collections
-    ? readMaterials(storage, shopId, "collections", undefined, true)
+    ? readMaterials(storage, shopId, "collections", undefined, true, origin)
     : { items: [], next: null };
   return { banners, collections: collections.items, next: collections.next, serverNow: Date.now() };
 }

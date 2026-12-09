@@ -44,13 +44,13 @@ type LiveRow = Row & { categoryId?: string; reviewsEnabled: number; ratingCount:
     paused: number;
   };
 
-function asTiles(rows: TileRow[], shopId: string): CatalogTile[] {
+function asTiles(rows: TileRow[], shopId: string, origin = ""): CatalogTile[] {
   return rows.map(({ photo, variants, ...row }) => ({
     id: row.id,
     name: row.name,
     categoryId: row.categoryId,
     brandId: row.brandId,
-    image: documentImage(photo, shopId),
+    image: documentImage(photo, shopId, origin),
     variants: JSON.parse(variants),
   }));
 }
@@ -73,8 +73,9 @@ export function readDocument(
   input: CatalogPageInput,
   shopId: string,
   matchingIds?: string[],
+  origin = "",
 ) {
-  const { categories, brands } = readNavigation(storage, shopId);
+  const { categories, brands } = readNavigation(storage, shopId, origin);
   if (
     (input.category && !categories.some((category) => category.id === input.category)) ||
     (input.brand && !brands.some((brand) => brand.id === input.brand))
@@ -90,7 +91,7 @@ export function readDocument(
     throw new ApiError("VERSION_CONFLICT", "Каталог обновился. Обновите список.");
   const query = matchingIds ? matchingDocumentQuery(input, matchingIds) : documentQuery(input, Boolean(state.hide));
   const rows = storage.sql.exec<TileRow>(query.sql, ...query.params).toArray();
-  const items = asTiles(rows.slice(0, input.limit), shopId);
+  const items = asTiles(rows.slice(0, input.limit), shopId, origin);
   const countQuery = input.count ? documentCountQuery(input, Boolean(state.hide)) : undefined;
   return {
     catalogVersion: state.version,

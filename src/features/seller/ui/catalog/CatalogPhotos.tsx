@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { bootstrap } from "../../../../app/bootstrap";
 import type { CatalogImage } from "../../../../shared/contracts/catalog";
 import type { CropPosition } from "../../../../shared/contracts/media";
 import type { SellerPhotoInput } from "../../../../shared/contracts/seller-catalog";
@@ -7,13 +6,11 @@ import { Button } from "../../../../ui/Button";
 import { PhotoPicker } from "../../../../ui/PhotoPicker";
 import type { PhotoPickerItem } from "../../../../ui/photo-picker";
 import { Sheet } from "../../../../ui/Sheet";
-import { resolveDocumentImage } from "../../../catalog";
 import { PhotoCropEditor, useMediaUploads } from "../../../media";
 import { sellerSessionHeaders } from "../../api";
 
 type Existing = { id: string; image: CatalogImage };
 const center = { x: 0.5, y: 0.5 };
-export const displayImage = (image: CatalogImage | null) => resolveDocumentImage(image, bootstrap?.mediaOrigin ?? "");
 
 export function useCatalogPhotos(store: string, initial: Existing[], limit = 12) {
   const uploads = useMediaUploads(true, "product", { store, headers: sellerSessionHeaders() });
@@ -21,7 +18,7 @@ export function useCatalogPhotos(store: string, initial: Existing[], limit = 12)
   const [positions, setPositions] = useState<Record<string, CropPosition>>({});
   const [selected, setSelected] = useState<string>();
   const uploaded = new Map(uploads.items.map((item) => [item.id, item]));
-  const source = new Map(initial.map((photo) => [photo.id, displayImage(photo.image)]));
+  const source = new Map(initial.map((photo) => [photo.id, photo.image]));
   const items = order.flatMap((id, index): PhotoPickerItem[] => {
     const upload = uploaded.get(id);
     if (upload) return [upload];

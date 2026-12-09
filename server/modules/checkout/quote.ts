@@ -170,15 +170,7 @@ export function purchaseDraft(
       selected.expectedVersion !== (context.regular_version ?? 0))
   )
     throw new ApiError("QUOTE_CHANGED", "Условия регулярного заказа изменились. Подтвердите обычный заказ");
-  const regularSelection =
-    selected ??
-    (context.regular_enabled && program?.active && env.regularTelegram
-      ? {
-          period: context.regular_period ?? 7,
-          expectedVersion: context.regular_version ?? 0,
-          programVersion: program.version,
-        }
-      : undefined);
+  const regularSelection = selected;
   const snapshot: PurchaseQuote = {
     ...(regularSelection && { regularSelection }),
     ...((regularSelection || cart.adjustments.some((item) => item.source === "regular")) && { regular: true }),

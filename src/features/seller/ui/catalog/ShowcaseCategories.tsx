@@ -12,7 +12,6 @@ import { materialRow, photoThumb } from "../../../../ui/material-classes";
 import { StatusPill } from "../../../../ui/StatusPill";
 import { useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
-import { displayImage } from "./CatalogPhotos";
 import { HomeRailToggle } from "./HomeRailToggle";
 import { useCatalogNav } from "./navigation";
 
@@ -91,7 +90,7 @@ export function ShowcaseCategories({ store, frame }: { store: string; frame: Cat
                   onClick={() => nav.open(`/seller/showcase/categories/${encodeURIComponent(c.id)}`)}
                 >
                   {c.image ? (
-                    <img className={photoThumb} src={displayImage(c.image)?.src} alt="" />
+                    <img className={photoThumb} src={c.image?.src} alt="" />
                   ) : (
                     <span className={`${photoThumb} overflow-hidden`}>
                       <CategoryPlaceholder name={c.name} />

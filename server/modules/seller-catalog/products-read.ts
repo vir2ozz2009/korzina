@@ -69,6 +69,7 @@ export function sellerProducts(
   shopId: string,
   input: SellerProductQuery,
   revision: number,
+  origin: string,
 ) {
   const { q = "", filter = "all", category, brand, cursor } = input;
   const tokens =
@@ -112,7 +113,7 @@ export function sellerProducts(
     .map(({ image, reviewsEnabled, ratingCount, ratingSum, ...row }) => ({
       rating: ratingFrom(Boolean(reviewsEnabled), ratingCount, ratingSum),
       ...row,
-      image: documentImage(image, shopId),
+      image: documentImage(image, shopId, origin),
     }));
   return {
     items,
@@ -123,7 +124,12 @@ export function sellerProducts(
   };
 }
 
-export function sellerProduct(storage: DurableObjectStorage, shopId: string, id: string): SellerProduct {
+export function sellerProduct(
+  storage: DurableObjectStorage,
+  shopId: string,
+  id: string,
+  origin: string,
+): SellerProduct {
   type ProductRow = Omit<SellerProduct, "variants" | "photos" | "recommendationIds" | "rating"> & {
     recommendationIds: string;
   };
@@ -159,7 +165,7 @@ export function sellerProduct(storage: DurableObjectStorage, shopId: string, id:
     )
     .toArray()
     .flatMap(({ id, image }) => {
-      const photo = documentImage(image, shopId);
+      const photo = documentImage(image, shopId, origin);
       return photo ? [{ id, image: photo }] : [];
     });
   return { ...product, recommendationIds: JSON.parse(product.recommendationIds), variants, photos };

@@ -140,14 +140,14 @@ export function VariantFields({
       ) : (
         <>
           <Input
-            label="Цена"
+            label={row.oldPrice ? "Цена со скидкой" : "Цена"}
             value={row.price}
             inputMode="decimal"
             disabled={disabled}
             onChange={(event) => patch({ price: event.target.value })}
           />
           <Input
-            label="Старая цена"
+            label="Цена без скидки"
             value={row.oldPrice}
             inputMode="decimal"
             disabled={disabled}

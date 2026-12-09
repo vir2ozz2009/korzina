@@ -24,13 +24,13 @@ export function catalogImage(
   };
 }
 
-export function documentImage(value: string | null, shopId: string) {
+export function documentImage(value: string | null, shopId: string, origin = "") {
   if (!value) return null;
   const { id, ...metadata } = JSON.parse(value) as ImageMetadata & { id: string };
   return catalogImage(
     id,
     shopId,
-    "",
+    origin,
     Object.fromEntries(Object.entries(metadata).filter(([, value]) => value !== null)),
   );
 }
