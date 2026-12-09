@@ -12,11 +12,11 @@ import { useCart } from "../../cart";
 import { HomeMaterialSlots, type HomeMaterialSlotsValue } from "../../materials";
 import { ActiveOrders } from "../../orders";
 import { useCatalog, useOffers } from "../api";
+import { VariantsSheet } from "./DeferredVariantsSheet";
 import { HomeView } from "./HomeView";
 import { OrderingBanner } from "./OrderingBanner";
 import { toTiles } from "./toTiles";
 
-const VariantsSheet = lazy(() => import("./VariantsSheet").then((module) => ({ default: module.VariantsSheet })));
 const QuickHome = lazy(() => import("./QuickHome").then((module) => ({ default: module.QuickHome })));
 
 export function HomeScreen() {
@@ -130,11 +130,7 @@ export function HomeScreen() {
           ),
         ]}
       />
-      {search.variants && (
-        <Suspense fallback={null}>
-          <VariantsSheet id={search.variants} />
-        </Suspense>
-      )}
+      {search.variants && <VariantsSheet id={search.variants} />}
     </div>
   );
 }

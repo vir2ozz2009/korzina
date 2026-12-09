@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import type { CatalogTile } from "../../../shared/contracts/catalog";
 import type { OrderLine } from "../../../shared/contracts/order-changes";
+import { ruPlural } from "../../../shared/ru-plural";
 import { AddToCart } from "../../../ui/AddToCart";
 import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
@@ -81,7 +82,7 @@ export function BuyerPicker({
           ))}
         </fieldset>
       </div>
-      <div className="c153-picker-products grid grid-cols-2 gap-2">
+      <div className="c153-picker-products grid grid-cols-2 gap-3">
         {items.map((product) => {
           const variants = product.variants;
           const variant =
@@ -104,12 +105,20 @@ export function BuyerPicker({
               image={product.image ?? undefined}
               href="#product"
               onOpen={() => setSelected({ product, variants: false })}
-              unit={empty ? "" : variant.name}
-              variants={multiple ? { label: `${variants.length} фасовки`, open: openVariants } : undefined}
+              unit={variant.name}
+              quantityKey={variant.id}
+              context="В заказе"
+              variants={
+                multiple
+                  ? {
+                      label: `${variants.length} ${ruPlural(variants.length, "фасовка", "фасовки", "фасовок")}`,
+                      open: openVariants,
+                    }
+                  : undefined
+              }
               amountMinor={line.priceMinor}
               from={empty}
               currency={base.currency}
-              photoShape="square"
               cart={{
                 value: line.quantity,
                 max: maxFor(line),

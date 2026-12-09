@@ -50,9 +50,9 @@ export function HomeView({
       {collections}
       <section className="space-y-3">
         <SectionHeader title="Товары" href={allProductsHref} onClick={onAllProducts} />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           {products.map(({ id, ...product }) => (
-            <ProductTile key={id} {...product} photoShape="square" />
+            <ProductTile key={id} {...product} />
           ))}
         </div>
         {moreProducts}
