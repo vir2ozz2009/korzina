@@ -107,11 +107,11 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
     await page.getByRole("button", { name: "Назад", exact: true }).click();
     await page.getByRole("button", { name: "Уйти без сохранения", exact: true }).click();
     await page.goto("/?shop=test2");
-    await page
-      .locator(".c153-home-active")
-      .first()
-      .getByRole("button", { name: "Изменить заказ", exact: true })
-      .click();
+    const active = page.getByRole("region", { name: "Активные заказы" });
+    await expect(active.getByRole("button", { name: "Изменить заказ", exact: true })).toHaveCount(0);
+    await active.getByRole("button", { name: new RegExp(`Заказ №${number}$`, "u") }).click();
+    await expect(page).toHaveURL(new RegExp(`/orders/${number}\\?`));
+    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Изменить заказ", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await step({ action: "setAllPacked", packed: true });
