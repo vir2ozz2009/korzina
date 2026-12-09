@@ -38,9 +38,7 @@ export function HomeTemplate({
             Обновить
           </Button>
         )}
-        {Children.map([...sections], (child) => (
-          <div>{child}</div>
-        ))}
+        {Children.toArray([...sections])}
       </div>
     </Screen>
   );

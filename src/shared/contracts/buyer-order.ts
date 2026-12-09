@@ -61,6 +61,7 @@ export type ActiveOrders =
           currency?: string;
         })[];
         count: number;
+        lastCompletedNumber?: number | null;
       };
     }
   | { rev: string; unchanged: true };

@@ -54,7 +54,7 @@ export function CollectionCrop({
       <div className="relative mx-auto" style={{ width: WIDTH, maxWidth: "100%" }}>
         <CollectionCard material={{ ...m, crop }} />
         <div
-          className="collection-crop-surface absolute inset-0 cursor-grab touch-none rounded-md border-2 border-primary active:cursor-grabbing"
+          className="collection-crop-surface absolute inset-x-0 top-0 aspect-[3/4] cursor-grab touch-none rounded-md border-2 border-primary active:cursor-grabbing"
           onPointerDown={(e) => {
             e.preventDefault();
             e.currentTarget.setPointerCapture(e.pointerId);

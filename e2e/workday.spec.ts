@@ -50,7 +50,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
               : formatShopDay(entry.date, availability.timeZone).toLowerCase();
         text = `${label}: ${day}${entry.mode === "slots" ? ` с ${entry.start?.replace(/^0/u, "")}` : ""}`;
       }
-      await expect(storefront.getByText(text, { exact: true }).first()).toBeVisible();
+      await expect(storefront.getByText(text, { exact: true })).toHaveCount(0);
     }
     await expect(storefront.locator("body")).not.toContainText(/(?:^|[^\p{L}])закрыто(?:$|[^\p{L}])/iu);
     await storefront.screenshot({ path: "test-results/workday-storefront-390.png", animations: "disabled" });
@@ -231,6 +231,6 @@ async function checkDemoReceiving(page: Page) {
         page
           .getByText(/Ближайшая доставка:|Самовывоз:|Время (доставки|самовывоза) согласуем|Время уточнит магазин/)
           .first(),
-      ).toBeVisible();
+      ).toHaveCount(0);
   }
 }

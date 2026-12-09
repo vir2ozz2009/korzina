@@ -1,14 +1,16 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Package } from "lucide-react";
+import { cabinetStorefront } from "../../../app/cabinet-storefront";
 import { telegramLaunch } from "../../../app/telegram/launch";
+import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
-import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
+import { formatInterval, formatShopDay, shopDateTime } from "../../../shared/datetime";
 import { errorKind } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { hasBuyerMarker } from "../../../shared/shop-session";
 import { Button } from "../../../ui/Button";
-import { ListItem } from "../../../ui/ListItem";
+import { useHomeRail } from "../../../ui/useHomeRail";
 import { useContact } from "../../contact";
 import { useActiveOrders } from "../api";
 
@@ -27,81 +29,74 @@ export function buyerStageLabel(stage: OrderStage, method?: "delivery" | "pickup
 }
 export function ActiveOrders() {
   const contact = useContact(false);
-  const query = useActiveOrders(
-    !!(hasBuyerMarker() || contact.data?.phone || contact.data?.telegramLinked || telegramLaunch),
-  );
+  const enabled =
+    !cabinetStorefront && !!(hasBuyerMarker() || contact.data?.phone || contact.data?.telegramLinked || telegramLaunch);
+  const query = useActiveOrders(enabled);
   const navigate = useNavigate();
-  const orders = query.data?.data.orders ?? [];
-  if (!orders.length || (query.isError && errorKind(query.error) === "access")) return null;
+  const access = query.isError && errorKind(query.error) === "access";
+  const orders =
+    enabled && !access
+      ? [...(query.data?.data.orders ?? [])].sort((a, b) => {
+          const priority = (o: typeof a) => (o.debtMinor ? 0 : o.changeId ? 1 : 2);
+          return priority(a) - priority(b);
+        })
+      : [];
+  const { beforeOpen, ...rail } = useHomeRail(
+    `orders:${buyerSessionEpoch()}`,
+    orders.map((o) => String(o.number)),
+  );
+  if (!enabled || access || (!orders.length && !query.isError)) return null;
   return (
-    <section aria-label="Активные заказы" className="space-y-2">
-      {orders.length > 1 && <h2 className="text-title-3">Активные заказы · {query.data?.data.count}</h2>}
-      {orders.map(({ number, stage, time, debtMinor, currency, method, changeId }) =>
-        changeId ? (
-          <ListItem
-            key={number}
-            title="Магазин предлагает замену"
-            subtitle={`Заказ №${number}`}
-            onClick={() =>
-              void navigate({
-                to: "/orders/$number/changes",
-                params: { number: String(number) },
-                search: buyerOrderSearch,
-              })
-            }
-          />
-        ) : debtMinor && currency ? (
-          <Button
-            key={number}
-            full
-            variant="soft"
-            className="justify-start"
-            subtitle={`Заказ №${number}`}
-            onClick={() =>
-              void navigate({ to: "/orders/$number", search: buyerOrderSearch, params: { number: String(number) } })
-            }
-          >
-            Доплатите {formatMinor(debtMinor, currency)}
-          </Button>
-        ) : (
-          <ListItem
-            key={number}
-            title={`Заказ №${number}`}
-            icon={<Package size={22} />}
-            subtitle={[buyerStageLabel(stage, method), time && formatReceivingTime(time, shopTimeZone)]
-              .filter(Boolean)
-              .join(" · ")}
-            onClick={() =>
-              void navigate({ to: "/orders/$number", search: buyerOrderSearch, params: { number: String(number) } })
-            }
-          />
-        ),
-      )}
-      {orders
-        .filter((order) => order.canEdit)
-        .map((order) => (
-          <div key={order.number} className="c153-home-active">
-            <Button
-              full
-              size="lg"
-              variant="soft"
-              disabled={!!order.changeId}
-              onClick={() =>
-                void navigate({
-                  to: "/orders/$number/edit",
-                  params: { number: String(order.number) },
-                  search: buyerOrderSearch,
-                })
-              }
+    <section className="q145-orders" aria-label="Активные заказы">
+      {!!orders.length && (
+        <div {...rail} className={`q145-order-rail ${orders.length === 1 ? "q145-order-single" : ""}`}>
+          {orders.map((o) => (
+            <article
+              key={o.number}
+              data-rail-item={o.number}
+              className={`q145-order ${o.debtMinor ? "q145-order-debt" : o.changeId ? "q145-order-change" : ""}`}
             >
-              Изменить заказ
-            </Button>
-            {order.changeId && <p className="text-meta text-muted-foreground">Сначала ответьте на замену</p>}
-          </div>
-        ))}
+              <button
+                type="button"
+                className="q145-order-main"
+                onClick={() => {
+                  beforeOpen(String(o.number));
+                  void navigate({
+                    to: !o.debtMinor && o.changeId ? "/orders/$number/changes" : "/orders/$number",
+                    params: { number: String(o.number) },
+                    search: buyerOrderSearch,
+                  });
+                }}
+                aria-label={`${o.debtMinor ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)}` : o.changeId ? "Магазин предлагает замену" : buyerStageLabel(o.stage, o.method)}. Заказ №${o.number}`}
+              >
+                {!o.debtMinor && !o.changeId && <Package size={20} strokeWidth={1.8} aria-hidden />}
+                <span>
+                  <strong>
+                    {o.debtMinor
+                      ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)} ›`
+                      : o.changeId
+                        ? "Магазин предлагает замену ›"
+                        : `Заказ №${o.number} · ${buyerStageLabel(o.stage, o.method)}`}
+                  </strong>
+                  <span>
+                    {o.debtMinor || o.changeId
+                      ? `Заказ №${o.number}`
+                      : o.time &&
+                        `${formatShopDay(o.time.date, shopTimeZone, Date.now(), true)}${o.time.slotId ? `, ${formatInterval(o.time.slotId)}` : ""}`}
+                  </span>
+                </span>
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
       {query.isError && (
-        <div role="status">
-          Обновлено {shopDateTime(query.dataUpdatedAt, shopTimeZone).time}
+        <div className="q145-error" role="alert">
+          <span>
+            {orders.length
+              ? `Обновлено ${shopDateTime(query.dataUpdatedAt, shopTimeZone).time}`
+              : "Не удалось обновить"}
+          </span>
           <Button variant="ghost" onClick={() => void query.refetch()}>
             Повторить
           </Button>

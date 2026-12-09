@@ -5,6 +5,7 @@ import { Button } from "../../ui/Button";
 import { FloatingActions } from "../../ui/FloatingActions";
 import { IconButton } from "../../ui/IconButton";
 import { KitSection } from "../../ui/KitSection";
+import { QuickChip } from "../../ui/QuickChip";
 import { Stepper } from "../../ui/Stepper";
 export function ActionsKit({
   notify,
@@ -17,6 +18,11 @@ export function ActionsKit({
   const [small, setSmall] = useState(1);
   return (
     <div className="space-y-3">
+      <KitSection title="Быстрые разделы">
+        <QuickChip icon={<ShoppingBasket size={18} />} onClick={() => notify("Раздел открыт")}>
+          Повторить заказ
+        </QuickChip>
+      </KitSection>
       <KitSection title="Кнопки">
         <p className="text-meta text-muted-foreground">Четыре варианта · обычная, загрузка, недоступна</p>
         {(["primary", "secondary", "soft", "ghost"] as const).map((variant) => (

@@ -8,6 +8,47 @@ import { nextOrderStage } from "../seller-orders/transition";
 
 beforeAll(setupPlatform);
 
+it("14.5q: сводка берёт максимальный свой completed, обновляется при откате/слиянии и не наследует чужой ETag", async () => {
+  const owner = await signIn(snapshot.phone ?? "");
+  const other = await signIn("+84902345678");
+  const read = (Cookie = owner.Cookie, etag = "") =>
+    getAuth("/api/orders/active?shop=lavka", { Cookie, "If-None-Match": etag });
+  expect(await (await read()).json()).toMatchObject({ data: { lastCompletedNumber: null } });
+  const insert = async (customer: string, status: string, created = Date.now()) => {
+    const [row] = await catalogSql(
+      "INSERT INTO orders(customer,created_at,status,payment_status,snapshot) VALUES(?,?,?,'unpaid',?) RETURNING number",
+      customer,
+      created,
+      status,
+      JSON.stringify(snapshot),
+    );
+    return Number(row.number);
+  };
+  const first = await insert(owner.subject, "completed");
+  const last = await insert(owner.subject, "completed", 1);
+  await insert(owner.subject, "cancelled");
+  const active = await insert(owner.subject, "placed");
+  const foreign = await insert(other.subject, "completed");
+  const response = await read();
+  expect(await response.json()).toMatchObject({
+    data: { count: 1, orders: [{ number: active }], lastCompletedNumber: last },
+  });
+  const etag = response.headers.get("ETag") ?? "";
+  expect((await read(owner.Cookie, etag)).status).toBe(304);
+  const oldTag = etag.replace(/^"2\./u, '"1.');
+  expect((await read(owner.Cookie, oldTag)).status).toBe(200);
+  expect(await (await read(other.Cookie, etag)).json()).toMatchObject({
+    data: { lastCompletedNumber: foreign, count: 0 },
+  });
+  await catalogSql("UPDATE orders SET fulfillment_state=? WHERE number=?", JSON.stringify({ returnedMinor: 10 }), last);
+  expect(await (await read()).json()).toMatchObject({ data: { lastCompletedNumber: last } });
+  await catalogSql("UPDATE orders SET status='ready' WHERE number=?", last);
+  expect(await (await read(owner.Cookie, etag)).json()).toMatchObject({ data: { lastCompletedNumber: first } });
+  await catalogSql("UPDATE orders SET customer=? WHERE number=?", owner.subject, foreign);
+  expect(await (await read()).json()).toMatchObject({ data: { lastCompletedNumber: foreign } });
+  expect(await (await read(other.Cookie)).json()).toMatchObject({ data: { lastCompletedNumber: null } });
+});
+
 it("чужой заказ, другой магазин и тот же номер на другом устройстве не раскрывают заказ или чек", async () => {
   const owner = await signIn(snapshot.phone ?? "");
   const stranger = await signIn("+84902345678");
