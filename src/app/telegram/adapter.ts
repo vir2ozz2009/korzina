@@ -19,6 +19,9 @@ interface TelegramApp {
   };
   ready: () => void;
   expand: () => void;
+  isVerticalSwipesEnabled?: boolean;
+  disableVerticalSwipes?: () => void;
+  enableVerticalSwipes?: () => void;
   openTelegramLink?: (url: string) => void;
   setHeaderColor: (color: string) => void;
   setBackgroundColor: (color: string) => void;
@@ -49,6 +52,13 @@ export async function loadTelegram() {
     await loading;
   }
   return telegramApp();
+}
+
+export function suspendTelegramVerticalSwipes(app: TelegramApp) {
+  // CSS touch-action only controls the web page, not Telegram's native collapse gesture.
+  if (!app.disableVerticalSwipes || !app.enableVerticalSwipes || app.isVerticalSwipesEnabled === false) return;
+  app.disableVerticalSwipes();
+  return () => app.enableVerticalSwipes?.();
 }
 
 export function connectTelegram(app: TelegramApp) {
