@@ -26,6 +26,7 @@ export function SellerOrdersShell({
     account: string,
     timeZone: string | undefined,
     orders: boolean,
+    assembly: boolean,
   ) => ReactNode;
   footer?: ReactNode;
   onBack?: () => void;
@@ -89,6 +90,7 @@ export function SellerOrdersShell({
                 telegramId,
                 current.timeZone ?? undefined,
                 current.role === "owner" || current.permissions.includes("orders"),
+                current.role === "owner" || current.permissions.includes("assembly"),
               )
             ) : (
               <EmptyState title="Заказы недоступны" />

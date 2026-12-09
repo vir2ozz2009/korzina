@@ -7,6 +7,7 @@ export interface ListItemProps {
   disabled?: boolean;
   ariaLabel?: string;
   subtitle?: string;
+  description?: ReactNode;
   icon?: ReactNode;
   value?: ReactNode;
   href?: string;
@@ -20,6 +21,7 @@ export function ListItem({
   disabled,
   ariaLabel,
   subtitle,
+  description,
   icon,
   value,
   href,
@@ -30,7 +32,8 @@ export function ListItem({
     <>
       {icon && <span className="shrink-0">{icon}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block text-label wrap-anywhere">{title}</span>
+        <span className={`block ${size === "lg" ? "text-body-lg" : "text-label"} wrap-anywhere`}>{title}</span>
+        {description && <span className="block text-caption text-muted-foreground">{description}</span>}
         {subtitle && <span className="block text-small text-muted-foreground">{subtitle}</span>}
       </span>
       <span className={variant === "compact" ? "text-caption text-primary-strong" : "text-caption"}>

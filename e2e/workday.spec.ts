@@ -8,6 +8,7 @@ import { checkBuyerCompositionPicker } from "./buyer-composition-picker";
 import { freshPage } from "./fresh-page";
 import { checkBrowserNotificationTabs } from "./notification-browser";
 import { checkOrderChanges } from "./order-changes";
+import { sellerHomeCases } from "./seller-home";
 import { placePickup, preparePickup } from "./seller-orders";
 import { expect, type Page, test } from "./test";
 import { checkCalendarBudget, checkOrderPagination, checkShopHeaders } from "./workday-regressions";
@@ -77,7 +78,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
     await cabinet.goto("/seller?store=test2");
     const receipt = cabinet.getByRole("button", { name: /^Проверить чек/ });
     await expect(receipt).toBeVisible();
-    await expect(cabinet.getByRole("heading", { name: "По этапам" })).toBeVisible();
+    await expect(cabinet.locator(".sh-stage-grid")).toBeVisible();
     await cabinet.screenshot({ path: "test-results/workday-home-390.png", animations: "disabled" });
     await receipt.click();
     const find = () => cabinet.getByRole("button", { name: `Открыть заказ №${order.number}`, exact: true });
@@ -95,7 +96,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
     await expect(find()).toBeVisible();
 
     await cabinet.goto("/seller?store=test2");
-    await cabinet.getByRole("button", { name: /^Ближайшие:/ }).click();
+    await cabinet.locator(".sh-window-card").first().getByRole("button", { name: "Собрать", exact: true }).click();
     await expect(cabinet.getByRole("heading", { name: "Список сборки", exact: true })).toBeVisible();
     const packingUrl = new URL(cabinet.url());
     expect(packingUrl.pathname).toBe("/seller/workday/packing");
@@ -234,3 +235,5 @@ async function checkDemoReceiving(page: Page) {
       ).toHaveCount(0);
   }
 }
+
+sellerHomeCases();

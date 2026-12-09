@@ -40,10 +40,10 @@ export async function checkSales(page: Page, local: boolean, query: string) {
   await expect(failure).toBeVisible();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.evaluate(() => Object.defineProperty(navigator, "share", { configurable: true, value: undefined }));
-  await page.getByRole("button", { name: "Поделиться", exact: true }).click();
+  await page.getByRole("button", { name: "Поделиться ссылкой на витрину", exact: true }).click();
   await expect(page.getByText("Ссылка скопирована", { exact: true })).toBeVisible();
   if (local) {
-    await page.getByRole("button", { name: "Открыть витрину как покупатель" }).click();
+    await page.getByRole("button", { name: /^Открыть витрину как покупатель:/u }).click();
     await expect(page.getByRole("heading", { name: "Витрина глазами покупателя" })).toBeVisible();
     await page.getByRole("button", { name: "Вернуться в кабинет" }).click();
     await expect(failure).toBeVisible();
@@ -52,7 +52,7 @@ export async function checkSales(page: Page, local: boolean, query: string) {
     await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(failure).toBeVisible();
   }
-  await page.getByRole("button", { name: "Приостановить приём", exact: true }).click();
+  await page.locator(".sh-receiving-compact").getByRole("button").click();
   await expect(page.getByRole("dialog", { name: "Приостановить приём" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Приостановить приём" })).toBeHidden();

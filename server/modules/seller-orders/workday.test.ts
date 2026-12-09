@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { assertSqlBudget } from "../../metrics";
 import { getAuth, sellerFixture } from "../../testing/auth";
@@ -101,9 +102,22 @@ it("Блок 9 · 08: §11.3 без права «Деньги» сводка и 
   };
   const summary = (await read("/workday?store=lavka")) as { version: string };
   expect(summary).toMatchObject({ count: 2, currency: "VND", totalMinor: 98000, debtMinor: 17000 });
+  expect(summary).toMatchObject({
+    actions: { payment: 1 },
+    refund: { count: 1, totalMinor: 9000, detailsNeededCount: 1, detailsReadyCount: 0, cashCount: 0 },
+  });
+  expect(await read("?store=lavka&focus=payment")).toMatchObject({
+    orders: [expect.objectContaining({ number: closed })],
+  });
+  const paymentsOnly = await sellerFixture("korzina-demo-lavka", "employee", ["payments"]);
+  await env.PLATFORM.prepare("UPDATE memberships SET team_role='manager' WHERE account_id=?")
+    .bind(paymentsOnly.accountId)
+    .run();
+  expect((await getAuth("/api/seller/orders/workday?store=lavka", paymentsOnly.headers)).status).toBe(403);
+  expect((await getAuth("/api/seller/money/tasks?store=lavka&group=refund", paymentsOnly.headers)).status).toBe(200);
   const restricted = await read(`/workday?store=lavka&version=${encodeURIComponent(summary.version)}`, picker.headers);
   expect(restricted).toMatchObject({ count: 2 });
-  for (const key of ["totalMinor", "debtMinor", "currency", "actions.receipt", "actions.payment"])
+  for (const key of ["totalMinor", "debtMinor", "currency", "actions.receipt", "actions.payment", "refund"])
     expect(restricted).not.toHaveProperty(key);
 
   for (const [tab, number, amounts] of [

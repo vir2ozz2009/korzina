@@ -85,6 +85,10 @@ export function useEnterCabinet() {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
+      for (const root of ["seller-orders", "seller-catalog", "seller-settings", "seller-chat", "seller-sales"]) {
+        await client.cancelQueries({ queryKey: [root] });
+        client.removeQueries({ queryKey: [root] });
+      }
       await client.invalidateQueries({ queryKey: cabinetKey });
     },
   });

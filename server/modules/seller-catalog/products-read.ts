@@ -196,3 +196,14 @@ export function sellerProduct(
     });
   return { ...product, recommendationIds: JSON.parse(product.recommendationIds), variants, photos };
 }
+
+// The same product predicates as the catalogue; one aggregate, no product pages.
+export function sellerStockSummary(storage: DurableObjectStorage) {
+  return storage.sql
+    .exec<{ version: number; lowStockCount: number; outOfStockCount: number }>(`
+    SELECT (SELECT version+seller_stock_version+COALESCE((SELECT max(number) FROM orders),0) FROM catalog_state WHERE id=1) AS version,
+      COUNT(*) FILTER (WHERE ${filters.low_stock}) AS lowStockCount,
+      COUNT(*) FILTER (WHERE ${filters.out_of_stock}) AS outOfStockCount
+    FROM products p`)
+    .one();
+}

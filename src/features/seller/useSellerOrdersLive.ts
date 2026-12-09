@@ -57,6 +57,7 @@ function useSellerOrdersLive(
       void client.invalidateQueries({ queryKey: ["seller-regular", store] });
       void client.invalidateQueries({ queryKey: ["seller-regular-orders", store] });
       void client.invalidateQueries({ queryKey: ["seller-regular-forecast", store] });
+      void client.invalidateQueries({ queryKey: ["seller-catalog", store, "stock-summary"] });
       if (!orders) return;
       void invalidateSellerOrders(client, store, data?.id, data?.cursor);
       void client.invalidateQueries({
@@ -204,9 +205,9 @@ function useSellerOrdersLive(
       if (poll) clearInterval(poll);
       poll = undefined;
     }
-    function visibility() {
+    function visibility(event?: Event) {
       if (document.visibilityState === "visible") {
-        refresh();
+        if (event) refresh();
         void reconcile();
       }
       if (session) return;

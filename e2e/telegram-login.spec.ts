@@ -90,6 +90,11 @@ async function checkEmbeddedBuyerChat(page: Page, baseURL: string | undefined) {
 async function checkEmbeddedCabinet(page: Page, baseURL: string | undefined) {
   const token = "c".repeat(64);
   const shop = {
+    id: "login-fixture",
+    role: "employee",
+    teamRole: "manager",
+    permissions: [],
+    timeZone: "UTC",
     slug: "test2",
     name: "Второй магазин",
     status: "active",
@@ -114,7 +119,10 @@ async function checkEmbeddedCabinet(page: Page, baseURL: string | undefined) {
   const cabinet = await openTelegramFrame(page, baseURL, "/seller?shop=test2&store=test2");
   const parent = page.url();
   await expect(cabinet.getByRole("heading", { name: "Второй магазин" }).first()).toBeVisible();
-  const open = cabinet.getByRole("button", { name: "Открыть витрину как покупатель", exact: true });
+  const open = cabinet.getByRole("button", {
+    name: `Открыть витрину как покупатель: ${shop.storefrontUrl}`,
+    exact: true,
+  });
   await expect(open).toBeVisible();
   expect(signIns).toBe(1);
   await page.locator("iframe").screenshot({ path: "test-results/telegram-embedded-cabinet-390.png" });

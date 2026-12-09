@@ -1,3 +1,5 @@
+import { homePermissions } from "./seller-home-data";
+import { settingsHomeFixture } from "./seller-home-settings";
 import { checkSales } from "./seller-statistics";
 import { checkShopHours } from "./shop-hours";
 import { expect, type Page, test } from "./test";
@@ -9,6 +11,7 @@ const fixtureShop = {
   name: "Магазин",
   status: "active",
   role: "owner",
+  permissions: homePermissions,
   storefrontUrl: "/?shop=test2",
 };
 
@@ -73,7 +76,7 @@ test("Блок 7: продавец сохраняет настройки и пр
     await page.screenshot({ path: "test-results/shop-settings-color-390.png", animations: "disabled" });
 
     await test.step("§14.1 · главная, статистика и возврат со сбоем сводки", () => checkSales(page, local, query));
-    const show = page.getByRole("button", { name: "Приостановить приём", exact: true });
+    const show = page.locator(".sh-receiving-compact").getByRole("button");
     const resume = page.getByRole("button", { name: "Возобновить", exact: true });
     const pause = page.getByRole("dialog", { name: "Приостановить приём" });
     const banner = "Вернёмся позже";
@@ -120,7 +123,7 @@ test("Блок 7: продавец сохраняет настройки и пр
           await guest.goto("/?shop=test2");
           await expect(guest.getByText("Магазин скоро откроется")).toBeVisible();
           await page.goto(`/seller?${query}`);
-          await page.getByRole("button", { name: "Открыть витрину как покупатель" }).click();
+          await page.getByRole("button", { name: /^Открыть витрину как покупатель:/u }).click();
           await expect(page.getByRole("heading", { name: "Витрина глазами покупателя" })).toBeVisible();
           await expect(page.getByText("Предпросмотр для команды")).toBeVisible();
           await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
@@ -131,7 +134,7 @@ test("Блок 7: продавец сохраняет настройки и пр
           await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
           await page.getByRole("button", { name: "Вернуться в кабинет" }).click();
           await expect(page).toHaveURL(/\/seller[?].*store=test2/);
-          await expect(page.getByRole("button", { name: "Открыть витрину как покупатель" })).toBeVisible();
+          await expect(page.getByRole("button", { name: /^Открыть витрину как покупатель:/u })).toBeVisible();
         } finally {
           expect((await seller.request.post(status, { data: "active" })).status()).toBe(204);
         }
@@ -198,6 +201,7 @@ async function checkStoreName(page: Page) {
 }
 
 async function previewSettings(page: Page) {
+  await settingsHomeFixture(page);
   const revision = { revision: 0, canWrite: true };
   let minimumMinor = 120000;
   await page.route("**/api/seller/cabinet?**", (route) =>

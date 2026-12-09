@@ -1,141 +1,129 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, CircleCheck, PackageCheck } from "lucide-react";
-import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
+import { useEffect, useRef } from "react";
 import { sellerHistory } from "../../../../app/shell/tab-history";
-import { type WorkdayFocus, workdayActions, workdayStages } from "../../../../shared/contracts/workday";
-import { formatMinor } from "../../../../shared/money";
-import { Button } from "../../../../ui/Button";
-import { ListItem } from "../../../../ui/ListItem";
-import { StatusPill } from "../../../../ui/StatusPill";
-import { useSellerWorkday } from "../../orders-api";
-
-import { orderCount, workdayLabels } from "./workday-ui";
-
-export function WorkdaySummary({ store, money, assembly }: { store: string; money: boolean; assembly: boolean }) {
-  const query = useSellerWorkday(store, money);
-  const navigate = useNavigate();
-  const current = useRouterState({ select: (state) => state.location.href });
+import type { WorkdayFocus } from "../../../../shared/contracts/workday";
+import { defaultShopTimeZone, shopDateTime } from "../../../../shared/datetime";
+import { errorKind } from "../../../../shared/http-error";
+import { useChatBadge } from "../../../order-chat";
+import { useStockSummary } from "../../catalog-api";
+import { useSellerPacking, useSellerWorkday } from "../../orders-api";
+import { LaunchReadiness } from "../LaunchReadiness";
+import { StatsCard } from "../sales/StatsCard";
+import { ReceivingPause, useReceivingPause } from "../settings/PauseCard";
+import { HomeActions } from "./HomeActions";
+import { HomeStore } from "./HomeStore";
+import { HomeToday } from "./HomeToday";
+import { HomeUtility } from "./HomeUtility";
+import type { HomeShop } from "./home-types";
+import { PackingCarousel, useVisibleClock } from "./PackingCarousel";
+export function WorkdaySummary({ shop, account }: { shop: HomeShop; account: string }) {
+  const store = shop.slug,
+    active = shop.status !== "draft";
+  const orders = shop.permissions.includes("orders"),
+    money = shop.role === "owner" || shop.permissions.includes("payments"),
+    chat = shop.permissions.includes("chat"),
+    assembly = orders && shop.permissions.includes("assembly"),
+    products = shop.role === "owner" || shop.permissions.includes("products"),
+    settings = !shop.teamRole || shop.permissions.includes("shop_settings");
+  const now = useVisibleClock(),
+    today = shopDateTime(now, shop.timeZone || defaultShopTimeZone).date;
+  const work = useSellerWorkday(store, money, active && orders, account);
+  const packing = useSellerPacking(store, today, active && assembly, account);
+  const stock = useStockSummary(store, active && products, account);
+  const badge = useChatBadge(active && chat ? store : "");
+  const pause = useReceivingPause(store, active && settings, account);
+  const receiving =
+    shop.status === "paused" ? { ...pause, data: pause.data && { ...pause.data, adminPaused: true } } : pause;
+  const navigate = useNavigate(),
+    location = useRouterState({ select: (s) => s.location });
+  const receipt = useRef<HTMLDivElement>(null);
+  const zone = shop.timeZone || defaultShopTimeZone;
+  const clock = useRef({ today, zone });
+  useEffect(() => {
+    if (clock.current.today === today && clock.current.zone === zone) return;
+    const sameDay = clock.current.today === today;
+    clock.current = { today, zone };
+    if (active && orders) void work.refetch();
+    if (active && assembly && sameDay) void packing.refetch();
+    if (active && settings) void receiving.query.refetch();
+  }, [today, zone, active, orders, assembly, settings, work.refetch, packing.refetch, receiving.query.refetch]);
+  const data = active && orders && errorKind(work.error) !== "access" ? work.data : undefined;
+  const state = active && settings ? receiving.data : undefined;
+  const ordinary =
+    !!state &&
+    !receiving.query.isError &&
+    !state.adminPaused &&
+    state.methods.length > 0 &&
+    state.methods.every((m) => !m.pause) &&
+    !receiving.save.error;
+  const fullReceiving = active && settings && !ordinary;
   function go(action: () => void) {
-    sellerHistory.savePosition(current, window.scrollY);
+    sellerHistory.savePosition(location.href, window.scrollY);
     action();
   }
   const openOrders = (day?: string, focus?: WorkdayFocus) =>
-    go(
-      () =>
-        void navigate({
-          to: "/seller/orders",
-          search: { store, day, focus, back: current },
-        }),
-    );
-  const openPacking = (day: string, window?: string) =>
+    go(() => void navigate({ to: "/seller/orders", search: { store, day, focus, back: location.href } }));
+  const openPacking = (windowId?: string, forcePast?: boolean) =>
     go(
       () =>
         void navigate({
           to: "/seller/workday/packing",
-          search: { store, day, view: "time", window },
+          search: {
+            store,
+            day: packing.data?.day ?? today,
+            view: "time",
+            window: windowId,
+            past: forcePast ? "show" : undefined,
+            back: location.href,
+          },
         }),
     );
   return (
-    <QueryBoundary query={query} template="list">
-      {(data) => {
-        const urgent = workdayActions.filter((action) => (data.actions[action] ?? 0) > 0);
-        return (
-          <>
-            <ListItem
-              title="Сегодня"
-              value={
-                <b>
-                  {orderCount(data.count)}
-                  {money &&
-                    data.totalMinor !== undefined &&
-                    ` · ${formatMinor(data.totalMinor, data.currency || "VND")}`}
-                </b>
-              }
-              onClick={() => openOrders(data.day)}
-            />
-            <section className="space-y-2">
-              <h2 className="px-1 text-title-3">По этапам</h2>
-              <div className="grid grid-cols-2 gap-2">
-                {workdayStages.map((stage) => (
-                  <ListItem
-                    key={stage}
-                    title={workdayLabels[stage]}
-                    value={<b className="text-title-3 tabular-nums">{data.stages[stage]}</b>}
-                    onClick={() => openOrders(data.day, stage)}
-                  />
-                ))}
-              </div>
-            </section>
-            {assembly && data.upcoming && (
-              <ListItem
-                title={`Ближайшие: к ${data.upcoming.window.slice(0, 5).replace(/^0/u, "")} · ${orderCount(data.upcoming.count)}`}
-                onClick={() => openPacking(data.day, data.upcoming?.window)}
-              />
-            )}
-            {urgent.length ? (
-              <section className="rounded-xl bg-card px-1.5 py-2">
-                <h2 className="px-2 pt-1 text-title-3">Требуют действия</h2>
-                {urgent.map((action) => (
-                  <ListItem
-                    key={action}
-                    title={workdayLabels[action]}
-                    value={
-                      action === "overdue" ? (
-                        <StatusPill tone="danger">{data.actions[action]}</StatusPill>
-                      ) : (
-                        <b>{data.actions[action]}</b>
-                      )
-                    }
-                    onClick={() => openOrders(action === "accept" ? data.day : undefined, action)}
-                  />
-                ))}
-              </section>
-            ) : (
-              <ListItem
-                title="Срочных дел нет"
-                icon={
-                  <StatusPill tone="success">
-                    <CircleCheck size={16} aria-hidden />
-                  </StatusPill>
-                }
-              />
-            )}
-            {money && !!data.debtMinor && (
-              <ListItem
-                title="Долги клиентов"
-                value={<b>{formatMinor(data.debtMinor, data.currency || "VND")}</b>}
-                onClick={() => openOrders(undefined, "debt")}
-              />
-            )}
-            <div className="flex flex-wrap gap-2">
-              {assembly && (
-                <Button
-                  variant="secondary"
-                  icon={<PackageCheck size={18} aria-hidden />}
-                  onClick={() => openPacking(data.day)}
-                >
-                  Список сборки
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                icon={<CalendarDays size={18} aria-hidden />}
-                onClick={() =>
-                  go(
-                    () =>
-                      void navigate({
-                        to: "/seller/workday/calendar",
-                        search: { store, day: data.day, month: data.day.slice(0, 7) },
-                      }),
-                  )
-                }
-              >
-                Календарь
-              </Button>
-            </div>
-          </>
-        );
-      }}
-    </QueryBoundary>
+    <div className="sh-home-content flex flex-col gap-2 px-3 pt-3 pb-3">
+      {!active && shop.permissions.includes("publish") && <LaunchReadiness store={store} />}
+      <HomeStore shop={shop} receiving={receiving} receipt={receipt} />
+      {active && (orders || chat) && (
+        <HomeActions
+          data={data}
+          money={money}
+          orders={orders}
+          chat={chat}
+          work={work}
+          badge={badge}
+          openOrders={openOrders}
+          openChat={() => go(() => void navigate({ to: "/seller/inbox", search: { store } }))}
+          openRefund={() => go(() => void navigate({ to: "/seller/money/tasks", search: { store, group: "refund" } }))}
+        />
+      )}
+      {active && assembly && (
+        <PackingCarousel
+          data={errorKind(packing.error) === "access" ? undefined : packing.data}
+          pending={packing.isPending}
+          error={packing.isError}
+          retry={() => void packing.refetch()}
+          onOpen={openPacking}
+        />
+      )}
+      {data && <HomeToday data={data} money={money} store={store} go={go} openOrders={openOrders} />}
+      {fullReceiving && (
+        <div ref={receipt} tabIndex={-1} className="sh-receiving scroll-mt-(--screen-header-height)">
+          <ReceivingPause state={receiving} />
+        </div>
+      )}
+      <HomeUtility
+        shop={shop}
+        active={active}
+        orders={orders}
+        money={money}
+        products={products}
+        ordinary={ordinary}
+        receiving={receiving}
+        stock={stock}
+        data={data}
+        go={go}
+        openOrders={openOrders}
+      />
+      {money && <StatsCard session={{ store, account }} />}
+    </div>
   );
 }

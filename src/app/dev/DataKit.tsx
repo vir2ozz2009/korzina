@@ -6,10 +6,14 @@ import { CopyField } from "../../ui/CopyField";
 import { Divider } from "../../ui/Divider";
 import { Header } from "../../ui/Header";
 import { IconButton } from "../../ui/IconButton";
+import { IconSquare } from "../../ui/IconSquare";
 import { KitSection } from "../../ui/KitSection";
 import { ListItem } from "../../ui/ListItem";
 import { OrderStatusCard } from "../../ui/OrderStatusCard";
+import { WindowProducts } from "../../ui/PackingProducts";
+import { RevenueBars } from "../../ui/RevenueBars";
 import { SectionHeader } from "../../ui/SectionHeader";
+import { StatTile } from "../../ui/StatTile";
 import { StatusPill } from "../../ui/StatusPill";
 import { StickyFooter } from "../../ui/StickyFooter";
 import { StoreHeader } from "../../ui/StoreHeader";
@@ -107,6 +111,35 @@ export function DataKit({ notify }: { notify: (message: string) => void }) {
           </Button>
         </StickyFooter>
       </div>
+      <Card>
+        <h3 className="text-title-3">SELL-HOME · 16.5</h3>
+        <ListItem
+          size="lg"
+          title="Приём заказов"
+          icon={
+            <IconSquare tone="success">
+              <Truck size={20} />
+            </IconSquare>
+          }
+          description={
+            <>
+              Доставка · <span className="text-status-success-foreground">принимаем</span>
+            </>
+          }
+          onClick={() => notify("Шторка паузы")}
+        />
+        <StatTile label="Новые" count={3} onClick={() => notify("Заказы дня")} />
+        <WindowProducts
+          rows={[
+            { productId: "croissant", variantId: "one", name: "Круассан", variant: "классический", quantity: 12 },
+            { productId: "milk", variantId: "one", name: "Молоко", variant: "1 л", quantity: 3 },
+          ]}
+        />
+        <RevenueBars
+          currency="VND"
+          rows={[0, 100, 200, 50, 80, 20, 90].map((value, i) => ({ day: `2026-12-0${i + 1}`, value }))}
+        />
+      </Card>
       <div id="kit-bottom" />
     </div>
   );

@@ -20,7 +20,7 @@ const settings = {
   payment: "/seller/payments",
 } as const satisfies Record<ReadinessItem["key"], string>;
 
-export function LaunchReadiness({ store, children }: { store: string; children: ReactNode }) {
+export function LaunchReadiness({ store, children }: { store: string; children?: ReactNode }) {
   const router = useRouter();
   const cache = useQueryClient();
   const notify = useToast();

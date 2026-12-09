@@ -1,25 +1,21 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import { sellerHistory } from "../../../../app/shell/tab-history";
-import type { SellerPackingList, SellerPackingRow } from "../../../../shared/contracts/workday";
-import { formatInterval } from "../../../../shared/datetime";
+import { defaultShopTimeZone, shopDateTime } from "../../../../shared/datetime";
 import { Card } from "../../../../ui/Card";
-import { Chip } from "../../../../ui/Chip";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
-import { ListItem } from "../../../../ui/ListItem";
-import { Sheet } from "../../../../ui/Sheet";
-import { StatusPill } from "../../../../ui/StatusPill";
 import { useSellerCalendar, useSellerPacking } from "../../orders-api";
 import { SellerOrdersShell } from "../orders/SellerOrdersShell";
-import { orderCount, WorkdayDays } from "./workday-ui";
+import { useVisibleClock } from "./PackingCarousel";
+import { Packing } from "./PackingContent";
+import { orderCount } from "./workday-ui";
 
 const dateLabel = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("ru", { month: "long", year: "numeric", timeZone: "UTC" });
 const formattedDay = (day: string) => dateLabel.format(new Date(`${day}T12:00:00Z`));
-const windowLabel = (window: string) => formatInterval(window).replace(/(^|–)0/gu, "$1");
 
 export function PackingScreen() {
   const active = useRouterState({
@@ -27,152 +23,44 @@ export function PackingScreen() {
   });
   if (!active) return null;
   return (
-    <SellerOrdersShell title="Список сборки">{(store) => <PackingQuery key={store} store={store} />}</SellerOrdersShell>
+    <SellerOrdersShell title="Список сборки">
+      {(store, _money, account, timeZone, orders, assembly) =>
+        orders && assembly ? (
+          <PackingQuery key={`${store}:${account}`} store={store} account={account} timeZone={timeZone} />
+        ) : (
+          <EmptyState title="Сборка недоступна" />
+        )
+      }
+    </SellerOrdersShell>
   );
 }
 
-function PackingQuery({ store }: { store: string }) {
-  const day = useRouterState({ select: (state) => state.location.search.day });
-  const query = useSellerPacking(store, day);
+function PackingQuery({ store, account, timeZone }: { store: string; account: string; timeZone?: string }) {
+  const day = useRouterState({ select: (s) => s.location.search.day });
+  const now = useVisibleClock(),
+    today = shopDateTime(now, timeZone || defaultShopTimeZone).date;
+  const query = useSellerPacking(store, day ?? today, true, account);
+  const clockScope = `${today}:${timeZone || defaultShopTimeZone}`;
+  const previous = useRef(clockScope);
+  useEffect(() => {
+    if (previous.current !== clockScope) {
+      previous.current = clockScope;
+      void query.refetch();
+    }
+  }, [clockScope, query.refetch]);
   return (
     <QueryBoundary query={query} template="list">
-      {(data) => <Packing key={data.day} store={store} data={data} />}
-    </QueryBoundary>
-  );
-}
-
-function totalRows(windows: SellerPackingList["windows"]) {
-  const sum = new Map<string, SellerPackingRow>();
-  for (const { rows } of windows)
-    for (const row of rows) {
-      const key = JSON.stringify([row.productId, row.variantId]);
-      const total = sum.get(key);
-      sum.set(
-        key,
-        total ? { ...total, quantity: total.quantity + row.quantity, orders: [...total.orders, ...row.orders] } : row,
-      );
-    }
-  return [...sum.values()];
-}
-
-function Packing({ store, data }: { store: string; data: SellerPackingList }) {
-  const location = useRouterState({ select: (state) => state.location });
-  const navigate = useNavigate();
-  const { day, today, windows, hasTimes } = data;
-  const view = location.search.view === "day" ? "day" : "time";
-  const windowId = location.search.window;
-  const anchored = useRef<string>(undefined);
-  const [row, setRow] = useState<SellerPackingRow>();
-  useEffect(() => {
-    if (view !== "time" || !windowId || anchored.current === location.href || sellerHistory.position(location.href) > 0)
-      return;
-    const frame = requestAnimationFrame(() => {
-      anchored.current = location.href;
-      document.getElementById(`packing-${windowId}`)?.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [view, windowId, location.href]);
-
-  const select = (next: { day?: string; view?: "time" | "day" }) =>
-    void navigate({
-      to: "/seller/workday/packing",
-      search: { store, day, view, ...next },
-      replace: true,
-    });
-  const rows = (items: SellerPackingRow[]) => (
-    <Card className="space-y-0 p-1">
-      {items.map((item) => (
-        <ListItem
-          key={JSON.stringify([item.productId, item.variantId])}
-          title={item.name}
-          subtitle={item.variant}
-          value={
-            <span className="flex items-center gap-2">
-              <b>{item.quantity} шт.</b>
-              <ChevronRight size={18} aria-hidden />
-            </span>
-          }
-          onClick={() => setRow(item)}
+      {(data) => (
+        <Packing
+          key={data.day}
+          store={store}
+          data={data}
+          more={() => query.data?.past?.cursor && query.more.mutate(query.data.past.cursor)}
+          busy={query.more.isPending}
+          moreError={query.more.error?.message}
         />
-      ))}
-    </Card>
-  );
-  return (
-    <>
-      <WorkdayDays
-        day={day}
-        today={today}
-        select={(next) => select({ day: next })}
-        calendar={() =>
-          void navigate({
-            to: "/seller/workday/calendar",
-            search: { store, day, month: day.slice(0, 7), view, purpose: "packing", back: location.href },
-          })
-        }
-      />
-      <h2 className="text-title-3">{formattedDay(day)}</h2>
-      {hasTimes && (
-        <fieldset className="flex gap-2" aria-label="Вид списка сборки">
-          <Chip selected={view === "time"} onClick={() => select({ view: "time" })}>
-            По времени
-          </Chip>
-          <Chip selected={view === "day"} onClick={() => select({ view: "day" })}>
-            Весь день
-          </Chip>
-        </fieldset>
       )}
-      {!windows.length ? (
-        <Card>
-          <EmptyState title="На этот день собирать нечего" />
-        </Card>
-      ) : view === "day" || !hasTimes ? (
-        rows(totalRows(windows))
-      ) : (
-        windows.map((entry) => (
-          <section key={entry.id} id={`packing-${entry.id}`} className="scroll-mt-(--screen-header-height) space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-title-3">
-                {entry.id ? `К ${windowLabel(entry.id)} · ${orderCount(entry.count)}` : "Без времени"}
-              </h3>
-              {entry.passed && <StatusPill tone="warning">время прошло</StatusPill>}
-            </div>
-            {rows(entry.rows)}
-          </section>
-        ))
-      )}
-      {row && (
-        <Sheet
-          open
-          onOpenChange={(open) => {
-            if (!open) setRow(undefined);
-          }}
-          title={`${row.name} · ${row.variant} — ${row.quantity} шт.`}
-        >
-          {row.orders.map((order) => (
-            <ListItem
-              key={order.number}
-              title={[
-                `№${order.number}`,
-                `${order.quantity} шт`,
-                order.window && `к ${windowLabel(order.window)}`,
-                order.name ?? "Имя не указано",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              onClick={() => {
-                sellerHistory.savePosition(location.href, window.scrollY);
-                setRow(undefined);
-                void navigate({
-                  to: "/seller/orders/$number",
-                  params: { number: String(order.number) },
-                  search: { store, back: location.href },
-                });
-              }}
-            />
-          ))}
-        </Sheet>
-      )}
-    </>
+    </QueryBoundary>
   );
 }
 

@@ -28,7 +28,13 @@ import { confirmCatalogStock, runCatalogBulk } from "./bulk";
 import { sellerGroup, sellerGroups } from "./groups-read";
 import { deleteGroup, reorderCategories, saveGroup } from "./groups-write";
 import { reorderProducts } from "./product-order";
-import { catalogVersion, sellerCatalogVersion, sellerProduct, sellerProducts } from "./products-read";
+import {
+  catalogVersion,
+  sellerCatalogVersion,
+  sellerProduct,
+  sellerProducts,
+  sellerStockSummary,
+} from "./products-read";
 import { copySellerProduct, saveSellerProduct } from "./products-write";
 
 type CatalogEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { seller: Seller; canWrite: boolean } };
@@ -63,6 +69,10 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
   .get("/home-sections", (c) => {
     if (!c.get("canWrite")) throw new ApiError("FORBIDDEN", "Недостаточно прав");
     return c.json({ ...savedRevision(c.env.storage, "home_sections"), sections: readHomeSections(c.env.storage) });
+  })
+  .get("/stock-summary", (c) => {
+    if (!writesSellerCatalog(c.get("seller"))) throw new ApiError("FORBIDDEN", "Недостаточно прав");
+    return c.json(sellerStockSummary(c.env.storage));
   })
   .get("/products", zValidator("query", sellerProductQuery, validationFailure), (c) => {
     const { version: revision, ratingRevision } = sellerCatalogVersion(c.env.storage);
