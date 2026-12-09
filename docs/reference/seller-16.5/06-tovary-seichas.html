@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Товары · сейчас</title>
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#292929}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.card{background:#fff;border-radius:24px;padding:16px}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;text-align:left}
+.ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#77777f;min-height:64px}
+.pill{display:inline-flex;align-items:center;gap:4px;min-height:24px;box-sizing:border-box;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:15px;white-space:nowrap}
+.chip{height:44px;border-radius:999px;background:#fff;padding:0 16px;font-size:14px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+[style*="font-size:13px"]{font-weight:500}
+[style*="font-size:18px"]{font-weight:600}
+.tab{font-weight:600}
+.chip.on{background:#292929;color:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;height:1500px;background:#f3f3f3;position:relative;overflow:hidden;box-sizing:border-box">
+  <header style="background:#fff;border-bottom:1px solid #e7e7e9">
+    <div style="padding:12px;display:flex;align-items:center;gap:8px;min-height:68px;box-sizing:border-box"><h1 style="margin:0;flex:1;font-size:24px;line-height:32px;font-weight:700">Товары</h1></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 12px 16px"><button style="height:44px;border-radius:999px;font-size:14px;font-weight:600;background:#292929;color:#fff">Товары</button><button style="height:44px;border-radius:999px;font-size:14px;font-weight:600;background:#fff">Категории</button><button style="height:44px;border-radius:999px;font-size:14px;font-weight:600;background:#fff">Бренды</button></div>
+  </header>
+  <main style="padding:12px 12px 140px;display:flex;flex-direction:column;gap:12px">
+    <button style="display:flex;min-height:48px;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span style="flex:1;text-align:left;font-size:14px;font-weight:600">Отзывы</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <label style="height:44px;border-radius:999px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 16px;color:#87878c;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input aria-label="Поиск" placeholder="Поиск" style="border:0;outline:0;font:inherit;flex:1;background:transparent"></label>
+    <div style="display:flex;flex-wrap:wrap;gap:4px"><button class="chip on" style="padding:0 8px;font-size:12px;font-weight:400">Все</button><button class="chip" style="padding:0 8px;font-size:12px;font-weight:400">Нет в наличии</button><button class="chip" style="padding:0 8px;font-size:12px;font-weight:400">Заканчиваются</button><button class="chip" style="padding:0 8px;font-size:12px;font-weight:400">Скрытые</button><button class="chip" style="padding:0 8px;font-size:12px;font-weight:400">Без категории</button></div>
+    <ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+    <li style="list-style:none;background:#fff;border-radius:24px">
+      <div style="display:flex;align-items:center"><div style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:12px"><img src="img/tomato.webp" alt="" style="width:80px;height:80px;border-radius:10px;object-fit:cover;background:#f3f3f3;"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><p style="margin:0;font-size:14px;line-height:19px;font-weight:600">Томаты на ветке</p><p style="margin:0;font-size:14px;line-height:18px;color:#77777f">4 фасовки</p><b style="font-size:14px;text-align:right">от 45 000 ₫</b><button style="display:inline-flex;min-height:44px;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#d8245b"><svg width="16" height="16" viewBox="0 0 24 24" fill="#d8245b" stroke="#d8245b" stroke-width="1.5" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>4,8 · 12</button></div></div>
+        <span><span class="pill" style="background:#e8f6ed;color:#1d6b3d">В продаже</span></span></div>
+        <label style="width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"><span style="width:18px;height:18px;border-radius:4px;border:2px solid #77777f"></span></label></div>
+      <div style="border-top:1px solid #e7e7e9"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:52px"><button style="height:44px;font-size:14px;font-weight:600">Статистика продаж</button><span style="display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600">Наличие<span role="switch" aria-checked="true" style="width:52px;height:28px;border-radius:999px;background:#ff335f;position:relative;flex:none"><span style="position:absolute;left:28px;top:4px;width:20px;height:20px;border-radius:999px;background:#fff"></span></span></span></div></div>
+    </li>
+    <li style="list-style:none;background:#fff;border-radius:24px">
+      <div style="display:flex;align-items:center"><div style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:12px"><img src="img/berry.webp" alt="" style="width:80px;height:80px;border-radius:10px;object-fit:cover;background:#f3f3f3;"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><p style="margin:0;font-size:14px;line-height:19px;font-weight:600">Голубика свежая</p><p style="margin:0;font-size:14px;line-height:18px;color:#77777f">125 г</p><b style="font-size:14px;text-align:right">49 000 ₫</b></div></div>
+        <span><span class="pill" style="background:#e8f6ed;color:#1d6b3d">В продаже</span></span></div>
+        <label style="width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"><span style="width:18px;height:18px;border-radius:4px;border:2px solid #77777f"></span></label></div>
+      <div style="border-top:1px solid #e7e7e9"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:52px"><button style="height:44px;font-size:14px;font-weight:600">Статистика продаж</button><span style="display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600">Наличие<span role="switch" aria-checked="true" style="width:52px;height:28px;border-radius:999px;background:#ff335f;position:relative;flex:none"><span style="position:absolute;left:28px;top:4px;width:20px;height:20px;border-radius:999px;background:#fff"></span></span></span></div></div>
+    </li>
+    <li style="list-style:none;background:#fff;border-radius:24px">
+      <div style="display:flex;align-items:center"><div style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:12px"><img src="img/cro.webp" alt="" style="width:80px;height:80px;border-radius:10px;object-fit:cover;background:#f3f3f3;"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><p style="margin:0;font-size:14px;line-height:19px;font-weight:600">Круассан сливочный</p><p style="margin:0;font-size:14px;line-height:18px;color:#77777f">1 шт</p><b style="font-size:14px;text-align:right">32 000 ₫</b><button style="display:inline-flex;min-height:44px;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#d8245b"><svg width="16" height="16" viewBox="0 0 24 24" fill="#d8245b" stroke="#d8245b" stroke-width="1.5" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>4,9 · 31</button></div></div>
+        <span><span class="pill" style="background:#e8f6ed;color:#1d6b3d">В продаже</span></span></div>
+        <label style="width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"><span style="width:18px;height:18px;border-radius:4px;border:2px solid #77777f"></span></label></div>
+      <div style="border-top:1px solid #e7e7e9"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:52px"><button style="height:44px;font-size:14px;font-weight:600">Статистика продаж</button><span style="display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600">Наличие<span role="switch" aria-checked="true" style="width:52px;height:28px;border-radius:999px;background:#ff335f;position:relative;flex:none"><span style="position:absolute;left:28px;top:4px;width:20px;height:20px;border-radius:999px;background:#fff"></span></span></span></div></div>
+    </li>
+    <li style="list-style:none;background:#fff;border-radius:24px">
+      <div style="display:flex;align-items:center"><div style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:12px"><img src="img/milk.webp" alt="" style="width:80px;height:80px;border-radius:10px;object-fit:cover;background:#f3f3f3;opacity:.5;"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><p style="margin:0;font-size:14px;line-height:19px;font-weight:600">Молоко цельное</p><p style="margin:0;font-size:14px;line-height:18px;color:#77777f">3 фасовки</p><b style="font-size:14px;text-align:right">от 22 000 ₫</b></div></div>
+        <span><span class="pill" style="background:#fff1d6;color:#784a0a">Нет в наличии</span></span></div>
+        <label style="width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"><span style="width:18px;height:18px;border-radius:4px;border:2px solid #77777f"></span></label></div>
+      <div style="border-top:1px solid #e7e7e9"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:52px"><button style="height:44px;font-size:14px;font-weight:600">Статистика продаж</button><span style="display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600">Наличие<span role="switch" aria-checked="false" style="width:52px;height:28px;border-radius:999px;background:#f1f1f1;position:relative;flex:none"><span style="position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:999px;background:#fff"></span></span></span></div></div>
+    </li>
+    </ul>
+  </main>
+  <div style="position:absolute;left:0;right:0;bottom:64px;padding:8px 12px;background:#fff;border-top:1px solid #e7e7e9"><button style="width:100%;height:44px;border-radius:999px;background:#ff335f;color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить товар</button></div>
+  <nav aria-label="Кабинет продавца" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e7e7e9;display:flex">
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+    <button class="tab"><span style="position:relative;display:flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span style="position:absolute;top:-5px;right:-10px;min-width:16px;height:16px;border-radius:8px;background:#ffe8ee;color:#ab0e36;font-size:11px;font-weight:600;line-height:15px;display:flex;align-items:center;justify-content:center;padding:0 4px">3</span></span>Заказы</button>
+    <button class="tab" aria-current="page" style="color:#ff335f;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Товары</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/></svg>Деньги</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Ещё</button>
+  </nav>
+</div>
+</body>
+</html>

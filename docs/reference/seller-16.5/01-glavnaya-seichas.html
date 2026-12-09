@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Главная · сейчас</title>
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#292929}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.card{background:#fff;border-radius:24px;padding:16px}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;text-align:left}
+.ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#77777f;min-height:64px}
+.pill{display:inline-flex;align-items:center;gap:4px;min-height:24px;box-sizing:border-box;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:15px;white-space:nowrap}
+.chip{height:44px;border-radius:999px;background:#fff;padding:0 16px;font-size:14px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+[style*="font-size:13px"]{font-weight:500}
+[style*="font-size:18px"]{font-weight:600}
+.tab{font-weight:600}
+.chip.on{background:#292929;color:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;height:1280px;background:#f3f3f3;position:relative;overflow:hidden;box-sizing:border-box">
+  <header style="background:#fff;padding:12px;display:flex;align-items:center;gap:8px;min-height:68px;box-sizing:border-box">
+    <h1 style="margin:0;flex:1;font-size:24px;line-height:32px;font-weight:700">Главная</h1>
+    <button aria-label="Переписка" style="width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span style="position:absolute;top:-2px;right:-2px;border-radius:999px;background:#ff335f;color:#fff;font-size:11px;font-weight:600;line-height:15px;padding:0 6px">2</span></button>
+    <button aria-label="Выбрать магазин" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </header>
+  <main style="padding:12px 12px 96px;display:flex;flex-direction:column;gap:12px">
+    <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px"><span style="width:32px;height:32px;border-radius:999px;background:#f1f1f1;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">Т</span><h2 style="margin:0;flex:1;font-size:22px;line-height:29px;font-weight:700">Тёплый хлеб</h2><span class="pill" style="background:#e8f6ed;color:#1d6b3d">Открыт</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><p style="margin:0;flex:1;font-size:12px;line-height:16px;word-break:break-all">https://teply-hleb.demo.korzina.app</p><button style="height:44px;padding:0 20px;border-radius:999px;background:#f1f1f1;font-size:14px;font-weight:600">Поделиться</button></div>
+    </section>
+    <section class="card" style="padding:16px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:18px;line-height:23px;font-weight:600"><span style="color:#ff335f;display:flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Статистика<span style="margin-left:auto;display:flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div>
+      <p style="margin:8px 0 0;font-size:12px;line-height:16px;color:#77777f">Выручка за 7 дней</p>
+      <p style="margin:0;font-size:22px;line-height:29px;font-weight:700">6 840 000 ₫</p>
+      <p style="margin:0;font-size:12px;line-height:16px;color:#77777f">1–7 декабря</p>
+    </section>
+<button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left;box-sizing:border-box"><span style="flex:1;min-width:0;font-size:14px;font-weight:600;line-height:19px">Покупатели</span><span style="font-size:13px;font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>
+    <section class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:18px;line-height:23px;font-weight:600">Приём заказов</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px">Доставка<span class="pill" style="background:#e8f6ed;color:#1d6b3d"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Принимаем</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px">Самовывоз<span class="pill" style="background:#e8f6ed;color:#1d6b3d"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Принимаем</span></div>
+      <button style="height:44px;border-radius:999px;background:#f1f1f1;font-size:14px;font-weight:600">Приостановить приём</button>
+    </section>
+<button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left;box-sizing:border-box"><span style="flex:1;min-width:0;font-size:14px;font-weight:600;line-height:19px">Сегодня</span><span style="font-size:13px;font-weight:500"><b>8 заказов · 1 091 000 ₫</b></span></button>
+    <section style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;padding:0 4px;font-size:18px;line-height:23px;font-weight:600">По этапам</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button style="display:flex;min-height:48px;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left"><span style="flex:1;font-size:14px;font-weight:600">Новые</span><b style="font-size:18px">3</b></button><button style="display:flex;min-height:48px;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left"><span style="flex:1;font-size:14px;font-weight:600">Собираются</span><b style="font-size:18px">2</b></button><button style="display:flex;min-height:48px;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left"><span style="flex:1;font-size:14px;font-weight:600">Ждут выдачи</span><b style="font-size:18px">1</b></button><button style="display:flex;min-height:48px;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left"><span style="flex:1;font-size:14px;font-weight:600">У курьера</span><b style="font-size:18px">1</b></button></div></section>
+<button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left;box-sizing:border-box"><span style="flex:1;min-width:0;font-size:14px;font-weight:600;line-height:19px">Ближайшие: к 14:00 · 2 заказа</span><span style="font-size:13px;font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>
+    <section style="background:#fff;border-radius:24px;padding:8px 6px"><h2 style="margin:0;padding:4px 8px 0;font-size:18px;line-height:23px;font-weight:600">Требуют действия</h2>
+      <button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;padding:12px;text-align:left;box-sizing:border-box"><span style="flex:1;font-size:14px;font-weight:600">Принять</span><span style="font-size:13px;font-weight:500"><b>3</b></span></button><button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;padding:12px;text-align:left;box-sizing:border-box"><span style="flex:1;font-size:14px;font-weight:600">Проверить чек</span><span style="font-size:13px;font-weight:500"><b>1</b></span></button><button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;padding:12px;text-align:left;box-sizing:border-box"><span style="flex:1;font-size:14px;font-weight:600">Просроченные</span><span style="font-size:13px;font-weight:500"><span class="pill" style="background:#ffe8ee;color:#ab0e36">1</span></span></button></section>
+<button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left;box-sizing:border-box"><span style="flex:1;min-width:0;font-size:14px;font-weight:600;line-height:19px">Долги клиентов</span><span style="font-size:13px;font-weight:500"><b>240 000 ₫</b></span></button>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><button style="height:44px;padding:0 20px;border-radius:999px;background:#f1f1f1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Список сборки</button><button style="height:44px;padding:0 20px;border-radius:999px;background:#f1f1f1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Календарь</button></div>
+<button style="display:flex;min-height:48px;width:100%;align-items:center;gap:12px;background:#fff;padding:12px;border-radius:24px;text-align:left;box-sizing:border-box"><span style="display:flex"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4M12 2v13"/></svg></span><span style="flex:1;min-width:0;font-size:14px;font-weight:600;line-height:19px">Открыть витрину как покупатель</span><span style="font-size:13px;font-weight:500"></span></button>
+  </main>
+  <nav aria-label="Кабинет продавца" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e7e7e9;display:flex">
+    <button class="tab" aria-current="page" style="color:#ff335f;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+    <button class="tab"><span style="position:relative;display:flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span style="position:absolute;top:-5px;right:-10px;min-width:16px;height:16px;border-radius:8px;background:#ffe8ee;color:#ab0e36;font-size:11px;font-weight:600;line-height:15px;display:flex;align-items:center;justify-content:center;padding:0 4px">3</span></span>Заказы</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Товары</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/></svg>Деньги</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Ещё</button>
+  </nav>
+</div>
+</body>
+</html>
