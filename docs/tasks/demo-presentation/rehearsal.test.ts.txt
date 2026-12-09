@@ -1,0 +1,167 @@
+import { exports } from "cloudflare:workers";
+import { expect, it } from "vitest";
+import content from "../../../docs/tasks/DEMO-PRESENTATION-content.json";
+import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
+import { buy, customer, getQuote, setupCheckout } from "../checkout/testing";
+import { setupPlatform } from "../../testing/platform";
+import photos from "./demo-presentation.local-media.json";
+
+it("rehearses the verified bundle through the existing media, seller and storefront APIs", async () => {
+  await setupPlatform();
+  await setupCheckout();
+  const shop = "korzina-demo-lavka";
+  const { headers } = await sellerFixture(shop);
+  const query = "?shop=lavka&store=lavka";
+  const save = async <T>(path: string, data: object, key: string) => {
+    const r = await postAuth(path + query, data, {
+      ...headers,
+      "Idempotency-Key": path.includes("reviews")
+        ? "r143." + Date.now() + "." + key
+        : "demo-presentation-local." + key.replaceAll(":", "."),
+    });
+    expect(r.status, await r.clone().text()).toBe(200);
+    return r.json<T>();
+  };
+  const media = new Map<string, string>();
+  for (const [path, encoded] of Object.entries(photos)) {
+    const upload = () =>
+      exports.default.fetch(
+        new Request("https://demo.korzina.app/api/media/upload" + query + "&as=seller&purpose=product", {
+          method: "POST",
+          headers: { ...headers, "Idempotency-Key": "demo-presentation-local:" + path, "Content-Type": "image/png" },
+          body: Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
+        }),
+      );
+    const first = await upload();
+    expect(first.status, await first.clone().text()).toBe(201);
+    const saved = await first.json<{ id: string; image: { src: string } }>();
+    expect(saved.image.src).toContain(shop);
+    if (!media.size) expect(await (await upload()).json()).toMatchObject({ id: saved.id });
+    media.set(path, saved.id);
+  }
+  const base = "/api/seller/catalog";
+  const groups = new Map<string, string>();
+  for (const c of content.categories) {
+    const data = { name: c.title, visible: true, parentId: null, photo: { id: media.get(c.asset) } };
+    const result = await save<{ group: { id: string } }>(base + "/groups/categories", data, c.id);
+    groups.set(c.id, result.group.id);
+    if (groups.size === 1)
+      expect((await save<typeof result>(base + "/groups/categories", data, c.id)).group.id).toBe(result.group.id);
+  }
+  const products = new Map<string, string>();
+  for (const p of content.products) {
+    const data = {
+      name: p.title,
+      description: p.description,
+      ingredients: "",
+      storageNotes: "",
+      categoryId: groups.get(p.category),
+      brandId: null,
+      status: "selling",
+      recommendations: "auto",
+      recommendationIds: [],
+      photos: p.assets.map((a) => ({ id: media.get(a) })),
+      variants: p.variants.map((v) => ({
+        name: v.label,
+        priceMinor: v.price,
+        oldPriceMinor: null,
+        visible: true,
+        stock: v.stock,
+      })),
+    };
+    const result = await save<{ product: { id: string; photos: { id: string }[] } }>(base + "/products", data, p.id);
+    products.set(p.id, result.product.id);
+    expect(result.product.photos.map((p) => p.id)).toEqual(data.photos.map((p) => p.id));
+    if (products.size === 1)
+      expect((await save<typeof result>(base + "/products", data, p.id)).product.id).toBe(result.product.id);
+  }
+  for (const c of content.collections) {
+    const data = {
+      title: c.title,
+      products: c.products.map((p) => products.get(p)),
+      photoId: media.get(c.asset),
+      photoOrigin: "upload",
+      publish: true,
+    };
+    const route = "/api/seller/materials/collections";
+    const result = await save<{ id: string }>(route, data, "collection:" + c.id);
+    expect((await save<typeof result>(route, data, "collection:" + c.id)).id).toBe(result.id);
+    const r = await getAuth("/api/materials/collections/" + result.id + "?shop=lavka");
+    expect(r.status).toBe(200);
+    if (c.hero)
+      await save(
+        "/api/seller/materials/banners",
+        {
+          title: c.hero.title,
+          photoId: media.get(c.hero.asset),
+          photoOrigin: "upload",
+          action: "collection",
+          targetId: result.id,
+          bannerView: "full",
+          publish: true,
+        },
+        "hero:" + c.id,
+      );
+  }
+  await save(
+    "/api/seller/materials/banners",
+    {
+      title: content.mainCover.text.title,
+      text: content.mainCover.text.subtitle,
+      photoId: media.get(content.mainCover.background),
+      photoOrigin: "upload",
+      bannerView: "full",
+      publish: true,
+    },
+    "hero:main",
+  );
+  const pear = products.get("pear");
+  const read = await getAuth(base + "/products/" + pear + query, headers);
+  const detail = await read.json<{ variants: { id: string; stock: number }[] }>();
+  const variant = detail.variants[0];
+  const buyer = await customer(variant.id);
+  const orderQuote = await getQuote(buyer);
+  const checkout = await buy("checkout", { quoteRevision: orderQuote.quoteRevision, payment: "cash" }, buyer);
+  expect(checkout.status, await checkout.clone().text()).toBe(201);
+  const order = await checkout.json<{ number: number; totalMinor: number }>();
+  expect(order.totalMinor).toBe(48000);
+  const sellerPath = "/api/seller/orders/" + order.number;
+  await save(sellerPath + "/transition", { action: "accept", expectedRevision: 0 }, "accept");
+  await save(
+    sellerPath + "/transition",
+    { action: "markReady", expectedRevision: 1, confirmIncomplete: true },
+    "ready",
+  );
+  const done = await save<{ stage: string }>(
+    sellerPath + "/transition",
+    { action: "markPickedUp", expectedRevision: 2, payment: { method: "debt" } },
+    "received",
+  );
+  expect(done.stage).toBe("completed");
+  const settingsPath = "/api/seller/reviews/settings";
+  const prefs = await (await getAuth(settingsPath + query, headers)).json<{ version: number }>();
+  await save(
+    "/api/seller/reviews",
+    { action: "settings", enabled: true, comments: true, expectedVersion: prefs.version },
+    "reviews-settings",
+  );
+  const ownPath = "/api/reviews?shop=lavka&order=" + order.number;
+  const reviews = await (await getAuth(ownPath, { Cookie: buyer })).json<{ eligible: boolean }>();
+  const draft = content.reviews.find((r) => r.product === "pear");
+  expect(reviews.eligible).toBe(true);
+  const line = variant.id;
+  const review = await postAuth(
+    "/api/reviews?shop=lavka",
+    { action: "save", order: order.number, line, stars: draft?.rating, comment: draft?.comment, expectedVersion: null },
+    { Cookie: buyer, "Idempotency-Key": "r143." + Date.now() + ".pear" },
+  );
+  expect(review.status, await review.clone().text()).toBe(200);
+  const aggregate = await (await getAuth("/api/reviews/public/" + pear + "?shop=lavka")).json<{
+    rating: { count: number; average: number };
+  }>();
+  expect(aggregate.rating).toMatchObject({ count: 1, average: 5 });
+  const after = await (await getAuth(base + "/products/" + pear + query, headers)).json<typeof detail>();
+  expect(after.variants[0].stock).toBe(variant.stock - 1);
+  expect(products.size).toBe(26);
+  expect(groups.size).toBe(7);
+}, 60_000);
