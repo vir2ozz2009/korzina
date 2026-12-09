@@ -8,7 +8,7 @@
 
 ### Подготовка выпуска · 09.12.2026
 
-Штатный [Stable release 48325339421](https://github.com/vir2ozz2009/korzina/actions/runs/48325339421) запущен с `operation=promote`, точным `sha=2e114dcc8078054ae8d3246ecee61f459f513f15` и `demo_run=48316403648`. Статус — **принято на Demo, ждёт Prod**; до отдельного GitHub approval Андрея стабильная среда не переключается.
+Штатный [Stable release 48325339421](https://github.com/vir2ozz2009/korzina/actions/runs/48325339421) запущен с `operation=promote`, точным `sha=2e114dcc8078054ae8d3246ecee61f459f513f15` и `demo_run=48316403648`. **Preflight SUCCESS:** точный кандидат собран без секретов Prod, проверены ревизия и размер сборки, сохранён артефакт `stable-build-48325339421`. Job `release` ожидает обязательного рецензента `vir2ozz2009` в environment `stable-release`; ссылка передана Андрею. Статус — **принято на Demo, ждёт Prod**; до отдельного GitHub approval Андрея стабильная среда не переключается.
 
 Перед запуском фактический Prod **`46f5288d0324f1676aa306a17fb2348aa6af39d1`** подтверждён Cloudflare (version `5940a9fd-e289-4c8f-bdde-d2b453dc18d8`, 100% трафика), `release_control` и HTML `/admin`; `pending_sha`/`pending_version` — NULL. Предыдущий SHA `a888c3f102ac5c6a3954a1efa7bc12b72915e210` сохранён. Read-only сверка не меняла данные.
 
