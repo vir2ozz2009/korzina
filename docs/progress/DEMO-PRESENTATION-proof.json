@@ -3,7 +3,7 @@
   "codeCommit": "f9d2b5092a4bbe03c01ed7e62b3d8160d86a249d",
   "dataCandidate": "33e58c9022f148ae7241a74875adb110c83fa6c2bd5654ed204bef625b71fd5b",
   "dataApplied": false,
-  "workerRevision": "5239541d-6475-431e-9fb0-ffe4c0484226",
+  "workerRevision": "866b51ac-630a-4997-9638-b841ca5ccfa3",
   "target": {
     "environment": "demo",
     "slug": "lavka",
@@ -73,5 +73,8 @@
     "nativeRecovery": "not verified",
     "mobile390": "not verified",
     "sellerUI": "not verified"
-  }
+  },
+  "previousObservedWorkerRevision": "5239541d-6475-431e-9fb0-ffe4c0484226",
+  "workerDeployment": "fbe50baf-963d-4099-8254-39869c832ebe",
+  "mainSynchronized": "98a3ad43"
 }
