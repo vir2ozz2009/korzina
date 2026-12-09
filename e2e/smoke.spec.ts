@@ -65,7 +65,7 @@ test("витрина своего магазина → фасовка/корзи
     .toBeLessThan(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   const first = page.locator("article").first();
-  await first.getByRole("button", { name: "Выбрать фасовку" }).click();
+  await first.getByRole("button", { name: /^Добавить:/ }).click();
   const variants = page.getByRole("dialog", { name: "Выберите фасовку" });
   // Remote preview can spend several seconds on the first deferred chunks.
   await expect(variants).toBeVisible({ timeout: 10_000 });
@@ -89,7 +89,7 @@ test("витрина своего магазина → фасовка/корзи
   await expect(variants).toHaveCount(0);
   const second = page.locator("article").nth(1);
   // A slow change of the first product must not disable another tile.
-  await second.getByRole("button", { name: "Выбрать фасовку" }).click();
+  await second.getByRole("button", { name: /^Добавить:/ }).click();
   await variants.getByRole("button", { name: "Добавить в корзину" }).first().click();
   await expect(variants.locator('[aria-busy="true"]')).toHaveCount(1);
   expect(revisions).toEqual([0]);

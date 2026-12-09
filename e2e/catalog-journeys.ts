@@ -179,7 +179,7 @@ export async function shopByList(page: Page) {
     .locator("article img")
     .evaluateAll((images) => Promise.all(images.map((img) => (img as HTMLImageElement).decode())));
   await page.screenshot({ path: "test-results/shopping-list-390.png", animations: "disabled" });
-  await milk.getByRole("button", { name: "Выбрать фасовку" }).click();
+  await milk.getByRole("button", { name: /^Добавить:/ }).click();
   await expect(page.getByRole("heading", { name: "Выберите фасовку" })).toBeVisible();
   const pack = page.getByRole("dialog").locator("div.rounded-lg").filter({ hasText: "500 мл" }).first();
   const change = page.waitForResponse(
