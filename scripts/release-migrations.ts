@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { isBroadcastMigration, retainedBroadcastMigrations } from "./release-broadcast-compatibility.ts";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
+import { isAcceptedProductOrderMigration } from "./release-product-order-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
 
 const filename = /^(\d{4})_[a-zA-Z0-9_-]+\.sql$/;
@@ -159,6 +160,10 @@ export function assertCompatibleMigrations(
         continue;
       }
       if (compatibleNotifications && Object.hasOwn(notificationMigrationDigests, name)) {
+        db.exec(next[name]);
+        continue;
+      }
+      if (isAcceptedProductOrderMigration(name, next[name], context)) {
         db.exec(next[name]);
         continue;
       }
