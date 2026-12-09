@@ -17,6 +17,17 @@ it("СП-14: additive one-time backfill keeps the old catalog and code rollback 
       "INSERT INTO variants(id,product_id,name,price_minor,stock) VALUES('sku-a','a','шт',100,5),('sku-b','b','шт',200,0)",
     );
     db.exec("INSERT INTO settings VALUES('retained-data','kept')");
+    db.exec("INSERT INTO sessions VALUES('fixture-hash','fixture-buyer','guest',9999999999999)");
+    const insertOrder = db.prepare(
+      "INSERT INTO orders(customer,created_at,status,payment_status,snapshot) VALUES(?,1,'new','unpaid','{}')",
+    );
+    insertOrder.run("before-release");
+    const retained = () => ({
+      settings: db.prepare("SELECT * FROM settings ORDER BY key").all(),
+      sessions: db.prepare("SELECT * FROM sessions ORDER BY token_hash").all(),
+      orders: db.prepare("SELECT * FROM orders ORDER BY number").all(),
+    });
+    const before = retained();
     const snapshot = db
       .prepare("SELECT id,name,category_id,published,visible,available_price FROM products ORDER BY id")
       .all();
@@ -29,14 +40,24 @@ it("СП-14: additive one-time backfill keeps the old catalog and code rollback 
       db.prepare("SELECT id,name,category_id,published,visible,available_price FROM products ORDER BY id").all(),
     ).toEqual(snapshot);
     expect(db.prepare("SELECT * FROM variants ORDER BY id").all()).toEqual(variants);
+    expect(retained()).toEqual(before);
     expect((db.prepare("SELECT version FROM catalog_state").get() as { version: number }).version).toBeGreaterThan(
       version.version,
     );
     db.exec("UPDATE products SET storefront_position=-10 WHERE id='c'");
+    insertOrder.run("after-release");
+    const after = retained();
     const schema = db.prepare("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name").all();
     // Old Worker omits the new column on insert and only updates old columns.
     db.exec("INSERT INTO products(id,name,category_id,published) VALUES('old-created','Новый','category',1)");
     db.exec("UPDATE products SET name='Edited',visible=0 WHERE id='b'");
+    expect(retained()).toEqual(after);
+    insertOrder.run("after-code-rollback");
+    expect(db.prepare("SELECT customer FROM orders ORDER BY number").all()).toEqual([
+      { customer: "before-release" },
+      { customer: "after-release" },
+      { customer: "after-code-rollback" },
+    ]);
     expect(ordered()).toEqual([{ id: "old-created" }, { id: "c" }, { id: "a" }, { id: "b" }]);
     // Restart/return to the new Worker does not rerun journalled backfill.
     expect(db.prepare("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name").all()).toEqual(schema);
