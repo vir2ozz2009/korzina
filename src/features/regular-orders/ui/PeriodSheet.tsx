@@ -17,31 +17,25 @@ export function PeriodSheet({
   close: () => void;
 }) {
   const [period, setPeriod] = useState<7 | 14 | 30>(state.selection?.period ?? state.period),
-    command = useRegularCommand();
+    command = useRegularCommand(close);
   const [attempt, setAttempt] = useState<{ value: number | null; key: string }>();
   function save(value: 7 | 14 | 30 | null) {
     if (command.isPending) return;
     const key = attempt?.value === value ? attempt.key : crypto.randomUUID();
     setAttempt({ value, key });
     if (mode === "cart")
-      command.mutate(
-        {
-          action: "cart",
-          key,
-          input: {
-            period: value,
-            expectedVersion: state.version,
-            programVersion: state.program.version,
-            expectedRevision: revision ?? state.cartRevision,
-          },
+      command.mutate({
+        action: "cart",
+        key,
+        input: {
+          period: value,
+          expectedVersion: state.version,
+          programVersion: state.program.version,
+          expectedRevision: revision ?? state.cartRevision,
         },
-        { onSuccess: close },
-      );
+      });
     else if (value !== null)
-      command.mutate(
-        { action: "period", key, input: { period: value, expectedVersion: state.version } },
-        { onSuccess: close },
-      );
+      command.mutate({ action: "period", key, input: { period: value, expectedVersion: state.version } });
   }
   return (
     <Sheet

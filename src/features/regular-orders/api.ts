@@ -29,7 +29,7 @@ type BuyerCommand =
   | { action: "cart"; input: Parameters<typeof buyer.cart.$post>[0]["json"] }
   | { action: "period"; input: Parameters<typeof buyer.period.$post>[0]["json"] }
   | { action: "disable"; input: Record<string, never> };
-export function useRegularCommand() {
+export function useRegularCommand(onSaved?: () => void) {
   const client = useQueryClient();
   return useMutation({
     retry: false,
@@ -49,6 +49,8 @@ export function useRegularCommand() {
       if (epoch !== buyerSessionEpoch()) throw new HttpError(401, "Сессия изменилась");
     },
     onSuccess: async () => {
+      // Close the editor before cart refresh can change its revision and unmount it.
+      onSaved?.();
       await Promise.all([
         client.invalidateQueries({ queryKey: buyerKey() }),
         client.invalidateQueries({ queryKey: ["shop", shopKey, "cart"] }),
