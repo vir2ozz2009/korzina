@@ -12,7 +12,7 @@ export function IconSquare({ children, tone = "primary" }: { children: ReactNode
   return (
     <span
       aria-hidden="true"
-      className={`sh-icon-square flex size-10 shrink-0 items-center justify-center rounded-xs ${tones[tone]}`}
+      className={`sh-icon-square flex size-10 shrink-0 items-center justify-center rounded-sm ${tones[tone]}`}
     >
       {children}
     </span>

@@ -132,12 +132,12 @@ export async function checkWorkdayShare(page: Page, baseURL: string | undefined)
     await page.evaluate(() => {
       document.body.dataset.shareError = "NotAllowedError";
     });
-    await share.click();
+    await page.getByRole("button", { name: "Поделиться", exact: true }).click();
     await expect(body).toHaveAttribute("data-clipboard-error", "NotAllowedError");
     await expect(address).toHaveValue(invite.url);
 
     await setTelegramInitData(page, "hash=fixture");
-    await share.click();
+    await page.getByRole("button", { name: "Поделиться", exact: true }).click();
     await expect(body).toHaveAttribute("data-telegram-share", telegramShareUrl(invite.url));
     await page.getByRole("dialog", { name: "Приглашение" }).getByRole("button", { name: "Закрыть" }).click();
     await page.getByRole("navigation", { name: "Кабинет продавца" }).getByRole("button", { name: "Главная" }).click();

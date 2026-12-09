@@ -16,11 +16,15 @@ async function fixture(page: Page, permissions = homePermissions) {
     pause: structuredClone(homePause) as PauseData,
     workError: false,
     saveError: false,
+    badge: 2,
+    errors: new Set<string>(),
   };
   await page.route("**/api/seller/**", async (route: Route) => {
     const url = new URL(route.request().url()),
       path = url.pathname;
     requests.push(path);
+    if ([...state.errors].some((s) => path.endsWith(s)))
+      return route.fulfill({ status: 503, json: { error: { code: "INTERNAL", message: "Учебная ошибка" } } });
     if (path.endsWith("/cabinet")) {
       const shop = homeShop(permissions);
       return route.fulfill({ json: { telegramId: "100", current: shop, shops: [shop] } });
@@ -28,7 +32,7 @@ async function fixture(page: Page, permissions = homePermissions) {
     if (path.endsWith("/team/bot")) return route.fulfill({ json: { shopBot: null } });
     if (path.endsWith("/orders/live-ticket")) return route.fulfill({ json: { ticket: "home-test" } });
     if (path.endsWith("/orders/badge")) return route.fulfill({ json: { rev: 7, count: 3 } });
-    if (path.endsWith("/chat/badge")) return route.fulfill({ json: { count: 2 } });
+    if (path.endsWith("/chat/badge")) return route.fulfill({ json: { count: state.badge } });
     if (path.endsWith("/orders/workday"))
       return state.workError
         ? route.fulfill({ status: 503, json: { error: { code: "INTERNAL", message: "test" } } })
@@ -72,6 +76,9 @@ export function sellerHomeCases() {
     for (const width of [360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.locator("body").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(
+        await page.locator(".sh-packing-track").evaluate((el) => el.getBoundingClientRect().width),
+      ).toBeLessThanOrEqual(width - 24);
       const chips = page.locator(".sh-window-products").first();
       expect(await chips.getAttribute("data-visible-products")).toBe("2");
     }
@@ -138,5 +145,46 @@ export function sellerHomeCases() {
     await expect.poll(() => f.writes.length).toBe(2);
     expect(f.writes[0].key).toBe(f.writes[1].key);
     expect(f.writes[0].body).toEqual({ action: "resume", methods: ["delivery"], expectedRevision: 3 });
+  });
+  test("SH-02/08/12: семь независимых ошибок не скрывают соседей; неизвестное не становится нулём", async ({
+    page,
+  }) => {
+    const f = await fixture(page);
+    const cases = [
+      ["/orders/workday", "Не удалось загрузить рабочий день"],
+      ["/receiving/pause", "Не удалось загрузить состояние приёма"],
+      ["/orders/packing", "Не удалось загрузить сборку"],
+      ["/catalog/stock-summary", "Не удалось загрузить остатки"],
+      ["/chat/badge", "Не удалось загрузить сообщения"],
+      ["/statistics/summary", "Не удалось загрузить выручку"],
+      ["/statistics/days", ""],
+    ];
+    for (const [source, message] of cases) {
+      f.state.errors.clear();
+      f.state.errors.add(source);
+      await page.goto("/seller?store=teply-hleb");
+      await page.reload();
+      if (message) await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(page.getByText("Срочных дел нет", { exact: true })).toHaveCount(0);
+      if (source !== "/orders/packing")
+        await expect(page.getByRole("button", { name: "Сборка сегодня, 7 заказов" })).toBeVisible();
+      if (source === "/statistics/days") {
+        await expect(page.getByText(/6.840.000/)).toBeVisible();
+        await expect(page.getByRole("img", { name: /Выручка по дням/ })).toHaveCount(0);
+      }
+    }
+    f.state.errors.clear();
+    f.state.badge = 0;
+    await page.route("**/api/seller/orders/workday?*", (route) =>
+      route.fulfill({
+        json: {
+          ...homeWork,
+          actions: { accept: 0, receipt: 0, payment: 0, overdue: 0 },
+          refund: { count: 0, totalMinor: 0, detailsReadyCount: 0, detailsNeededCount: 0, cashCount: 0 },
+        },
+      }),
+    );
+    await page.reload();
+    await expect(page.getByText("Срочных дел нет", { exact: true })).toBeVisible();
   });
 }

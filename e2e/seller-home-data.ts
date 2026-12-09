@@ -7,7 +7,16 @@ const photo = {
   milk: "41ef82fea9731af8ec36940395eb88aebf9752f353ec01e2efc6121670afc287.webp",
   curd: "a701c0b700e37caedfeacdbcfe300fb7d82b6e76e5a1298c876ec359058605d4.webp",
 };
+const otherPhotos: Record<string, string> = {
+  straw: "5b4c61a21f888321e2a086d797abf3783d38a99b45bf5d4a778f835f1f8f9392.webp",
+  "cro-2": photo.cro,
+  berry: "663ad897ebcf0ab0a39009a40c461c892fdd01fd4641ae0195c3b219b8959987.webp",
+  cuc: "76672e866b464de4ca0b571311b83644d131048741a98af42940f9e75b94d416.webp",
+  tomato: "e9c6ac306238daf87ab065df05eaae569fcb8bc4cb23850320ba6641717487a6.webp",
+  pan: "f45a79d2ac4c83703c92c7d356184c07b8062a3982224f77eec8c7dcb0696de9.webp",
+};
 export function product(id: string, name: string, variant: string, quantity: number, image?: string): SellerPackingRow {
+  image ??= otherPhotos[id];
   return {
     productId: id,
     variantId: id,

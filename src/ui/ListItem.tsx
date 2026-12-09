@@ -33,11 +33,8 @@ export function ListItem({
       {icon && <span className="shrink-0">{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className={`block ${size === "lg" ? "text-body-lg" : "text-label"} wrap-anywhere`}>{title}</span>
-        {(description ?? subtitle) && (
-          <span className={`block ${size === "lg" ? "text-caption" : "text-small"} text-muted-foreground`}>
-            {description ?? subtitle}
-          </span>
-        )}
+        {description && <span className="block text-caption text-muted-foreground">{description}</span>}
+        {subtitle && <span className="block text-small text-muted-foreground">{subtitle}</span>}
       </span>
       <span className={variant === "compact" ? "text-caption text-primary-strong" : "text-caption"}>
         {value ?? ((href || onClick) && <ChevronRight size={20} />)}

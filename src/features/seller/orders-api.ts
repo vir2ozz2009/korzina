@@ -5,10 +5,12 @@ import type {
   SellerOrderPage,
   SellerOrdersQuery,
 } from "../../shared/contracts/seller-order";
-import type { SellerOrderCalendar, SellerPackingList, SellerWorkday } from "../../shared/contracts/workday";
 import { HttpError } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
-import { sellerHttp } from "./http";
+import { sellerOrdersRequest as request } from "./orders-request";
+
+export { useSellerCalendar, useSellerPacking, useSellerWorkday } from "./workday-api";
+
 import { sellerMoneyRefresh } from "./money-api";
 
 const root = (store: string) => ["seller-orders", store] as const;
@@ -16,14 +18,6 @@ const orderKey = (store: string, number: number) => [...root(store), "order", nu
 const badgeKey = (store: string) => [...root(store), "badge"] as const;
 type ListSelection = Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">;
 type CachedOrderPage = SellerOrderPage & { extra?: Pick<SellerOrderPage, "orders" | "cursor"> };
-
-async function request(store: string, path: string, params: Record<string, unknown> = {}, init: RequestInit = {}) {
-  const url = new URL(`/api/seller/orders${path}`, location.origin);
-  url.searchParams.set("store", store);
-  for (const [key, value] of Object.entries(params))
-    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
-  return sellerHttp(url, { ...init, cache: "no-store" });
-}
 
 export function useSellerOrderList(store: string, selection: ListSelection, money: boolean) {
   const client = useQueryClient();
@@ -195,71 +189,4 @@ function sellerOrderQueries(store: string, number?: number, cursor?: number): Qu
       return (data?.rev ?? -1) < cursor;
     },
   };
-}
-
-export function useSellerWorkday(store: string, money: boolean, enabled = true, account = "") {
-  const client = useQueryClient();
-  const key = [...root(store), "workday", money, account] as const;
-  return useQuery({
-    queryKey: key,
-    enabled,
-    queryFn: async ({ signal }): Promise<SellerWorkday> => {
-      const previous = client.getQueryData<SellerWorkday>(key);
-      const result: SellerWorkday | { unchanged: true } = await (
-        await request(store, "/workday", { version: previous?.version }, { signal })
-      ).json();
-      if ("unchanged" in result) {
-        if (!previous) throw new Error("Сводка недоступна");
-        return previous;
-      }
-      return result;
-    },
-  });
-}
-export function useSellerPacking(store: string, day?: string, enabled = true, account = "") {
-  const client = useQueryClient();
-  const key = [...root(store), "packing", day, account] as const;
-  const query = useQuery({
-    queryKey: key,
-    enabled,
-    queryFn: async ({ signal }): Promise<SellerPackingList> =>
-      (await request(store, "/packing", { day }, { signal })).json(),
-  });
-  const more = useMutation({
-    mutationFn: async (cursor: string) => {
-      const next: SellerPackingList = await (await request(store, "/packing", { day, cursor })).json();
-      client.setQueryData<SellerPackingList>(key, (previous) => {
-        if (
-          !previous?.past ||
-          !next.past ||
-          previous.rev !== next.rev ||
-          previous.today !== next.today ||
-          previous.past.cursor !== cursor
-        )
-          return previous;
-        return { ...previous, past: { ...next.past, rows: [...previous.past.rows, ...next.past.rows] } };
-      });
-    },
-    onError: (error) => {
-      if (error instanceof HttpError && error.code === "VALIDATION") void query.refetch();
-    },
-  });
-  return { ...query, more };
-}
-export function useSellerCalendar(store: string, month?: string) {
-  const client = useQueryClient();
-  const key = [...root(store), "calendar", month] as const;
-  return useQuery({
-    queryKey: key,
-    // Let a month already in flight fill its cache even if the user leaves the screen.
-    queryFn: async (): Promise<SellerOrderCalendar> => {
-      const previous = client.getQueryData<SellerOrderCalendar>(key);
-      const result: SellerOrderCalendar | { unchanged: true } = await (
-        await request(store, "/calendar", { month, version: previous?.version })
-      ).json();
-      if (!("unchanged" in result)) return result;
-      if (!previous) throw new Error("Календарь недоступен");
-      return previous;
-    },
-  });
 }

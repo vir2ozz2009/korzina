@@ -33,21 +33,21 @@ export function StatsCard({ session }: { session: SalesSession }) {
       : undefined;
   if (noSalesAccess(query.error)) return null;
   return (
-    <Card className="sh-sales relative space-y-0!">
+    <Card className="sh-sales relative p-3!">
       <Link
         to="/seller/statistics"
         search={(previous) => ({ shop: previous.shop, store: session.store, ...data?.period })}
         onClick={() => sellerHistory.savePosition(href, window.scrollY)}
-        className="flex min-h-6 items-center gap-2 rounded-md font-semibold text-title-3 after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary"
+        className="sh-section-header sh-sales-heading -mt-2 flex min-h-11 w-full items-center justify-start gap-2 text-left after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary"
       >
-        <ChartNoAxesColumn size={20} className="text-primary-text" aria-hidden="true" />
-        Статистика
+        <ChartNoAxesColumn size={20} className="text-primary" aria-hidden="true" />
+        <h2 className="text-title-3">Статистика</h2>
         <ChevronRight size={20} className="ml-auto" aria-hidden="true" />
       </Link>
       <p className="mt-2 text-small text-muted-foreground">Выручка за 7 дней</p>
       {data ? (
         <>
-          <div className="sh-sales-data">
+          <div className="sh-sales-data mt-0! flex items-end gap-4 [&>div:first-child]:min-w-0 [&>div:first-child]:max-w-full [&>div:first-child]:shrink [&_p:first-child]:wrap-anywhere [&_p:last-child]:mt-0.5 max-[23.4375rem]:flex-wrap max-[23.4375rem]:gap-2 max-[23.4375rem]:[&>div:first-child]:flex-auto">
             <div>
               <p className="text-title-2 tabular-nums">
                 {data.revenueMinor === null ? "—" : formatMinor(data.revenueMinor, data.currency)}

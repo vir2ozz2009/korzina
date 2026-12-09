@@ -94,7 +94,7 @@ export function CabinetScreen() {
               ) : shop ? (
                 <Suspense fallback={null}>
                   <WorkdaySummary
-                    key={`${shop.id}:${telegramId}:${shop.permissions.join(",")}`}
+                    key={`${shop.id}:${telegramId}:${shop.status}:${shop.permissions.join(",")}`}
                     shop={shop}
                     account={telegramId}
                   />
