@@ -13,13 +13,15 @@ import { CartPhotosKit } from "./CartPhotosKit";
 import { CategoriesKit } from "./CategoriesKit";
 import { croissantPhoto, demoProduct, tomatoPhoto } from "./kit-mock";
 import { PhotoAnalysisKit } from "./PhotoAnalysisKit";
+import { TileExampleKit } from "./TileExampleKit";
 
 export function ProductsKit({ notify }: { notify: (message: string) => void }) {
   const [quantity, setQuantity] = useState(0);
   return (
     <div className="space-y-3">
+      <TileExampleKit notify={notify} />
       <KitSection title="Img · загрузка и ошибка">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <Img src="/seed/tomato-photo-800.webp" alt="Фото" className="aspect-square rounded-md" />
           <Img src="/seed/missing.webp" alt="Нет фото" className="aspect-square rounded-md" />
         </div>
@@ -41,7 +43,7 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
       </KitSection>
       <section id="kit-product-tiles" aria-label="Плитки товара" className="space-y-3">
         <h2 className="px-2 text-title-2">Фото в плитке</h2>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <ProductTile
             {...demoProduct}
             rating="4,8"
@@ -92,7 +94,7 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
         <PhotoAnalysisKit />
       </KitSection>
       <CartPhotosKit />
-      <section aria-label="Состояния плитки" className="grid grid-cols-2 gap-2">
+      <section aria-label="Состояния плитки" className="grid grid-cols-2 gap-3">
         <ProductTile
           {...demoProduct}
           name="Товар без фотографии"

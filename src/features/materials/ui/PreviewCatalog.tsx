@@ -30,7 +30,7 @@ export function previewTiles(
         href: "#",
         onOpen: () => open(p.id),
         readOnly: true,
-        cart: { value: 0, max: 0, onChange: () => {} },
+        cart: { value: 0, max: offers[0].available ? (offers[0].stock ?? 999) : 0, onChange: () => {} },
       },
     ];
   });
@@ -81,7 +81,7 @@ export function PreviewCollection({
               onAction={() => setFilters({ sort: filters.sort })}
             />
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {query.data?.pages
                 .flatMap((p) => previewTiles(p, open))
                 .map(({ id, ...p }) => (

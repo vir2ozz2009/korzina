@@ -4,7 +4,7 @@ export function StorefrontState({ state, onRetry }: { state: "loading" | "empty"
   if (state === "loading")
     return (
       <div role="status" aria-label="Загрузка товаров" className="space-y-3">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <SkeletonTile />
           <SkeletonTile />
           <SkeletonTile />

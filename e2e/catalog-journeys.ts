@@ -148,7 +148,7 @@ export async function searchCatalog(page: Page) {
   await page.screenshot({ path: "test-results/search-390.png", animations: "disabled" });
   await input.fill("молоко 500 мл");
   await page.getByRole("button", { name: "Искать товары" }).click();
-  await milk.getByRole("button", { name: "Добавить в корзину" }).click();
+  await milk.getByRole("button", { name: /^Добавить:/ }).click();
   await expect(milk.getByText("1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Очистить запрос" }).click();
   await expect(actions).toBeVisible();

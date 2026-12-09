@@ -50,10 +50,10 @@ export function ShoppingResults({
       preferred,
     });
     return (
-      <div className={columns === 2 ? "grid grid-cols-2 gap-2" : "grid"}>
+      <div className={columns === 2 ? "grid grid-cols-2 gap-3" : "grid"}>
         {tiles.map(({ id, ...tile }) => (
           <div key={id} className="min-w-0">
-            <ProductTile {...tile} photoShape="square" onOpen={remember} />
+            <ProductTile {...tile} onOpen={remember} />
             {showPackHint && !preferred?.[id] && (
               <p className="mt-1 text-small text-muted-foreground">Проверьте фасовку</p>
             )}
@@ -79,7 +79,7 @@ export function ShoppingResults({
     );
 
   return (
-    <div className="grid grid-cols-2 items-start gap-x-2 gap-y-4">
+    <div className="grid grid-cols-2 items-start gap-3">
       {groups.map(
         (group) =>
           group.ids.length > 0 && (

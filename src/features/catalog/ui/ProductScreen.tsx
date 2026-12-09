@@ -20,10 +20,10 @@ import { favoriteOffer, ProductFavorite } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
 import { ProductReviews } from "../../reviews";
 import { useProduct } from "../product-api";
+import { VariantsSheet } from "./DeferredVariantsSheet";
 import { ProductGroupOffers } from "./ProductGroupOffers";
 import { shareProduct } from "./share-product";
 import { toTiles } from "./toTiles";
-import { VariantsSheet } from "./VariantsSheet";
 
 export function ProductScreen() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -217,7 +217,7 @@ export function ProductScreen() {
           related.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-title-2">Ещё из категории</h2>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 {related.map(({ id: productId, ...tile }) => (
                   <ProductTile key={productId} {...tile} />
                 ))}

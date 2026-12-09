@@ -81,7 +81,7 @@ export function BuyerPicker({
           ))}
         </fieldset>
       </div>
-      <div className="c153-picker-products grid grid-cols-2 gap-2">
+      <div className="c153-picker-products grid grid-cols-2 gap-3">
         {items.map((product) => {
           const variants = product.variants;
           const variant =
@@ -104,12 +104,13 @@ export function BuyerPicker({
               image={product.image ?? undefined}
               href="#product"
               onOpen={() => setSelected({ product, variants: false })}
-              unit={empty ? "" : variant.name}
+              unit={variant.name}
+              quantityKey={variant.id}
+              context="В заказе"
               variants={multiple ? { label: `${variants.length} фасовки`, open: openVariants } : undefined}
               amountMinor={line.priceMinor}
               from={empty}
               currency={base.currency}
-              photoShape="square"
               cart={{
                 value: line.quantity,
                 max: maxFor(line),
