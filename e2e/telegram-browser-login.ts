@@ -42,6 +42,11 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
   });
   if (seller) {
     const shop = {
+      id: "login-fixture",
+      role: "employee",
+      teamRole: "manager",
+      permissions: [],
+      timeZone: "UTC",
       slug: "test2",
       name: "Магазин BL-3",
       status: "active",

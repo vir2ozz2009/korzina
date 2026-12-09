@@ -10,11 +10,11 @@ import { expandNewOrders, telegramMessage } from "../server/modules/seller-order
 import { invalidateShopAddress } from "../server/platform/resolve-shop";
 import { schedulePlatformOrders } from "../server/shop/order-projection";
 import { botFixtureKey, setShopBot } from "../server/testing/shop-bot";
-import { weekdays } from "../src/shared/contracts/receiving-time";
 
 import { prepareBroadcastFixture } from "./broadcast-fixture";
 import { prepareReviews } from "./reviews-fixture";
 import { receiveE2eStaffInvite } from "./staff-invite-fixture";
+import { WorkdaySetup } from "./workday-setup";
 
 export { app } from "../server";
 
@@ -40,7 +40,7 @@ export class Shop extends Store {
     if (!this.isTestShop) throw new Error("Wrong test shop");
     prepareBroadcastFixture(this.ctx.storage, action);
   }
-  private previousSchedule: string | undefined;
+  private workdaySetup: WorkdaySetup | undefined;
 
   private get isTestShop() {
     return this.ctx.exports.Shop.idFromName(shopId).equals(this.ctx.id);
@@ -56,29 +56,8 @@ export class Shop extends Store {
 
   async setE2eWorkday(action: "setup" | "empty" | "restore") {
     if (!this.isTestShop) throw new Error("Wrong test shop");
-    const sql = this.ctx.storage.sql;
-    if (action === "restore") {
-      if (this.previousSchedule !== undefined)
-        sql.exec("UPDATE settings SET value=? WHERE key='receiving_schedule'", this.previousSchedule);
-      this.previousSchedule = undefined;
-      return;
-    }
-    this.previousSchedule ??= sql
-      .exec<{ value: string }>("SELECT value FROM settings WHERE key='receiving_schedule'")
-      .one().value;
-    // Keep a future window on the shop's current day regardless of the runner's time.
-    const offset = ((9 - new Date().getUTCHours() + 36) % 24) - 12;
-    const timeZone = offset === 0 ? "Etc/UTC" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
-    const pickup = {
-      mode: "slots",
-      days:
-        action === "empty" ? {} : Object.fromEntries(weekdays.map((day) => [day, [{ start: "12:00", end: "13:00" }]])),
-      preparationMinutes: 0,
-    };
-    sql.exec(
-      "UPDATE settings SET value=? WHERE key='receiving_schedule'",
-      JSON.stringify({ ...JSON.parse(this.previousSchedule), timeZone, pickup }),
-    );
+    this.workdaySetup ??= new WorkdaySetup(this.ctx.storage, this.env.PLATFORM);
+    await this.workdaySetup.set(action);
   }
 
   async linkE2eBuyer(token: string, request: Request) {
@@ -222,6 +201,7 @@ export default {
       const action = await request.text();
       if (action !== "setup" && action !== "empty" && action !== "restore") return new Response(null, { status: 400 });
       await shop.setE2eWorkday(action);
+      await invalidateShopAddress(env.APP_ENV, "test2");
       return new Response(null, { status: 204 });
     }
     if (url.pathname === orderMessagePath) {

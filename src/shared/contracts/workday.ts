@@ -14,7 +14,7 @@ export const workdayMonth = z.object({
     .optional(),
 });
 export const packingQuery = workdayDay.extend({ cursor: z.string().max(500).optional() });
-export type SellerRefundSummary = {
+type SellerRefundSummary = {
   count: number;
   totalMinor: number;
   detailsReadyCount: number;

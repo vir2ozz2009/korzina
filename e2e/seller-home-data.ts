@@ -1,5 +1,6 @@
 import type { SellerPackingList, SellerPackingRow, SellerWorkday } from "../src/shared/contracts/workday";
-export const homeDay = "2026-12-09";
+
+const homeDay = "2026-12-09";
 const asset =
   "https://storage.googleapis.com/storage.magicpath.ai/component-assets/481433935696515072/481456506773069824/";
 const photo = {
@@ -15,7 +16,7 @@ const otherPhotos: Record<string, string> = {
   tomato: "e9c6ac306238daf87ab065df05eaae569fcb8bc4cb23850320ba6641717487a6.webp",
   pan: "f45a79d2ac4c83703c92c7d356184c07b8062a3982224f77eec8c7dcb0696de9.webp",
 };
-export function product(id: string, name: string, variant: string, quantity: number, image?: string): SellerPackingRow {
+function product(id: string, name: string, variant: string, quantity: number, image?: string): SellerPackingRow {
   image ??= otherPhotos[id];
   return {
     productId: id,

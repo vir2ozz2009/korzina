@@ -1,5 +1,5 @@
 // Local display only. No network requests or order status changes.
-export function shopInstant(day: string, time: string, zone: string) {
+function shopInstant(day: string, time: string, zone: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return NaN;
   const nominal = Date.parse(`${day}T${time}:00Z`);
   let epoch = nominal;
