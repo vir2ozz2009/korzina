@@ -10,6 +10,9 @@ interface Variant {
 }
 const plural = new Intl.PluralRules("ru");
 const forms: Record<string, string> = { one: "фасовка", few: "фасовки", many: "фасовок", other: "фасовки" };
+export function packCount(count: number) {
+  return `${count} ${forms[plural.select(count)]}`;
+}
 export function selectOffer<T extends Variant>(variants: T[], lines: CartLine[], productId: string) {
   const available = variants.filter((v) => v.available);
   const selected = lines.filter((l) => l.productId === productId && l.quantity > 0).at(-1);
@@ -28,7 +31,7 @@ export function selectOffer<T extends Variant>(variants: T[], lines: CartLine[],
     variant,
     quantity,
     multiple,
-    unit: multiple ? `${available.length} ${forms[plural.select(available.length)]}` : variant?.name,
+    unit: multiple ? packCount(available.length) : variant?.name,
     from: multiple && available.some((v) => v.priceMinor !== variant.priceMinor),
   };
 }

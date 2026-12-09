@@ -78,9 +78,11 @@ export function sellerProducts(
       .replaceAll("ё", "е")
       .match(/[\p{L}\p{N}]+/gu) ?? [];
   const scope = JSON.stringify([shopId, tokens, filter, category, brand]);
-  const after = cursor ? fromCursor(cursor, scope, revision) : "";
-  const filtersSql = [filters[filter], "p.id>?"];
-  const params: SqlStorageValue[] = [after];
+  const after = cursor ? fromCursor(cursor, scope, revision) : undefined;
+  if (after && !storage.sql.exec("SELECT 1 FROM products WHERE id=?", after).toArray().length)
+    throw new ApiError("VALIDATION", "Некорректная страница товаров");
+  const filtersSql = [filters[filter]];
+  const params: SqlStorageValue[] = [];
   if (q.trim()) {
     filtersSql.push(
       tokens.length
@@ -105,8 +107,30 @@ export function sellerProducts(
     filtersSql.push("p.brand_id=?");
     params.push(brand);
   }
+  const page = after
+    ? " AND (p.storefront_position,p.id)>((SELECT storefront_position FROM products WHERE id=?),?)"
+    : "";
+  const total = storage.sql
+    .exec<{ count: number }>(`SELECT count(*) AS count FROM products p WHERE ${filtersSql.join(" AND ")}`, ...params)
+    .one().count;
+  const offset = after
+    ? storage.sql
+        .exec<{ count: number }>(
+          `SELECT count(*) AS count FROM products p
+    WHERE ${filtersSql.join(" AND ")} AND (p.storefront_position,p.id)<=((SELECT storefront_position FROM products WHERE id=?),?)`,
+          ...params,
+          after,
+          after,
+        )
+        .one().count
+    : 0;
   const rows = storage.sql
-    .exec<Row>(`${summary} WHERE ${filtersSql.join(" AND ")} ORDER BY p.id LIMIT ?`, ...params, pageSize + 1)
+    .exec<Row>(
+      `${summary} WHERE ${filtersSql.join(" AND ")}${page} ORDER BY p.storefront_position,p.id LIMIT ?`,
+      ...params,
+      ...(after ? [after, after] : []),
+      pageSize + 1,
+    )
     .toArray();
   const items: SellerProductRow[] = rows
     .slice(0, pageSize)
@@ -117,6 +141,8 @@ export function sellerProducts(
     }));
   return {
     items,
+    total,
+    offset,
     nextCursor:
       rows.length > pageSize
         ? btoa(encodeURIComponent(JSON.stringify({ scope, version: revision, id: items.at(-1)?.id })))

@@ -13,12 +13,14 @@ import { ProductMaterialDeleteStep } from "./material-delete-entry";
 
 export function CatalogActions({
   store,
+  first,
   rows,
   intent,
   onClose,
   onApplied,
 }: {
   store: string;
+  first?: { apply: () => void; busy: boolean; notice: string };
   rows: SellerProductRow[];
   intent?: "pause" | "resume";
   onClose: () => void;
@@ -37,7 +39,7 @@ export function CatalogActions({
   const groupList = useCatalogGroups(store, "categories", step === "category");
   const toast = useToast();
   const [linkRefresh, setLinkRefresh] = useState(0);
-  const busy = write.isPending || loading;
+  const busy = write.isPending || loading || !!first?.busy;
   function apply(action: SellerBulkInput["action"], checkResume = false, linksVersions?: Record<string, string>) {
     setError("");
     write.mutate(
@@ -145,7 +147,12 @@ export function CatalogActions({
           : undefined
       }
     >
-      <div className="space-y-2">
+      <div className="space-y-2 sell-actions">
+        {first?.notice && (
+          <p role="alert" className="text-meta">
+            {first.notice}
+          </p>
+        )}
         {result ? (
           <>
             <h3 className="text-label">Не применилось</h3>
@@ -167,6 +174,7 @@ export function CatalogActions({
             <ListItem title="Вернуть в продажу" onClick={busy ? undefined : resume} />
             <ListItem title="Скрыть" onClick={busy ? undefined : () => apply({ kind: "hide" })} />
             <ListItem title="Показать" onClick={busy ? undefined : () => apply({ kind: "show" })} />
+            {first && <ListItem title="Поставить первыми" disabled={busy} onClick={first.apply} />}
             <ListItem title="Перенести в категорию" onClick={busy ? undefined : () => setStep("category")} />
             <ListItem title="Изменить остаток" onClick={busy ? undefined : () => void loadStock("stock")} />
             <ListItem title="Удалить" onClick={busy ? undefined : () => setStep("delete")} />

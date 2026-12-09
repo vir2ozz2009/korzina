@@ -15,6 +15,7 @@ import {
   sellerProductQuery,
   sellerStockInput,
 } from "../../../src/shared/contracts/seller-catalog";
+import { sellerProductOrderInput } from "../../../src/shared/contracts/seller-product-order";
 import { ApiError } from "../../../src/shared/errors";
 import { authCommand, validationFailure } from "../../auth/request";
 import { readSeller, type Seller } from "../../auth/roles";
@@ -26,6 +27,7 @@ import { readsSellerCatalog, writesSellerCatalog } from "./access";
 import { confirmCatalogStock, runCatalogBulk } from "./bulk";
 import { sellerGroup, sellerGroups } from "./groups-read";
 import { deleteGroup, reorderCategories, saveGroup } from "./groups-write";
+import { reorderProducts } from "./product-order";
 import { catalogVersion, sellerCatalogVersion, sellerProduct, sellerProducts } from "./products-read";
 import { copySellerProduct, saveSellerProduct } from "./products-write";
 
@@ -107,6 +109,9 @@ export const sellerCatalogRoutes = new Hono<CatalogEnv>()
       c.env.storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
       return { ...savedRevision(c.env.storage, "home_sections"), sections: readHomeSections(c.env.storage) };
     }),
+  )
+  .post("/product-order", zValidator("json", sellerProductOrderInput, validationFailure), (c) =>
+    command(c, () => reorderProducts(c.env.storage, c.req.valid("json"))),
   )
   .post("/products", zValidator("json", sellerProductInput, validationFailure), (c) =>
     command(c, () => saveSellerProduct(c.env, c.get("seller").accountId, c.req.valid("json"))),

@@ -47,6 +47,7 @@ export const products = sqliteTable(
   "products",
   {
     stockNotices: text("stock_notices"),
+    storefrontPosition: integer("storefront_position").notNull().default(0),
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
@@ -69,6 +70,15 @@ export const products = sqliteTable(
     visible: integer("visible", { mode: "boolean" }).notNull().default(true),
   },
   (t) => [
+    index("products_order_idx").on(t.storefrontPosition, t.id),
+    index("products_catalog_order_idx").on(
+      t.published,
+      t.visible,
+      t.hasCatalogOffer,
+      t.catalogSoldOut,
+      t.storefrontPosition,
+      t.id,
+    ),
     index("products_sale_pause_idx").on(t.salePause).where(sql`${t.salePause}>0`),
     index("products_storefront_idx").on(t.published, t.visible, t.id),
     index("products_category_idx").on(t.published, t.visible, t.categoryId, t.id),

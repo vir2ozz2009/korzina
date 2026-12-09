@@ -123,7 +123,7 @@ export function MaterialOverlays({
               screen
               title={header?.title ?? "Новая подборка"}
               onOpenChange={(v) => {
-                if (!v) header?.onBack();
+                if (!v) header?.onBack?.();
               }}
             >
               {children}

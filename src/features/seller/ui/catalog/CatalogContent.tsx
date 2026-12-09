@@ -8,6 +8,7 @@ import { useCatalogAccess } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
 import { GroupRoute, ProductRoute } from "./CatalogEditorRoutes";
 import { CatalogGroups } from "./CatalogGroups";
+import { CatalogProductOrder } from "./CatalogProductOrder";
 import { CatalogProducts } from "./CatalogProducts";
 import { Showcase } from "./Showcase";
 import { ShowcaseCategories } from "./ShowcaseCategories";
@@ -26,7 +27,15 @@ export function CatalogContent({
   promoZone,
 }: {
   store: string;
-  type: "reviews" | "products" | SellerGroupKind | "showcase" | "home-categories" | "collections" | "banners";
+  type:
+    | "product-order"
+    | "reviews"
+    | "products"
+    | SellerGroupKind
+    | "showcase"
+    | "home-categories"
+    | "collections"
+    | "banners";
   id?: string;
   frame: CatalogFrame;
   storefront: string;
@@ -92,6 +101,8 @@ export function CatalogContent({
     ) : (
       <ShowcaseCategories store={store} frame={withAccess} />
     );
+  if (type === "product-order")
+    return <CatalogProductOrder store={store} currency={currency} canWrite={canWrite} frame={withAccess} />;
   if (type === "products")
     return id ? (
       <ProductRoute
@@ -110,7 +121,6 @@ export function CatalogContent({
         currency={currency}
         canWrite={canWrite}
         canReadSales={canReadSales}
-        account={account}
         frame={withAccess}
       />
     );

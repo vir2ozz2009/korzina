@@ -183,7 +183,7 @@ describe("бюджеты каталога", () => {
         .exec<{ detail: string }>(`EXPLAIN QUERY PLAN ${next.sql}`, ...next.params)
         .toArray();
       expect(nextPlan.map((row) => row.detail).join("\n")).toMatch(
-        /products_catalog_availability_idx.*catalog_sold_out,id/,
+        /products_catalog_order_idx.*catalog_sold_out,storefront_position,id/,
       );
       const statements = [
         ...pages,

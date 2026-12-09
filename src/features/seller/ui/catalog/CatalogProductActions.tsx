@@ -1,5 +1,7 @@
+import { ChartNoAxesColumn } from "lucide-react";
 import type { SellerProductRow } from "../../../../shared/contracts/seller-catalog";
 import { Button } from "../../../../ui/Button";
+import { IconButton } from "../../../../ui/IconButton";
 import { Switch } from "../../../../ui/Switch";
 
 export function CatalogProductActions({
@@ -19,24 +21,20 @@ export function CatalogProductActions({
 }) {
   if (!canWrite && !statistics) return null;
   return (
-    <div
-      className={`border-t border-border px-3 ${statistics ? "flex flex-wrap items-center justify-between gap-x-2" : ""}`}
-    >
-      {statistics && (
-        <Button variant="ghost" className="px-0" aria-label={`Статистика продаж: ${row.name}`} onClick={statistics}>
-          Статистика продаж
-        </Button>
+    <div className="row-actions">
+      {statistics && row.status !== "hidden" && (
+        <IconButton aria-label={`Статистика продаж: ${row.name}`} onClick={statistics}>
+          <ChartNoAxesColumn size={20} />
+        </IconButton>
       )}
       {canWrite &&
         (row.status === "hidden" ? (
-          <div className="flex justify-end py-1">
-            <Button variant="secondary" disabled={disabled} onClick={show}>
-              Показать
-            </Button>
-          </div>
+          <Button variant="secondary" disabled={disabled} onClick={show}>
+            Показать
+          </Button>
         ) : (
           <Switch
-            label="Наличие"
+            label=""
             aria-label={`В продаже: ${row.name}`}
             checked={row.status === "selling"}
             disabled={disabled}

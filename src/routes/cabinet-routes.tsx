@@ -49,6 +49,7 @@ const catalogSearch = (
 });
 function catalogReportBack(input: unknown) {
   if (promoBack(input)) return promoBack(input);
+  if (typeof input === "string" && /^\/seller\/products(?:\?|$)/u.test(input)) return input;
   return typeof input === "string" && /^\/seller\/statistics\/products\/[^/?#]+(?:\?|$)/u.test(input)
     ? input
     : undefined;

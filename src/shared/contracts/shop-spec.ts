@@ -24,7 +24,9 @@ export const shopSpec = z.object({
       "Фото и файлы магазина; broadcast — фото рассылки. История, аудитория, ключи и задания рассылок не импортируются и не копируются",
     ),
   materials: materialsSpec.optional(),
-  catalog: catalogSpec.describe("Каталог товаров, фасовок, категорий и брендов"),
+  catalog: catalogSpec.describe(
+    "Каталог товаров, фасовок, категорий и брендов; порядок массива products задаёт общий порядок витрины",
+  ),
   promotions: z
     .array(
       z.object({

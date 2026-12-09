@@ -25,13 +25,15 @@ export function SellerCatalogScreen() {
   const section = sections.find(([name]) => name === params[2]);
   const homeCategories = params[2] === "showcase" && params[3] === "categories";
   const type =
-    params[2] === "reviews"
-      ? "reviews"
-      : homeCategories
-        ? "home-categories"
-        : params[2] === "collections" || params[2] === "banners"
-          ? params[2]
-          : (section?.[0] ?? "showcase");
+    params[2] === "product-order"
+      ? "product-order"
+      : params[2] === "reviews"
+        ? "reviews"
+        : homeCategories
+          ? "home-categories"
+          : params[2] === "collections" || params[2] === "banners"
+            ? params[2]
+            : (section?.[0] ?? "showcase");
   const rawId = params[homeCategories ? 4 : 3];
   const id = rawId ? decodeURIComponent(rawId) : undefined;
   const store = nav.params.get("store") ?? undefined;
@@ -57,44 +59,61 @@ export function SellerCatalogScreen() {
     : catalogScreenTitle(type, id, section?.[1]);
 
   const frame: CatalogFrame = (children, footer, header) => (
-    <div className={editor ? "[--tab-height:0]" : undefined}>
+    <div className={`seller-products-165 ${editor ? "[--tab-height:0]" : ""}`}>
       <Screen
         template={id || type === "showcase" ? "form" : "list"}
         header={
-          <>
-            <Header
-              catalog
-              title={
-                header?.title ??
-                (login
-                  ? "Вход"
-                  : scopedCategory && !id
-                    ? "Товары категории"
-                    : scopedBrand && !id
-                      ? "Товары бренда"
-                      : parent && !id
-                        ? "Подкатегории"
-                        : title)
-              }
-              onBack={
-                header?.onBack ??
-                (!id && (scopedCategory || scopedBrand || parent)
-                  ? () => {
-                      if (scopedCategory || parent)
-                        nav.leave(`/seller/categories/${encodeURIComponent(scopedCategory ?? parent ?? "")}`);
-                      else nav.leave(`/seller/brands/${encodeURIComponent(scopedBrand ?? "")}`);
-                    }
-                  : undefined)
-              }
-              actions={
-                cabinet.data && cabinet.data.shops.length > 1 ? (
-                  <IconButton aria-label="Выбрать магазин" onClick={() => setShops(true)}>
-                    <ChevronDown size={20} />
-                  </IconButton>
-                ) : undefined
-              }
-            />
-            {!homeCategories &&
+          <div
+            className={
+              type === "product-order"
+                ? "app-header order-header"
+                : type === "products" && !id
+                  ? "app-header"
+                  : undefined
+            }
+          >
+            {header?.content ?? (
+              <Header
+                titleClassName={header?.titleClassName}
+                hideBack={header?.hideBack}
+                catalog
+                title={
+                  header?.title ??
+                  (login
+                    ? "Вход"
+                    : scopedCategory && !id
+                      ? "Товары категории"
+                      : scopedBrand && !id
+                        ? "Товары бренда"
+                        : parent && !id
+                          ? "Подкатегории"
+                          : title)
+                }
+                onBack={
+                  header?.onBack ??
+                  (!id && (scopedCategory || scopedBrand || parent)
+                    ? () => {
+                        if (scopedCategory || parent)
+                          nav.leave(`/seller/categories/${encodeURIComponent(scopedCategory ?? parent ?? "")}`);
+                        else nav.leave(`/seller/brands/${encodeURIComponent(scopedBrand ?? "")}`);
+                      }
+                    : undefined)
+                }
+                actions={
+                  <>
+                    {" "}
+                    {header?.actions}{" "}
+                    {!header?.hideShop && cabinet.data && cabinet.data.shops.length > 1 ? (
+                      <IconButton aria-label="Выбрать магазин" onClick={() => setShops(true)}>
+                        <ChevronDown size={20} />
+                      </IconButton>
+                    ) : undefined}{" "}
+                  </>
+                }
+              />
+            )}
+            {!header?.hideSections &&
+              !homeCategories &&
               !id &&
               section &&
               !nav.params.get("parent") &&
@@ -102,7 +121,7 @@ export function SellerCatalogScreen() {
               !nav.params.get("brand") && (
                 <fieldset
                   aria-label="Разделы каталога"
-                  className="grid grid-cols-3 gap-2 border-b border-border bg-card px-3 pt-1 pb-4"
+                  className={`grid grid-cols-3 gap-2 ${type === "products" ? "" : "border-b border-border"} bg-card px-3 pt-1 pb-4`}
                 >
                   {sections.map(([name, label]) => (
                     <Chip
@@ -115,7 +134,7 @@ export function SellerCatalogScreen() {
                   ))}
                 </fieldset>
               )}
-          </>
+          </div>
         }
         after={
           !editor &&

@@ -13,12 +13,14 @@ import { CartPhotosKit } from "./CartPhotosKit";
 import { CategoriesKit } from "./CategoriesKit";
 import { croissantPhoto, demoProduct, tomatoPhoto } from "./kit-mock";
 import { PhotoAnalysisKit } from "./PhotoAnalysisKit";
+import { SellerProductsKit } from "./SellerProductsKit";
 import { TileExampleKit } from "./TileExampleKit";
 
 export function ProductsKit({ notify }: { notify: (message: string) => void }) {
   const [quantity, setQuantity] = useState(0);
   return (
     <div className="space-y-3">
+      <SellerProductsKit />
       <TileExampleKit notify={notify} />
       <KitSection title="Img · загрузка и ошибка">
         <div className="grid grid-cols-2 gap-3">

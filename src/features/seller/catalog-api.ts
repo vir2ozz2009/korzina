@@ -5,15 +5,14 @@ import type {
   SellerGroupKind,
   SellerProduct,
   SellerProductQuery,
-  SellerProductRow,
   SellerStockConflict,
 } from "../../shared/contracts/seller-catalog";
+import type { SellerProductPage } from "../../shared/contracts/seller-product-order";
 import { checkResponse } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
 import { sellerSessionHeaders } from "./api";
 
 const root = (store: string) => ["seller-catalog", store] as const;
-type ProductPage = { items: SellerProductRow[]; revision: number; nextCursor: string | null };
 export type ProductSave = { product: SellerProduct; conflicts: SellerStockConflict[]; revision: number };
 export type BulkResult = { applied: string[]; failed: { id: string; name?: string; code: string }[]; revision: number };
 
@@ -46,7 +45,7 @@ export function useCatalogProducts(store: string, filters: SellerProductQuery, e
     enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
-      request<ProductPage>(store, "/products", { ...filters, cursor: pageParam }, { signal }),
+      request<SellerProductPage>(store, "/products", { ...filters, cursor: pageParam }, { signal }),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 }
@@ -90,9 +89,9 @@ export function useCatalogCommand<T>(store: string) {
         },
       );
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       attempt.current = undefined;
-      void queryClient.resetQueries({ queryKey: [...root(store), "products"] });
+      await queryClient.invalidateQueries({ queryKey: [...root(store), "products"] });
       void queryClient.invalidateQueries({
         queryKey: root(store),
         predicate: ({ queryKey }) => queryKey[2] !== "products",

@@ -8,8 +8,10 @@ export function Header({
   actions,
   headingLevel = 2,
   background = "card",
+  titleClassName,
 }: {
   title: string;
+  titleClassName?: string;
   onBack?: () => void;
   telegram?: boolean;
   actions?: ReactNode;
@@ -24,7 +26,9 @@ export function Header({
           <ArrowLeft size={22} />
         </IconButton>
       )}
-      <Title className={`min-w-0 flex-1 truncate ${headingLevel === 1 ? "text-title-1" : "text-title-3"}`}>
+      <Title
+        className={`min-w-0 flex-1 truncate ${titleClassName ?? (headingLevel === 1 ? "text-title-1" : "text-title-3")}`}
+      >
         {title}
       </Title>
       {actions}

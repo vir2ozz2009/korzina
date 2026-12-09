@@ -4,7 +4,16 @@ import { Button } from "../../../../ui/Button";
 import { Dialog } from "../../../../ui/Dialog";
 import { useCatalogNav } from "./navigation";
 
-export type CatalogHeader = { title: string; onBack: () => void };
+export type CatalogHeader = {
+  title: string;
+  onBack?: () => void;
+  actions?: ReactNode;
+  titleClassName?: string;
+  hideSections?: boolean;
+  hideShop?: boolean;
+  hideBack?: boolean;
+  content?: ReactNode;
+};
 export type CatalogFrame = (children: ReactNode, footer?: ReactNode, header?: CatalogHeader) => ReactNode;
 export function CatalogEditorFrame({
   store,
