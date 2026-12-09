@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
+import { selectOffer } from "../../../shared/catalog/offer";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import type { MaterialDraft } from "../../../shared/contracts/materials";
 import { HttpError } from "../../../shared/http-error";
@@ -18,19 +19,29 @@ export function previewTiles(
 ): (ProductTileProps & { id: string })[] {
   return data.items.flatMap((p) => {
     const offers = data.offers.items.filter((v) => v.productId === p.id && v.visible && v.priceMinor !== null);
-    if (!offers.length) return [];
+    const variants = p.variants.flatMap((variant) => {
+      const offer = offers.find((offer) => offer.id === variant.id);
+      return offer ? [{ ...variant, ...offer, priceMinor: offer.priceMinor ?? 0 }] : [];
+    });
+    if (!variants.length) return [];
+    const selected = selectOffer(variants, [], p.id);
+    const variant = selected.variant;
     return [
       {
         id: p.id,
         name: p.name,
-        unit: p.variants[0]?.name ?? "",
+        unit: variant.name,
+        variants: selected.multiple ? { label: selected.unit, open: () => open(p.id) } : undefined,
+        from: selected.from,
+        stock: variant.stock,
         image: resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? "") ?? undefined,
-        amountMinor: offers[0].priceMinor ?? 0,
+        amountMinor: variant.priceMinor,
+        oldMinor: variant.oldPriceMinor ?? undefined,
         currency: data.offers.currency,
         href: "#",
         onOpen: () => open(p.id),
         readOnly: true,
-        cart: { value: 0, max: 0, onChange: () => {} },
+        cart: { value: 0, max: variant.available ? (variant.stock ?? 999) : 0, onChange: () => {} },
       },
     ];
   });
@@ -81,7 +92,7 @@ export function PreviewCollection({
               onAction={() => setFilters({ sort: filters.sort })}
             />
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {query.data?.pages
                 .flatMap((p) => previewTiles(p, open))
                 .map(({ id, ...p }) => (

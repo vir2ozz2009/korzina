@@ -1,123 +1,152 @@
 import type { ReactNode } from "react";
-import { AddToCart, type AddToCartProps } from "./AddToCart";
-import { DiscountBadge } from "./DiscountBadge";
+import type { AddToCartProps } from "./AddToCart";
 import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { imageSource, type ProductImageValue } from "./product-image";
 import { RatingStar } from "./RatingStar";
+import { TileCounter } from "./TileCounter";
 export interface ProductTileProps extends PriceProps {
-  rating?: string;
-  readOnly?: boolean;
-  favoriteLabel?: string;
-  priceReason?: string;
   name: string;
   unit: string;
   image?: ProductImageValue;
   href: string;
   onOpen?: () => void;
   cart: AddToCartProps;
-  stock?: number | null;
+  rating?: string;
   action?: ReactNode;
+  stock?: number | null;
+  readOnly?: boolean;
+  favoriteLabel?: string;
   promotion?: string;
-  photoShape?: "square" | "tile";
-  variants?: { label: string; open: () => void };
+  quantityKey?: string;
+  variants?: {
+    label: string;
+    open: () => void;
+  };
+  badges?: string[];
+  unknown?: boolean;
+  error?: boolean;
+  context?: string;
 }
 export function ProductTile({
   name,
-  rating,
-  readOnly,
-  favoriteLabel,
-  priceReason,
   unit,
   image,
   href,
   onOpen,
   cart,
-  stock,
+  rating,
   action,
-  promotion,
-  photoShape = "square",
+  stock,
+  readOnly,
   variants,
+  badges = [],
+  favoriteLabel,
+  promotion,
+  unknown,
+  error,
+  context = "В корзине",
+  quantityKey,
   ...price
 }: ProductTileProps) {
+  const unavailable = cart.max <= 0;
+  const discounted = price.oldMinor !== undefined && price.oldMinor > price.amountMinor;
+  const labels = [
+    discounted ? `−${Math.round((1 - price.amountMinor / (price.oldMinor ?? price.amountMinor)) * 100)}%` : null,
+    ...badges,
+    promotion,
+    favoriteLabel,
+  ]
+    .filter((v, i, a) => v && a.indexOf(v) === i)
+    .slice(0, 2) as string[];
+  const open = (e: React.MouseEvent) => {
+    if (onOpen) {
+      e.preventDefault();
+      onOpen();
+    }
+  };
   return (
-    <article className="relative min-w-0 overflow-hidden rounded-xl bg-card">
-      <a
-        href={href}
-        onClick={(event) => {
-          if (onOpen) {
-            event.preventDefault();
-            onOpen();
-          }
-        }}
-        className={`relative block ${cart.max <= 0 ? "opacity-50" : ""}`}
-        aria-label={name}
-      >
-        <ProductImage
-          {...imageSource(image)}
-          alt={name}
-          shape={photoShape}
-          fit="cover"
-          sizes="(max-width: 480px) calc((100vw - 32px) / 2), 224px"
-          className="w-full"
-        />
-        <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
-          {promotion && (
-            <span className="inline-block max-w-28 rounded-pill bg-primary px-2 py-1 text-micro text-primary-foreground">
-              {promotion}
+    <article className="t145-tile">
+      <div className="t145-photo">
+        <a href={href} onClick={open} aria-label={name} className={unavailable ? "t145-faded" : ""}>
+          <ProductImage
+            {...imageSource(image)}
+            alt={name}
+            shape="square"
+            fit="cover"
+            className="w-full"
+            sizes="(max-width:480px) calc((100vw - 36px)/2), 222px"
+          />
+        </a>
+        <div className="t145-badges">
+          {labels.map((label) => (
+            <span key={label}>
+              {label === "Любимый" && <RatingStar size={12} />} {label}
             </span>
-          )}
-          <DiscountBadge {...price} />
-        </span>
+          ))}
+        </div>
+        {action && <div className="t145-heart">{action}</div>}
         {rating && (
-          <span className="r143-tile-rating absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-pill bg-card px-2 py-1 text-small font-semibold text-foreground shadow-float">
+          <span className="t145-rating">
             <RatingStar size={14} filled />
             {rating}
           </span>
         )}
-      </a>
-      {action && <div className="absolute right-1 top-1">{action}</div>}
-      <div className="space-y-1 p-2.5">
-        {favoriteLabel && (
-          <span className="favorite-label">
-            <RatingStar size={12} />
-            {favoriteLabel}
-          </span>
+        {!readOnly &&
+          !unavailable &&
+          (unknown ? (
+            <span className="t145-unknown" role="status" aria-label="Количество ещё загружается">
+              …
+            </span>
+          ) : (
+            <TileCounter
+              key={quantityKey}
+              value={cart.value}
+              max={cart.max}
+              min={cart.min ?? 0}
+              onChange={cart.onChange}
+              onChooseVariant={cart.onChooseVariant}
+              disabled={cart.disabled}
+              pending={cart.loading}
+              error={error}
+              name={`${name}, ${unit}`}
+              context={context}
+            />
+          ))}
+      </div>
+      <div className="t145-copy">
+        {unavailable ? (
+          <div className="t145-unavailable">Нет в наличии</div>
+        ) : (
+          <div className="t145-price">
+            <Price {...price} compact />
+          </div>
         )}
-        <a
-          href={href}
-          onClick={(event) => {
-            if (onOpen) {
-              event.preventDefault();
-              onOpen();
-            }
-          }}
-          className="line-clamp-2 min-h-9 text-caption"
-        >
+        <a href={href} onClick={open} className="t145-name">
           {name}
         </a>
-        <div className="flex min-h-11 flex-wrap items-center gap-x-2">
-          {unit && <p className="text-small text-muted-foreground">{unit}</p>}
-          {variants && (
-            <button type="button" className="min-h-11 text-label text-primary-strong" onClick={variants.open}>
-              {variants.label} ›
+        <div className="t145-meta">
+          {variants ? (
+            <button
+              type="button"
+              onClick={variants.open}
+              title={`${unit} · ${variants.label} ›`}
+              aria-label={`${unit} · ${variants.label} ›`}
+            >
+              {unit && (
+                <span className="t145-variant-name">
+                  {unit} ·{"\u00a0"}
+                </span>
+              )}
+              <span className="t145-variant-count">{variants.label} ›</span>
             </button>
+          ) : (
+            <span title={unit}>{unit || "\u00a0"}</span>
+          )}
+          {!variants && stock != null && stock > 0 && stock <= 5 && (
+            <span className="t145-stock">Осталось {stock}</span>
           )}
         </div>
-        <div className="flex min-h-7 flex-wrap items-baseline justify-between gap-x-1">
-          <Price {...price} />
-          {stock !== undefined && stock !== null && stock > 0 && stock <= 5 && (
-            <span className="text-micro font-normal text-subtle-foreground">{stock} осталось</span>
-          )}
-        </div>
-        {priceReason && <p className="favorite-muted">{priceReason}</p>}
-        {readOnly ? null : cart.max > 0 || cart.value > 0 ? (
-          <AddToCart {...cart} />
-        ) : (
-          <p className="flex min-h-(--control-md) items-center justify-center rounded-pill bg-input text-small text-muted-foreground">
-            Нет в наличии
-          </p>
-        )}
       </div>
     </article>
   );

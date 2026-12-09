@@ -29,16 +29,16 @@ export function toTiles({
     const value = manual ? (lines.find((line) => line.variantId === manual.id)?.quantity ?? 0) : offer.quantity;
     const multiple = !manual && offer.multiple;
     const available = selectOffer(product.variants, [], product.id);
-    const group =
-      variant.groupPromos?.[0] ?? product.variants.find((item) => item.groupPromos?.length)?.groupPromos?.[0];
+    const groups = product.variants.flatMap((item) => (item.available ? (item.groupPromos ?? []) : []));
+    const bundle = groups.find((group) => group.type === "bundle");
+    const gift = groups.find((group) => group.type === "gift");
     // Native link previews/open-in-new-tab bypass ShopNavigation's click handler.
     const search = new URLSearchParams(manual ? { variant: manual.id } : undefined);
     if (bootstrap) search.set("shop", bootstrap.slug);
     const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
     return {
-      ...(group && {
-        promotion: group.type === "gift" ? `${group.buy + group.gift} по цене ${group.buy}` : "В наборе",
-      }),
+      badges: bundle ? ["В наборе"] : [],
+      promotion: gift ? `${gift.buy + gift.gift} по цене ${gift.buy}` : undefined,
       id: product.id,
       action: createElement(FavoriteButton, { id: product.id }),
       rating:
@@ -48,15 +48,17 @@ export function toTiles({
       name: product.name,
       image: product.image ?? undefined,
       href: `/p/${encodeURIComponent(product.id)}${search.size ? `?${search}` : ""}`,
-      unit: multiple ? "" : (manual?.name ?? offer.unit),
+      unit: variant.name,
+      quantityKey: variant.id,
+      unknown: !cart.query.data,
+      error: cart.mutation.isError && cart.mutation.variables?.line.productId === product.id,
       variants: available.multiple ? { label: available.unit, open: () => choose(product.id) } : undefined,
       from: !manual && offer.from,
       stock: multiple ? undefined : variant.stock,
       amountMinor: variant.priceMinor,
       oldMinor: variant.oldPriceMinor ?? undefined,
       ...favorite.price,
-      favoriteLabel: favorite.selected,
-      priceReason: favorite.reason,
+      favoriteLabel: favorite.selected ? "Любимый" : undefined,
       currency,
       cart: {
         value,

@@ -62,7 +62,8 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
     await page.getByRole("button", { name: "Добавить товары", exact: true }).click();
     await page.getByRole("searchbox").fill(original.lines[0].name);
     const tile = page.locator("article").filter({ hasText: original.lines[0].name }).first();
-    await tile.getByRole("button", { name: "Добавить одну штуку", exact: true }).click();
+    await tile.getByRole("button", { name: /В заказе .*изменить количество/ }).click();
+    await tile.getByRole("button", { name: /^Увеличить:/ }).click();
     await page.getByRole("button", { name: "К составу заказа · +1", exact: true }).click();
     await expect(page.getByText("Новые товары — по текущей цене, без скидок и баллов", { exact: true })).toHaveCount(0);
     const save = page.getByRole("button", {

@@ -49,7 +49,7 @@ export async function verifyFavoriteCart(page: Page) {
   await expect(page).toHaveURL(/\/favorites(?:\?|$)/);
   await expect(removeFavorite).toBeVisible();
   await page.screenshot({ path: "test-results/b12-favorites-390.png", animations: "disabled" });
-  await tile.getByRole("button", { name: "Выбрать фасовку", exact: true }).click();
+  await tile.getByRole("button", { name: /^Добавить:/ }).click();
   const variants = page.getByRole("dialog", { name: "Выберите фасовку" });
   const pack = variants.locator("div.rounded-lg").filter({ has: page.getByText("350 г", { exact: true }) });
   const added = page.waitForResponse(
