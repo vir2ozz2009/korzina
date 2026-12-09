@@ -231,8 +231,10 @@ for (const width of [360, 390]) {
     await page.getByRole("button", { name: /Голубика свежая/ }).click();
     await page.getByRole("button", { name: /^250 г/ }).click();
     await click("Как увидит покупатель");
-    await expect(preview.getByText(/89\D000/).first()).toBeVisible();
-    await expect(preview.getByText(/116\D000/).first()).toBeVisible();
+    // A narrow tile may hide the old price; the full product and cart keep both prices.
+    const productPreview = preview.getByRole("heading", { name: "Карточка товара", exact: true }).locator("..");
+    await expect(productPreview.getByText(/89\D000/)).toBeVisible();
+    await expect(productPreview.getByText(/116\D000/)).toBeVisible();
     await checkCartRowPrices(preview, /116\D000/, /89\D000/);
     if (width === 390) {
       await preview.getByRole("button", { name: "Изменить" }).click();

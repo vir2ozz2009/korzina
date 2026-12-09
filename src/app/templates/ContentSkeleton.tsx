@@ -17,7 +17,7 @@ export function ContentSkeleton({ template }: { template: TemplateName }) {
       ) : template === "catalog" ? (
         <>
           <SkeletonText size="title" />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {[0, 1, 2, 3].map((key) => (
               <SkeletonTile key={key} />
             ))}

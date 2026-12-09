@@ -148,7 +148,7 @@ export async function searchCatalog(page: Page) {
   await page.screenshot({ path: "test-results/search-390.png", animations: "disabled" });
   await input.fill("молоко 500 мл");
   await page.getByRole("button", { name: "Искать товары" }).click();
-  await milk.getByRole("button", { name: "Добавить в корзину" }).click();
+  await milk.getByRole("button", { name: /^Добавить:/ }).click();
   await expect(milk.getByText("1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Очистить запрос" }).click();
   await expect(actions).toBeVisible();
@@ -179,7 +179,7 @@ export async function shopByList(page: Page) {
     .locator("article img")
     .evaluateAll((images) => Promise.all(images.map((img) => (img as HTMLImageElement).decode())));
   await page.screenshot({ path: "test-results/shopping-list-390.png", animations: "disabled" });
-  await milk.getByRole("button", { name: "Выбрать фасовку" }).click();
+  await milk.getByRole("button", { name: /^Добавить:/ }).click();
   await expect(page.getByRole("heading", { name: "Выберите фасовку" })).toBeVisible();
   const pack = page.getByRole("dialog").locator("div.rounded-lg").filter({ hasText: "500 мл" }).first();
   const change = page.waitForResponse(

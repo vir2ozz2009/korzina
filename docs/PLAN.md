@@ -66,11 +66,12 @@
 | 14.3 | Отзывы и рейтинг | [A2](tasks/A2.md) | Среднее |
 | [14.4](blocks/14.4.md) | Рассылки в Telegram | [A12b](tasks/A12b.md) | Высокое |
 | [14.5q](blocks/14.5q.md) | Заказы лентой и быстрые кнопки на главной (выделены из 14.5) | [QUICK-HOME](tasks/QUICK-HOME.md), [COLL-TITLE](tasks/COLL-TITLE.md), [SET-BADGE](tasks/SET-BADGE.md), [FAV-CHOSEN](tasks/FAV-CHOSEN.md) | Среднее |
+| [14.5t](blocks/14.5t.md) | Плитка товара: одна высота, «+» на фото (выделена из 14.5) | [HOME-TILE](tasks/HOME-TILE.md) | Высокое |
 | [15.1](blocks/15.1.md) | Регулярные заказы | [A7](tasks/A7.md) | Высокое |
 | [15.3](blocks/15.3.md) | Добавление товаров к активному заказу | [A10](tasks/A10.md) | Высокое |
 | 16.3 | Установка кабинета и браузерные уведомления | [A18](tasks/A18.md) | Высокое |
 | 16.4 | Выгрузки и помощь продавцу | [A13](tasks/A13.md) | Среднее |
-| [16.5](blocks/16.5.md) | Кабинет продавца: главная, товары и их порядок | [SELL-HOME](tasks/SELL-HOME.md) → [SELL-PRODUCTS](tasks/SELL-PRODUCTS.md) → [SELL-ORDER](tasks/SELL-ORDER.md) | Высокое |
+| [16.5](blocks/16.5.md) | Первый этап: товары и их порядок; SELL-HOME отложен | [SELL-PRODUCTS](tasks/SELL-PRODUCTS.md) + [SELL-ORDER](tasks/SELL-ORDER.md), общий холст и совместная Demo | Высокое |
 
 **В конце очереди и вне активной разработки (решение 05.12.2026):**
 
@@ -78,7 +79,7 @@
 |---|---|---|---|
 | 14.1 | Оформление, публикация и компактная витрина | Отложен в конец, после остальных запланированных блоков | [A14](tasks/A14.md) → [A15](tasks/A15.md) |
 | 15.2 | Изготовление на заказ | Отменён Андреем | [A8](tasks/A8.md) |
-| [14.5](blocks/14.5.md) | Новая главная: плитка, порядок и вид главной, «Скидки» | Отложен Андреем 08.12.2026; быстрые кнопки — в 14.5q | [HOME-TILE](tasks/HOME-TILE.md) → [HOME-LAYOUT](tasks/HOME-LAYOUT.md) → [HOME-QUICK](tasks/HOME-QUICK.md); [HOME-SALE](tasks/HOME-SALE.md) |
+| [14.5](blocks/14.5.md) | Новая главная: плитка, порядок и вид главной, «Скидки» | Отложен Андреем 08.12.2026; быстрые кнопки — в 14.5q, плитка — в 14.5t | [HOME-TILE](tasks/HOME-TILE.md) → [HOME-LAYOUT](tasks/HOME-LAYOUT.md) → [HOME-QUICK](tasks/HOME-QUICK.md); [HOME-SALE](tasks/HOME-SALE.md) |
 | 16.1 | Десктопная версия витрины и кабинета | Не делаем, отменён Андреем | [A16](tasks/A16.md) |
 | 16.2 | Вход покупателя без Telegram | Снят с очереди: уже доступен; новые провайдеры не запланированы | [A17](tasks/A17.md) |
 

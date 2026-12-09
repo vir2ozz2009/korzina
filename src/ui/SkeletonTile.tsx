@@ -3,15 +3,16 @@ import { SkeletonText } from "./SkeletonText";
 export function SkeletonTile() {
   return (
     <div aria-hidden className="overflow-hidden rounded-xl bg-card">
-      <SkeletonBlock className="aspect-[179/142] w-full" />
-      <div className="space-y-1 p-2.5">
-        <div className="min-h-9 space-y-1">
+      <SkeletonBlock className="aspect-square w-full" />
+      <div className="grid gap-1 px-2.5 pt-2 pb-1.5">
+        <SkeletonBlock className="h-6.5 w-2/3" />
+        <div className="h-[calc(2*var(--text-caption--line-height))] space-y-1">
           <SkeletonText size="caption" />
           <SkeletonText size="caption" short />
         </div>
-        <SkeletonText size="caption" short />
-        <SkeletonBlock className="h-7 w-2/3" />
-        <SkeletonBlock className="h-(--control-md) w-full rounded-pill" />
+        <div className="flex h-11 items-center">
+          <SkeletonText size="caption" short />
+        </div>
       </div>
     </div>
   );

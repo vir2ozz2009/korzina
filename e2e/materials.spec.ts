@@ -92,7 +92,11 @@ test("14.2: вложенная подборка, закрытый просмот
     await publicPage.goto("/?shop=test2");
     await publicPage.getByRole("button", { name: title, exact: true }).click();
     await expect(publicPage.getByRole("heading", { name: collection, exact: true })).toBeVisible();
-    await publicPage.getByRole("button", { name: "Выбрать фасовку", exact: true }).first().click();
+    await publicPage
+      .locator("article")
+      .getByRole("button", { name: /^Добавить:/ })
+      .first()
+      .click();
     const variants = publicPage.getByRole("dialog", { name: "Выберите фасовку", exact: true });
     await variants.getByRole("button", { name: "Добавить в корзину", exact: true }).first().click();
     await expect(variants.getByRole("button", { name: "Добавить одну штуку", exact: true })).toBeVisible();

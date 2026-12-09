@@ -14,12 +14,12 @@ import { useProductList } from "../list-api";
 import { useCatalogSearch } from "../search-api";
 import { useSearchHistory } from "../search-history";
 import { CatalogFilters } from "./CatalogFilters";
+import { VariantsSheet } from "./DeferredVariantsSheet";
 import { SearchInput } from "./SearchInput";
 import { SearchStart } from "./SearchStart";
 import { ShoppingResults } from "./ShoppingResults";
 import { asksForPackSize } from "./search-pack-size";
 import { toTiles } from "./toTiles";
-import { VariantsSheet } from "./VariantsSheet";
 
 export function SearchScreen() {
   const params = useSearch({ from: "/search" });
@@ -209,10 +209,10 @@ export function SearchScreen() {
                         Показано {tiles.length} из {data.count}
                       </p>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                       {tiles.map(({ id, ...tile }) => (
                         <div key={id} className="min-w-0">
-                          <ProductTile {...tile} photoShape="square" onOpen={() => remember(query)} />
+                          <ProductTile {...tile} onOpen={() => remember(query)} />
                           {data.count > 0 && asksForPackSize(q) && !data.preferred[id] && (
                             <p className="mt-1 text-small text-muted-foreground">Проверьте фасовку</p>
                           )}

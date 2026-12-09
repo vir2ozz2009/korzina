@@ -63,7 +63,7 @@ export async function checkBuyerCompositionPicker(browser: Browser, baseURL: str
     await page.getByRole("searchbox").fill(product.name);
     const tile = page.locator("article").filter({ hasText: product.name });
     await expect(tile).toHaveCount(1);
-    await tile.getByRole("button", { name: /^\d+ фасовк/ }).click();
+    await tile.getByRole("button", { name: /\d+ фасовк/ }).click();
     const sheet = page.getByRole("dialog", { name: "Выберите фасовку", exact: true });
     for (const variant of variants) {
       const row = sheet.getByText(variant.name, { exact: true }).locator("..").locator("..");

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import {
@@ -21,9 +21,8 @@ import { readFilterParams } from "../filter-params";
 import { productListKey, useProductList } from "../list-api";
 import { CatalogFilters } from "./CatalogFilters";
 import { CatalogTabs } from "./CatalogTabs";
+import { VariantsSheet } from "./DeferredVariantsSheet";
 import { toTiles } from "./toTiles";
-
-const VariantsSheet = lazy(() => import("./VariantsSheet").then((module) => ({ default: module.VariantsSheet })));
 export function ProductList({
   scope,
   categoryId,
@@ -194,11 +193,7 @@ export function ProductList({
         list.isFetchNextPageError && <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />
       )}
       {cart.query.isError && <ErrorState error={cart.query.error} onRetry={() => void cart.query.refetch()} />}
-      {search.variants && (
-        <Suspense fallback={null}>
-          <VariantsSheet id={search.variants} />
-        </Suspense>
-      )}
+      {search.variants && <VariantsSheet id={search.variants} />}
     </>
   );
 }
