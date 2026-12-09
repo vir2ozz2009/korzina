@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-09",
+  "codeCommit": "f9d2b5092a4bbe03c01ed7e62b3d8160d86a249d",
+  "dataCandidate": "33e58c9022f148ae7241a74875adb110c83fa6c2bd5654ed204bef625b71fd5b",
+  "dataApplied": false,
+  "workerRevision": "5239541d-6475-431e-9fb0-ffe4c0484226",
+  "target": {
+    "environment": "demo",
+    "slug": "lavka",
+    "storeId": "korzina-demo-lavka"
+  },
+  "archivesSha256": {
+    "part-01": "0eac6090d2bc3b24e7acd03c9c168a8aad3d34782b07aafb633892d5ef636aca",
+    "part-02": "646599b53334e48dcc60fa1ad7593f500eac56c63a742304e5ece908b19d6d6e",
+    "part-03": "a34df82e64e17900c0cfdc52e68c53d95d6d6f1ab679313433dbeba2f42de6f3",
+    "part-04": "3cebe585108b42bd6adddaef596f34344d7c50b9642a78ce4b96fb5aea0ce707"
+  },
+  "sumsSha256": "bcf653ecb9f42426cd5e8cf55ca024837499f1c6028c5a1c7002605710ee3be3",
+  "localRecovery": {
+    "shopTables": 78,
+    "registryTables": 9,
+    "registryRows": 33,
+    "mediaObjects": 27,
+    "mediaBytes": 2891816,
+    "status": "PASS; private saved export round trip; not native recovery"
+  },
+  "dryRun": {
+    "create": {
+      "products": 26,
+      "categories": 7,
+      "collections": 6,
+      "banners": 4
+    },
+    "hide": {
+      "products": 32,
+      "categories": 9,
+      "collections": 6,
+      "banners": 5
+    },
+    "update": 0,
+    "journalWritten": false,
+    "sqlRowsWritten": 0
+  },
+  "localAPI": {
+    "products": 26,
+    "categories": 7,
+    "collections": 6,
+    "galleries": 4,
+    "completedOrders": 3,
+    "reviews": 36,
+    "ratedProducts": 12,
+    "replies": 4,
+    "repeatTablesUnchanged": [
+      "media",
+      "products",
+      "variants",
+      "orders",
+      "product_reviews"
+    ],
+    "lostResponsesTested": [
+      "product creation",
+      "review publication"
+    ],
+    "syntheticPaymentState": "debt; no money accepted"
+  },
+  "guards": {
+    "passed": 4
+  },
+  "live": {
+    "sellerAccessHTTP": 401,
+    "adminRecoveryHTTP": 403,
+    "mutations": 0,
+    "nativeRecovery": "not verified",
+    "mobile390": "not verified",
+    "sellerUI": "not verified"
+  }
+}
