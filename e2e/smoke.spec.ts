@@ -98,9 +98,9 @@ test("витрина своего магазина → фасовка/корзи
   expect(revisions).toEqual([0, 1]);
   await page.goBack();
   await expect(variants).toHaveCount(0);
-  await expect(second.getByLabel("В корзине", { exact: true })).toHaveText("1");
+  await expect(second.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
   await expect(page.getByRole("button", { name: /^Корзина/ })).toBeVisible();
-  await expect(first.getByLabel("В корзине", { exact: true })).toHaveText("1");
+  await expect(first.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
   const link = page.locator('a[href^="/p/"]').nth(6);
   await link.scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => window.scrollY);
@@ -131,7 +131,7 @@ test("витрина своего магазина → фасовка/корзи
   await page.goBack();
   await expect(page).toHaveURL(/\/?\?shop=test2$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scroll, 0);
-  await expect(first.getByLabel("В корзине", { exact: true })).toHaveText("1");
+  await expect(first.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
   await page.getByRole("button", { name: /^Корзина/ }).click();
   const tomato = page.getByRole("listitem").filter({ hasText: "Томаты на ветке" });
   await expectSquarePhotos(tomato.locator("[data-product-photo]"));
