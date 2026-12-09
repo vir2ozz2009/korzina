@@ -2,7 +2,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { documentImage } from "../catalog/images";
 import { materialPhotoJsonSql } from "./photos";
 import { buyable } from "./read";
-export function materialProducts(storage: DurableObjectStorage, shopId: string, ids: string[]) {
+export function materialProducts(storage: DurableObjectStorage, shopId: string, ids: string[], origin: string) {
   if (ids.length > 1000 || ids.some((id) => !id || id.length > 120))
     throw new ApiError("VALIDATION", "Некорректные товары");
   const rows = storage.sql
@@ -17,6 +17,6 @@ export function materialProducts(storage: DurableObjectStorage, shopId: string, 
     ...row,
     available: !!row.available,
     photoId: row.photo ? (JSON.parse(row.photo) as { id: string }).id : null,
-    photo: documentImage(row.photo, shopId),
+    photo: documentImage(row.photo, shopId, origin),
   }));
 }

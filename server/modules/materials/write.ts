@@ -138,7 +138,7 @@ export function saveMaterial(env: Shop, actor: string, kind: MaterialKind, input
   }
   if (before?.photoId && before.photoId !== input.photoId) retireUnusedPhotos(storage, [before.photoId]);
   storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
-  return readMaterial(storage, shop.id, kind, id);
+  return readMaterial(storage, shop.id, kind, id, false, env.media.MEDIA_PUBLIC_URL);
 }
 export function changeMaterial(env: Shop, kind: MaterialKind, id: string, input: MaterialCommand, remove: boolean) {
   const before = readMaterial(env.storage, env.shop.id, kind, id);

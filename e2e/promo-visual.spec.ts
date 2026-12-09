@@ -238,7 +238,7 @@ for (const width of [360, 390]) {
     await checkCartRowPrices(preview, /116\D000/, /89\D000/);
     if (width === 390) {
       await preview.getByRole("button", { name: "Изменить" }).click();
-      await page.getByLabel("Цена по акции", { exact: true }).fill("88000");
+      await page.getByLabel("Цена со скидкой", { exact: true }).fill("88000");
       await click("Как увидит покупатель");
       await exerciseVariantSave(page, preview);
     }

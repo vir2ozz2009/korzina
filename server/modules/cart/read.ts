@@ -8,7 +8,8 @@ export function persistCart(storage: DurableObjectStorage, customer: string, car
   const lines = cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
   storage.sql.exec(
     `INSERT INTO carts(customer,revision,lines,quote,updated_at) VALUES(?,?,?,?,?)
-     ON CONFLICT(customer) DO UPDATE SET revision=excluded.revision,lines=excluded.lines,quote=excluded.quote,updated_at=excluded.updated_at`,
+     ON CONFLICT(customer) DO UPDATE SET revision=excluded.revision,lines=excluded.lines,quote=excluded.quote,updated_at=excluded.updated_at,
+     regular_selection=CASE WHEN excluded.lines='[]' THEN NULL ELSE carts.regular_selection END`,
     customer,
     cart.revision,
     JSON.stringify(lines),

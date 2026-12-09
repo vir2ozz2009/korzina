@@ -130,7 +130,7 @@ export function runCatalogBulk({ storage, timeZone }: Shop, input: SellerBulkInp
 }
 
 export function confirmCatalogStock(env: Shop, id: string, edits: SellerStockInput) {
-  const current = sellerProduct(env.storage, env.shop.id, id);
+  const current = sellerProduct(env.storage, env.shop.id, id, env.media.MEDIA_PUBLIC_URL);
   const variants = new Map(current.variants.map((variant) => [variant.id, variant]));
   const conflicts = [];
   for (const edit of edits) {
@@ -141,5 +141,9 @@ export function confirmCatalogStock(env: Shop, id: string, edits: SellerStockInp
   if (conflicts.length) return { product: current, conflicts, revision: catalogVersion(env.storage) };
   for (const edit of edits) env.storage.sql.exec("UPDATE variants SET stock=? WHERE id=?", edit.stock, edit.id);
   env.storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
-  return { product: sellerProduct(env.storage, env.shop.id, id), conflicts, revision: catalogVersion(env.storage) };
+  return {
+    product: sellerProduct(env.storage, env.shop.id, id, env.media.MEDIA_PUBLIC_URL),
+    conflicts,
+    revision: catalogVersion(env.storage),
+  };
 }

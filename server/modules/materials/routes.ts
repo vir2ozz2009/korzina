@@ -66,7 +66,7 @@ export const materialSellerRoutes = new Hono<MaterialEnv>()
     c.set("seller", seller);
     await next();
   })
-  .get("/home", (c) => c.json(readHomeMaterials(c.env.storage, c.env.shop.id)))
+  .get("/home", (c) => c.json(readHomeMaterials(c.env.storage, c.env.shop.id, c.env.media.MEDIA_PUBLIC_URL)))
   .get("/product/:id", (c) =>
     c.json(
       readProduct(
@@ -82,14 +82,39 @@ export const materialSellerRoutes = new Hono<MaterialEnv>()
     c.json(productMaterialLinks(c.env.storage, c.req.valid("query").ids.split(",").filter(Boolean))),
   )
   .get("/products", zValidator("query", z.object({ ids: z.string().max(125000) }), validationFailure), (c) =>
-    c.json(materialProducts(c.env.storage, c.env.shop.id, c.req.valid("query").ids.split(",").filter(Boolean))),
+    c.json(
+      materialProducts(
+        c.env.storage,
+        c.env.shop.id,
+        c.req.valid("query").ids.split(",").filter(Boolean),
+        c.env.media.MEDIA_PUBLIC_URL,
+      ),
+    ),
   )
   .get("/links/:id", (c) => c.json(materialLinks(c.env.storage, c.req.param("id"))))
   .get("/:kind", params, zValidator("query", materialPageInput, validationFailure), (c) =>
-    c.json(readMaterials(c.env.storage, c.env.shop.id, c.req.valid("param").kind, c.req.valid("query").cursor)),
+    c.json(
+      readMaterials(
+        c.env.storage,
+        c.env.shop.id,
+        c.req.valid("param").kind,
+        c.req.valid("query").cursor,
+        false,
+        c.env.media.MEDIA_PUBLIC_URL,
+      ),
+    ),
   )
   .get("/:kind/:id", params, (c) =>
-    c.json(readMaterial(c.env.storage, c.env.shop.id, c.req.valid("param").kind, c.req.param("id"))),
+    c.json(
+      readMaterial(
+        c.env.storage,
+        c.env.shop.id,
+        c.req.valid("param").kind,
+        c.req.param("id"),
+        false,
+        c.env.media.MEDIA_PUBLIC_URL,
+      ),
+    ),
   )
   .use(
     "*",

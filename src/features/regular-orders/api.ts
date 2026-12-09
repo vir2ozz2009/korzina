@@ -12,9 +12,9 @@ async function read<T>(response: Pick<Response, "ok" | "status" | "json">): Prom
   return response.json();
 }
 const buyerKey = () => ["shop", shopKey, "regular-orders", buyerSessionEpoch()] as const;
-export function useRegular(enabled = true) {
+export function useRegular(enabled = true, cartRevision?: number) {
   return useQuery({
-    queryKey: buyerKey(),
+    queryKey: [...buyerKey(), cartRevision],
     enabled,
     retry: false,
     queryFn: async ({ signal }) => {

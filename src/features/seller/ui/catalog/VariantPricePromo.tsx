@@ -65,7 +65,7 @@ export function VariantPricePromo({
     <>
       {heading}
       <Input
-        label="Обычная цена"
+        label="Цена без скидки"
         value={row.oldPrice}
         inputMode="decimal"
         hint={`${currencyLabel} · валюта магазина`}
@@ -73,10 +73,10 @@ export function VariantPricePromo({
         onChange={(event) => patch({ oldPrice: event.target.value })}
       />
       <Input
-        label={heading || row.oldPrice ? "Цена по акции" : "Цена"}
+        label={heading || row.oldPrice ? "Цена со скидкой" : "Цена"}
         value={row.price}
         inputMode="decimal"
-        hint={heading || row.oldPrice ? `${currencyLabel} · ниже обычной цены` : undefined}
+        hint={heading || row.oldPrice ? `${currencyLabel} · ниже цены без скидки` : undefined}
         disabled={disabled}
         onChange={(event) => patch({ price: event.target.value })}
       />
@@ -211,11 +211,11 @@ export function VariantPricePromo({
             <p className="text-label wrap-anywhere">{name}</p>
             <p className="text-caption wrap-anywhere">{unit}</p>
             <div className="flex justify-between gap-2">
-              <span>Обычная цена</span>
+              <span>Цена без скидки</span>
               <strong>{formatMinor(regular ?? 0, currency)}</strong>
             </div>
             <div className="flex justify-between gap-2">
-              <span>Цена по акции</span>
+              <span>Цена со скидкой</span>
               <strong>{formatMinor(discounted ?? 0, currency)}</strong>
             </div>
             <p className="text-caption">

@@ -15,7 +15,13 @@ type GroupRow = Omit<
   ownPhoto: string | null;
   automaticPhoto: string | null;
 };
-export function sellerGroups(storage: DurableObjectStorage, shopId: string, kind: SellerGroupKind, id?: string) {
+export function sellerGroups(
+  storage: DurableObjectStorage,
+  shopId: string,
+  kind: SellerGroupKind,
+  origin: string,
+  id?: string,
+) {
   const category = kind === "categories";
   const rows = storage.sql
     .exec<GroupRow>(
@@ -34,10 +40,10 @@ export function sellerGroups(storage: DurableObjectStorage, shopId: string, kind
       ...(id ? [id] : []),
     )
     .toArray();
-  const publicGroups = new Map(readNavigation(storage, shopId)[kind].map((group) => [group.id, group]));
+  const publicGroups = new Map(readNavigation(storage, shopId, origin)[kind].map((group) => [group.id, group]));
   return rows.map(({ visible, affected, mediaId, ownPhoto, automaticPhoto, ...row }): SellerGroup => {
     const nav = publicGroups.get(row.id);
-    const image = documentImage(ownPhoto, shopId);
+    const image = documentImage(ownPhoto, shopId, origin);
     return {
       ...row,
       visible: Boolean(visible),
@@ -46,12 +52,18 @@ export function sellerGroups(storage: DurableObjectStorage, shopId: string, kind
       hasProducts: Boolean(affected),
       photo: mediaId && image ? { id: mediaId, image } : null,
       image: image ?? (category ? (nav?.image ?? null) : null),
-      automaticImage: documentImage(automaticPhoto, shopId),
+      automaticImage: documentImage(automaticPhoto, shopId, origin),
     };
   });
 }
-export function sellerGroup(storage: DurableObjectStorage, shopId: string, kind: SellerGroupKind, id: string) {
-  const [group] = sellerGroups(storage, shopId, kind, id);
+export function sellerGroup(
+  storage: DurableObjectStorage,
+  shopId: string,
+  kind: SellerGroupKind,
+  id: string,
+  origin: string,
+) {
+  const [group] = sellerGroups(storage, shopId, kind, origin, id);
   if (!group) throw new ApiError("NOT_FOUND", kind === "categories" ? "Категория не найдена" : "Бренд не найден");
   return group;
 }

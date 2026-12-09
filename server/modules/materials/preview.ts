@@ -28,7 +28,7 @@ export function previewMaterial(
     if (draft.action === "product" && draft.targetId)
       target = readProduct(storage, draft.targetId, shop.id, env.media.MEDIA_PUBLIC_URL, env.features.promotions);
     if (draft.action === "collection" && draft.targetId) {
-      target = readMaterial(storage, shop.id, "collections", draft.targetId);
+      target = readMaterial(storage, shop.id, "collections", draft.targetId, false, env.media.MEDIA_PUBLIC_URL);
       ids = target.products;
     }
   } catch (error) {
@@ -78,22 +78,28 @@ export function previewMaterial(
     targetName: target ? ("title" in target ? target.title : target.name) : "",
     status: before?.status ?? "Не опубликовано",
     productCount: ids.length,
-    photo: documentImage(image ?? null, shop.id),
+    photo: documentImage(image ?? null, shop.id, env.media.MEDIA_PUBLIC_URL),
     resolvedPhotoId: photoId,
   };
-  const home = readHomeMaterials(storage, shop.id);
+  const home = readHomeMaterials(storage, shop.id, env.media.MEDIA_PUBLIC_URL);
   const list = kind === "banners" ? home.banners : home.collections;
   const index = list.findIndex((row) => row.id === editId);
   if (index >= 0) list[index] = material;
   else list.unshift(material);
-  const document = readDocument(storage, { limit: 16, productIds: products.slice(0, 16).join(",") || "," }, shop.id);
+  const document = readDocument(
+    storage,
+    { limit: 16, productIds: products.slice(0, 16).join(",") || "," },
+    shop.id,
+    undefined,
+    env.media.MEDIA_PUBLIC_URL,
+  );
   const offers = readLive(
     storage,
     document.items.flatMap((p) => p.variants.map((v) => v.id)),
     false,
     env.features.promotions,
   );
-  const catalog = readDocument(storage, { limit: 16 }, shop.id);
+  const catalog = readDocument(storage, { limit: 16 }, shop.id, undefined, env.media.MEDIA_PUBLIC_URL);
   const catalogOffers = readLive(
     storage,
     catalog.items.flatMap((p) => p.variants.map((v) => v.id)),

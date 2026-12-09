@@ -25,3 +25,22 @@ it("внешние demo-фото сохраняются, даже когда ori
   };
   expect(resolveDocumentImage(image, "https://preview.r2.dev")).toEqual(image);
 });
+
+it("null, seed photos and already resolved photos keep their source and metadata", () => {
+  expect(resolveDocumentImage(null, "https://photos.example")).toBeNull();
+  for (const src of [
+    "/seed/cucumber.webp",
+    "https://photos.example/shop/photo.webp",
+    "//photos.example/shop/photo.webp",
+  ]) {
+    const image = {
+      src,
+      srcSet: `${src} 800w`,
+      original: { src },
+      cropPosition: { x: 0.2, y: 0.7 },
+      width: 1200,
+      height: 900,
+    };
+    expect(resolveDocumentImage(image, "https://another.example")).toEqual(image);
+  }
+});

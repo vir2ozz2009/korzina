@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import { useState } from "react";
+import { bootstrap } from "../../../app/bootstrap";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
@@ -12,7 +13,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ListItem } from "../../../ui/ListItem";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart } from "../../cart";
-import { toTiles, VariantsSheet } from "../../catalog";
+import { resolveDocumentImage, toTiles, VariantsSheet } from "../../catalog";
 import { ContactSheet } from "../../contact";
 import { useFavorites } from "../FavoritesProvider";
 
@@ -41,7 +42,12 @@ export function FavoritesScreen() {
       return {
         currency: pages[0]?.currency ?? "",
         products: storefrontProducts(
-          pages.flatMap((page) => page.items),
+          pages.flatMap((page) =>
+            page.items.map((item) => ({
+              ...item,
+              image: resolveDocumentImage(item.image, bootstrap?.mediaOrigin ?? ""),
+            })),
+          ),
           pages.flatMap((page) => page.offers),
         ),
       };

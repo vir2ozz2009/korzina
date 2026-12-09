@@ -62,7 +62,7 @@ export function stockConflict(
 
 export function saveSellerProduct(env: Shop, accountId: string, input: SellerProductInput, editId?: string) {
   const { storage, shop } = env;
-  const before = editId ? sellerProduct(storage, shop.id, editId) : undefined;
+  const before = editId ? sellerProduct(storage, shop.id, editId, env.media.MEDIA_PUBLIC_URL) : undefined;
   if (before) requireRevision(before.revision, input.expectedRevision);
   if (!before && input.expectedRevision !== undefined)
     throw new ApiError("VALIDATION", "Новый товар ещё не имеет ревизии");
@@ -194,12 +194,16 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
   );
   retireUnusedPhotos(storage, retired, id);
   if (before) storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
-  return { product: sellerProduct(storage, shop.id, id), conflicts, revision: catalogVersion(storage) };
+  return {
+    product: sellerProduct(storage, shop.id, id, env.media.MEDIA_PUBLIC_URL),
+    conflicts,
+    revision: catalogVersion(storage),
+  };
 }
 
 export function copySellerProduct(env: Shop, id: string, revision: number) {
   const { storage, shop } = env;
-  const current = sellerProduct(storage, shop.id, id);
+  const current = sellerProduct(storage, shop.id, id, env.media.MEDIA_PUBLIC_URL);
   requireRevision(current.revision, revision);
   const copy = crypto.randomUUID();
   storage.sql.exec(
@@ -222,7 +226,11 @@ export function copySellerProduct(env: Shop, id: string, revision: number) {
     copy,
     id,
   );
-  return { product: sellerProduct(storage, shop.id, copy), conflicts: [], revision: catalogVersion(storage) };
+  return {
+    product: sellerProduct(storage, shop.id, copy, env.media.MEDIA_PUBLIC_URL),
+    conflicts: [],
+    revision: catalogVersion(storage),
+  };
 }
 
 export function deleteSellerProduct(storage: DurableObjectStorage, id: string) {

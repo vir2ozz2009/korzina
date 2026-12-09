@@ -81,6 +81,7 @@ it("T06/07/11/13/14/22: old message repeats original snapshot; disable/pause can
     expect(subscription(ctx.storage, f.subject)?.offer_id).toBeTruthy();
   });
   await add(f.headers, "sku-02");
+  await select(f.headers, 14);
   const next = await purchase(f.headers);
   const preview = await get(`orders/${order.number}/repeat`, f.headers);
   expect(preview.status).toBe(200);

@@ -28,7 +28,7 @@ export const brandsSql = `WITH navigation AS (SELECT id,name,photo_id AS photoId
   SELECT n.id,n.name,NULL AS parentId,NULL AS tileSize,EXISTS(SELECT 1 FROM products p WHERE ${visibleProduct} AND p.brand_id=n.id) AS hasProducts,
   COALESCE(${ownPhoto},${productPhoto("p.brand_id=n.id")}) AS photo FROM navigation n ORDER BY n.position,n.id`;
 
-export function readNavigation(storage: DurableObjectStorage, shopId: string) {
+export function readNavigation(storage: DurableObjectStorage, shopId: string, origin = "") {
   const read = (sql: string) =>
     storage.sql
       .exec<NavigationRow>(sql)
@@ -37,7 +37,7 @@ export function readNavigation(storage: DurableObjectStorage, shopId: string) {
         ...row,
         ...(tileSize && { tileSize }),
         hasProducts: Boolean(hasProducts),
-        image: documentImage(photo, shopId),
+        image: documentImage(photo, shopId, origin),
       }));
   return { categories: read(categoriesSql), brands: read(brandsSql) };
 }

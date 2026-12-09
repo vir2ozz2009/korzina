@@ -19,7 +19,7 @@ const descendants = `WITH RECURSIVE subtree(id) AS (
 
 export function saveGroup(env: Shop, accountId: string, kind: SellerGroupKind, input: SellerGroupInput, id?: string) {
   const { storage, shop } = env;
-  const prior = id ? sellerGroup(storage, shop.id, kind, id) : undefined;
+  const prior = id ? sellerGroup(storage, shop.id, kind, id, env.media.MEDIA_PUBLIC_URL) : undefined;
   if (prior) requireRevision(prior.revision, input.expectedRevision);
   if (!prior && input.expectedRevision !== undefined) throw new ApiError("VALIDATION", "Запись ещё не имеет ревизии");
   if (input.parentId && kind !== "categories") throw new ApiError("VALIDATION", "У бренда нет родителя");
@@ -62,12 +62,15 @@ export function saveGroup(env: Shop, accountId: string, kind: SellerGroupKind, i
   if (prior?.photo && prior.photo.id !== photo?.id) retireUnusedPhotos(storage, [prior.photo.id]);
   // A photo's crop may have changed in place.
   storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
-  return { group: sellerGroup(storage, shop.id, kind, section), revision: catalogVersion(storage) };
+  return {
+    group: sellerGroup(storage, shop.id, kind, section, env.media.MEDIA_PUBLIC_URL),
+    revision: catalogVersion(storage),
+  };
 }
 
 export function deleteGroup(env: Shop, kind: SellerGroupKind, id: string, input: SellerGroupDelete) {
   const { storage, shop } = env;
-  const group = sellerGroup(storage, shop.id, kind, id);
+  const group = sellerGroup(storage, shop.id, kind, id, env.media.MEDIA_PUBLIC_URL);
   requireRevision(group.revision, input.revision);
   const ids =
     kind === "categories"
@@ -110,7 +113,9 @@ export function reorderCategories(env: Shop, input: SellerCategoryOrder) {
   const { storage, shop } = env;
   if (input.mosaic && input.parentId) throw new ApiError("VALIDATION", "В мозаике только корневые категории");
   if (input.parentId) requireGroup(storage, "categories", input.parentId);
-  const siblings = sellerGroups(storage, shop.id, "categories").filter((row) => row.parentId === input.parentId);
+  const siblings = sellerGroups(storage, shop.id, "categories", env.media.MEDIA_PUBLIC_URL).filter(
+    (row) => row.parentId === input.parentId,
+  );
   const scope = input.mosaic ? siblings.filter((row) => row.onStorefront && row.hasStorefrontProducts) : siblings;
   const revisions = new Map(scope.map((row) => [row.id, row.revision]));
   if (
@@ -129,5 +134,8 @@ export function reorderCategories(env: Shop, input: SellerCategoryOrder) {
       OR categories.tile_size IS NOT coalesce(sort.size,categories.tile_size))`,
     JSON.stringify(entries.map(({ id, tileSize }) => ({ id, ...(input.mosaic && tileSize && { tileSize }) }))),
   );
-  return { groups: sellerGroups(storage, shop.id, "categories"), revision: catalogVersion(storage) };
+  return {
+    groups: sellerGroups(storage, shop.id, "categories", env.media.MEDIA_PUBLIC_URL),
+    revision: catalogVersion(storage),
+  };
 }
