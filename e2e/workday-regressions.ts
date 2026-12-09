@@ -23,7 +23,7 @@ const summary: Omit<SellerOrderSummary, "number"> = {
 };
 
 export async function checkOrderPagination(page: Page) {
-  await cabinetFixture(page);
+  const live = await cabinetFixture(page);
   const requested: { cursor: number; day: string | null }[] = [];
   await page.route(orderUrl, (route) => {
     const params = new URL(route.request().url()).searchParams;
@@ -72,6 +72,7 @@ export async function checkOrderPagination(page: Page) {
   await page.goto(`/seller/orders?store=test2&day=${day}`);
   const more = page.getByRole("button", { name: "Показать ещё" });
   const cards = page.getByRole("button", { name: /^Открыть заказ №/ });
+  await expect.poll(() => live.sockets).toBe(1);
   await expect(cards).toHaveCount(20);
   await test.step("Блок 9 · 08, §11.3: в карточках списка сборщика нет сумм", async () => {
     await expect(page.getByText(/₫|Долг клиента/)).toHaveCount(0);
