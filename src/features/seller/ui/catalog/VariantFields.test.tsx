@@ -4,12 +4,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { VariantFields, variantDraft } from "./VariantFields";
 
 afterEach(cleanup);
-function Form({ promo = false }: { promo?: boolean }) {
+function Form({ promo = false, heading = false }: { promo?: boolean; heading?: boolean }) {
   const [row, patch] = useState({ ...variantDraft("VND"), unlimited: true, price: "80" });
   return (
     <VariantFields
       row={row}
       patch={(value) => patch({ ...row, ...value })}
+      promoHeading={heading ? <span>Фасовка</span> : undefined}
       multiple={false}
       disabled={false}
       promotion={
@@ -41,4 +42,10 @@ it.each([false, true])("BUG-005: price labels preserve 100/80 values, promo=%s",
       expect(product.queryByText("80", { exact: false }) !== null).toBe(moment === "during");
     }
   }
+});
+
+it("BUG-005: direct variant entry without a discount keeps the ordinary price label", () => {
+  render(<Form promo heading />);
+  expect(screen.getByLabelText("Цена", { exact: true })).toHaveProperty("value", "80");
+  expect(screen.queryByText(/ниже цены без скидки/)).toBeNull();
 });
