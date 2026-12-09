@@ -73,10 +73,10 @@ export function VariantPricePromo({
         onChange={(event) => patch({ oldPrice: event.target.value })}
       />
       <Input
-        label={heading || row.oldPrice ? "Цена со скидкой" : "Цена"}
+        label={row.oldPrice ? "Цена со скидкой" : "Цена"}
         value={row.price}
         inputMode="decimal"
-        hint={heading || row.oldPrice ? `${currencyLabel} · ниже цены без скидки` : undefined}
+        hint={row.oldPrice ? `${currencyLabel} · ниже цены без скидки` : undefined}
         disabled={disabled}
         onChange={(event) => patch({ price: event.target.value })}
       />
