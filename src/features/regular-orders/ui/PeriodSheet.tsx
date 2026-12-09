@@ -19,13 +19,13 @@ export function PeriodSheet({
   const [period, setPeriod] = useState<7 | 14 | 30>(state.selection?.period ?? state.period),
     command = useRegularCommand();
   const [attempt, setAttempt] = useState<{ value: number | null; key: string }>();
-  function save(value: 7 | 14 | 30 | null) {
+  async function save(value: 7 | 14 | 30 | null) {
     if (command.isPending) return;
     const key = attempt?.value === value ? attempt.key : crypto.randomUUID();
     setAttempt({ value, key });
-    if (mode === "cart")
-      command.mutate(
-        {
+    try {
+      if (mode === "cart")
+        await command.mutateAsync({
           action: "cart",
           key,
           input: {
@@ -34,15 +34,17 @@ export function PeriodSheet({
             programVersion: state.program.version,
             expectedRevision: revision ?? state.cartRevision,
           },
-        },
-        { onSuccess: close },
-      );
-    else if (value !== null)
-      command.mutate(
-        { action: "period", key, input: { period: value, expectedVersion: state.version } },
-        { onSuccess: close },
-      );
+        });
+      else if (value !== null)
+        await command.mutateAsync({ action: "period", key, input: { period: value, expectedVersion: state.version } });
+      // Cart invalidation can briefly unmount this sheet. The promise still closes
+      // its parent; an observer-local mutate callback would be dropped on unmount.
+      close();
+    } catch {
+      /* Preserve the existing error and the original key for retry. */
+    }
   }
+
   return (
     <Sheet
       open

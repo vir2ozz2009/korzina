@@ -2,7 +2,7 @@ import type { SellerProductPage } from "../src/shared/contracts/seller-product-o
 import { expect, test } from "./test";
 
 export function registerSellerProductOrderTests() {
-  test("16.5: selection limit/reset, atomic first, keyboard/mouse order and retry after lost response", async ({
+  test("@home-cart 16.5: selection limit/reset, atomic first, keyboard/mouse order and retry after lost response", async ({
     browser,
     baseURL,
   }) => {
@@ -142,7 +142,7 @@ export function registerSellerProductOrderTests() {
     }
   });
 
-  test("16.5: failed page preserves loaded rows, keyboard crosses page, conflict refreshes before another intent", async ({
+  test("@home-cart 16.5: failed page preserves loaded rows, keyboard crosses page, conflict refreshes before another intent", async ({
     browser,
     baseURL,
   }) => {

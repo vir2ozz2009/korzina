@@ -228,7 +228,7 @@ for (const width of [360, 390]) {
     await preview.getByRole("button", { name: "Изменить" }).click();
     await expect(preview).not.toBeVisible();
     await page.goto("/seller/products?store=test2");
-    await page.getByRole("button", { name: /Голубика свежая/ }).click();
+    await page.getByRole("button", { name: "Открыть товар: Голубика свежая", exact: true }).click();
     await page.getByRole("button", { name: /^250 г/ }).click();
     await click("Как увидит покупатель");
     // A narrow tile may hide the old price; the full product and cart keep both prices.
