@@ -96,8 +96,9 @@ test("14.5t: фиксированная геометрия, полный тек�
           const heights = tiles.map((tile) => tile.getBoundingClientRect().height);
           return (
             tiles.every((tile) => {
-              const photo = tile.querySelector("[data-product-photo]")!.getBoundingClientRect();
-              const name = tile.querySelector(".t145-name")!;
+              const photo = tile.querySelector("[data-product-photo]")?.getBoundingClientRect();
+              const name = tile.querySelector(".t145-name");
+              if (!photo || !name) return false;
               const meta = tile.querySelector<HTMLElement>(".t145-meta button");
               const price = tile.querySelector<HTMLElement>(".t145-price > span > span");
               return (
@@ -105,7 +106,9 @@ test("14.5t: фиксированная геометрия, полный тек�
                 Math.abs(
                   name.getBoundingClientRect().height - 2 * Number.parseFloat(getComputedStyle(name).lineHeight),
                 ) < 1 &&
-                (!meta || meta.scrollWidth <= meta.clientWidth + 1) &&
+                (!meta ||
+                  (meta.scrollWidth <= meta.clientWidth + 1 &&
+                    Number.parseFloat(getComputedStyle(meta).fontSize) >= 12)) &&
                 (!price || price.getBoundingClientRect().width <= tile.clientWidth - 20 + 1)
               );
             }) && Math.max(...heights) - Math.min(...heights) < 1

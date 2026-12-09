@@ -1,6 +1,7 @@
+import { Heart } from "lucide-react";
 import { useState } from "react";
-import { FavoriteButton } from "../../features/favorites";
 import { Button } from "../../ui/Button";
+import { IconButton } from "../../ui/IconButton";
 import { ProductTile } from "../../ui/ProductTile";
 
 // The four examples from approved MagicPath revision 481301509485764608.
@@ -44,6 +45,7 @@ const products = [
   },
 ];
 export function TileExampleKit({ notify }: { notify: (message: string) => void }) {
+  const [favorites, setFavorites] = useState(new Set(["tile-milk"]));
   const [long, setLong] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, number>>({ "tile-milk": 1 });
   return (
@@ -64,7 +66,23 @@ export function TileExampleKit({ notify }: { notify: (message: string) => void }
             image={base + photo}
             currency="VND"
             href="#product-example"
-            action={<FavoriteButton id={id} />}
+            stock={long ? 3 : undefined}
+            action={
+              <IconButton
+                aria-label={favorites.has(id) ? "Убрать из избранного" : "Добавить в избранное"}
+                aria-pressed={favorites.has(id)}
+                onClick={() =>
+                  setFavorites((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    return next;
+                  })
+                }
+              >
+                <Heart size={22} className={favorites.has(id) ? "fill-primary text-primary" : undefined} />
+              </IconButton>
+            }
             variants={id === "tile-tomato" ? { label: "2 фасовки", open: () => notify("Выберите фасовку") } : undefined}
             cart={{
               value: quantities[id] ?? 0,

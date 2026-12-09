@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import type { AddToCartProps } from "./AddToCart";
 import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
@@ -49,21 +49,6 @@ export function ProductTile({
   quantityKey,
   ...price
 }: ProductTileProps) {
-  const meta = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    const element = meta.current;
-    if (!element) return;
-    element.title = `${unit} · ${variants?.label} ›`;
-    const measure = () => {
-      element.style.fontSize = "";
-      if (element.scrollWidth > element.clientWidth)
-        element.style.fontSize = `${(12 * element.clientWidth) / element.scrollWidth}px`;
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    measure();
-    return () => observer.disconnect();
-  }, [unit, variants?.label]);
   const unavailable = cart.max <= 0;
   const discounted = price.oldMinor !== undefined && price.oldMinor > price.amountMinor;
   const labels = [
@@ -142,8 +127,18 @@ export function ProductTile({
         </a>
         <div className="t145-meta">
           {variants ? (
-            <button type="button" ref={meta} onClick={variants.open} title={`${unit} · ${variants.label}`}>
-              {unit} · {variants.label} ›
+            <button
+              type="button"
+              onClick={variants.open}
+              title={`${unit} · ${variants.label} ›`}
+              aria-label={`${unit} · ${variants.label} ›`}
+            >
+              {unit && (
+                <span className="t145-variant-name">
+                  {unit} ·{"\u00a0"}
+                </span>
+              )}
+              <span className="t145-variant-count">{variants.label} ›</span>
             </button>
           ) : (
             <span title={unit}>{unit || "\u00a0"}</span>

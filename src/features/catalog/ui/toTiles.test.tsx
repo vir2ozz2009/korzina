@@ -25,6 +25,7 @@ it("Т-04/06/11: показанная фасовка даёт собственн
     categoryId: "food",
     brandId: null,
     image: null,
+    rating: undefined,
     variants: [
       first,
       {

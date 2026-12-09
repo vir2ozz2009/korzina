@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import type { CatalogTile } from "../../../shared/contracts/catalog";
 import type { OrderLine } from "../../../shared/contracts/order-changes";
+import { ruPlural } from "../../../shared/ru-plural";
 import { AddToCart } from "../../../ui/AddToCart";
 import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
@@ -107,7 +108,14 @@ export function BuyerPicker({
               unit={variant.name}
               quantityKey={variant.id}
               context="В заказе"
-              variants={multiple ? { label: `${variants.length} фасовки`, open: openVariants } : undefined}
+              variants={
+                multiple
+                  ? {
+                      label: `${variants.length} ${ruPlural(variants.length, "фасовка", "фасовки", "фасовок")}`,
+                      open: openVariants,
+                    }
+                  : undefined
+              }
               amountMinor={line.priceMinor}
               from={empty}
               currency={base.currency}
