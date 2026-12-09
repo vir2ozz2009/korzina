@@ -1,0 +1,104 @@
+import { exports, env } from "cloudflare:workers";
+import { expect, it, vi } from "vitest";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import content from "../../../docs/tasks/DEMO-PRESENTATION-content.json";
+import {
+  applyCatalog,
+  checkCatalog,
+  inventory,
+  Journal,
+  httpApi,
+} from "../../../scripts/demo-presentation/import.mjs";
+import { applyPromotions, applySamples } from "../../../scripts/demo-presentation/samples.mjs";
+import { sellerFixture } from "../../testing/auth";
+import { setupCheckout } from "../checkout/testing";
+import { setupPlatform } from "../../testing/platform";
+import photos from "./demo-presentation.local-media.json";
+
+it("imports the complete catalog and 36 lifecycle-backed reviews, resumes lost responses and repeats without duplicates", async () => {
+  await setupPlatform();
+  await setupCheckout();
+  const { headers } = await sellerFixture("korzina-demo-lavka");
+  await env.PLATFORM.prepare("UPDATE seller_sessions SET expires_at=?")
+    .bind(Date.now() + 3600_000)
+    .run();
+  const transport = async (url, options) => {
+    vi.setSystemTime(Date.now() + 1000);
+    return exports.default.fetch(new Request(url, options));
+  };
+  const seller = httpApi("", transport, headers.Authorization.slice(7));
+  const bundle = {
+    version: "integration",
+    assets: Object.keys(photos).map((source) => ({ source, path: source, sha256: source })),
+  };
+  // The real media pipeline runs on the private bundle's thumbnails in this test.
+  const dir = await mkdtemp(tmpdir() + "/dp-");
+  const journal = await Journal.load(dir + "/journal.json", bundle.version);
+  const localBundle = {
+    ...bundle,
+    assets: Object.entries(photos).map(([source, encoded]) => ({
+      source,
+      path: dir + "/" + source.replaceAll("/", "-"),
+      sha256: source,
+    })),
+  };
+  for (const asset of localBundle.assets) await writeFile(asset.path, Buffer.from(photos[asset.source], "base64"));
+  const before = await inventory(seller);
+  let lost = false;
+  const uncertain = async (...args) => {
+    const result = await seller(...args);
+    if (!lost && args[0] === "/api/seller/catalog/products") {
+      lost = true;
+      throw Error("lost response");
+    }
+    return result;
+  };
+  await expect(applyCatalog(content, localBundle, before, journal, uncertain)).rejects.toThrow("lost response");
+  const resumed = await Journal.load(dir + "/journal.json", bundle.version);
+  await applyCatalog(content, localBundle, await inventory(seller), resumed, seller);
+  expect(await checkCatalog(content, resumed, seller)).toEqual({
+    products: 26,
+    categories: 7,
+    collections: 6,
+    galleries: 4,
+  });
+  await applyPromotions(content, resumed, seller);
+  let lostReview = false;
+  const uncertainBuyer = (token) => {
+    const api = httpApi("", transport, token);
+    return async (...args) => {
+      const result = await api(...args);
+      if (!lostReview && args[0] === "/api/reviews" && args[1]) {
+        lostReview = true;
+        throw Error("lost review response");
+      }
+      return result;
+    };
+  };
+  await expect(applySamples(content, resumed, seller, uncertainBuyer)).rejects.toThrow("lost review response");
+  expect(await applySamples(content, resumed, seller, (token) => httpApi("", transport, token))).toEqual({
+    syntheticOrders: 3,
+    reviews: 36,
+    ratedProducts: 12,
+    replies: 4,
+  });
+  const shop = exports.Shop.get(exports.Shop.idFromName("korzina-demo-lavka"));
+  const once = await shop.backupSnapshot();
+  await applyCatalog(content, localBundle, await inventory(seller), resumed, seller);
+  await applyPromotions(content, resumed, seller);
+  await applySamples(content, resumed, seller, (token) => httpApi("", transport, token));
+  expect(await checkCatalog(content, resumed, seller, true)).toMatchObject({ products: 26 });
+  const twice = await shop.backupSnapshot();
+  for (const name of ["media", "products", "orders", "product_reviews", "variants"]) {
+    expect(twice.tables.find((t) => t.name === name)?.rows).toEqual(once.tables.find((t) => t.name === name)?.rows);
+  }
+  expect(twice.tables.find((t) => t.name === "orders")?.rows).toHaveLength(3);
+  expect(twice.tables.find((t) => t.name === "product_reviews")?.rows).toHaveLength(36);
+  for (const id of new Set(content.reviews.map((r) => r.product))) {
+    const product = await seller("/api/seller/catalog/products/" + resumed.data.ids["products:" + id]);
+    expect(product.variants[0].stock).toBe(content.products.find((p) => p.id === id).variants[0].stock - 3);
+  }
+  vi.useRealTimers();
+  await rm(dir, { recursive: true, force: true });
+}, 120_000);
