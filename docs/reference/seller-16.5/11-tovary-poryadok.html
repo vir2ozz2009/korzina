@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Товары · порядок</title>
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#292929}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.card{background:#fff;border-radius:24px;padding:16px}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;text-align:left}
+.ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#77777f;min-height:64px}
+.pill{display:inline-flex;align-items:center;gap:4px;min-height:24px;box-sizing:border-box;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:15px;white-space:nowrap}
+.chip{height:44px;border-radius:999px;background:#fff;padding:0 16px;font-size:14px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+[style*="font-size:13px"]{font-weight:500}
+[style*="font-size:18px"]{font-weight:600}
+.tab{font-weight:600}
+.chip.on{background:#292929;color:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;height:900px;background:#f3f3f3;position:relative;overflow:hidden;box-sizing:border-box">
+  <header style="background:#fff;border-bottom:1px solid #e7e7e9;padding:12px;display:flex;align-items:center;gap:8px;min-height:68px;box-sizing:border-box">
+    <h1 style="margin:0;flex:1;font-size:22px;line-height:29px;font-weight:700">Порядок товаров</h1>
+    <button style="height:44px;padding:0 20px;border-radius:999px;background:#ff335f;color:#fff;font-size:14px;font-weight:600">Готово</button>
+  </header>
+  <main style="padding:12px 12px 96px;display:flex;flex-direction:column;gap:12px">
+    <p style="margin:0 4px;font-size:14px;line-height:19px;color:#515151">Перетащите товар за <svg width="16" height="16" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg>. В таком порядке товары стоят на витрине.</p>
+    <section style="background:#fff;border-radius:24px;padding:0 16px">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e9;">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">1</span>
+        <img src="img/cro.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Круассан сливочный</span><span style="font-size:14px;line-height:18px;color:#77777f">1 шт · <b style="color:#292929;font-weight:600;white-space:nowrap">32 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Круассан сливочный" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#77777f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e9;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgb(0 0 0 / .08);margin:0 -8px;padding-left:8px;padding-right:8px;position:relative;z-index:1;transform:translateY(-6px);">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">2</span>
+        <img src="img/tomato.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Томаты на ветке</span><span style="font-size:14px;line-height:18px;color:#77777f">4 фасовки · <b style="color:#292929;font-weight:600;white-space:nowrap">от 45 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Томаты на ветке" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#ff335f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e9;">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">3</span>
+        <img src="img/berry.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Голубика свежая</span><span style="font-size:14px;line-height:18px;color:#77777f">125 г · <b style="color:#292929;font-weight:600;white-space:nowrap">49 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Голубика свежая" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#77777f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e9;">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">4</span>
+        <img src="img/straw.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Клубника</span><span style="font-size:14px;line-height:18px;color:#77777f">250 г · <b style="color:#292929;font-weight:600;white-space:nowrap">65 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Клубника" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#77777f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e9;">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">5</span>
+        <img src="img/milk.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Молоко цельное</span><span style="font-size:14px;line-height:18px;color:#77777f">3 фасовки · <b style="color:#292929;font-weight:600;white-space:nowrap">от 22 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Молоко цельное" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#77777f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;">
+        <span style="width:24px;text-align:center;font-size:13px;font-weight:500;color:#77777f;font-variant-numeric:tabular-nums;flex:none">6</span>
+        <img src="img/pan.webp" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f3f3f3;flex:none">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Блинчики с творогом</span><span style="font-size:14px;line-height:18px;color:#77777f">4 шт · <b style="color:#292929;font-weight:600;white-space:nowrap">58 000 ₫</b></span></span>
+        <button aria-label="Перетащить: Блинчики с творогом" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#77777f;flex:none;touch-action:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Кабинет продавца" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e7e7e9;display:flex">
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+    <button class="tab"><span style="position:relative;display:flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span style="position:absolute;top:-5px;right:-10px;min-width:16px;height:16px;border-radius:8px;background:#ffe8ee;color:#ab0e36;font-size:11px;font-weight:600;line-height:15px;display:flex;align-items:center;justify-content:center;padding:0 4px">3</span></span>Заказы</button>
+    <button class="tab" aria-current="page" style="color:#ff335f;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Товары</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/></svg>Деньги</button>
+    <button class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Ещё</button>
+  </nav>
+</div>
+</body>
+</html>
