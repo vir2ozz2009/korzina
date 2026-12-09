@@ -34,6 +34,7 @@ export async function checkRegularOrders(page: Page) {
   await page.getByRole("radio", { name: "14 дней", exact: true }).check();
   await page.getByRole("button", { name: "Готово", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: /Регулярный заказ · каждые 14 дней/ })).toBeChecked();
+  await expect(page.getByRole("dialog", { name: "Как часто?" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("checkbox", { name: /Регулярный заказ · каждые 14 дней/ })).toBeChecked();
   await page.getByRole("button", { name: /^(Продолжить|Оформить заказ|К времени и оплате)/ }).click();
@@ -103,6 +104,7 @@ export async function checkRegularOrders(page: Page) {
   await page.getByRole("radio", { name: "30 дней", exact: true }).check();
   await page.getByRole("button", { name: "Готово", exact: true }).click();
   await expect(page.getByText("Регулярный заказ · каждые 30 дней", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Как часто?" })).toHaveCount(0);
   await page.getByRole("button", { name: "Отключить", exact: true }).click();
   await expect(page.locator(".ro-profile-regular")).toHaveCount(0);
   await page.goto("/seller/orders?shop=test2&store=test2&regular=1");

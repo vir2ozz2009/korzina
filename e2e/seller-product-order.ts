@@ -9,6 +9,7 @@ export function registerSellerProductOrderTests() {
     test.setTimeout(120_000);
     test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Uses the existing local seller fixture");
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+    const created: { id: string; revision: number }[] = [];
     try {
       expect((await context.request.post("/__e2e/test2/seller")).status()).toBe(204);
       const prefix = `Порядок 16.5 ${Date.now()}`;
@@ -38,6 +39,7 @@ export function registerSellerProductOrderTests() {
           },
         });
         expect(response.status(), await response.text()).toBe(200);
+        created.push((await response.json()).product);
       }
       const page = await context.newPage();
       await page.goto("/seller/products?shop=test2&store=test2");
@@ -138,6 +140,18 @@ export function registerSellerProductOrderTests() {
       await page.getByRole("button", { name: "Готово", exact: true }).click();
       await expect(page.getByRole("searchbox")).toHaveValue(prefix);
     } finally {
+      // Keep ordering fixtures out of later buyer/order scenarios.
+      for (let i = 0; i < created.length; i += 32) {
+        const response = await context.request.post("/api/seller/catalog/bulk?store=test2", {
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+          data: {
+            products: created.slice(i, i + 32).map(({ id, revision }) => ({ id, revision })),
+            action: { kind: "hide" },
+          },
+        });
+        expect(response.status()).toBe(200);
+        expect((await response.json()).failed).toEqual([]);
+      }
       await context.close();
     }
   });
