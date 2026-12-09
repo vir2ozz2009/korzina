@@ -8,7 +8,7 @@ import {
   sellerOrdersQuery,
   sellerRefundPreviewInput,
 } from "../../../src/shared/contracts/seller-order";
-import { workdayDay, workdayMonth } from "../../../src/shared/contracts/workday";
+import { packingQuery, workdayDay, workdayMonth } from "../../../src/shared/contracts/workday";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
@@ -78,10 +78,17 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
       ),
     );
   })
-  .get("/packing", zValidator("query", workdayDay, validationFailure), (c) => {
+  .get("/packing", zValidator("query", packingQuery, validationFailure), (c) => {
     permitted(c.get("seller"), "assembly");
     return c.json(
-      sellerPacking(c.env.storage, c.env.timeZone ?? defaultShopTimeZone, Date.now(), c.req.valid("query").day),
+      sellerPacking(
+        c.env.storage,
+        c.env.timeZone ?? defaultShopTimeZone,
+        Date.now(),
+        c.req.valid("query").day,
+        c.req.valid("query").cursor,
+        { shopId: c.env.shop.id, origin: c.env.media.MEDIA_PUBLIC_URL },
+      ),
     );
   })
   .get("/calendar", zValidator("query", workdayMonth, validationFailure), (c) => {

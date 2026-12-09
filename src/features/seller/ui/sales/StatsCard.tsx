@@ -1,20 +1,39 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChartNoAxesColumn, ChevronRight } from "lucide-react";
 import { sellerHistory } from "../../../../app/shell/tab-history";
+import { calendarDate } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
+import { RevenueBars } from "../../../../ui/RevenueBars";
 import { SkeletonText } from "../../../../ui/SkeletonText";
-import { noSalesAccess, type SalesSession, useSalesSummary } from "../../sales-api";
+import { noSalesAccess, type SalesSession, useSalesDays, useSalesSummary } from "../../sales-api";
 import { periodLabel } from "./dates";
 
 export function StatsCard({ session }: { session: SalesSession }) {
   const query = useSalesSummary(session);
   const href = useRouterState({ select: (state) => state.location.href });
+  const data = query.data;
+  const days = useSalesDays(
+    session,
+    data?.period ?? { from: "1970-01-01", to: "1970-01-07" },
+    !!data && !noSalesAccess(query.error),
+  );
+  const chart =
+    data &&
+    data.revenueMinor !== null &&
+    !days.isError &&
+    days.data?.currency === data.currency &&
+    days.data.rows.length === 7 &&
+    days.data.rows.every(
+      (r, i) => r.from === calendarDate(data.period.from, i) && r.to === r.from && r.revenueMinor !== null,
+    ) &&
+    calendarDate(data.period.from, 6) === data.period.to
+      ? days.data.rows.map((r) => ({ day: r.from, value: r.revenueMinor ?? 0 }))
+      : undefined;
   if (noSalesAccess(query.error)) return null;
-  const data = query.isError ? undefined : query.data;
   return (
-    <Card className="relative space-y-0!">
+    <Card className="sh-sales relative space-y-0!">
       <Link
         to="/seller/statistics"
         search={(previous) => ({ shop: previous.shop, store: session.store, ...data?.period })}
@@ -28,10 +47,15 @@ export function StatsCard({ session }: { session: SalesSession }) {
       <p className="mt-2 text-small text-muted-foreground">Выручка за 7 дней</p>
       {data ? (
         <>
-          <p className="text-title-2 tabular-nums">
-            {data.revenueMinor === null ? "—" : formatMinor(data.revenueMinor, data.currency)}
-          </p>
-          <p className="text-small text-muted-foreground">{periodLabel(data.period)}</p>
+          <div className="sh-sales-data">
+            <div>
+              <p className="text-title-2 tabular-nums">
+                {data.revenueMinor === null ? "—" : formatMinor(data.revenueMinor, data.currency)}
+              </p>
+              <p className="text-small text-muted-foreground">{periodLabel(data.period)}</p>
+            </div>
+            {chart && <RevenueBars rows={chart} currency={data.currency} />}
+          </div>
           {data.incomplete && <p className="text-small text-muted-foreground">Данные за период неполные</p>}
         </>
       ) : query.isError ? (

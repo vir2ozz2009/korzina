@@ -91,6 +91,7 @@ export function useCatalogCommand<T>(store: string) {
     },
     onSuccess: async () => {
       attempt.current = undefined;
+      void queryClient.invalidateQueries({ queryKey: ["seller-orders", store, "packing"] });
       await queryClient.invalidateQueries({ queryKey: [...root(store), "products"] });
       void queryClient.invalidateQueries({
         queryKey: root(store),
@@ -103,5 +104,20 @@ export function useCatalogCommand<T>(store: string) {
           ["catalog", "product-list", "catalog-search", "product"].includes(queryKey[2]),
       });
     },
+  });
+}
+
+export function useStockSummary(store: string, enabled: boolean, account: string) {
+  return useQuery({
+    queryKey: [...root(store), "stock-summary", account],
+    refetchOnWindowFocus: true,
+    enabled,
+    queryFn: ({ signal }) =>
+      request<{ version: number; lowStockCount: number; outOfStockCount: number }>(
+        store,
+        "/stock-summary",
+        {},
+        { signal },
+      ),
   });
 }

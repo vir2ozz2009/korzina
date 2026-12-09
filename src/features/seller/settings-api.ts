@@ -61,9 +61,10 @@ export async function sellerSettingRequest<T>(
   await checkResponse(response);
   return response.json();
 }
-export function useSellerSetting<T>(store: string, path: string) {
+export function useSellerSetting<T>(store: string, path: string, enabled = true, account = "") {
   return useQuery({
-    queryKey: ["seller-settings", store, path],
+    queryKey: ["seller-settings", store, path, ...(account ? [account] : [])],
+    enabled,
     retry: false,
     queryFn: ({ signal }) => sellerSettingRequest<T>(store, path, { signal }),
   });

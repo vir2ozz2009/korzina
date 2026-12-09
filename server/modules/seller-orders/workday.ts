@@ -32,9 +32,29 @@ export function sellerWorkday({ storage, timeZone, now }: Context, money: boolea
          AND substr(i.receiving_at,1,11)||substr(window,-5)>=?
        GROUP BY window ORDER BY window LIMIT 1
      )
+     ${
+       money
+         ? `, refunds AS (
+       SELECT t.amount,t.details_ready,
+         COALESCE(json_extract(o.fulfillment_state,'$.finance.latestPayment.method'),json_extract(o.snapshot,'$.payment'))='cash' AS cash
+       FROM seller_money_tasks t JOIN orders o USING(number)
+       WHERE t.kind='refund' AND t.amount>0 AND t.currency=(SELECT currency FROM catalog_state WHERE id=1)
+     )`
+         : ""
+     }
      SELECT (SELECT CAST(value AS INTEGER) FROM settings WHERE key='seller_orders_revision') AS rev,
        COUNT(*) FILTER(WHERE today) AS count,
        ${money ? "SUM(total_minor) FILTER(WHERE today AND stage<>'cancelled') AS totalMinor, SUM(debt_minor) AS debtMinor, COALESCE((SELECT currency FROM catalog_state WHERE id=1),MAX(currency)) AS currency," : ""}
+       ${
+         money
+           ? `
+       (SELECT COUNT(*) FROM refunds) AS refundCount,
+       (SELECT COALESCE(SUM(amount),0) FROM refunds) AS refundTotal,
+       (SELECT COUNT(*) FROM refunds WHERE cash) AS refundCash,
+       (SELECT COUNT(*) FROM refunds WHERE NOT COALESCE(cash,0) AND details_ready) AS refundReady,
+       (SELECT COUNT(*) FROM refunds WHERE NOT COALESCE(cash,0) AND NOT details_ready) AS refundNeeded,`
+           : ""
+       }
        ${workdayStages.map((stage) => `COUNT(*) FILTER(WHERE today AND stage='${stage}') AS ${stage}`).join(",")},
        ${actions.map((action, index) => `COUNT(*) FILTER(WHERE ${action === "accept" ? "today AND " : ""}(${actionFilters[index].where})) AS ${action}`).join(",")},
        (SELECT window FROM upcoming) AS nextWindow,(SELECT count FROM upcoming) AS nextCount
@@ -63,6 +83,13 @@ export function sellerWorkday({ storage, timeZone, now }: Context, money: boolea
       totalMinor: Number(row.totalMinor),
       currency: String(row.currency ?? ""),
       debtMinor: Number(row.debtMinor),
+      refund: {
+        count: Number(row.refundCount),
+        totalMinor: Number(row.refundTotal),
+        cashCount: Number(row.refundCash),
+        detailsReadyCount: Number(row.refundReady),
+        detailsNeededCount: Number(row.refundNeeded),
+      },
     }),
     ...(typeof row.nextWindow === "string" && { upcoming: { window: row.nextWindow, count: Number(row.nextCount) } }),
   } satisfies SellerWorkday;

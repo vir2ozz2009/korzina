@@ -1,36 +1,26 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { lazy, Suspense, useCallback, useRef, useState } from "react";
-import { openCabinetStorefront } from "../../../app/cabinet-storefront";
 import { Header } from "../../../app/shell/Header";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { Screen } from "../../../app/shell/Screen";
 import { SellerTabs } from "../../../app/shell/SellerTabs";
 import { HttpError } from "../../../shared/http-error";
-import { Avatar } from "../../../ui/Avatar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
 import { IconButton } from "../../../ui/IconButton";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
-import { StatusPill } from "../../../ui/StatusPill";
 import { SellerChatButton } from "../../order-chat";
 import { useCabinet, useSellerLogout } from "../api";
 import { CabinetLogin } from "./CabinetLogin";
 import { CabinetMore } from "./CabinetMore";
-import { LaunchReadiness } from "./LaunchReadiness";
-import { ShareLinkField } from "./ShareLinkField";
-import { StatsCard } from "./sales/StatsCard";
-import { PauseCard } from "./settings/PauseCard";
 import { ReconnectStaffBot } from "./team/ReconnectStaffBot";
-import { useShareLink } from "./useShareLink";
 
 const WorkdaySummary = lazy(() =>
   import("./workday/WorkdaySummary").then((module) => ({ default: module.WorkdaySummary })),
 );
-
-const statusNames: Record<string, string> = { draft: "Черновик", active: "Открыт", paused: "Пауза" };
 
 export function CabinetScreen() {
   const { pathname, search } = useRouterState({ select: (state) => state.location });
@@ -41,7 +31,6 @@ export function CabinetScreen() {
   const refetch = query.refetch;
   const refresh = useCallback(() => void refetch(), [refetch]);
   const navigate = useNavigate();
-  const { share, manualUrl } = useShareLink();
   const [sheet, setSheet] = useState<"shops" | "logout">();
   const more = pathname === "/seller/more";
   const profile = pathname === "/seller/profile";
@@ -49,17 +38,10 @@ export function CabinetScreen() {
   const title = profile ? "Профиль продавца" : more ? "Ещё" : (current?.name ?? "Кабинет продавца");
   const needsLogin = query.error instanceof HttpError && query.error.status === 401;
   const denied = query.error instanceof HttpError && query.error.status === 403;
-  const storefrontAction = current && (
-    <ListItem
-      title="Открыть витрину как покупатель"
-      subtitle={current.status === "draft" ? "Чтобы проверить всё целиком, сделайте заказ и отмените его" : undefined}
-      icon={<ArrowUpRight size={21} />}
-      onClick={() => openCabinetStorefront(current.slug)}
-    />
-  );
   return (
     <Screen
-      template="form"
+      template={pathname === "/seller" ? "home" : "form"}
+      contentClassName={pathname === "/seller" ? "px-0! pt-0!" : undefined}
       after={
         query.data && !query.isError ? (
           <SellerTabs store={current?.slug} permissions={current?.permissions} promotions={current?.promotions} />
@@ -110,69 +92,13 @@ export function CabinetScreen() {
               ) : more ? (
                 <CabinetMore shop={shop} onLogout={() => setSheet("logout")} />
               ) : shop ? (
-                <>
-                  {shop.status === "draft" && shop.permissions?.includes("publish") ? (
-                    <LaunchReadiness key={shop.id} store={shop.slug}>
-                      {storefrontAction}
-                    </LaunchReadiness>
-                  ) : shop.status === "draft" ? (
-                    storefrontAction
-                  ) : null}
-                  <Card size="lg">
-                    <div className="flex items-center gap-3">
-                      <Avatar name={shop.name} />
-                      <div className="min-w-0 flex-1">
-                        <h2 className="text-title-2">{shop.name}</h2>
-                      </div>
-                      <StatusPill
-                        tone={shop.status === "active" ? "success" : shop.status === "paused" ? "warning" : "neutral"}
-                      >
-                        {statusNames[shop.status]}
-                      </StatusPill>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
-                        {manualUrl === shop.storefrontUrl ? (
-                          <ShareLinkField url={shop.storefrontUrl} />
-                        ) : (
-                          <p className="break-all text-small">{shop.storefrontUrl}</p>
-                        )}
-                      </div>
-                      <Button variant="secondary" onClick={() => void share(shop.storefrontUrl)}>
-                        Поделиться
-                      </Button>
-                    </div>
-                    {shop.status === "draft" && (
-                      <p className="text-small text-muted-foreground">Витрина пока закрыта</p>
-                    )}
-                  </Card>
-                  {(shop.role === "owner" || shop.permissions?.includes("payments")) && (
-                    <StatsCard
-                      key={`stats:${shop.id}:${telegramId}`}
-                      session={{ store: shop.slug, account: telegramId }}
-                    />
-                  )}
-                  {(shop.role === "owner" || shop.permissions?.includes("orders")) && (
-                    <ListItem
-                      title="Покупатели"
-                      onClick={() => void navigate({ to: "/seller/customers", search: { store: shop.slug } })}
-                    />
-                  )}
-                  {shop.status !== "draft" && (!shop.teamRole || shop.permissions.includes("shop_settings")) && (
-                    <PauseCard key={shop.id} store={shop.slug} />
-                  )}
-                  {shop.status !== "draft" && shop.permissions?.includes("orders") && (
-                    <Suspense fallback={null}>
-                      <WorkdaySummary
-                        key={shop.id}
-                        store={shop.slug}
-                        money={shop.permissions.includes("payments")}
-                        assembly={shop.permissions.includes("assembly")}
-                      />
-                    </Suspense>
-                  )}
-                  {shop.status !== "draft" && storefrontAction}
-                </>
+                <Suspense fallback={null}>
+                  <WorkdaySummary
+                    key={`${shop.id}:${telegramId}:${shop.permissions.join(",")}`}
+                    shop={shop}
+                    account={telegramId}
+                  />
+                </Suspense>
               ) : (
                 <Card>
                   <EmptyState title="Магазина пока нет — обратитесь к администратору" />

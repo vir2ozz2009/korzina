@@ -24,7 +24,7 @@ export async function checkWorkdayShare(page: Page, baseURL: string | undefined)
     };
   });
   await page.goto("/seller?store=test2");
-  const share = page.getByRole("button", { name: "Поделиться", exact: true });
+  const share = page.getByRole("button", { name: "Поделиться ссылкой на витрину", exact: true });
   const address = page.getByRole("textbox", { name: "Ссылка для ручного копирования" });
   const body = page.locator("body");
   const firstUrl = new URL("/?shop=test2", baseURL).href;
@@ -33,11 +33,15 @@ export async function checkWorkdayShare(page: Page, baseURL: string | undefined)
   const selectDraft = async () => {
     await page.getByRole("button", { name: "Выбрать магазин" }).click();
     await page.getByRole("button", { name: /Черновик магазина/ }).click();
-    await expect(page.getByText(draftUrl, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `Открыть витрину как покупатель: ${draftUrl}`, exact: true }),
+    ).toBeVisible();
   };
 
   await test.step("Блок 9 · 05, §15.1: публичный адрес магазина и черновика", async () => {
-    await expect(page.getByText(firstUrl, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `Открыть витрину как покупатель: ${firstUrl}`, exact: true }),
+    ).toBeVisible();
     await share.click();
     await expect(body).toHaveAttribute("data-shared-url", firstUrl);
     await expect(copied).toHaveCount(0);

@@ -23,7 +23,7 @@ export function focusSelection(focus: WorkdayFocus, cutoff: string) {
     case "payment":
       return {
         where:
-          "((stage='ready' AND payment_status NOT IN ('confirmed','pending_review')) OR debt_minor>0 OR refund_minor>0)",
+          "((stage='ready' AND payment_status NOT IN ('confirmed','pending_review')) OR debt_minor>0) AND refund_minor=0",
         values: [],
       };
     case "debt":

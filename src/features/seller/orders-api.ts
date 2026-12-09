@@ -197,11 +197,12 @@ function sellerOrderQueries(store: string, number?: number, cursor?: number): Qu
   };
 }
 
-export function useSellerWorkday(store: string, money: boolean) {
+export function useSellerWorkday(store: string, money: boolean, enabled = true, account = "") {
   const client = useQueryClient();
-  const key = [...root(store), "workday", money] as const;
+  const key = [...root(store), "workday", money, account] as const;
   return useQuery({
     queryKey: key,
+    enabled,
     queryFn: async ({ signal }): Promise<SellerWorkday> => {
       const previous = client.getQueryData<SellerWorkday>(key);
       const result: SellerWorkday | { unchanged: true } = await (
@@ -215,12 +216,35 @@ export function useSellerWorkday(store: string, money: boolean) {
     },
   });
 }
-export function useSellerPacking(store: string, day?: string) {
-  return useQuery({
-    queryKey: [...root(store), "packing", day],
+export function useSellerPacking(store: string, day?: string, enabled = true, account = "") {
+  const client = useQueryClient();
+  const key = [...root(store), "packing", day, account] as const;
+  const query = useQuery({
+    queryKey: key,
+    enabled,
     queryFn: async ({ signal }): Promise<SellerPackingList> =>
       (await request(store, "/packing", { day }, { signal })).json(),
   });
+  const more = useMutation({
+    mutationFn: async (cursor: string) => {
+      const next: SellerPackingList = await (await request(store, "/packing", { day, cursor })).json();
+      client.setQueryData<SellerPackingList>(key, (previous) => {
+        if (
+          !previous?.past ||
+          !next.past ||
+          previous.rev !== next.rev ||
+          previous.today !== next.today ||
+          previous.past.cursor !== cursor
+        )
+          return previous;
+        return { ...previous, past: { ...next.past, rows: [...previous.past.rows, ...next.past.rows] } };
+      });
+    },
+    onError: (error) => {
+      if (error instanceof HttpError && error.code === "VALIDATION") void query.refetch();
+    },
+  });
+  return { ...query, more };
 }
 export function useSellerCalendar(store: string, month?: string) {
   const client = useQueryClient();

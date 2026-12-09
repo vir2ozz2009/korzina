@@ -1,0 +1,202 @@
+/* Shared primitives from approved revision 481466823750098944. */
+.sh-stat-tile {
+  min-height: 76px;
+  min-width: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  border-radius: var(--radius-md);
+  background: var(--input);
+  text-align: left;
+}
+.sh-stat-tile span {
+  color: var(--foreground-body);
+}
+.sh-stat-tile.is-accent {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.sh-stat-tile.is-accent span {
+  color: var(--primary-strong);
+}
+.sh-bars {
+  flex: 1;
+  min-width: 100px;
+  max-width: 190px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 68px;
+  margin-left: auto;
+}
+.sh-bar-day {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.sh-bar-track {
+  height: 50px;
+  display: flex;
+  align-items: end;
+  border-bottom: 1px solid var(--border);
+}
+.sh-bar-track > span {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+}
+.sh-bar-track > span.is-last {
+  background: var(--primary);
+}
+.sh-bar-day > span {
+  display: block;
+  padding-top: 3px;
+}
+@media (max-width: 375px) {
+  .sh-bars {
+    flex: 0 1 140px;
+    min-width: 100px;
+  }
+}
+.sh-product-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 54px;
+  align-content: flex-start;
+  margin-bottom: 2px !important;
+}
+.sh-product-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  background: var(--input);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px 2px 3px;
+}
+.sh-product-chip > span:last-child {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.sh-product-chip:not(:has(.sh-product-photo)) {
+  padding-left: 8px;
+}
+.sh-product-photo {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--status-neutral);
+  color: var(--status-neutral-foreground);
+  overflow: hidden;
+}
+.sh-product-photo.is-small {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+}
+.sh-product-photo img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.sh-stat-tile {
+  min-height: 70px;
+}
+.sh-bar-track > span {
+  background: var(--primary);
+}
+.sh-bar-track > span:not(.is-last) {
+  opacity: 0.45;
+}
+.sh-product-chips {
+  min-height: 0;
+  gap: 4px;
+}
+.sh-stat-tile {
+  min-height: 64px;
+  padding: 6px 12px;
+}
+.sh-stat-tile {
+  min-height: 60px;
+  padding-block: 4px;
+}
+.sh-window-products {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  overflow: hidden;
+}
+.sh-window-products > .sh-product-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.sh-window-products > .sh-product-chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sh-window-products > .sh-more-chip {
+  flex: 0 0 auto;
+}
+.sh-chip-probes {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  display: flex;
+  gap: 4px;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  width: max-content;
+}
+.sh-chip-probes > .sh-product-chip {
+  white-space: nowrap;
+  max-width: none;
+  flex-shrink: 0;
+}
+.sh-order-products > .sh-product-chip {
+  max-width: 100%;
+}
+.sh-window-products > .sh-product-chip:not(.sh-more-chip) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sh-window-products .sh-chip-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.sh-window-products .sh-chip-quantity {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+}
+.sh-chip-probes > .sh-product-chip {
+  flex: 0 0 auto;
+}
+/* Accepted chip correction: intrinsic widths, quantity follows the name. */
+.sh-window-products > .sh-product-chip:not(.sh-more-chip) {
+  flex: 0 1 auto;
+}
+.sh-window-products .sh-chip-name {
+  flex: 0 1 auto;
+}

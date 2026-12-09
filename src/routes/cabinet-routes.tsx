@@ -70,6 +70,7 @@ type WorkdaySearch = ReturnType<typeof search> & {
   day?: string;
   month?: string;
   view?: "day" | "time";
+  past?: "show" | "hide";
   window?: string;
   purpose?: "packing" | "orders";
   back?: string;
@@ -77,10 +78,10 @@ type WorkdaySearch = ReturnType<typeof search> & {
 const workdaySearch = (input: Record<string, unknown>): WorkdaySearch => ({
   ...search(input),
   day: day(input.day),
+  past: input.past === "show" || input.past === "hide" ? input.past : undefined,
   month: typeof input.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/u.test(input.month) ? input.month : undefined,
   view: input.view === "day" ? ("day" as const) : input.view === "time" ? ("time" as const) : undefined,
-  window:
-    typeof input.window === "string" && /^\d{2}:\d{2}(?:-\d{2}:\d{2})?$/u.test(input.window) ? input.window : undefined,
+  window: typeof input.window === "string" && input.window.length <= 120 ? input.window : undefined,
   purpose: input.purpose === "packing" || input.purpose === "orders" ? input.purpose : undefined,
   back: workdayBack(input.back),
 });

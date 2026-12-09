@@ -11,6 +11,7 @@ export function Screen({
   children,
   state,
   template = "home",
+  contentClassName = "",
 }: {
   header: ReactNode;
   footer?: ReactNode;
@@ -18,6 +19,7 @@ export function Screen({
   children: ReactNode;
   state?: TemplateState;
   template?: TemplateName;
+  contentClassName?: string;
 }) {
   const ready =
     !state ||
@@ -27,7 +29,11 @@ export function Screen({
   return (
     <section className="flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--tab-height)_-_var(--safe-bottom))] flex-col">
       <div className={template === "home" ? "relative z-20" : "sticky top-(--safe-top) z-20"}>{header}</div>
-      <main id="screen-content" tabIndex={-1} className={`min-h-0 flex-1 space-y-3 px-(--page-x) pt-3 pb-24`}>
+      <main
+        id="screen-content"
+        tabIndex={-1}
+        className={`min-h-0 flex-1 space-y-3 px-(--page-x) pt-3 pb-24 ${contentClassName}`}
+      >
         {state ? (
           <QueryBoundary
             query={state.query}
