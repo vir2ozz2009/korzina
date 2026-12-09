@@ -14,8 +14,12 @@ export function Header({
   catalog = false,
   headingLevel,
   background,
+  titleClassName,
+  hideBack,
 }: {
   title: string;
+  titleClassName?: string;
+  hideBack?: boolean;
   actions?: ReactNode;
   extraActions?: ReactNode;
   onBack?: () => void;
@@ -30,6 +34,7 @@ export function Header({
     <div className="[&_header]:h-(--screen-header-height)">
       <KitHeader
         title={title}
+        titleClassName={titleClassName}
         background={background ?? (catalog ? "card" : "background")}
         headingLevel={headingLevel ?? (catalog ? 1 : 2)}
         actions={
@@ -48,7 +53,7 @@ export function Header({
           </>
         }
         onBack={onBack ?? (root ? undefined : back)}
-        telegram={!!window.Telegram?.WebApp}
+        telegram={hideBack || !!window.Telegram?.WebApp}
       />
     </div>
   );

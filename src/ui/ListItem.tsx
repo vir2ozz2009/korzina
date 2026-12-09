@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 export interface ListItemProps {
   title: string;
+  size?: "md" | "lg";
   ref?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   ariaLabel?: string;
@@ -14,6 +15,7 @@ export interface ListItemProps {
 }
 export function ListItem({
   title,
+  size = "md",
   ref,
   disabled,
   ariaLabel,
@@ -36,7 +38,7 @@ export function ListItem({
       </span>
     </>
   );
-  const className = `flex min-h-(--control-lg) w-full items-center gap-3 bg-card p-3 text-left ${variant === "compact" ? "rounded-lg" : "rounded-xl"}`;
+  const className = `flex min-h-(--control-lg) w-full items-center gap-3 bg-card ${size === "lg" ? "min-h-14 px-4 py-2" : "p-3"} text-left ${variant === "compact" ? "rounded-lg" : "rounded-xl"}`;
   if (href)
     return (
       <a href={href} className={className}>

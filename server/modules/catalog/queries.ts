@@ -33,9 +33,10 @@ function buildDocumentQuery(input: CatalogPageInput, count: boolean, hide: boole
   if (browse && hide) conditions.push(`${soldRank}=0`);
   if (!count && input.after) {
     if (browse) {
-      conditions.push(`(${soldRank},p.id) > (
-        coalesce((SELECT catalog_sold_out FROM products WHERE id=?),0), ?)`);
-      params.push(input.after, input.after);
+      conditions.push(`(${soldRank},p.storefront_position,p.id) > (
+        coalesce((SELECT catalog_sold_out FROM products WHERE id=?),0),
+        coalesce((SELECT storefront_position FROM products WHERE id=?),0), ?)`);
+      params.push(input.after, input.after, input.after);
     } else {
       conditions.push("p.id>?");
       params.push(input.after);
@@ -67,7 +68,7 @@ function buildDocumentQuery(input: CatalogPageInput, count: boolean, hide: boole
       ${coverSql} AS photo,
       (SELECT json_group_array(json_object('id',id,'name',name,'photoId',photoId))
         FROM (${variantMetadataSql})) AS variants
-      FROM products p WHERE ${conditions.join(" AND ")} ORDER BY ${browse ? `${soldRank}, ` : ""}p.id LIMIT ?`,
+      FROM products p WHERE ${conditions.join(" AND ")} ORDER BY ${browse ? `${soldRank}, p.storefront_position, ` : ""}p.id LIMIT ?`,
     params,
   };
 }

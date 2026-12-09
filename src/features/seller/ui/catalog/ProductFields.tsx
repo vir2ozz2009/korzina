@@ -3,7 +3,7 @@ import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
 import { Radio } from "../../../../ui/Radio";
-import { catalogStatus } from "./CatalogProducts";
+import { catalogStatus } from "./CatalogProductsChrome";
 
 export function initialProductText(product?: SellerProduct, category?: string, brand?: string) {
   return {

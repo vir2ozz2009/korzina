@@ -132,7 +132,7 @@ export function readSelection(storage: DurableObjectStorage, input: CatalogListI
     ? "coalesce(p.available_price, -1)"
     : input.sort === "name"
       ? "p.name COLLATE NOCASE"
-      : (position ?? "p.id");
+      : (position ?? "p.storefront_position");
   const descending = input.sort === "price-desc";
   const order = descending ? "DESC" : "ASC";
   const comparison = descending ? "<" : ">";
@@ -140,8 +140,8 @@ export function readSelection(storage: DurableObjectStorage, input: CatalogListI
   let page = "";
   if (cursor) {
     if (!byPrice && input.sort !== "name" && !collectionOrder) {
-      page = `AND (${soldRank}, p.id) > (?,?)`;
-      pageParams.push(cursor.sold, cursor.id);
+      page = `AND (${soldRank}, p.storefront_position, p.id) > (?,?,?)`;
+      pageParams.push(cursor.sold, cursor.key, cursor.id);
     } else if (!byPrice) {
       page = `AND (${soldRank}, ${key}, p.id) > (?,?,?)`;
       if (collectionOrder) pageParams.push(previewIds ? JSON.stringify(previewIds) : (collection ?? ""));
@@ -160,7 +160,7 @@ export function readSelection(storage: DurableObjectStorage, input: CatalogListI
       ? `${soldRank}, ${key}, p.id`
       : collectionOrder
         ? `${soldRank}, key, p.id`
-        : `${soldRank}, p.id`;
+        : `${soldRank}, p.storefront_position, p.id`;
   const rows = storage.sql
     .exec<{ id: string; key: Key; sold: number }>(
       `SELECT p.id, ${key} AS key, ${soldRank} AS sold FROM products p WHERE ${where} ${page}

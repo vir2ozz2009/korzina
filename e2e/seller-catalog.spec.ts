@@ -1,8 +1,10 @@
 import { registerCategoryHomeTests } from "./category-home";
 import { checkCategorySettings } from "./category-recheck";
+import { registerSellerProductOrderTests } from "./seller-product-order";
 import { type BrowserContext, expect, test } from "./test";
 
 registerCategoryHomeTests();
+registerSellerProductOrderTests();
 
 test("Блок 6: товар с новой категорией сохраняется, витрина обновляется, пауза сохраняет остаток", async ({
   browser,
@@ -64,6 +66,7 @@ test("Блок 6: товар с новой категорией сохраняе
     expect(await (await storefront()).json()).toMatchObject({ variants: [{ stock: 4, available: false }] });
     await row.getByRole("switch", { name: `В продаже: ${name}` }).click();
     await expect(row).toHaveAttribute("data-product-status", "selling");
+    await page.getByRole("button", { name: "Выбрать", exact: true }).click();
     await page.getByRole("checkbox", { name: `Выбрать товар: ${name}` }).check();
     await page.getByRole("button", { name: "Действия", exact: true }).click();
     const menu = page.getByRole("dialog", { name: "Действия с товарами" });

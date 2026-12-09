@@ -56,7 +56,7 @@ export function seedCatalog(storage: DurableObjectStorage) {
         published: true,
       };
       db.insert(products)
-        .values({ id, ...values })
+        .values({ id, ...values, storefrontPosition: first.id })
         .onConflictDoUpdate({ target: products.id, set: values })
         .run();
       for (const [position, row] of rows.entries()) {
@@ -195,7 +195,7 @@ function seedShoppingItem(storage: DurableObjectStorage) {
   storage.transactionSync(() => {
     const productId = "product-25";
     db.insert(products)
-      .values({ id: productId, name: "Огурцы хрустящие", categoryId: "home", published: true })
+      .values({ id: productId, name: "Огурцы хрустящие", categoryId: "home", published: true, storefrontPosition: 25 })
       .onConflictDoNothing()
       .run();
     db.insert(variants)

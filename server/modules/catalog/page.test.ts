@@ -119,8 +119,8 @@ it("отправляет распроданные товары в конец д�
   const scope = "scope=category:empty";
   try {
     await catalogSql(
-      `INSERT INTO products(id,name,category_id,published,visible)
-       SELECT value,value,'empty',1,1 FROM json_each(?)`,
+      `INSERT INTO products(id,name,category_id,published,visible,storefront_position)
+       SELECT value,value,'empty',1,1,CAST(key AS INTEGER)+1 FROM json_each(?)`,
       JSON.stringify(ids),
     );
     await catalogSql(

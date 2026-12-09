@@ -2,6 +2,7 @@ import { materialRouteEntries } from "./material-routes";
 export const catalogRoutes = [
   ["/seller/reviews", "Отзывы", true],
   ["/seller/products", "Товары", true],
+  ["/seller/product-order", "Порядок товаров", false],
   ["/seller/products/new", "Новый товар", false],
   ["/seller/products/$id", "Редактировать товар", false],
   ["/seller/categories", "Категории", true],
