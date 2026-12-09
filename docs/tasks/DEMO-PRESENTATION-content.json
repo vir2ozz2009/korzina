@@ -1,0 +1,839 @@
+{
+  "target": {
+    "host": "demo.korzina.app",
+    "storeId": "korzina-demo-lavka",
+    "slug": "lavka",
+    "currency": "VND",
+    "language": "ru"
+  },
+  "about": "Демонстрационный магазин. Товары, заказы и отзывы — учебные.",
+  "categories": [
+    {
+      "id": "bakery",
+      "title": "Выпечка",
+      "asset": "cat-bakery"
+    },
+    {
+      "id": "fruit",
+      "title": "Фрукты и ягоды",
+      "asset": "cat-fruit"
+    },
+    {
+      "id": "dairy",
+      "title": "Молочные и яйца",
+      "asset": "cat-milk"
+    },
+    {
+      "id": "meat",
+      "title": "Мясо и рыба",
+      "asset": "cat-meat"
+    },
+    {
+      "id": "veg",
+      "title": "Овощи и зелень",
+      "asset": "cat-veg"
+    },
+    {
+      "id": "drinks",
+      "title": "Напитки",
+      "asset": "cat-drinks"
+    },
+    {
+      "id": "pantry",
+      "title": "Бакалея",
+      "asset": "coffee"
+    }
+  ],
+  "products": [
+    {
+      "id": "tomato",
+      "category": "veg",
+      "title": "Томаты на ветке",
+      "description": "Сочные томаты для салатов и тостов.",
+      "assets": [
+        "tomato"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 39000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "blueberry",
+      "category": "fruit",
+      "title": "Голубика свежая",
+      "description": "Голубика к йогурту, каше или просто так.",
+      "assets": [
+        "blueberry"
+      ],
+      "variants": [
+        {
+          "label": "125 г",
+          "price": 65000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "croissant",
+      "category": "bakery",
+      "title": "Круассан сливочный",
+      "description": "Слоёный круассан к утреннему кофе.",
+      "assets": [
+        "croissant"
+      ],
+      "variants": [
+        {
+          "label": "1 шт.",
+          "price": 29000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "milk",
+      "category": "dairy",
+      "title": "Молоко цельное",
+      "description": "Молоко для каши, кофе и блинов.",
+      "assets": [
+        "milk"
+      ],
+      "variants": [
+        {
+          "label": "1 л",
+          "price": 41000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "chicken",
+      "category": "meat",
+      "title": "Куриное филе",
+      "description": "Филе без кожи для сковороды или духовки.",
+      "assets": [
+        "chicken"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 67000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "cucumber",
+      "category": "veg",
+      "title": "Огурцы хрустящие",
+      "description": "Свежие огурцы для салата и нарезки.",
+      "assets": [
+        "cucumber"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 27000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "banana",
+      "category": "fruit",
+      "title": "Бананы",
+      "description": "Спелые бананы для перекуса или каши.",
+      "assets": [
+        "banana"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 29000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "pear",
+      "category": "fruit",
+      "title": "Груши",
+      "description": "Сочные груши для перекуса и сырной тарелки.",
+      "assets": [
+        "pear",
+        "pear-2"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 48000,
+          "stock": 24
+        },
+        {
+          "label": "1 кг",
+          "price": 89000,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": "lemon",
+      "category": "fruit",
+      "title": "Лимоны",
+      "description": "Лимоны для чая, заправок и маринадов.",
+      "assets": [
+        "lemon"
+      ],
+      "variants": [
+        {
+          "label": "250 г",
+          "price": 24000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "carrot",
+      "category": "veg",
+      "title": "Морковь",
+      "description": "Морковь для супа, салата или запекания.",
+      "assets": [
+        "carrot"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 21000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "potato",
+      "category": "veg",
+      "title": "Картофель",
+      "description": "Картофель для пюре и запекания дольками.",
+      "assets": [
+        "potato"
+      ],
+      "variants": [
+        {
+          "label": "1 кг",
+          "price": 36000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "salmon",
+      "category": "meat",
+      "title": "Филе лосося",
+      "description": "Филе для запекания с лимоном и овощами.",
+      "assets": [
+        "salmon",
+        "salmon-2"
+      ],
+      "variants": [
+        {
+          "label": "500 г",
+          "price": 249000,
+          "stock": 24
+        },
+        {
+          "label": "1 кг",
+          "price": 465000,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "category": "pantry",
+      "title": "Кофе в зёрнах",
+      "description": "Кофе в зёрнах для утренней чашки.",
+      "assets": [
+        "coffee",
+        "coffee-2"
+      ],
+      "variants": [
+        {
+          "label": "250 г",
+          "price": 139000,
+          "stock": 24
+        },
+        {
+          "label": "500 г",
+          "price": 249000,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": "honey",
+      "category": "pantry",
+      "title": "Мёд",
+      "description": "Мёд к тостам, чаю и натуральному йогурту.",
+      "assets": [
+        "honey",
+        "honey-2"
+      ],
+      "variants": [
+        {
+          "label": "250 г",
+          "price": 79000,
+          "stock": 24
+        },
+        {
+          "label": "500 г",
+          "price": 145000,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": "01-bread.png",
+      "category": "bakery",
+      "title": "Хлеб на закваске",
+      "description": "Хлеб с румяной коркой для тостов и бутербродов.",
+      "assets": [
+        "01-bread.png"
+      ],
+      "variants": [
+        {
+          "label": "450 г",
+          "price": 58000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "02-baguette.png",
+      "category": "bakery",
+      "title": "Багет",
+      "description": "Багет с хрустящей коркой к супу и сыру.",
+      "assets": [
+        "02-baguette.png"
+      ],
+      "variants": [
+        {
+          "label": "250 г",
+          "price": 33000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "03-cheese.png",
+      "category": "dairy",
+      "title": "Сыр полутвёрдый",
+      "description": "Сыр для бутербродов и горячих тостов.",
+      "assets": [
+        "03-cheese.png"
+      ],
+      "variants": [
+        {
+          "label": "200 г",
+          "price": 68000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "04-mozzarella.png",
+      "category": "dairy",
+      "title": "Моцарелла",
+      "description": "Мягкая моцарелла для томатов и запекания.",
+      "assets": [
+        "04-mozzarella.png"
+      ],
+      "variants": [
+        {
+          "label": "125 г",
+          "price": 59000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "05-eggs.png",
+      "category": "dairy",
+      "title": "Яйца, 6 шт.",
+      "description": "Шесть яиц для омлета, сырников и выпечки.",
+      "assets": [
+        "05-eggs.png"
+      ],
+      "variants": [
+        {
+          "label": "6 шт.",
+          "price": 33000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "06-yogurt.png",
+      "category": "dairy",
+      "title": "Йогурт натуральный",
+      "description": "Натуральный йогурт к ягодам и мёду.",
+      "assets": [
+        "06-yogurt.png"
+      ],
+      "variants": [
+        {
+          "label": "200 г",
+          "price": 25000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "07-strawberry.png",
+      "category": "fruit",
+      "title": "Клубника",
+      "description": "Свежая клубника для десерта и завтрака.",
+      "assets": [
+        "07-strawberry.png"
+      ],
+      "variants": [
+        {
+          "label": "250 г",
+          "price": 74000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "08-avocado.png",
+      "category": "fruit",
+      "title": "Авокадо",
+      "description": "Авокадо для тостов, салатов и соусов.",
+      "assets": [
+        "08-avocado.png"
+      ],
+      "variants": [
+        {
+          "label": "1 шт.",
+          "price": 33000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "09-orange.png",
+      "category": "fruit",
+      "title": "Апельсины",
+      "description": "Сочные апельсины для перекуса или сока.",
+      "assets": [
+        "09-orange.png"
+      ],
+      "variants": [
+        {
+          "label": "1 кг",
+          "price": 58000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "10-orange-juice.png",
+      "category": "drinks",
+      "title": "Сок апельсиновый",
+      "description": "Апельсиновый сок к завтраку или перекусу.",
+      "assets": [
+        "10-orange-juice.png"
+      ],
+      "variants": [
+        {
+          "label": "1 л",
+          "price": 65000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "11-apple-juice.png",
+      "category": "drinks",
+      "title": "Сок яблочный",
+      "description": "Яблочный сок к обеду или полднику.",
+      "assets": [
+        "11-apple-juice.png"
+      ],
+      "variants": [
+        {
+          "label": "1 л",
+          "price": 56000,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": "12-sparkling-water.png",
+      "category": "drinks",
+      "title": "Вода газированная",
+      "description": "Газированная вода к обеду и ужину.",
+      "assets": [
+        "12-sparkling-water.png"
+      ],
+      "variants": [
+        {
+          "label": "500 мл",
+          "price": 15000,
+          "stock": 24
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "breakfast",
+      "title": "К завтраку",
+      "asset": "col-breakfast",
+      "products": [
+        "croissant",
+        "coffee",
+        "honey",
+        "milk",
+        "blueberry",
+        "06-yogurt.png",
+        "05-eggs.png"
+      ],
+      "hero": {
+        "asset": "hero-breakfast",
+        "title": "Доброе утро"
+      }
+    },
+    {
+      "id": "fresh",
+      "title": "Свежий выбор",
+      "asset": "col-fresh",
+      "products": [
+        "blueberry",
+        "pear",
+        "07-strawberry.png",
+        "cucumber",
+        "banana",
+        "09-orange.png"
+      ],
+      "hero": {
+        "asset": "hero-fresh",
+        "title": "Свежий выбор"
+      }
+    },
+    {
+      "id": "dinner",
+      "title": "Ужин за полчаса",
+      "asset": "col-dinner",
+      "products": [
+        "chicken",
+        "salmon",
+        "potato",
+        "lemon",
+        "carrot",
+        "04-mozzarella.png"
+      ],
+      "hero": {
+        "asset": "hero-dinner",
+        "title": "Ужин за полчаса"
+      }
+    },
+    {
+      "id": "family",
+      "title": "Для всей семьи",
+      "asset": "col-family",
+      "products": [
+        "01-bread.png",
+        "milk",
+        "05-eggs.png",
+        "11-apple-juice.png",
+        "banana",
+        "chicken"
+      ]
+    },
+    {
+      "id": "together",
+      "title": "Выгодно вместе",
+      "asset": "col-together",
+      "products": [
+        "02-baguette.png",
+        "03-cheese.png",
+        "tomato",
+        "04-mozzarella.png",
+        "10-orange-juice.png"
+      ]
+    },
+    {
+      "id": "veg",
+      "title": "Вкусные овощи",
+      "asset": "col-veg",
+      "products": [
+        "tomato",
+        "cucumber",
+        "carrot",
+        "potato",
+        "08-avocado.png"
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "product": "tomato",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "В салате помидоры не потеряли вкус."
+    },
+    {
+      "product": "tomato",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Удобно, что хватило на два ужина."
+    },
+    {
+      "product": "tomato",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Мягкие, лучше съесть сразу."
+    },
+    {
+      "product": "blueberry",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Положила в кашу, ягоды остались целыми."
+    },
+    {
+      "product": "blueberry",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Упаковка небольшая, на один завтрак как раз."
+    },
+    {
+      "product": "blueberry",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Часть ягод чуть кисловата, с йогуртом хорошо."
+    },
+    {
+      "product": "croissant",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Подогрел пару минут, корочка снова хрустела."
+    },
+    {
+      "product": "croissant",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Взяла к кофе, слои хорошо разделялись."
+    },
+    {
+      "product": "croissant",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "На развесовке не ошиблась, одного хватило."
+    },
+    {
+      "product": "milk",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "В кофе вкус мягкий, добавил совсем немного."
+    },
+    {
+      "product": "milk",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "На кашу и блины ушла почти вся бутылка."
+    },
+    {
+      "product": "milk",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Удобно взять литр разом, крышка не подтекала."
+    },
+    {
+      "product": "chicken",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Куски ровные, нарезать было удобно."
+    },
+    {
+      "product": "chicken",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Запекла с овощами, на двоих хватило."
+    },
+    {
+      "product": "chicken",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Для супа подошло, часть оставила на завтра."
+    },
+    {
+      "product": "cucumber",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Хрустят и в салате, и в нарезке."
+    },
+    {
+      "product": "cucumber",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Нарезала к обеду, кожица тонкая."
+    },
+    {
+      "product": "cucumber",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Пара огурцов оказались крупнее, пустила их в салат."
+    },
+    {
+      "product": "pear",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Дала день полежать, стали мягче."
+    },
+    {
+      "product": "pear",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Половины килограмма хватило на несколько перекусов."
+    },
+    {
+      "product": "pear",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "У нескольких груш плотная кожица, мякоть сочная.",
+      "reply": "Спасибо за наблюдение. Плотные груши можно оставить дозревать при комнатной температуре."
+    },
+    {
+      "product": "salmon",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Запёк с лимоном, филе удобно делить на порции."
+    },
+    {
+      "product": "salmon",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Меньшая фасовка подошла для ужина на двоих."
+    },
+    {
+      "product": "salmon",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Порции вышли немного разной толщины, учла это в духовке.",
+      "reply": "Спасибо за подсказку про толщину. Она пригодится тем, кто запекает филе."
+    },
+    {
+      "product": "coffee",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "В моей воронке получился мягкий кофе без резкой горечи."
+    },
+    {
+      "product": "coffee",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Взяла меньшую пачку на пробу, под молоко подошло."
+    },
+    {
+      "product": "coffee",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Для эспрессо пришлось чуть мельче настроить помол.",
+      "reply": "Спасибо, что поделились настройкой помола."
+    },
+    {
+      "product": "honey",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Добавила ложку в йогурт, вкус не перебил ягоды."
+    },
+    {
+      "product": "honey",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Небольшую банку удобно поставить рядом с чаем."
+    },
+    {
+      "product": "honey",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Густой, на тост намазывается медленнее, чем ожидала.",
+      "reply": "Спасибо за отзыв. Густой мёд удобно заранее достать из прохладного места."
+    },
+    {
+      "product": "01-bread.png",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Хорошо держит начинку, тосты не развалились."
+    },
+    {
+      "product": "01-bread.png",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "На второй день поджарили ломтики к супу."
+    },
+    {
+      "product": "01-bread.png",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Корка плотная, резать лучше хлебным ножом."
+    },
+    {
+      "product": "07-strawberry.png",
+      "author": "Лена Л.",
+      "syntheticCustomerKey": "demo-presentation-buyer-1",
+      "rating": 5,
+      "comment": "Съели в тот же вечер, ягоды пахли клубникой."
+    },
+    {
+      "product": "07-strawberry.png",
+      "author": "Миша В.",
+      "syntheticCustomerKey": "demo-presentation-buyer-2",
+      "rating": 5,
+      "comment": "Нарезала в йогурт, несколько ягод оставила целыми."
+    },
+    {
+      "product": "07-strawberry.png",
+      "author": "Саша К.",
+      "syntheticCustomerKey": "demo-presentation-buyer-3",
+      "rating": 4,
+      "comment": "Попались и сладкие, и чуть кислые ягоды."
+    }
+  ],
+  "status": "editorial draft; not applied; asset identifiers are source names, not media keys; reviews require fulfilled synthetic order lines"
+}
