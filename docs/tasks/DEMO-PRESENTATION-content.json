@@ -11,37 +11,37 @@
     {
       "id": "bakery",
       "title": "Выпечка",
-      "asset": "cat-bakery"
+      "asset": "assets/categories/cat-bakery.png"
     },
     {
       "id": "fruit",
       "title": "Фрукты и ягоды",
-      "asset": "cat-fruit"
+      "asset": "assets/categories/cat-fruit.png"
     },
     {
       "id": "dairy",
       "title": "Молочные и яйца",
-      "asset": "cat-milk"
+      "asset": "assets/categories/cat-milk.png"
     },
     {
       "id": "meat",
       "title": "Мясо и рыба",
-      "asset": "cat-meat"
+      "asset": "assets/categories/cat-meat.png"
     },
     {
       "id": "veg",
       "title": "Овощи и зелень",
-      "asset": "cat-veg"
+      "asset": "assets/categories/cat-veg.png"
     },
     {
       "id": "drinks",
       "title": "Напитки",
-      "asset": "cat-drinks"
+      "asset": "assets/categories/cat-drinks.png"
     },
     {
       "id": "pantry",
       "title": "Бакалея",
-      "asset": "coffee"
+      "asset": "assets/products/coffee.png"
     }
   ],
   "products": [
@@ -51,7 +51,7 @@
       "title": "Томаты на ветке",
       "description": "Сочные томаты для салатов и тостов.",
       "assets": [
-        "tomato"
+        "assets/products/tomato.png"
       ],
       "variants": [
         {
@@ -67,7 +67,7 @@
       "title": "Голубика свежая",
       "description": "Голубика к йогурту, каше или просто так.",
       "assets": [
-        "blueberry"
+        "assets/products/blueberry.png"
       ],
       "variants": [
         {
@@ -83,7 +83,7 @@
       "title": "Круассан сливочный",
       "description": "Слоёный круассан к утреннему кофе.",
       "assets": [
-        "croissant"
+        "assets/products/croissant.png"
       ],
       "variants": [
         {
@@ -99,7 +99,7 @@
       "title": "Молоко цельное",
       "description": "Молоко для каши, кофе и блинов.",
       "assets": [
-        "milk"
+        "assets/products/milk.png"
       ],
       "variants": [
         {
@@ -115,7 +115,7 @@
       "title": "Куриное филе",
       "description": "Филе без кожи для сковороды или духовки.",
       "assets": [
-        "chicken"
+        "assets/products/chicken.png"
       ],
       "variants": [
         {
@@ -131,7 +131,7 @@
       "title": "Огурцы хрустящие",
       "description": "Свежие огурцы для салата и нарезки.",
       "assets": [
-        "cucumber"
+        "assets/products/cucumber.png"
       ],
       "variants": [
         {
@@ -147,7 +147,7 @@
       "title": "Бананы",
       "description": "Спелые бананы для перекуса или каши.",
       "assets": [
-        "banana"
+        "assets/products/banana.png"
       ],
       "variants": [
         {
@@ -163,8 +163,8 @@
       "title": "Груши",
       "description": "Сочные груши для перекуса и сырной тарелки.",
       "assets": [
-        "pear",
-        "pear-2"
+        "assets/products/pear.png",
+        "assets/products/pear-2.png"
       ],
       "variants": [
         {
@@ -185,7 +185,7 @@
       "title": "Лимоны",
       "description": "Лимоны для чая, заправок и маринадов.",
       "assets": [
-        "lemon"
+        "assets/products/lemon.png"
       ],
       "variants": [
         {
@@ -201,7 +201,7 @@
       "title": "Морковь",
       "description": "Морковь для супа, салата или запекания.",
       "assets": [
-        "carrot"
+        "assets/products/carrot.png"
       ],
       "variants": [
         {
@@ -217,7 +217,7 @@
       "title": "Картофель",
       "description": "Картофель для пюре и запекания дольками.",
       "assets": [
-        "potato"
+        "assets/products/potato.png"
       ],
       "variants": [
         {
@@ -233,8 +233,8 @@
       "title": "Филе лосося",
       "description": "Филе для запекания с лимоном и овощами.",
       "assets": [
-        "salmon",
-        "salmon-2"
+        "assets/products/salmon.png",
+        "assets/products/salmon-2.png"
       ],
       "variants": [
         {
@@ -255,8 +255,8 @@
       "title": "Кофе в зёрнах",
       "description": "Кофе в зёрнах для утренней чашки.",
       "assets": [
-        "coffee",
-        "coffee-2"
+        "assets/products/coffee.png",
+        "assets/products/coffee-2.png"
       ],
       "variants": [
         {
@@ -277,8 +277,8 @@
       "title": "Мёд",
       "description": "Мёд к тостам, чаю и натуральному йогурту.",
       "assets": [
-        "honey",
-        "honey-2"
+        "assets/products/honey.png",
+        "assets/products/honey-2.png"
       ],
       "variants": [
         {
@@ -294,12 +294,12 @@
       ]
     },
     {
-      "id": "01-bread.png",
+      "id": "bread",
       "category": "bakery",
       "title": "Хлеб на закваске",
       "description": "Хлеб с румяной коркой для тостов и бутербродов.",
       "assets": [
-        "01-bread.png"
+        "assets/products/bread.png"
       ],
       "variants": [
         {
@@ -310,12 +310,12 @@
       ]
     },
     {
-      "id": "02-baguette.png",
+      "id": "baguette",
       "category": "bakery",
       "title": "Багет",
       "description": "Багет с хрустящей коркой к супу и сыру.",
       "assets": [
-        "02-baguette.png"
+        "assets/products/baguette.png"
       ],
       "variants": [
         {
@@ -326,12 +326,12 @@
       ]
     },
     {
-      "id": "03-cheese.png",
+      "id": "cheese",
       "category": "dairy",
       "title": "Сыр полутвёрдый",
       "description": "Сыр для бутербродов и горячих тостов.",
       "assets": [
-        "03-cheese.png"
+        "assets/products/cheese.png"
       ],
       "variants": [
         {
@@ -342,12 +342,12 @@
       ]
     },
     {
-      "id": "04-mozzarella.png",
+      "id": "mozzarella",
       "category": "dairy",
       "title": "Моцарелла",
       "description": "Мягкая моцарелла для томатов и запекания.",
       "assets": [
-        "04-mozzarella.png"
+        "assets/products/mozzarella.png"
       ],
       "variants": [
         {
@@ -358,12 +358,12 @@
       ]
     },
     {
-      "id": "05-eggs.png",
+      "id": "eggs",
       "category": "dairy",
       "title": "Яйца, 6 шт.",
       "description": "Шесть яиц для омлета, сырников и выпечки.",
       "assets": [
-        "05-eggs.png"
+        "assets/products/eggs.png"
       ],
       "variants": [
         {
@@ -374,12 +374,12 @@
       ]
     },
     {
-      "id": "06-yogurt.png",
+      "id": "yogurt",
       "category": "dairy",
       "title": "Йогурт натуральный",
       "description": "Натуральный йогурт к ягодам и мёду.",
       "assets": [
-        "06-yogurt.png"
+        "assets/products/yogurt.png"
       ],
       "variants": [
         {
@@ -390,12 +390,12 @@
       ]
     },
     {
-      "id": "07-strawberry.png",
+      "id": "strawberry",
       "category": "fruit",
       "title": "Клубника",
       "description": "Свежая клубника для десерта и завтрака.",
       "assets": [
-        "07-strawberry.png"
+        "assets/products/strawberry.png"
       ],
       "variants": [
         {
@@ -406,12 +406,12 @@
       ]
     },
     {
-      "id": "08-avocado.png",
+      "id": "avocado",
       "category": "fruit",
       "title": "Авокадо",
       "description": "Авокадо для тостов, салатов и соусов.",
       "assets": [
-        "08-avocado.png"
+        "assets/products/avocado.png"
       ],
       "variants": [
         {
@@ -422,12 +422,12 @@
       ]
     },
     {
-      "id": "09-orange.png",
+      "id": "orange",
       "category": "fruit",
       "title": "Апельсины",
       "description": "Сочные апельсины для перекуса или сока.",
       "assets": [
-        "09-orange.png"
+        "assets/products/orange.png"
       ],
       "variants": [
         {
@@ -438,12 +438,12 @@
       ]
     },
     {
-      "id": "10-orange-juice.png",
+      "id": "orange-juice",
       "category": "drinks",
       "title": "Сок апельсиновый",
       "description": "Апельсиновый сок к завтраку или перекусу.",
       "assets": [
-        "10-orange-juice.png"
+        "assets/products/orange-juice.png"
       ],
       "variants": [
         {
@@ -454,12 +454,12 @@
       ]
     },
     {
-      "id": "11-apple-juice.png",
+      "id": "apple-juice",
       "category": "drinks",
       "title": "Сок яблочный",
       "description": "Яблочный сок к обеду или полднику.",
       "assets": [
-        "11-apple-juice.png"
+        "assets/products/apple-juice.png"
       ],
       "variants": [
         {
@@ -470,12 +470,12 @@
       ]
     },
     {
-      "id": "12-sparkling-water.png",
+      "id": "sparkling-water",
       "category": "drinks",
       "title": "Вода газированная",
       "description": "Газированная вода к обеду и ужину.",
       "assets": [
-        "12-sparkling-water.png"
+        "assets/products/sparkling-water.png"
       ],
       "variants": [
         {
@@ -490,64 +490,64 @@
     {
       "id": "breakfast",
       "title": "К завтраку",
-      "asset": "col-breakfast",
+      "asset": "assets/collections/col-breakfast.png",
       "products": [
         "croissant",
         "coffee",
         "honey",
         "milk",
         "blueberry",
-        "06-yogurt.png",
-        "05-eggs.png"
+        "yogurt",
+        "eggs"
       ],
       "hero": {
-        "asset": "hero-breakfast",
+        "asset": "assets/covers/hero-breakfast.png",
         "title": "Доброе утро"
       }
     },
     {
       "id": "fresh",
       "title": "Свежий выбор",
-      "asset": "col-fresh",
+      "asset": "assets/collections/col-fresh.png",
       "products": [
         "blueberry",
         "pear",
-        "07-strawberry.png",
+        "strawberry",
         "cucumber",
         "banana",
-        "09-orange.png"
+        "orange"
       ],
       "hero": {
-        "asset": "hero-fresh",
+        "asset": "assets/covers/hero-fresh.png",
         "title": "Свежий выбор"
       }
     },
     {
       "id": "dinner",
       "title": "Ужин за полчаса",
-      "asset": "col-dinner",
+      "asset": "assets/collections/col-dinner.png",
       "products": [
         "chicken",
         "salmon",
         "potato",
         "lemon",
         "carrot",
-        "04-mozzarella.png"
+        "mozzarella"
       ],
       "hero": {
-        "asset": "hero-dinner",
+        "asset": "assets/covers/hero-dinner.png",
         "title": "Ужин за полчаса"
       }
     },
     {
       "id": "family",
       "title": "Для всей семьи",
-      "asset": "col-family",
+      "asset": "assets/collections/col-family.png",
       "products": [
-        "01-bread.png",
+        "bread",
         "milk",
-        "05-eggs.png",
-        "11-apple-juice.png",
+        "eggs",
+        "apple-juice",
         "banana",
         "chicken"
       ]
@@ -555,25 +555,25 @@
     {
       "id": "together",
       "title": "Выгодно вместе",
-      "asset": "col-together",
+      "asset": "assets/collections/col-together.png",
       "products": [
-        "02-baguette.png",
-        "03-cheese.png",
+        "baguette",
+        "cheese",
         "tomato",
-        "04-mozzarella.png",
-        "10-orange-juice.png"
+        "mozzarella",
+        "orange-juice"
       ]
     },
     {
       "id": "veg",
       "title": "Вкусные овощи",
-      "asset": "col-veg",
+      "asset": "assets/collections/col-veg.png",
       "products": [
         "tomato",
         "cucumber",
         "carrot",
         "potato",
-        "08-avocado.png"
+        "avocado"
       ]
     }
   ],
@@ -793,47 +793,55 @@
       "reply": "Спасибо за отзыв. Густой мёд удобно заранее достать из прохладного места."
     },
     {
-      "product": "01-bread.png",
+      "product": "bread",
       "author": "Лена Л.",
       "syntheticCustomerKey": "demo-presentation-buyer-1",
       "rating": 5,
       "comment": "Хорошо держит начинку, тосты не развалились."
     },
     {
-      "product": "01-bread.png",
+      "product": "bread",
       "author": "Миша В.",
       "syntheticCustomerKey": "demo-presentation-buyer-2",
       "rating": 5,
       "comment": "На второй день поджарили ломтики к супу."
     },
     {
-      "product": "01-bread.png",
+      "product": "bread",
       "author": "Саша К.",
       "syntheticCustomerKey": "demo-presentation-buyer-3",
       "rating": 4,
       "comment": "Корка плотная, резать лучше хлебным ножом."
     },
     {
-      "product": "07-strawberry.png",
+      "product": "strawberry",
       "author": "Лена Л.",
       "syntheticCustomerKey": "demo-presentation-buyer-1",
       "rating": 5,
       "comment": "Съели в тот же вечер, ягоды пахли клубникой."
     },
     {
-      "product": "07-strawberry.png",
+      "product": "strawberry",
       "author": "Миша В.",
       "syntheticCustomerKey": "demo-presentation-buyer-2",
       "rating": 5,
       "comment": "Нарезала в йогурт, несколько ягод оставила целыми."
     },
     {
-      "product": "07-strawberry.png",
+      "product": "strawberry",
       "author": "Саша К.",
       "syntheticCustomerKey": "demo-presentation-buyer-3",
       "rating": 4,
       "comment": "Попались и сладкие, и чуть кислые ягоды."
     }
   ],
-  "status": "editorial draft; not applied; asset identifiers are source names, not media keys; reviews require fulfilled synthetic order lines"
+  "status": "validated asset mapping; not applied; media keys and fulfilled order references are assigned by the application",
+  "mainCover": {
+    "background": "assets/covers/hero-main-background.png",
+    "composed": "assets/covers/hero-main-composed.png",
+    "text": {
+      "title": "Ваш любимый магазин",
+      "subtitle": "Меняйте фото и текст под свой магазин"
+    }
+  }
 }
