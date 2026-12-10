@@ -46,9 +46,13 @@ export async function checkChangedReceivingTime(page: Page) {
     await page.reload();
     await expect(page.getByText("Это время уже недоступно. Выберите другое", { exact: true })).toBeVisible();
     await expect(page.locator(".c34-time .c34-choices")).toHaveCount(0);
-    const cart = await page.request.get("/api/receiving?shop=test2");
-    expect(cart.ok()).toBe(true);
-    expect(await cart.json()).toMatchObject({ time: null });
+    await expect
+      .poll(async () => {
+        const cart = await page.request.get("/api/receiving?shop=test2");
+        expect(cart.ok()).toBe(true);
+        return (await cart.json()).time;
+      })
+      .toBeNull();
     await page.unroute(availability);
   });
 }

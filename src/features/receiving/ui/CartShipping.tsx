@@ -94,6 +94,9 @@ export function CartShippingView({
           ))}
       </div>
       {!data.acceptingOrders && <p role="status">{data.closedMessage ?? "Магазин временно не принимает заказы"}</p>}
+      {data.acceptingOrders && !data.delivery && !data.pickup && (
+        <p className="c34-warning">Сейчас нет доступных способов получения</p>
+      )}
     </Card>
   );
 }
