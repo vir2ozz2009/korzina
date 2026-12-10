@@ -193,7 +193,7 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
       await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
     });
     await test.step("Блок 8 §12.7 · витрина внутри кабинета и возврат", async () => {
-      const open = cabinet.getByRole("button", { name: "Открыть витрину как покупатель", exact: true });
+      const open = cabinet.getByRole("button", { name: /^Открыть витрину как покупатель:/ });
       await expect(open).toBeVisible();
       await cabinet.screenshot({ path: "test-results/seller-storefront-390.png", animations: "disabled" });
       await open.click();
