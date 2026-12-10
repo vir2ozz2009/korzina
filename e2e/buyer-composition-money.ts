@@ -68,9 +68,7 @@ export async function checkBuyerCompositionMoney(browser: Browser, baseURL: stri
     await expect(topUp).toBeVisible();
     await expect(topUp.getByRole("button", { name: "Прикрепить чек", exact: true })).toBeVisible();
     await topUp.getByRole("button", { name: "К заказу", exact: true }).click();
-    await expect(
-      page.getByText(`Нужно доплатить ${formatMinor(unit, original.currency)}`, { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(`К доплате ${formatMinor(unit, original.currency)}`, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
     await page.getByRole("button", { name: "Уменьшить количество", exact: true }).click();
     await page.getByRole("button", { name: "Уменьшить количество", exact: true }).click();

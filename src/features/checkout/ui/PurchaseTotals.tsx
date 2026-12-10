@@ -103,7 +103,7 @@ export function PurchaseTotals({
         </div>
       )}
       {delivery && (
-        <div className="r1-money">
+        <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
           <span>{courier && !free && !lateCost ? "Оплата курьеру" : "Доставка"}</span>
           <span className="text-right">
             {free ? "Бесплатно" : lateCost ? "Согласуем после заказа" : amount(fee ?? 0)}
@@ -111,7 +111,7 @@ export function PurchaseTotals({
         </div>
       )}
       <Divider />
-      <div className="r1-money">
+      <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
         <span className="text-label">{done ? "Сумма заказа" : "К оплате"}</span>
         <strong className="text-title-3">{amount(totalMinor)}</strong>
       </div>

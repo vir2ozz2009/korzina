@@ -139,7 +139,7 @@ export function TimeControls({
         </p>
       )}
       {editable && !active && !compositionPending && (
-        <Button full variant="secondary" className={store ? undefined : "r1-white-button"} onClick={show}>
+        <Button full variant="secondary" className={store ? undefined : "bg-card!"} onClick={show}>
           {store ? "Изменить время" : "Попросить другое время"}
         </Button>
       )}

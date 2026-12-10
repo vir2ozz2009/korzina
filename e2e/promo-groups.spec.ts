@@ -175,7 +175,7 @@ async function screenshot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), animations: "disabled", fullPage: true });
 }
-const total = (page: Page) => page.getByText("Итого", { exact: true }).locator("..");
+const total = (page: Page) => page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
 const money = (value: number) => new RegExp(value.toLocaleString("ru-RU").replace(/\s/gu, "\\s"));
 
 for (const width of [360, 390]) {

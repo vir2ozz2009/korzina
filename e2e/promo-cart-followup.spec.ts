@@ -72,7 +72,7 @@ async function openExample(page: Page, confirmed: boolean) {
   await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
 }
 
-const totals = (page: Page) => page.getByText("Итого", { exact: true }).locator("..");
+const totals = (page: Page) => page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
 const signIn = (page: Page) =>
   page
     .getByRole("region", { name: "Вход в магазин", exact: true })

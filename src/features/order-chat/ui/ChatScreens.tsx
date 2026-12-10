@@ -1,10 +1,8 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Header } from "../../../app/shell/Header";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
-import { Screen } from "../../../app/shell/Screen";
-import { calendarDate, formatChatDate, shopDateTime, shopDayStart } from "../../../shared/datetime";
+import { formatChatDate, shopDateTime } from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch, shopKey, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
@@ -18,34 +16,10 @@ import { useChatHistory, useChatList, useReadChat } from "../api";
 import { ChatComposer } from "./ChatComposer";
 import { BalanceCard, eventLabel } from "./ChatEvent";
 import { ChatPhoto } from "./ChatPhoto";
+import { useInboxDate } from "./useInboxDate";
 
 const needsLogin = (error: unknown) => error instanceof HttpError && error.code === "AUTH_REQUIRED";
-
-function messageIcon() {
-  return <MessageCircle size={48} aria-hidden />;
-}
-
-function useInboxDate(timeZone: string, buyer: boolean) {
-  const [today, setToday] = useState(() => shopDateTime(Date.now(), timeZone).date);
-  useEffect(() => {
-    if (!buyer) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const update = () => {
-      clearTimeout(timer);
-      const now = Date.now();
-      const day = shopDateTime(now, timeZone).date;
-      setToday(day);
-      timer = setTimeout(update, Math.max(1, shopDayStart(calendarDate(day, 1), timeZone) - now));
-    };
-    update();
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, [timeZone, buyer]);
-  return today;
-}
+const messageIcon = <MessageCircle size={48} aria-hidden />;
 
 function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
   const [open, setOpen] = useState(false);
@@ -53,7 +27,7 @@ function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
     <>
       <EmptyState
         title={seller ? "Войдите, чтобы открыть переписку" : "Войдите, чтобы читать сообщения"}
-        icon={seller ? undefined : messageIcon()}
+        icon={seller ? undefined : messageIcon}
         action="Войти"
         onAction={() => setOpen(true)}
       />
@@ -68,23 +42,6 @@ function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
   );
 }
 
-export function BuyerInbox() {
-  return (
-    <Screen template="list" header={<Header title="Сообщения" />} contentClassName="r1-inbox">
-      <ChatInbox />
-    </Screen>
-  );
-}
-export function BuyerChatScreen() {
-  const path = useRouterState({ select: (state) => state.location.pathname });
-  const number = Number(path.split("/").at(-2));
-  return (
-    <Screen template="feedback" header={<Header title="Чат с магазином" />} contentClassName="r1-chat">
-      <ChatThread key={number} number={number} />
-    </Screen>
-  );
-}
-
 export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; timeZone?: string }) {
   const navigate = useNavigate();
   const query = useChatList(store);
@@ -95,7 +52,7 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
       <div role="alert">
         <EmptyState
           title="Не удалось загрузить сообщения"
-          icon={messageIcon()}
+          icon={messageIcon}
           action="Повторить"
           onAction={() => void query.refetch()}
         />
@@ -156,7 +113,7 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
         ) : (
           <EmptyState
             title={store ? "Переписок пока нет" : "Сообщений пока нет"}
-            icon={store ? undefined : messageIcon()}
+            icon={store ? undefined : messageIcon}
             description="Написать магазину можно из карточки заказа."
           />
         );
@@ -231,7 +188,7 @@ export function ChatThread({
               </Button>
             )}
             {history.isFetchNextPageError && <p role="alert">Не удалось загрузить предыдущие сообщения</p>}
-            {!entries.length && <EmptyState title="Сообщений пока нет" icon={store ? undefined : messageIcon()} />}
+            {!entries.length && <EmptyState title="Сообщений пока нет" icon={store ? undefined : messageIcon} />}
             <ol aria-label="История переписки" className="space-y-3">
               {entries.map((entry) => (
                 <li

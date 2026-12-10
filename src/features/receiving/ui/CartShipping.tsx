@@ -129,6 +129,8 @@ export function CartShippingView({
       ? "Условия доставки уточняются"
       : "Адрес доставки"
     : "Нужно проверить адрес";
+  const courier =
+    data.availability?.mode === "delivery" && data.availability.available && data.availability.payee === "courier";
   const methods = [
     {
       enabled: !!data.delivery,
@@ -191,7 +193,9 @@ export function CartShippingView({
           title={address?.address || "Укажите адрес доставки"}
           subtitle={
             address
-              ? [address.apartment && `кв. ${address.apartment}`, addressStatus].filter(Boolean).join(" · ")
+              ? [address.apartment && `кв. ${address.apartment}`, addressStatus, courier && "Оплата курьеру"]
+                  .filter(Boolean)
+                  .join(" · ")
               : undefined
           }
           icon={<MapPin size={22} className="text-primary-text" aria-hidden />}

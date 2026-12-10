@@ -1,4 +1,4 @@
-import { ChevronRight, MessageCircle } from "lucide-react";
+import { ChevronRight, MessageCircle, X } from "lucide-react";
 import { Screen } from "../../../app/shell/Screen";
 import type { CartLine } from "../../../shared/contracts/cart";
 import { favoriteLine } from "../../../shared/favorite-line";
@@ -44,6 +44,7 @@ export function CartView({
   after,
   footer,
 }: CartViewProps) {
+  const sellerPreview = personalOffersEnabled === false && !onMessages;
   const details = useCartDetails(cart);
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
@@ -139,10 +140,16 @@ export function CartView({
             onBack={back}
             telegram={!!window.Telegram?.WebApp}
             actions={
-              onMessages && (
-                <IconButton aria-label="Сообщения" onClick={onMessages}>
-                  <MessageCircle size={22} aria-hidden />
+              sellerPreview ? (
+                <IconButton aria-label="Закрыть корзину" className="text-muted-foreground" onClick={back}>
+                  <X size={22} aria-hidden />
                 </IconButton>
+              ) : (
+                onMessages && (
+                  <IconButton aria-label="Сообщения" onClick={onMessages}>
+                    <MessageCircle size={22} aria-hidden />
+                  </IconButton>
+                )
               )
             }
           />
@@ -209,7 +216,7 @@ export function CartView({
                 <strong className="text-status-success-foreground">−{formatMinor(-item.amount, currency)}</strong>
               </div>
             ))}
-            <CartDeliveryTotals {...{ cart, currency, method, shipping, total }} />
+            <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
             {total && cashbackEarnVisible && cart.cashback?.status === "active" && !cart.cashback.spendMinor && (
               <BuyerCashbackSummary cashback={cart.cashback} currency={currency} />
             )}

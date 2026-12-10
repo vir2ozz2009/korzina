@@ -39,7 +39,7 @@ export function BuyerCashbackSummary({
       aria-label="Кэшбэк заказа"
       className="r1-cash-preview flex min-w-0 items-start gap-2.5 text-caption text-muted-foreground"
     >
-      <Coins size={22} className="shrink-0 text-primary-text" aria-hidden />
+      <Coins size={22} className="shrink-0 -scale-x-100 text-primary-text" aria-hidden />
       <div>
         {descriptions.map((line) => (
           <p key={line}>{line}</p>

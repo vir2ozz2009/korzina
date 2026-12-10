@@ -101,13 +101,13 @@ const buyerChatList = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chats",
   staticData: { template: "list", transition: "push", title: "Сообщения" },
-  component: lazyRouteComponent(() => import("../features/order-chat/ui/ChatScreens"), "BuyerInbox"),
+  component: lazyRouteComponent(() => import("../features/order-chat/ui/BuyerChats"), "BuyerInbox"),
 });
 const buyerChat = createRoute({
   getParentRoute: () => rootRoute,
   path: "/orders/$number/chat",
   staticData: { template: "feedback", transition: "push", title: "Чат с магазином" },
-  component: lazyRouteComponent(() => import("../features/order-chat/ui/ChatScreens"), "BuyerChatScreen"),
+  component: lazyRouteComponent(() => import("../features/order-chat/ui/BuyerChats"), "BuyerChatScreen"),
 });
 const favorites = createRoute({
   getParentRoute: () => rootRoute,

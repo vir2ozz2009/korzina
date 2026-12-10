@@ -234,15 +234,15 @@ export async function checkDelivery(page: Page, store = "test2") {
     });
   });
   await page.goto(`/cart?shop=${store}`);
-  await expect(page.getByText("Доставка бесплатно от суммы заказа", { exact: true })).toBeVisible();
+  await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Удалить Огурцы", exact: true }).click();
   await expect(page.getByText(/До бесплатной доставки ещё/)).toContainText(/50/);
-  await expect(page.getByText("Итого", { exact: true }).locator("..")).toContainText(/670/);
+  await expect(page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..")).toContainText(/670/);
   await page.getByRole("button", { name: "Промокод", exact: true }).click();
   const codeDialog = page.getByRole("dialog");
   await codeDialog.getByLabel("Промокод", { exact: true }).fill("SHIP");
   await codeDialog.getByRole("button", { name: "Применить", exact: true }).click();
-  await expect(page.getByText("Доставка бесплатно по промокоду", { exact: true })).toBeVisible();
+  await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await expect(page.getByText(/До бесплатной доставки ещё/)).toHaveCount(0);
   await checkDeliveryLayout(page);
   await checkDeliveryOrders(page, store);

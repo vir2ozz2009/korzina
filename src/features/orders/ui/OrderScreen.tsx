@@ -135,6 +135,11 @@ export function OrderScreen() {
               {order.receiving.mode === "delivery" ? "Доставка" : "Самовывоз"}
             </h2>
             {address && <p className="text-meta wrap-anywhere">{address}</p>}
+            {order.fulfillment.mode === "delivery" &&
+              order.fulfillment.payee === "courier" &&
+              (order.fulfillment.feeMinor === null || order.fulfillment.unverified) && (
+                <p className="text-meta">Оплата курьеру</p>
+              )}
             <p className="flex items-start gap-2.5">
               <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
               <span>{order.time ? formatBuyerReceivingTime(order.time) : receivingTimeAfterOrder}</span>
@@ -202,7 +207,7 @@ export function OrderScreen() {
             <Button
               full
               variant="secondary"
-              className="r1-white-button"
+              className="bg-card!"
               onClick={() =>
                 void navigate({
                   to: "/orders/$number/chat",

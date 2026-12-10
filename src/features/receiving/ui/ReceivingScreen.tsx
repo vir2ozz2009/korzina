@@ -117,6 +117,11 @@ export function ReceivingScreen() {
   const timeSelection = useReceivingTime(data);
   const selection = data?.receiving;
   const address = selection?.mode === "delivery" ? selection : undefined;
+  const courier =
+    data?.availability?.mode === "delivery" &&
+    data.availability.available &&
+    data.availability.payee === "courier" &&
+    (data.availability.feeMinor === null || data.availability.unverified);
   const commentTitle = address ? "Комментарий курьеру" : "Комментарий магазину";
   const back = () => void navigate({ to: "/cart", search: (previous) => ({ shop: previous.shop }) });
   if ((!selection && data) || (contact.data && !contact.data.phone && !contact.data.telegramLinked))
@@ -134,6 +139,7 @@ export function ReceivingScreen() {
         <>
           <ListItem
             title={address ? "Доставка" : "Самовывоз"}
+            description={courier ? "Оплата курьеру" : undefined}
             subtitle={address?.address ?? (data.pickup ? `${data.pickup.address} · ${data.pickup.hours}` : undefined)}
             icon={
               address ? (

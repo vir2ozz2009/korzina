@@ -77,7 +77,7 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
   await expect(dialog).toHaveCount(0);
   await expect(applied).toBeFocused();
   await expect(page.getByText("Учебная скидка")).toBeVisible();
-  const total = page.getByText("Итого", { exact: true }).locator("..");
+  const total = page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
   await expect(total).toContainText(/44\D000/);
   await page.screenshot({ path: "test-results/promo-M4-mini-app-390.png", animations: "disabled" });
   const plus = page.getByRole("button", { name: "Увеличить количество" });

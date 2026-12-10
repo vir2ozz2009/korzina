@@ -118,7 +118,7 @@ export function ReceivingContinue({
               (!delivery.unverified && delivery.feeMinor !== null && fee === 0);
             const late = !free && (fee === null || delivery.unverified);
             return (
-              <div className="r1-money">
+              <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
                 <span>{courier && !free && !late ? "Оплата курьеру" : "Доставка"}</span>
                 <span className="text-right">
                   {free ? "Бесплатно" : late ? "Согласуем после заказа" : formatMinor(fee ?? 0, total.currency)}
@@ -127,7 +127,7 @@ export function ReceivingContinue({
             );
           })()}
         {data.availability.mode === "delivery" && <Divider />}
-        <div className="r1-money">
+        <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
           <span className="text-label">К оплате</span>
           <strong className="text-title-3">{formatMinor(total.totalMinor, total.currency)}</strong>
         </div>

@@ -157,7 +157,7 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     await page.clock.setFixedTime(now);
     await page.goto(`/orders/${order.number}?shop=test2`);
     await expect(page.getByRole("heading", { name: "Выдан", exact: true })).toBeVisible();
-    await expect(page.getByText(receiving, { exact: false })).toBeVisible();
+    await expect(page.getByText(receiving.replace(/^(Сегодня|Завтра), /, ""), { exact: false })).toBeVisible();
     await page.clock.setFixedTime(Date.now());
     const debt = await placePickup(page.request, false);
     await cabinet.goto(`/seller/orders/${debt.number}?store=test2&shop=test2`);
@@ -177,7 +177,7 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     await page.getByRole("button", { name: /Доплатите/ }).click();
     await expect(page).toHaveURL(new RegExp(`/orders/${debt.number}\\?shop=test2$`));
     await expect(page.getByRole("heading", { name: "Выдан", exact: true })).toBeVisible();
-    await expect(page.getByText(/^Нужно доплатить /)).toBeVisible();
+    await expect(page.getByText(/^К доплате /)).toBeVisible();
     const cabinetPath = "/seller?store=test2";
     const storefront = new URL("/?shop=test2", baseURL).href;
     await test.step("Блок 5 §13.3 · единый публичный адрес витрины", async () => {

@@ -14,7 +14,7 @@ import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { BuyerCashbackSummary } from "../../cashback";
 import { useOrder } from "../api";
 import { clearDoneAnimation, hasDoneAnimation, readOrderNumber } from "../session";
-import "./done.css";
+import { animateDone } from "./animate-done";
 
 const plural = new Intl.PluralRules("ru");
 function quantityLabel(count: number) {
@@ -37,6 +37,7 @@ function DoneOrder({ number }: { number?: number }) {
   const order = inaccessible ? undefined : query.data;
   const ready = !!order;
   const [animate] = useState(() => number !== undefined && hasDoneAnimation(number));
+  const skin = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (number !== undefined && ready) {
@@ -44,6 +45,9 @@ function DoneOrder({ number }: { number?: number }) {
       heading.current?.focus({ preventScroll: true });
     }
   }, [number, ready]);
+  useEffect(() => {
+    if (animate && ready && skin.current) return animateDone(skin.current);
+  }, [animate, ready]);
   const home = () => void navigate({ to: "/", search: keepShop, replace: true });
   const open = () => {
     if (order)
@@ -66,11 +70,15 @@ function DoneOrder({ number }: { number?: number }) {
         ? order.fulfillment.pickup.address
         : undefined;
   return (
-    <section className="r1-done-shell">
-      <main id="screen-content" tabIndex={-1} className="r1-done-content">
+    <section className="r1-done-shell flex h-[calc(var(--app-height)-var(--safe-top)-var(--safe-bottom))] min-h-0 flex-col">
+      <main
+        id="screen-content"
+        tabIndex={-1}
+        className="r1-done-content min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--page-x) pt-8 pb-6"
+      >
         {order ? (
-          <section className={`r1-done ${animate ? "r1-done-animate" : ""}`}>
-            <div className="r1-done-check" aria-hidden="true">
+          <section ref={skin} className={`r1-done grid gap-5 ${animate ? "r1-done-animate" : ""}`}>
+            <div className="r1-done-check flex w-full justify-center text-primary-text" aria-hidden="true">
               <svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88" fill="none">
                 <circle
                   className="r1-check-circle"
@@ -80,6 +88,7 @@ function DoneOrder({ number }: { number?: number }) {
                   stroke="currentColor"
                   strokeWidth="4"
                   pathLength="1"
+                  transform="rotate(-90 44 44)"
                 />
                 <path
                   className="r1-check-tick"
@@ -93,12 +102,15 @@ function DoneOrder({ number }: { number?: number }) {
               </svg>
             </div>
             {!!order.lines.length && (
-              <div className="r1-done-photos" role="img" aria-label={quantityLabel(order.lines.length)}>
-                {order.lines.slice(0, 3).map((line, i) => (
+              <div
+                className="r1-done-photos flex min-h-12 items-center justify-center pl-2.5"
+                role="img"
+                aria-label={quantityLabel(order.lines.length)}
+              >
+                {order.lines.slice(0, 3).map((line) => (
                   <span
                     key={line.lineId ?? line.variantId}
-                    className="r1-done-photo"
-                    style={{ animationDelay: `${0.8 + i * 0.1}s` }}
+                    className="r1-done-photo -ml-2.5 flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-card bg-card text-muted-foreground"
                     aria-hidden
                   >
                     <ProductImage
@@ -112,18 +124,21 @@ function DoneOrder({ number }: { number?: number }) {
                   </span>
                 ))}
                 {order.lines.length > 3 && (
-                  <span className="r1-done-photo r1-done-more" style={{ animationDelay: "1.1s" }} aria-hidden>
+                  <span
+                    className="r1-done-photo r1-done-more -ml-2.5 flex size-12 shrink-0 items-center justify-center rounded-md border-2 border-card bg-secondary text-label text-muted-foreground"
+                    aria-hidden
+                  >
                     +{order.lines.length - 3}
                   </span>
                 )}
               </div>
             )}
-            <div className="r1-done-intro">
-              <h1 ref={heading} tabIndex={-1} className="text-title-1" aria-live="polite">
-                Заказ №{order.number} оформлен
+            <div className="r1-done-intro grid min-w-0 gap-2 text-center">
+              <h1 ref={heading} tabIndex={-1} className="text-title-1 focus:outline-none" aria-live="polite">
+                {`Заказ №${order.number} оформлен`}
               </h1>
-              <p className="r1-done-payment text-meta text-muted-foreground">
-                <Wallet size={22} aria-hidden />
+              <p className="r1-done-payment flex min-w-0 items-start justify-center gap-2 text-meta text-muted-foreground">
+                <Wallet size={22} className="shrink-0 text-primary-text" aria-hidden />
                 <span>
                   {order.totalMinor === 0
                     ? "Оплата не требуется"
@@ -133,22 +148,26 @@ function DoneOrder({ number }: { number?: number }) {
                 </span>
               </p>
             </div>
-            <div className="r1-done-details">
+            <div className="r1-done-details grid min-w-0 gap-3">
               <Card>
                 {address && (
-                  <div className="r1-icon-line">
-                    {pickup ? <Store size={22} aria-hidden /> : <Truck size={22} aria-hidden />}
+                  <div className="r1-icon-line flex min-w-0 items-start gap-2.5 [&>p]:min-w-0 [&>p]:wrap-anywhere">
+                    {pickup ? (
+                      <Store size={22} className="shrink-0 text-primary-text" aria-hidden />
+                    ) : (
+                      <Truck size={22} className="shrink-0 text-primary-text" aria-hidden />
+                    )}
                     <p className="text-meta">{address}</p>
                   </div>
                 )}
-                <div className="r1-icon-line">
-                  <Clock3 size={22} aria-hidden />
+                <div className="r1-icon-line flex min-w-0 items-start gap-2.5 [&>p]:min-w-0 [&>p]:wrap-anywhere">
+                  <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
                   <p className="text-meta">
                     {order.time ? formatBuyerReceivingTime(order.time) : receivingTimeAfterOrder}
                   </p>
                 </div>
                 <Divider />
-                <div className="r1-money text-title-3">
+                <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere text-title-3">
                   <span>Сумма заказа</span>
                   <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
                 </div>
@@ -157,9 +176,9 @@ function DoneOrder({ number }: { number?: number }) {
                 )}
               </Card>
               {transfer && (transfer.credentialsChanged || transfer.differenceMinor !== 0) && (
-                <Card className="r1-transfer-notice">
-                  <div className="r1-icon-line">
-                    <Info size={22} aria-hidden />
+                <Card className="r1-transfer-notice bg-primary-soft!">
+                  <div className="r1-icon-line flex min-w-0 items-start gap-2.5 [&>p]:min-w-0 [&>p]:wrap-anywhere">
+                    <Info size={22} className="shrink-0 text-primary-text" aria-hidden />
                     <div className="space-y-2">
                       {transfer.differenceMinor !== 0 && (
                         <p className="text-label">
@@ -194,13 +213,13 @@ function DoneOrder({ number }: { number?: number }) {
         )}
       </main>
       {!pending && (
-        <div className="r1-done-actions">
+        <div className="r1-done-actions mx-(--page-x) mb-3 grid shrink-0 gap-2 [&_button]:whitespace-normal [&_button]:shadow-float">
           {order && (
             <Button full size="lg" onClick={open}>
               Открыть заказ
             </Button>
           )}
-          <Button full size="lg" variant="secondary" className="r1-white-button" onClick={home}>
+          <Button full size="lg" variant="secondary" className="bg-card!" onClick={home}>
             К покупкам
           </Button>
         </div>
