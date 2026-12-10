@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Share2 } from "lucide-react";
 import { useState } from "react";
+import { bootstrap } from "../../../app/bootstrap";
 import { Header } from "../../../app/shell/Header";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { ProductTemplate } from "../../../app/templates/ProductTemplate";
@@ -41,7 +42,7 @@ export function ProductScreen() {
   const value = cart.query.data?.lines.find((line) => line.variantId === variant?.id)?.quantity ?? 0;
   const name = data?.name ?? "Товар";
   const unavailable = query.error instanceof HttpError && query.error.status === 404;
-  const title = data ? "Korzina" : name;
+  const title = bootstrap?.name ?? "";
   const details = data?.description.trim();
   const hasDetails = details || data?.ingredients?.trim() || data?.storageNotes?.trim();
   const selectedPhoto = variant?.photoId ? data?.images.findIndex((image) => image.id === variant.photoId) : undefined;

@@ -8,6 +8,7 @@ import { Sheet } from "../../../ui/Sheet";
 import { useCashbackCart } from "../api";
 import { type CashbackAttempt, readCashbackAttempt, storeCashbackAttempt } from "../session";
 import { CashbackAmountSheet } from "./CashbackAmountSheet";
+import { CashbackRules } from "./CashbackRules";
 import { CashbackSection } from "./CashbackSection";
 
 export function CartCashback({
@@ -106,6 +107,7 @@ export function CartCashback({
           )
         }
       />
+      <CashbackRules />
       {attempt && !mutation.isPending && (
         <div role="status" className="space-y-2">
           <p>Не удалось подтвердить результат.</p>

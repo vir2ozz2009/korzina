@@ -30,8 +30,9 @@ export function Header({
 }) {
   const back = useBack();
   const root = useRouterState({ select: (state) => state.matches.at(-1)?.staticData.root ?? false });
+  const seller = useRouterState({ select: (state) => state.location.pathname.startsWith("/seller") });
   return (
-    <div className="[&_header]:h-(--screen-header-height)">
+    <div className="r1-header [&_header]:h-(--screen-header-height)">
       <KitHeader
         title={title}
         titleClassName={titleClassName}
@@ -41,7 +42,7 @@ export function Header({
           <>
             {extraActions}
             {actions ??
-              (!catalog && sellerShop !== null && (
+              (!catalog && seller && sellerShop !== null && (
                 <a
                   href={sellerShop?.storefrontUrl ?? "/"}
                   className="flex size-11 shrink-0 items-center justify-center"

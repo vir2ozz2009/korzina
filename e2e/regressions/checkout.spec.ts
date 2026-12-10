@@ -50,9 +50,22 @@ for (const payment of ["cash", "transfer"] as const) {
         const order = await orderFromPayment(page, payment);
         rememberOrder(order.number);
         const heading = page.getByRole("heading", { name: `Заказ №${order.number}`, exact: true });
-        await expect(heading).toBeVisible();
-        await expect(page.getByText("Заказ сохранён")).toBeVisible();
-        await expect(page.getByText(payment === "cash" ? /Оплатите.*при получении/ : /Чек отправлен/)).toBeVisible();
+        const success = page.getByRole("heading", { name: `Заказ №${order.number} оформлен`, exact: true });
+        await expect(success).toBeFocused();
+        await expect(page.locator(".r1-done-animate")).toHaveCount(1);
+        await expect(page.getByRole("button", { name: "Назад", exact: true })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Открыть заказ", exact: true })).toBeEnabled();
+        await expect(
+          page.getByText(payment === "cash" ? "Оплата наличными при получении" : /Чек отправлен/),
+        ).toBeVisible();
+        if (payment === "cash") {
+          const successUrl = page.url();
+          await page.goBack();
+          await expect(page).toHaveURL(/\/\?shop=/);
+          await page.goto(successUrl);
+          await expect(success).toBeVisible();
+          await expect(page.locator(".r1-done-animate")).toHaveCount(0);
+        }
         await page.getByRole("button", { name: "Открыть заказ", exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/orders/${order.number}\\?shop=`));
         await page.reload();

@@ -47,7 +47,7 @@ export function FavoriteTermsSheet({
           <p>Программа отключена</p>
         ) : (
           <>
-            <Conditions {...terms} terms={terms.program} />
+            <Conditions buyer {...terms} terms={terms.program} />
             <p>
               Скидка на один выбранный товар. На одну единицу применяется одна товарная скидка — наиболее выгодная
               допустимая.

@@ -10,3 +10,8 @@ export function deliveryBenefitLabel(benefit: DeliveryBenefit | undefined) {
       ? "Доставка бесплатно по промокоду"
       : "Доставка бесплатно от суммы заказа";
 }
+
+// Presentation only: a reserved benefit has the same buyer label as an applied one.
+export function hasFreeDeliveryBenefit(benefit: DeliveryBenefit | undefined) {
+  return benefit?.state === "reserved" || benefit?.state === "applied";
+}

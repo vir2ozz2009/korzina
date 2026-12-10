@@ -8,12 +8,13 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   await page.goto("/cart?shop=test2");
   const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
   await expect(cashback.getByRole("switch", { name: /Списать 200/u })).not.toBeChecked();
-  await expect(cashback.getByText(/Начислим 75/u)).toBeVisible();
+  const accrual = page.getByRole("region", { name: "Кэшбэк заказа" });
+  await expect(accrual.getByText(/Кэшбэк за заказ \+75/u)).toBeVisible();
   await cashback.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.screenshot({ path: ".artifacts/cashback-buyer/cart-off-390.png", animations: "disabled" });
   await cashback.getByRole("switch").click();
-  await expect(cashback.getByText(/Начислим/u)).toHaveCount(0);
+  await expect(accrual).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Оформить заказ · 1\s?300/u })).toBeVisible();
   await cashback.getByRole("button", { name: "Изменить сумму" }).click();
   await page.getByRole("textbox", { name: "Списать кэшбэк" }).fill("125,50");
@@ -81,7 +82,7 @@ test("13.2 profile history paginates and returns from the buyer's order to the s
     .last()
     .click();
   await expect(page.getByRole("heading", { name: /Заказ №/u })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Кэшбэк заказа" }).getByText(/Начислено 75/u)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Кэшбэк заказа" }).getByText(/Кэшбэк начислен 75/u)).toBeVisible();
   await page.screenshot({ path: ".artifacts/cashback-buyer/order-390.png", animations: "disabled", fullPage: true });
   await page.getByRole("button", { name: "Назад", exact: true }).click();
   await expect(page.getByRole("button", { name: /Начислено за заказ/u })).toHaveCount(12);

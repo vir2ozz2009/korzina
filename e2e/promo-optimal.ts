@@ -3,7 +3,7 @@ import { type Candidate, calculatePromo, promoLabel } from "../server/modules/pr
 import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 
-const total = (page: Page) => page.getByText("Итого", { exact: true }).locator("..");
+const total = (page: Page) => page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
 const money = (value: number) => String(value);
 const item: CartLine = {
   variantId: "a",

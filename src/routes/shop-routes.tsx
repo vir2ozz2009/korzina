@@ -61,7 +61,7 @@ const done = createRoute({
   validateSearch: (search: Record<string, unknown>): { order?: number } => ({
     order: Number.isSafeInteger(Number(search.order)) && Number(search.order) > 0 ? Number(search.order) : undefined,
   }),
-  staticData: { template: "feedback", transition: "push", title: "Готово" },
+  staticData: { template: "feedback", transition: "push", title: "Заказ оформлен" },
   component: lazyRouteComponent(() => import("../features/checkout/ui/DoneScreen"), "DoneScreen"),
 });
 const orderHistory = createRoute({
@@ -100,14 +100,14 @@ const buyerChanges = createRoute({
 const buyerChatList = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chats",
-  staticData: { template: "list", transition: "push", title: "Переписки" },
-  component: lazyRouteComponent(() => import("../features/order-chat/ui/ChatScreens"), "BuyerInbox"),
+  staticData: { template: "list", transition: "push", title: "Сообщения" },
+  component: lazyRouteComponent(() => import("../features/order-chat/ui/BuyerChats"), "BuyerInbox"),
 });
 const buyerChat = createRoute({
   getParentRoute: () => rootRoute,
   path: "/orders/$number/chat",
   staticData: { template: "feedback", transition: "push", title: "Чат с магазином" },
-  component: lazyRouteComponent(() => import("../features/order-chat/ui/ChatScreens"), "BuyerChatScreen"),
+  component: lazyRouteComponent(() => import("../features/order-chat/ui/BuyerChats"), "BuyerChatScreen"),
 });
 const favorites = createRoute({
   getParentRoute: () => rootRoute,

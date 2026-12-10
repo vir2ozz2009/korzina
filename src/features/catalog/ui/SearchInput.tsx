@@ -32,7 +32,7 @@ export function SearchInput({
   }, []);
   return (
     <form
-      className="flex min-h-11 items-center rounded-xl bg-card p-1"
+      className="r1-search flex min-h-11 items-center rounded-xl bg-card p-1 -outline-offset-0.5 focus-within:outline-2 focus-within:outline-ring has-[textarea[aria-invalid=true]]:focus-within:outline-status-danger-foreground"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -48,7 +48,7 @@ export function SearchInput({
         rows={Math.min(3, query.split("\n").length)}
         aria-invalid={invalid || undefined}
         enterKeyHint="search"
-        className="max-h-[4.5em] min-w-0 grow resize-none bg-transparent text-body-lg font-normal focus-visible:outline-muted-foreground aria-invalid:focus-visible:outline-status-danger-foreground [field-sizing:content]"
+        className="max-h-[4.5em] min-w-0 grow resize-none bg-transparent text-body-lg font-normal focus:outline-none [field-sizing:content]"
         placeholder="Товар, список или блюдо"
         value={query}
         onChange={(event) => onChange(event.target.value)}

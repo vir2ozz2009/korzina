@@ -1,4 +1,4 @@
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, MessageCircle, X } from "lucide-react";
 import { Screen } from "../../../app/shell/Screen";
 import type { CartLine } from "../../../shared/contracts/cart";
 import { favoriteLine } from "../../../shared/favorite-line";
@@ -28,6 +28,7 @@ export function CartView({
   openLine,
   back,
   onEmpty,
+  onMessages,
   shipping,
   method,
   total,
@@ -38,9 +39,11 @@ export function CartView({
   before,
   favorite,
   cashback,
+  cashbackSummary,
   after,
   footer,
 }: CartViewProps) {
+  const sellerPreview = personalOffersEnabled === false && !onMessages;
   const details = useCartDetails(cart);
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
@@ -127,16 +130,26 @@ export function CartView({
   return (
     <Screen
       template="checkout"
+      contentClassName="r1-cart"
       header={
-        <div className="bg-background px-3 pt-3 [&_header]:rounded-xl">
+        <div className="r1-header r1-cart-header bg-background px-3 pt-3 [&_header]:rounded-xl">
           <Header
             title="Корзина"
             headingLevel={1}
             onBack={back}
+            telegram={!!window.Telegram?.WebApp}
             actions={
-              <IconButton aria-label="Закрыть корзину" className="text-muted-foreground" onClick={back}>
-                <X size={22} />
-              </IconButton>
+              sellerPreview ? (
+                <IconButton aria-label="Закрыть корзину" className="text-muted-foreground" onClick={back}>
+                  <X size={22} aria-hidden />
+                </IconButton>
+              ) : (
+                onMessages && (
+                  <IconButton aria-label="Сообщения" onClick={onMessages}>
+                    <MessageCircle size={22} aria-hidden />
+                  </IconButton>
+                )
+              )
             }
           />
         </div>
@@ -167,7 +180,7 @@ export function CartView({
             )}
           </Card>
           {regular}
-          <Card role="region" aria-label="Итог заказа">
+          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
             <CartGroupPromos
               cart={cart}
               currency={currency}
@@ -202,7 +215,8 @@ export function CartView({
                 <strong className="text-status-success-foreground">−{formatMinor(-item.amount, currency)}</strong>
               </div>
             ))}
-            <CartDeliveryTotals {...{ cart, currency, method, shipping, total }} />
+            <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
+            {cashbackSummary}
           </Card>
           {unavailable.length > 0 && (
             <Card size="lg">

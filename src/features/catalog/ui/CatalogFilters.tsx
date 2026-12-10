@@ -1,9 +1,12 @@
+import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
+import { Checkbox } from "../../../ui/Checkbox";
 import { Chip } from "../../../ui/Chip";
 import { Input } from "../../../ui/Input";
+import { Radio } from "../../../ui/Radio";
 import { Sheet } from "../../../ui/Sheet";
 
 const sortOptions = [
@@ -72,13 +75,14 @@ export function CatalogFilters({
   return (
     <>
       <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={open}>
-            Фильтры
-          </Button>
-          <Button variant="secondary" onClick={() => setSheet("sort")}>
+        <div className="flex flex-wrap gap-2">
+          <Chip compact className="r1-filter-chip" onClick={() => setSheet("sort")}>
             {sort}
-          </Button>
+          </Chip>
+          <Chip compact className="r1-filter-chip inline-flex items-center gap-1.5" onClick={open}>
+            <SlidersHorizontal size={20} className="text-primary-text" aria-hidden />
+            Фильтры
+          </Chip>
         </div>
         {hasFilters && (
           <div className="flex items-center gap-2 overflow-x-auto py-2">
@@ -125,35 +129,31 @@ export function CatalogFilters({
         {sheet === "sort" ? (
           <fieldset className="space-y-2" aria-label="Сортировка">
             {sortOptions.map(([value, label]) => (
-              <label key={value} className="flex min-h-11 items-center justify-between">
-                {value === "default" ? defaultSortLabel : label}
-                <input
-                  type="radio"
-                  name="sort"
-                  checked={(filters.sort ?? "default") === value}
-                  onChange={() => {
-                    onApply({ ...filters, sort: value === "default" ? undefined : value });
-                    close();
-                  }}
-                />
-              </label>
+              <Radio
+                key={value}
+                label={value === "default" ? defaultSortLabel : label}
+                name="sort"
+                checked={(filters.sort ?? "default") === value}
+                onChange={() => {
+                  onApply({ ...filters, sort: value === "default" ? undefined : value });
+                  close();
+                }}
+              />
             ))}
           </fieldset>
         ) : level === "category" ? (
           <fieldset className="space-y-2" aria-label="Категория">
             {[{ id: "", name: "Все категории" }, ...categories].map((c) => (
-              <label key={c.id} className="flex min-h-11 items-center justify-between">
-                {c.name}
-                <input
-                  type="radio"
-                  name="category"
-                  checked={(draft.cat ?? "") === c.id}
-                  onChange={() => {
-                    update({ ...draft, cat: c.id || undefined });
-                    setLevel(undefined);
-                  }}
-                />
-              </label>
+              <Radio
+                key={c.id}
+                label={c.name}
+                name="category"
+                checked={(draft.cat ?? "") === c.id}
+                onChange={() => {
+                  update({ ...draft, cat: c.id || undefined });
+                  setLevel(undefined);
+                }}
+              />
             ))}
             <Button full variant="secondary" onClick={() => setLevel(undefined)}>
               Назад
@@ -162,18 +162,16 @@ export function CatalogFilters({
         ) : level === "brand" ? (
           <fieldset className="space-y-2" aria-label="Бренды">
             {brands.map((b) => (
-              <label key={b.id} className="flex min-h-11 items-center justify-between">
-                {b.name}
-                <input
-                  type="checkbox"
-                  checked={selected(draft.brands).includes(b.id)}
-                  onChange={({ target }) => {
-                    const values = selected(draft.brands).filter((id) => id !== b.id);
-                    if (target.checked) values.push(b.id);
-                    update({ ...draft, brands: values.sort().join(",") || undefined });
-                  }}
-                />
-              </label>
+              <Checkbox
+                key={b.id}
+                label={b.name}
+                checked={selected(draft.brands).includes(b.id)}
+                onChange={({ target }) => {
+                  const values = selected(draft.brands).filter((id) => id !== b.id);
+                  if (target.checked) values.push(b.id);
+                  update({ ...draft, brands: values.sort().join(",") || undefined });
+                }}
+              />
             ))}
             <Button full onClick={() => setLevel(undefined)}>
               Готово
@@ -208,14 +206,11 @@ export function CatalogFilters({
             <Button full variant="secondary" onClick={() => setLevel("brand")}>
               {selected(draft.brands).length ? `Выбрано: ${selected(draft.brands).length}` : "Все бренды"} ›
             </Button>
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={!!draft.inStock}
-                onChange={({ target }) => update({ ...draft, inStock: target.checked ? "1" : undefined })}
-              />{" "}
-              Только в наличии
-            </label>
+            <Checkbox
+              label="Только в наличии"
+              checked={!!draft.inStock}
+              onChange={({ target }) => update({ ...draft, inStock: target.checked ? "1" : undefined })}
+            />
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => update({ sort: draft.sort })}>
                 Сбросить

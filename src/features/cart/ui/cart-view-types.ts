@@ -18,6 +18,7 @@ export type CartViewProps = {
   openLine?: (line: CartLine) => void;
   back: () => void;
   onEmpty?: () => void;
+  onMessages?: () => void;
   shipping: ReceivingAvailability | null;
   method?: "pickup" | "delivery" | null;
   total?: { deliveryMinor: number | null; totalMinor: number };
@@ -28,6 +29,7 @@ export type CartViewProps = {
   before?: ReactNode;
   favorite?: ReactNode;
   cashback?: ReactNode;
+  cashbackSummary?: ReactNode;
   after?: ReactNode;
   footer?: ReactNode;
 };

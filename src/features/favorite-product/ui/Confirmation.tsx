@@ -74,6 +74,7 @@ export function Confirmation({
         </div>
       )}
       <Conditions
+        buyer
         terms={c.program}
         timeZone={a.timeZone}
         currency={currency}

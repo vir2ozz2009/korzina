@@ -136,7 +136,10 @@ export async function searchCatalog(page: Page) {
   await input.click();
   await expect(input).toBeFocused();
   await expect(input).toHaveCSS("font-size", "16px");
-  await expect(input).toHaveCSS("outline-color", "rgb(119, 119, 127)");
+  await expect(input).toHaveCSS("outline-style", "none");
+  const surface = input.locator("xpath=ancestor::form");
+  await expect(surface).toHaveCSS("outline-style", "solid");
+  await expect(surface).toHaveCSS("outline-width", "2px");
   await expect(actions).toBeVisible();
   await input.fill("молко");
   await expect(page.getByRole("button", { name: "молоко ›" })).toBeVisible();

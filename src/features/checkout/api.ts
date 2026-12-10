@@ -67,10 +67,14 @@ export async function associateReceipt(quoteRevision: string, proofMediaId: stri
 
 export type Attempt = { key: string; request: CheckoutCommand; startedAt: number };
 
-export function usePlaceOrder() {
+export function usePlaceOrder(onRetry?: () => void) {
   return useMutation({
     // A lost response can follow a commit. Retry the same command key to recover that order.
-    retry: (count, error) => count === 0 && errorKind(error) === "retry",
+    retry: (count, error) => {
+      const retry = count === 0 && errorKind(error) === "retry";
+      if (retry) onRetry?.();
+      return retry;
+    },
     mutationFn: async (attempt: Attempt) => {
       const response = await shopApi.api.checkout.$post(
         { json: attempt.request },

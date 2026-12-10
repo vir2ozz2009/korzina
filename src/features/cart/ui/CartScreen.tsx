@@ -4,10 +4,9 @@ import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
-import { shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
-import { CartCashback } from "../../cashback";
+import { BuyerCashbackSummary, CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { CartFavorite } from "../../favorite-product";
@@ -98,6 +97,17 @@ export function CartScreen() {
           />
         )
       }
+      cashbackSummary={
+        total &&
+        currency &&
+        bootstrap?.features.cashback &&
+        contact.data?.telegramLinked &&
+        !query.isError &&
+        cart?.cashback?.status === "active" &&
+        !cart.cashback.spendMinor ? (
+          <BuyerCashbackSummary cashback={cart.cashback} currency={currency} />
+        ) : undefined
+      }
       cashback={
         bootstrap?.features.cashback && cart ? (
           query.isError ? (
@@ -122,7 +132,6 @@ export function CartScreen() {
       }
       publicOffers={{
         offers: publicQuery.isError ? [] : (publicQuery.data ?? []),
-        zone: shopTimeZone,
         failed: publicQuery.isError,
         refresh: () => void publicQuery.refetch(),
       }}
@@ -130,6 +139,7 @@ export function CartScreen() {
         void navigate({ to: "/p/$id", params: { id: line.productId }, search: { variant: line.variantId } })
       }
       onEmpty={() => void navigate({ to: "/" })}
+      onMessages={() => void navigate({ to: "/chats" })}
       before={
         cart &&
         currency && (

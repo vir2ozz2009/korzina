@@ -1,5 +1,5 @@
 import { Navigate, useNavigate } from "@tanstack/react-router";
-import { MapPin, MessageSquare, Store } from "lucide-react";
+import { MessageSquare, Store, Truck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
@@ -117,6 +117,11 @@ export function ReceivingScreen() {
   const timeSelection = useReceivingTime(data);
   const selection = data?.receiving;
   const address = selection?.mode === "delivery" ? selection : undefined;
+  const courier =
+    data?.availability?.mode === "delivery" &&
+    data.availability.available &&
+    data.availability.payee === "courier" &&
+    (data.availability.feeMinor === null || data.availability.unverified);
   const commentTitle = address ? "Комментарий курьеру" : "Комментарий магазину";
   const back = () => void navigate({ to: "/cart", search: (previous) => ({ shop: previous.shop }) });
   if ((!selection && data) || (contact.data && !contact.data.phone && !contact.data.telegramLinked))
@@ -134,8 +139,15 @@ export function ReceivingScreen() {
         <>
           <ListItem
             title={address ? "Доставка" : "Самовывоз"}
+            description={courier ? "Оплата курьеру" : undefined}
             subtitle={address?.address ?? (data.pickup ? `${data.pickup.address} · ${data.pickup.hours}` : undefined)}
-            icon={address ? <MapPin size={22} /> : <Store size={22} />}
+            icon={
+              address ? (
+                <Truck size={22} className="text-primary-text" aria-hidden />
+              ) : (
+                <Store size={22} className="text-primary-text" aria-hidden />
+              )
+            }
             value="Изменить"
             onClick={back}
           />

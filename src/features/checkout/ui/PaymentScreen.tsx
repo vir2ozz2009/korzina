@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
-import { MapPin, Phone, Store } from "lucide-react";
-import { useState } from "react";
+import { Phone, Store, Truck } from "lucide-react";
+import { useRef, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import type { CheckoutCommand, OrderResult, QuoteResponse } from "../../../shared/contracts/checkout";
@@ -9,23 +9,23 @@ import { HttpError } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { timeChangedMessage } from "../../../shared/receiving-hours";
 import { shopKey } from "../../../shared/shop-api";
-import { rememberBuyer } from "../../../shared/shop-session";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { ListItem } from "../../../ui/ListItem";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { ContactSheet, useContact } from "../../contact";
-import { orderKeys } from "../../orders";
 import { ReceivingTime, useReceiving, useReceivingTime } from "../../receiving";
 import { type Attempt, usePlaceOrder, useQuote } from "../api";
-import { readAttempt, storeAttempt, storeOrderNumber } from "../session";
+import { readAttempt, storeAttempt } from "../session";
 import { PaymentHelp, QuoteChange } from "./PaymentExtras";
 import { PaymentMethods } from "./PaymentMethods";
 import { PurchaseTotals } from "./PurchaseTotals";
+import { useCompleteCheckout } from "./useCompleteCheckout";
 import { useReceipt } from "./useReceipt";
 export function PaymentScreen() {
   const navigate = useNavigate();
   const client = useQueryClient();
+  const complete = useCompleteCheckout();
   const receiving = useReceiving();
   const contact = useContact();
   const receipt = useReceipt();
@@ -35,13 +35,16 @@ export function PaymentScreen() {
   const [attempt, setAttempt] = useState(readAttempt);
   const [before, setBefore] = useState<QuoteResponse>();
   const [failure, setFailure] = useState(attempt ? "Проверьте результат оформления." : "");
-  const place = usePlaceOrder();
+  const retried = useRef(false);
+  const place = usePlaceOrder(() => {
+    retried.current = true;
+  });
   const draft = receiving.data;
   const timeSelection = useReceivingTime(draft, !attempt);
   const canQuote = !timeSelection.needsTime && !timeSelection.error;
   const timeReady = canQuote && !timeSelection.checking;
-  const readyContact = !!(contact.data?.phone || contact.data?.telegramLinked);
-  const readyReceiving = !!draft?.receiving;
+  const readyContact = !!(contact.data?.phone || contact.data?.telegramLinked),
+    readyReceiving = !!draft?.receiving;
   const query = useQuote(draft?.revision, contact.data, !attempt && readyContact && readyReceiving && timeReady);
   const quote = query.data;
   const payment = quote?.paymentSettings;
@@ -66,8 +69,9 @@ export function PaymentScreen() {
     query.isFetching ||
     query.isError ||
     (selected?.requiresReceipt && !receipt.draft?.bound);
-  async function send(next: Attempt) {
+  async function send(next: Attempt, fresh = false) {
     if (place.isPending) return;
+    retried.current = false;
     setFailure("");
     setAttempt(next);
     storeAttempt(next);
@@ -91,21 +95,8 @@ export function PaymentScreen() {
       }
       return;
     }
-    rememberBuyer(true);
-    void client.invalidateQueries({ queryKey: orderKeys });
-    void client.invalidateQueries({ queryKey: ["shop", shopKey, "regular-orders"] });
-    client.setQueryData(["shop", shopKey, "order", order.number], order);
-    storeOrderNumber(order.number);
+    complete(order, fresh && !retried.current);
     receipt.complete();
-    storeAttempt();
-    void client.invalidateQueries({ queryKey: ["shop", shopKey, "cart"] });
-    void client.invalidateQueries({ queryKey: ["shop", shopKey, "receiving"] });
-    void client.invalidateQueries({ queryKey: ["shop", shopKey, "purchase-summary"] });
-    void navigate({
-      to: "/checkout/done",
-      search: (previous) => ({ shop: previous.shop, order: order.number }),
-      replace: true,
-    });
   }
   function submit() {
     if (disabled || !quote || !selected) return;
@@ -119,7 +110,7 @@ export function PaymentScreen() {
             ...(payment?.options && { methodId: selected.id }),
             ...(selected.requiresReceipt && proof && { proofMediaId: proof }),
           };
-    void send({ key: crypto.randomUUID(), request, startedAt: Date.now() });
+    void send({ key: crypto.randomUUID(), request, startedAt: Date.now() }, true);
   }
   if (!attempt && ((contact.data && !readyContact) || (draft && !readyReceiving)))
     return <Navigate to="/cart" search={(previous) => ({ shop: previous.shop })} replace />;
@@ -129,6 +120,7 @@ export function PaymentScreen() {
       : quote?.fulfillment.mode === "pickup"
         ? quote.fulfillment.pickup.address
         : undefined;
+  const ReceivingIcon = quote?.receiving.mode === "delivery" ? Truck : Store;
   const error = query.error instanceof HttpError ? query.error : undefined;
   const cartError =
     error &&
@@ -139,6 +131,7 @@ export function PaymentScreen() {
   return (
     <Screen
       template="checkout"
+      contentClassName="r1-payment"
       header={<Header title={quote?.totalMinor === 0 ? "Подтверждение заказа" : "Оплата"} />}
       after={
         quote &&
@@ -206,8 +199,15 @@ export function PaymentScreen() {
               {address && (
                 <ListItem
                   title={quote.receiving.mode === "delivery" ? "Адрес доставки" : "Самовывоз"}
+                  description={
+                    quote.fulfillment.mode === "delivery" &&
+                    quote.fulfillment.payee === "courier" &&
+                    (quote.fulfillment.feeMinor === null || quote.fulfillment.unverified)
+                      ? "Оплата курьеру"
+                      : undefined
+                  }
                   subtitle={address}
-                  icon={quote.receiving.mode === "delivery" ? <MapPin size={22} /> : <Store size={22} />}
+                  icon={<ReceivingIcon size={22} className="text-primary-text" aria-hidden />}
                 />
               )}
               <ListItem

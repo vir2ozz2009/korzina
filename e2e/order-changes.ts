@@ -149,7 +149,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     await cabinet.getByRole("button", { name: "Предложить время", exact: true }).click();
     await expect(storefront.getByText("Магазин предлагает другое время", { exact: true })).toBeVisible();
     await storefront.screenshot({ path: "test-results/block10-buyer-time-390.png", animations: "disabled" });
-    await storefront.getByRole("button", { name: "Подходит", exact: true }).click();
+    await storefront.getByRole("button", { name: "Принять время", exact: true }).click();
     await expect.poll(async () => (await status()).time).toEqual(nextTime);
     await storefront.getByRole("button", { name: "Чат с магазином", exact: true }).click();
     await cabinet.getByRole("button", { name: "Чат по заказу", exact: true }).click();

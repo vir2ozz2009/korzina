@@ -110,6 +110,7 @@ export function SellerCashbackExample({ store, terms, publish, label, busy, back
               </Button>
               <div className="border-t border-border pt-3">
                 <CashbackSection
+                  sellerExample
                   quote={data.quote}
                   currency={unit}
                   pending={pending}

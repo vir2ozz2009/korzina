@@ -50,7 +50,7 @@ for (const width of [360, 390]) {
     await sheet.getByRole("button", { name: "Убрать" }).click();
     await expect(checkout).toHaveText(money(1200));
     await expect(checkout).toBeDisabled();
-    await page.getByRole("button", { name: "Закрыть корзину" }).click();
+    await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Перед запуском" })).toBeVisible();
     await page.getByRole("button", { name: "Изменить условия" }).click();
     await expect(page.getByLabel("Код", { exact: true })).toHaveValue("PROBA10");
@@ -72,7 +72,7 @@ async function openExample(page: Page, confirmed: boolean) {
   await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
 }
 
-const totals = (page: Page) => page.getByText("Итого", { exact: true }).locator("..");
+const totals = (page: Page) => page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
 const signIn = (page: Page) =>
   page
     .getByRole("region", { name: "Вход в магазин", exact: true })

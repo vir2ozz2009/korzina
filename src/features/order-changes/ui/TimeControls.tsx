@@ -1,9 +1,15 @@
+import { Clock3 } from "lucide-react";
 import { useState } from "react";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { useToast } from "../../../app/shell/ToastProvider";
 import type { TimeChange, TimeChangeInput } from "../../../shared/contracts/order-changes";
 import type { TimeChoice } from "../../../shared/contracts/receiving-time";
-import { formatReceivingTime, formatShopDay } from "../../../shared/datetime";
+import {
+  formatBuyerReceivingTime,
+  formatReceivingTime,
+  formatShopDay,
+  receivingTimeAfterOrder,
+} from "../../../shared/datetime";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { Radio } from "../../../ui/Radio";
@@ -40,7 +46,15 @@ export function TimeControls({
   const active = change?.status === "pending";
   const offered = active && change.by !== side;
   const own = active && change.by === side;
-  const format = (value: TimeChoice | null) => (value ? formatReceivingTime(value, timeZone) : "Время согласуем");
+  const format = (value: TimeChoice | null) =>
+    value
+      ? store
+        ? formatReceivingTime(value, timeZone)
+        : formatBuyerReceivingTime(value)
+      : store
+        ? "Время согласуем"
+        : receivingTimeAfterOrder;
+  const buyerOffer = !store && offered;
   const show = () => {
     command.reset();
     setChoice(undefined);
@@ -60,20 +74,33 @@ export function TimeControls({
   return (
     <>
       {active && (
-        <Card>
-          <h2 className="text-title-3">
-            {change.by === "seller" ? "Магазин предлагает другое время" : "Покупатель просит изменить время"}
-          </h2>
-          <p>Сейчас · {format(time)}</p>
-          <p className="text-label">Предложено · {format(change.proposed)}</p>
+        <Card className={buyerOffer ? "r1-time-offer bg-background!" : undefined}>
+          {buyerOffer ? (
+            <>
+              <h2 className="flex items-start gap-2.5 text-label">
+                <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
+                Магазин предлагает другое время
+              </h2>
+              <p className="text-title-3">{format(change.proposed)}</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-title-3">
+                {change.by === "seller" ? "Магазин предлагает другое время" : "Покупатель просит изменить время"}
+              </h2>
+              <p>Сейчас · {format(time)}</p>
+              <p className="text-label">Предложено · {format(change.proposed)}</p>
+            </>
+          )}
           {offered && editable && (
             <div className="grid gap-2">
               <Button
                 full
+                variant={buyerOffer ? "soft" : "primary"}
                 loading={command.isPending}
                 onClick={() => submit({ action: "accept", expectedVersion: revision, changeId: change.id })}
               >
-                Подходит
+                {buyerOffer ? "Принять время" : "Подходит"}
               </Button>
               <Button full variant="secondary" disabled={command.isPending} onClick={show}>
                 {store ? "Предложить другое" : "Выбрать другое время"}
@@ -102,7 +129,7 @@ export function TimeControls({
           )}
         </Card>
       )}
-      {change && !active && (
+      {change && !active && (store || change.status !== "withdrawn") && (
         <p className="text-small" role="status">
           {change.status === "accepted"
             ? `Время изменено · ${format(time)}`
@@ -112,7 +139,7 @@ export function TimeControls({
         </p>
       )}
       {editable && !active && !compositionPending && (
-        <Button full variant="secondary" onClick={show}>
+        <Button full variant="secondary" className={store ? undefined : "bg-card!"} onClick={show}>
           {store ? "Изменить время" : "Попросить другое время"}
         </Button>
       )}
@@ -141,7 +168,7 @@ export function TimeControls({
               const selected = options.find((value) => value.date === choice?.date && value.slotId === choice?.slotId);
               return (
                 <>
-                  <p className="text-small">Часовой пояс магазина · {data.timeZone}</p>
+                  {store && <p className="text-small">Часовой пояс магазина · {data.timeZone}</p>}
                   {!options.length && <p>Свободного времени пока нет</p>}
                   <fieldset className="space-y-1" disabled={command.isPending}>
                     {options.map((option) => (
@@ -151,7 +178,9 @@ export function TimeControls({
                         label={
                           data.mode === "day"
                             ? `${formatShopDay(option.date, data.timeZone)} · В течение дня`
-                            : formatReceivingTime(option, data.timeZone)
+                            : store
+                              ? formatReceivingTime(option, data.timeZone)
+                              : formatBuyerReceivingTime(option)
                         }
                         checked={option.date === choice?.date && option.slotId === choice?.slotId}
                         onChange={() => setChoice(option)}

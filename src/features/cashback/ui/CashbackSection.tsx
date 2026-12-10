@@ -14,6 +14,7 @@ export function CashbackSection({
   onRestore,
   onConfirm,
   pending = false,
+  sellerExample = false,
 }: {
   quote: CashbackQuote;
   currency: string;
@@ -24,6 +25,7 @@ export function CashbackSection({
   onRestore?: () => void;
   onConfirm?: () => void;
   pending?: boolean;
+  sellerExample?: boolean;
 }) {
   const caption = "text-caption font-normal leading-4.5 text-muted-foreground";
   const money = (value: number) => formatMinor(value, currency);
@@ -32,6 +34,7 @@ export function CashbackSection({
   const mark = <CashbackMark className="size-7.5 bg-card! p-0.75! text-primary-strong!" />;
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
+  if (zero && !sellerExample && !quote.needsConfirmation) return null;
   return (
     <section
       aria-label="Кэшбэк"
@@ -48,15 +51,17 @@ export function CashbackSection({
           {quote.status === "paused" ? "Программа на паузе. Ваш кэшбэк сохранён" : "Программа ещё не опубликована"}
         </p>
       ) : zero ? (
-        <div className="cashback-accrual flex min-w-0 items-start gap-2.5">
-          {mark}
-          <div className="grid min-w-0 gap-1.5">
-            <p className="cashback-accrual-title text-label font-semibold leading-5 text-primary-strong">
-              +{money(quote.earnMinor)} кэшбэком за этот заказ
-            </p>
-            <p className={caption}>Начислим после получения — потратите в следующих заказах</p>
+        sellerExample ? (
+          <div className="cashback-accrual flex min-w-0 items-start gap-2.5">
+            {mark}
+            <div className="grid min-w-0 gap-1.5">
+              <p className="cashback-accrual-title text-label font-semibold leading-5 text-primary-strong">
+                +{money(quote.earnMinor)} кэшбэком за этот заказ
+              </p>
+              <p className={caption}>Начислим после получения — потратите в следующих заказах</p>
+            </div>
           </div>
-        </div>
+        ) : null
       ) : (
         <>
           {hasBalance ? (
@@ -85,12 +90,16 @@ export function CashbackSection({
             <p className={caption}>Пока нет кэшбэка для списания</p>
           )}
           <div className="mt-2.5 grid gap-0.75 border-t border-border pt-2.5 text-label font-normal leading-5">
-            {spending ? (
+            {spending && (
               <>
                 <p className="font-semibold">На товары без скидки</p>
-                <p className={caption}>При списании кэшбэк не начисляется</p>
+                {!sellerExample && <p className={caption}>Спишем {money(quote.spendMinor)}</p>}
+                <p className={caption}>
+                  {sellerExample ? "При списании кэшбэк не начисляется" : "За этот заказ кэшбэк не начислим"}
+                </p>
               </>
-            ) : (
+            )}
+            {sellerExample && !spending && (
               <>
                 <p className="font-semibold">Начислим {money(quote.earnMinor)}</p>
                 <p className={caption}>После получения и полной оплаты заказа</p>

@@ -27,7 +27,7 @@ export function OrderReview({ number, line }: { number: number; line: OrderLine 
   if (!allowed) return null;
   if (query.isError)
     return errorKind(query.error) === "access" ? null : <ReviewLoadError retry={() => void query.refetch()} />;
-  if (!data || (!data.eligible && !own)) return null;
+  if (!data || ((!data.eligible || !data.settings.enabled) && !own)) return null;
   return (
     <section
       ref={ref}
@@ -55,15 +55,13 @@ export function OrderReview({ number, line }: { number: number; line: OrderLine 
             </Button>
           </div>
         </>
-      ) : data.settings.enabled ? (
+      ) : (
         <>
           <p className="text-meta text-muted-foreground">Как вам товар?</p>
           <Button variant="soft" icon={<RatingStar size={18} />} onClick={() => setEditing(true)}>
             Оценить
           </Button>
         </>
-      ) : (
-        <p className="text-meta text-muted-foreground">Отзывы выключены магазином</p>
       )}
       <ReviewError command={command} />
       {editing && (

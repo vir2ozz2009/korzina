@@ -103,7 +103,11 @@ export function orderChatList(storage: DurableObjectStorage, actor: ChatActor, c
   const chats = rows.slice(0, pageSize).map(({ waiting, preview, ...chat }) => ({
     ...chat,
     waiting: !!waiting,
-    preview: preview.startsWith("message:") ? preview.slice(8) : (labels[preview] ?? preview),
+    preview: preview.startsWith("message:")
+      ? preview.slice(8)
+      : buyer && preview === "time.withdrawn"
+        ? "Предложение времени отозвано"
+        : (labels[preview] ?? preview),
   }));
   const last = chats.at(-1);
   return {
