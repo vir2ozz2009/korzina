@@ -32,6 +32,43 @@ const base = (url: URL) => {
 // Load the screens before starting the timed interaction tests.
 beforeAll(() => preloadStorefrontRoutes("/search", "/cart", "/checkout/receiving", "/checkout/done"));
 
+it("R1-L3-D1: заголовок вкладки подтверждает оформление только доступного заказа", async () => {
+  let resolveOrder!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    resolveOrder = resolve;
+  });
+  const router = await storefront("/cart?shop=test2", (url) => {
+    if (url.pathname === "/api/checkout/orders/1") return pending;
+    return base(url);
+  });
+  await act(() => router.navigate({ to: "/checkout/done", search: { order: 1 } }));
+  await screen.findByLabelText("Загрузка заказа");
+  expect(document.title).toBe("Заказ");
+
+  resolveOrder(
+    Response.json({
+      number: 1,
+      receiving: { mode: "pickup" },
+      fulfillment: { mode: "pickup", pickup: { address: "Учебный адрес" } },
+      lines: [],
+      payment: "cash",
+      totalMinor: 45000,
+      currency: "VND",
+    }),
+  );
+  await screen.findByRole("heading", { name: "Заказ №1 оформлен" });
+  expect(document.title).toBe("Заказ оформлен");
+
+  await act(() => router.navigate({ to: "/checkout/done", search: { order: 2147483647 } }));
+  await screen.findByText("Заказ недоступен");
+  expect(document.title).toBe("Заказ недоступен");
+  expect(screen.queryByText("Учебный адрес")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Открыть заказ" })).toBeNull();
+  fireEvent.click(button("К покупкам"));
+  await waitFor(() => expect(document.title).toBe("Магазин"));
+  expect(router.state.location.search).toMatchObject({ shop: "test2" });
+});
+
 it("П1: плавающая корзина видна в каталоге, скрывается при клавиатуре, в корзине, оформлении и заказе", async () => {
   const previousViewport = window.visualViewport;
   const viewport = new EventTarget() as VisualViewport;

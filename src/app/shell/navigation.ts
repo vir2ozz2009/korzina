@@ -5,7 +5,8 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     transition?: TransitionKind;
     template?: TemplateName;
-    title?: string;
+    /** Use false when the screen sets its own title. */
+    title?: string | false;
     root?: boolean;
   }
 }

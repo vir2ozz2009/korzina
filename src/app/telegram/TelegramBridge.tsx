@@ -8,7 +8,8 @@ export function TelegramBridge() {
   useEffect(
     () =>
       router.subscribe("onResolved", () => {
-        document.title = router.state.matches.at(-1)?.staticData.title ?? "Korzina";
+        const title = router.state.matches.at(-1)?.staticData.title;
+        if (title !== false) document.title = title ?? "Korzina";
       }),
     [router],
   );

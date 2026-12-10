@@ -61,7 +61,7 @@ const done = createRoute({
   validateSearch: (search: Record<string, unknown>): { order?: number } => ({
     order: Number.isSafeInteger(Number(search.order)) && Number(search.order) > 0 ? Number(search.order) : undefined,
   }),
-  staticData: { template: "feedback", transition: "push", title: "Заказ оформлен" },
+  staticData: { template: "feedback", transition: "push", title: false },
   component: lazyRouteComponent(() => import("../features/checkout/ui/DoneScreen"), "DoneScreen"),
 });
 const orderHistory = createRoute({
