@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Clock3, Info, Package, Store, Truck, Wallet } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatBuyerReceivingTime, receivingTimeAfterOrder } from "../../../shared/datetime";
 import { errorKind } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
@@ -22,6 +22,7 @@ function quantityLabel(count: number) {
   return `${count} ${word[plural.select(count)]}`;
 }
 const keepShop = (previous: { shop?: string }) => ({ shop: previous.shop });
+const unavailableTitle = "Заказ недоступен";
 
 export function DoneScreen() {
   const search = useSearch({ strict: false });
@@ -36,6 +37,11 @@ function DoneOrder({ number }: { number?: number }) {
   const inaccessible = query.isError && errorKind(query.error) === "access";
   const order = inaccessible ? undefined : query.data;
   const ready = !!order;
+  const pending = !!number && query.isPending;
+  const title = ready ? "Заказ оформлен" : pending ? "Заказ" : unavailableTitle;
+  useLayoutEffect(() => {
+    document.title = title;
+  }, [title]);
   const [animate] = useState(() => number !== undefined && hasDoneAnimation(number));
   const skin = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,7 +64,6 @@ function DoneOrder({ number }: { number?: number }) {
         replace: true,
       });
   };
-  const pending = !!number && query.isPending;
   const transfer = order?.transferReview;
   const pickup = order?.receiving.mode === "pickup";
   const address =
@@ -206,7 +211,7 @@ function DoneOrder({ number }: { number?: number }) {
           </section>
         ) : (
           <EmptyState
-            title="Заказ недоступен"
+            title={unavailableTitle}
             action={number && query.isError && !inaccessible ? "Повторить" : undefined}
             onAction={() => void query.refetch()}
           />
