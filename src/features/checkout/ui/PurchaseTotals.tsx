@@ -81,7 +81,7 @@ export function PurchaseTotals({
           ))}
         </div>
       )}
-      <div className="flex justify-between gap-2">
+      <div className="c34-money text-meta">
         <span>Товары</span>
         <strong>{amount(itemsBeforeDiscountMinor ?? itemsMinor)}</strong>
       </div>
@@ -93,34 +93,32 @@ export function PurchaseTotals({
             (item.kind === "cashback" && item.amount !== 0),
         )
         .map((item) => (
-          <div key={item.sourceId} className="flex justify-between gap-2">
+          <div key={item.sourceId} className="c34-money text-meta">
             <span>{item.label}</span>
             <strong>−{amount(-item.amount)}</strong>
           </div>
         ))}
       {!!cashback?.spendMinor && !adjustments?.some((item) => item.sourceId === "cashback") && (
-        <div className="flex justify-between gap-2">
+        <div className="c34-money text-meta">
           <span>Кэшбэк</span>
           <strong>−{amount(cashback.spendMinor)}</strong>
         </div>
       )}
       {delivery && (
-        <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
+        <div className="c34-money text-meta">
           <span>{courier && !free && !lateCost ? "Доставка курьеру" : "Доставка"}</span>
-          <span className="text-right">
-            {free ? "Бесплатно" : lateCost ? "Согласуем после заказа" : amount(fee ?? 0)}
-          </span>
+          <strong>{free ? "Бесплатно" : lateCost ? "Согласуем после заказа" : amount(fee ?? 0)}</strong>
         </div>
       )}
       <Divider />
-      <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
-        <span className="text-label">{done ? "Сумма заказа" : "К оплате"}</span>
+      <div className="c34-money text-title-3">
+        <span>{done ? "Сумма заказа" : "К оплате"}</span>
         <strong className="text-title-3">{amount(totalMinor)}</strong>
       </div>
       {done && lateCost && !courier && (
         <p className="text-meta text-muted-foreground">Магазин свяжется с вами и уточнит стоимость.</p>
       )}
-      {cashback && <BuyerCashbackSummary {...{ cashback, currency, stage }} />}
+      {cashback && !compact && <BuyerCashbackSummary {...{ cashback, currency, stage }} />}
     </Card>
   );
 }

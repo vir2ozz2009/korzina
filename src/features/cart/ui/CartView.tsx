@@ -70,7 +70,7 @@ export function CartView({
       : undefined;
     const giftCount = gift?.reduce((sum, part) => sum + part.count, 0) ?? 0;
     return (
-      <li key={line.variantId}>
+      <li key={line.variantId} className="c34-product-row">
         <ProductRow
           variant="cart"
           minQuantity={0}
@@ -133,9 +133,10 @@ export function CartView({
       template="checkout"
       contentClassName="r1-cart"
       header={
-        <div className="r1-header r1-cart-header bg-background px-3 pt-3 [&_header]:rounded-xl">
+        <div className="c34-header">
           <Header
             title="Корзина"
+            background="background"
             headingLevel={1}
             onBack={back}
             telegram={!!window.Telegram?.WebApp}
@@ -166,13 +167,11 @@ export function CartView({
     >
       <CartNotice cart={cart} checking={showChecking} error={query.isError} confirmed={confirmed} retry={retry} />
       {cart && currency && cart.lines.length > 0 && (
-        <>
+        <section className="c34-cart space-y-3">
           {before}
           <Card className="c34-products ro-cart-context">
             {available.length > 0 && (
-              <ul className="ro-preview grid gap-3 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-3">
-                {available.map((line) => row(line, currency))}
-              </ul>
+              <ul className="ro-preview space-y-3">{available.map((line) => row(line, currency))}</ul>
             )}
           </Card>
           <Card className="c34-benefits">
@@ -200,12 +199,12 @@ export function CartView({
             {cashback}
           </Card>
           <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="c34-money text-meta">
               <span>Товары</span>
               <strong>{formatMinor(cart.itemsMinor ?? cart.totalMinor, currency)}</strong>
             </div>
             {cart.adjustments.map((item) => (
-              <div key={item.sourceId} className="flex justify-between gap-2">
+              <div key={item.sourceId} className="c34-money text-meta">
                 <span className="min-w-0 wrap-anywhere">
                   {item.groups?.type === "gift" ? "Количество в подарок" : item.label}
                 </span>
@@ -213,8 +212,8 @@ export function CartView({
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
-            {cashbackSummary}
           </Card>
+          {cashbackSummary}
           {regular}
           {unavailable.length > 0 && (
             <Card size="lg">
@@ -222,7 +221,7 @@ export function CartView({
               <ul className="space-y-4">{unavailable.map((line) => row(line, currency))}</ul>
             </Card>
           )}
-        </>
+        </section>
       )}
       {details.detail && (
         <CartGroupDetails

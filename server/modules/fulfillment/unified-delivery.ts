@@ -20,7 +20,17 @@ export function unifiedFulfillment(settings: FulfillmentSettings): FulfillmentSe
   const tariff =
     defaultTariff ??
     [...count.values()].sort((a, b) => b.count - a.count || amount(b.tariff) - amount(a.tariff))[0].tariff;
-  return { ...settings, delivery: { mode: "text", payee: delivery.payee, tariff } };
+  const geometry = delivery.mode === "map" ? delivery.zones[0]?.geometry : undefined;
+  const mapCenter =
+    geometry?.type === "radius"
+      ? geometry.center
+      : geometry?.type === "polygon"
+        ? {
+            lat: (Math.min(...geometry.points.map((p) => p.lat)) + Math.max(...geometry.points.map((p) => p.lat))) / 2,
+            lon: (Math.min(...geometry.points.map((p) => p.lon)) + Math.max(...geometry.points.map((p) => p.lon))) / 2,
+          }
+        : undefined;
+  return { ...settings, delivery: { mode: "text", payee: delivery.payee, tariff, ...(mapCenter && { mapCenter }) } };
 }
 
 export function preserveDeliverySource(storage: DurableObjectStorage, value: string | undefined) {

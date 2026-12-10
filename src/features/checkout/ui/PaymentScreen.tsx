@@ -1,8 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { Header } from "../../../app/shell/Header";
+import { useRef, useState } from "react";
 import { Screen } from "../../../app/shell/Screen";
-import type { CheckoutCommand, OrderResult, QuoteResponse } from "../../../shared/contracts/checkout";
+import type { CheckoutCommand, OrderResult } from "../../../shared/contracts/checkout";
 import { HttpError } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { timeChangedMessage } from "../../../shared/receiving-hours";
@@ -10,18 +9,22 @@ import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useCartRecalculating } from "../../cart";
+import { BuyerCashbackSummary } from "../../cashback";
 import { useContact } from "../../contact";
-import { InlineReceivingTime, useReceiving, useReceivingTime } from "../../receiving";
+import { InlineReceivingTime, isReceivingComplete, useReceiving, useReceivingTime } from "../../receiving";
 import { type Attempt, usePlaceOrder, usePurchaseSummary, useQuote } from "../api";
 import { readAttempt, storeAttempt } from "../session";
+import { CheckoutComment } from "./CheckoutComment";
 import { CheckoutContact } from "./CheckoutContact";
 import { CheckoutFooter, checkoutStep } from "./CheckoutFooter";
+import { CheckoutHeader } from "./CheckoutHeader";
 import { CheckoutIssue, cartIssueCodes } from "./CheckoutIssue";
 import { CheckoutReceiving } from "./CheckoutReceiving";
 import { PaymentHelp, QuoteChange } from "./PaymentExtras";
 import { PaymentMethods } from "./PaymentMethods";
 import { PurchaseTotals } from "./PurchaseTotals";
 import { useCompleteCheckout } from "./useCompleteCheckout";
+import { useQuoteReview } from "./useQuoteReview";
 import { useReceipt } from "./useReceipt";
 export function PaymentScreen() {
   const client = useQueryClient();
@@ -33,7 +36,6 @@ export function PaymentScreen() {
   const [addressOpen, setAddressOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [attempt, setAttempt] = useState(readAttempt);
-  const [before, setBefore] = useState<QuoteResponse>();
   const [failure, setFailure] = useState(attempt ? "Проверьте результат оформления." : "");
   const retried = useRef(false);
   const place = usePlaceOrder(() => {
@@ -41,31 +43,14 @@ export function PaymentScreen() {
   });
   const draft = receiving.data;
   const summary = usePurchaseSummary(draft?.revision);
-  const timeSelection = useReceivingTime(draft, !attempt);
+  const timeSelection = useReceivingTime(draft, !attempt && !receiving.isFetching);
   const canQuote = !timeSelection.needsTime && !timeSelection.error;
   const timeReady = canQuote && !timeSelection.checking;
-  const readyContact = !!(contact.data?.phone || contact.data?.telegramLinked),
-    readyReceiving =
-      !!draft?.receiving &&
-      (draft.receiving.mode !== "delivery" ||
-        !draft.requiredDetails.some(
-          (field) => draft.receiving?.mode !== "delivery" || !draft.receiving[field]?.trim(),
-        ));
+  const readyContact = !!(contact.data?.phone || contact.data?.telegramLinked);
+  const readyReceiving = isReceivingComplete(draft);
   const query = useQuote(draft?.revision, contact.data, !attempt && readyReceiving && timeReady);
   const quote = query.data;
-  const lastQuote = useRef<QuoteResponse | undefined>(undefined);
-  useEffect(() => {
-    const previous = lastQuote.current ?? receipt.draft?.quote;
-    if (
-      previous &&
-      quote &&
-      previous.quoteRevision !== quote.quoteRevision &&
-      (previous.totalMinor !== quote.totalMinor ||
-        JSON.stringify(previous.paymentSettings) !== JSON.stringify(quote.paymentSettings))
-    )
-      setBefore(previous);
-    if (quote) lastQuote.current = quote;
-  }, [quote, receipt.draft?.quote]);
+  const { before, setBefore, needsAccept } = useQuoteReview(quote, receipt.draft?.quote);
   const payment = quote?.paymentSettings ?? summary.data?.paymentSettings;
   const methods =
     payment?.options ??
@@ -81,7 +66,6 @@ export function PaymentScreen() {
   const selected = methods?.find((option) => option.id === method);
   const recalculating = useCartRecalculating();
   const busy = recalculating || !!attempt || place.isPending || receipt.pending;
-  const needsAccept = !!(before && quote && before.quoteRevision !== quote.quoteRevision);
   const disabled =
     busy ||
     !readyContact ||
@@ -159,7 +143,7 @@ export function PaymentScreen() {
     <Screen
       template="checkout"
       contentClassName="c34-checkout"
-      header={<Header title="Оформление" />}
+      header={<CheckoutHeader />}
       after={
         !attempt && (
           <CheckoutFooter
@@ -185,7 +169,7 @@ export function PaymentScreen() {
           )}
         </Card>
       ) : (
-        <>
+        <section className="c34-checkout-main space-y-3">
           {query.isPending && readyReceiving && (timeReady || timeSelection.checking) && (
             <Card role="status">Проверяем оплату…</Card>
           )}
@@ -231,9 +215,13 @@ export function PaymentScreen() {
             amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
           />
           <CheckoutContact contact={contact.data} busy={busy} open={contactOpen} close={() => setContactOpen(false)} />
+          {draft?.receiving?.mode === "pickup" && <CheckoutComment data={draft} disabled={busy} />}
           {quote && canQuote && !query.isError && (
             <>
               <PurchaseTotals {...quote} compact />
+              {quote.cashback && !quote.cashback.spendMinor && quote.telegramLinked && (
+                <BuyerCashbackSummary cashback={quote.cashback} currency={quote.currency} />
+              )}
               {before && needsAccept && (
                 <QuoteChange
                   old={before}
@@ -248,9 +236,10 @@ export function PaymentScreen() {
               )}
             </>
           )}
-        </>
+          <PaymentHelp />
+        </section>
       )}
-      <PaymentHelp />
+      {attempt && <PaymentHelp />}
     </Screen>
   );
 }

@@ -30,7 +30,7 @@ export function CartContinue({
     <StickyFooter floating>
       <Button
         full
-        size="xl"
+        size="lg"
         className="shadow-float"
         disabled={disabled || summary.isFetching}
         subtitle={short ? `Минимальная сумма заказа — ${formatMinor(data.minimumMinor, data.currency)}` : undefined}

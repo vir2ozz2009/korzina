@@ -170,8 +170,8 @@ for (const source of ["Telegram", "экран"] as const) {
     await page.goto("/cart?shop=test2");
     for (let i = 0; i < 2; i++) {
       const before = await page.evaluate(() => history.state.__TSR_index as number);
-      await page.getByRole("button", { name: /Продолжить/ }).click();
-      await expect(page.getByRole("heading", { name: "Получение" })).toBeVisible();
+      await page.getByRole("button", { name: /^К оформлению/ }).click();
+      await expect(page.getByRole("heading", { name: "Оформление" })).toBeVisible();
       expect(await page.evaluate(() => history.state.__TSR_index)).toBe(before + 1);
       if (source === "Telegram") {
         const trace = await page.evaluate(() => {
@@ -190,7 +190,7 @@ for (const source of ["Telegram", "экран"] as const) {
       await expect(page).toHaveURL(/\/cart\?shop=test2$/);
       expect(await page.evaluate(() => history.state.__TSR_index)).toBe(before);
       await expect(codeButton(page, "WELL15")).toBeVisible();
-      await expect(page.getByText("Учебный самовывоз", { exact: false }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Самовывоз$/ })).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByRole("button", { name: "Уменьшить количество" }).locator("..")).toContainText("2");
     }
   });
@@ -225,7 +225,8 @@ for (const width of [360, 390]) {
     const dialog = page.getByRole("dialog");
     const conditions = async () => {
       await page.getByRole("button", { name: "Доступные акции" }).click();
-      await dialog.getByRole("button", { name: new RegExp(title) }).click();
+      const offer = dialog.locator(".c34-offer-card").filter({ hasText: title });
+      await offer.getByRole("button", { name: "Условия", exact: true }).click();
       await expect(dialog.getByRole("heading", { name: "Условия акции" })).toBeVisible();
     };
     await conditions();
@@ -242,6 +243,8 @@ for (const width of [360, 390]) {
     available = false;
     await page.reload();
     await expect(codeButton(page, "SECOND")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Доступные акции" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Доступные акции" }).click();
+    await expect(dialog.getByText("Пока нет доступных акций", { exact: true })).toBeVisible();
+    await expect(dialog.locator(".c34-offer-card")).toHaveCount(0);
   });
 }

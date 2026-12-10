@@ -16,6 +16,7 @@ import { RegularCart } from "../../regular-orders";
 import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
+import { CartSignIn } from "./CartSignIn";
 import { CartView } from "./CartView";
 import { useCheckingNotice } from "./useCheckingNotice";
 import { usePromoRefresh } from "./usePromoRefresh";
@@ -112,12 +113,7 @@ export function CartScreen() {
       }
       cashback={
         contact.data && !contact.data.telegramLinked ? (
-          <div className="c34-guest-benefit">
-            <Button size="md" variant="soft" onClick={() => setContactMode("telegram")}>
-              Войти через Telegram
-            </Button>
-            <p className="text-small text-muted-foreground">Личные скидки и кэшбэк</p>
-          </div>
+          <CartSignIn onTelegram={() => setContactMode("telegram")} />
         ) : bootstrap?.features.cashback && cart ? (
           query.isError ? (
             <p role="alert">

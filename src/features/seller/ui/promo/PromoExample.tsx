@@ -142,10 +142,10 @@ export function PromoExample({
                 blocked={blocked}
                 choose={setReceiving}
               />
-              {!confirmed && <CartSignIn />}
             </>
           )
         }
+        cashback={!confirmed ? <CartSignIn /> : undefined}
         footer={
           cart?.fulfillment.acceptingOrders &&
           currency && (

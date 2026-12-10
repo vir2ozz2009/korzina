@@ -14,6 +14,7 @@ export function useReceiving(enabled = true) {
     queryKey: receivingKey,
     enabled,
     staleTime: 30_000,
+    refetchOnMount: "always",
     queryFn: async ({ signal }) => {
       const result = await shopApi.api.receiving.$get({}, { init: { signal } });
       await checkResponse(result);
@@ -101,3 +102,10 @@ export type ReceivingState = Omit<ServerReceivingState, "effectiveMode" | "mapsE
   mapsEnabled?: boolean;
   effectiveMode?: ServerReceivingState["effectiveMode"];
 };
+
+export function isReceivingComplete(data: ReceivingState | undefined) {
+  const receiving = data?.receiving;
+  return (
+    !!receiving && (receiving.mode !== "delivery" || !data?.requiredDetails.some((field) => !receiving[field]?.trim()))
+  );
+}

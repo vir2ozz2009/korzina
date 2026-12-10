@@ -173,9 +173,8 @@ test("Блок 9 · ближайшее получение, рабочий ден
       await expect(storefront.getByText("Время уточнит магазин после заказа", { exact: true })).toBeVisible();
       await expect(storefront.getByRole("button", { name: /Выбрать время|Когда заберёте/ })).toHaveCount(0);
       await storefront.screenshot({ path: "test-results/workday-empty-horizon-390.png", animations: "disabled" });
-      await storefront.getByRole("button", { name: /^К оплате/ }).click();
-      await expect(storefront.getByRole("heading", { name: "Оплата", exact: true })).toBeVisible();
-      await storefront.getByRole("radio", { name: "Наличные", exact: true }).check();
+      await expect(storefront.getByRole("heading", { name: "Оформление", exact: true })).toBeVisible();
+      await storefront.getByRole("button", { name: "Наличные", exact: true }).click();
       const [created] = await Promise.all([
         storefront.waitForResponse(
           (response) => new URL(response.url()).pathname === "/api/checkout" && response.request().method() === "POST",

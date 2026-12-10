@@ -51,3 +51,12 @@ it("П-17: keeps an available saved choice", () => {
   renderHook(() => useReceivingTime({ ...data, time: { date: "2026-12-10", slotId: "16:00-18:00" } }));
   expect(mocked.mutate).not.toHaveBeenCalled();
 });
+
+it("does not select against a cached receiving revision while its fresh read is pending", () => {
+  const { rerender } = renderHook(({ enabled }) => useReceivingTime(data, enabled), {
+    initialProps: { enabled: false },
+  });
+  expect(mocked.mutate).not.toHaveBeenCalled();
+  rerender({ enabled: true });
+  expect(mocked.mutate).toHaveBeenCalledTimes(1);
+});

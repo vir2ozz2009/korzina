@@ -3,7 +3,7 @@ import { Input } from "../../../ui/Input";
 import { Select } from "../../../ui/Select";
 import { TextArea } from "../../../ui/TextArea";
 
-export const addressFields = {
+const addressFields = {
   apartment: "Квартира",
   entrance: "Подъезд",
   floor: "Этаж",

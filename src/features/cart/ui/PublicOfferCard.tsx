@@ -9,12 +9,14 @@ export function PublicOfferCard({
   offer,
   currency,
   pending,
+  applied = false,
   conditions,
   apply,
 }: {
   offer: PublicPromo;
   currency: string;
   pending: boolean;
+  applied?: boolean;
   conditions: () => void;
   apply: () => void;
 }) {
@@ -51,15 +53,15 @@ export function PublicOfferCard({
       <p className="text-small text-muted-foreground">
         {offer.personalLimit ? `До ${offer.personalLimit} на покупателя · ` : ""}
         {formatOfferPeriod(offer.fromDate, offer.throughDate, "UTC")}
-        {!offer.code ? " · применяется автоматически" : ""}
+        {!offer.code ? (applied ? " · Применена" : " · применяется автоматически") : ""}
       </p>
       <div className="c34-two">
         <Button variant="secondary" onClick={conditions}>
           Условия
         </Button>
         {offer.code && (
-          <Button disabled={pending || !offer.applicable} onClick={apply}>
-            Применить
+          <Button disabled={pending || !offer.applicable || applied} onClick={apply}>
+            {applied ? "Применён" : "Применить"}
           </Button>
         )}
       </div>

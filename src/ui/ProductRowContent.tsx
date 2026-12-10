@@ -32,7 +32,7 @@ export function ProductRowContent({
     />
   );
   return (
-    <div className={variant === "cart" ? "c34-product-row relative" : "relative flex gap-3"}>
+    <div className={variant === "cart" ? "contents" : "relative flex gap-3"}>
       {variant === "seller" && onOpen && (
         <button type="button" className="absolute inset-0 rounded-md" aria-label={name} onClick={onOpen} />
       )}
@@ -44,16 +44,22 @@ export function ProductRowContent({
         photo
       )}
       <div className={variant === "cart" ? "c34-product-copy" : "min-w-0 flex-1 space-y-1"}>
-        <div className="flex items-start justify-between gap-1">
-          {onOpen && variant !== "seller" && !unavailable ? (
-            <button type="button" onClick={onOpen} className="text-left text-label">
-              {name}
-            </button>
-          ) : (
-            <p className={`text-label ${unavailable ? "text-muted-foreground" : ""}`}>{name}</p>
-          )}
-        </div>
-        {!!unit && (
+        {variant === "cart" ? (
+          <button type="button" onClick={onOpen} className="text-label text-left">
+            {name}
+          </button>
+        ) : (
+          <div className="flex items-start justify-between gap-1">
+            {onOpen && variant !== "seller" && !unavailable ? (
+              <button type="button" onClick={onOpen} className="text-left text-label">
+                {name}
+              </button>
+            ) : (
+              <p className={`text-label ${unavailable ? "text-muted-foreground" : ""}`}>{name}</p>
+            )}
+          </div>
+        )}
+        {(!!unit || (variant !== "cart" && variant !== "seller")) && (
           <p className="text-meta text-muted-foreground">
             {variant === "cart" || variant === "seller"
               ? unit

@@ -74,6 +74,7 @@ export function CartCashback({
   return (
     <div className="space-y-3">
       <CashbackSection
+        compact
         quote={quote}
         favoriteApplied={cart.adjustments.some((part) => part.kind === "favorite_product")}
         currency={currency}
@@ -107,7 +108,7 @@ export function CartCashback({
           )
         }
       />
-      <CashbackRules />
+      {sheet && <CashbackRules />}
       {attempt && !mutation.isPending && (
         <div role="status" className="space-y-2">
           <p>Не удалось подтвердить результат.</p>

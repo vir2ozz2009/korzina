@@ -8,7 +8,7 @@ import { usePointDelivery, usePointName } from "../address-api";
 import { AddressReviewStatus } from "./AddressDelivery";
 import { useMapLocation } from "./useMapLocation";
 
-export const AddressMapPreview = lazy(() =>
+const AddressMapPreview = lazy(() =>
   import("../../../ui/AddressMap").then(({ AddressMap }) => ({ default: AddressMap })),
 );
 
@@ -16,6 +16,7 @@ export function AddressMapStep({
   address,
   useTypedAddress,
   point,
+  initialCenter,
   locateOnOpen,
   setPoint,
   rememberOutside,
@@ -28,6 +29,7 @@ export function AddressMapStep({
   address: string;
   useTypedAddress: boolean;
   point?: Point;
+  initialCenter?: Point;
   locateOnOpen: boolean;
   setPoint: (point: Point) => void;
   rememberOutside: (address: string) => void;
@@ -39,7 +41,11 @@ export function AddressMapStep({
 }) {
   const [typedAddress, setTypedAddress] = useState(address);
   const [tileError, setTileError] = useState(false);
-  const { center, locating, locationError, locate, pick } = useMapLocation(point, setPoint, locateOnOpen);
+  const { center, locating, locationError, locate, pick } = useMapLocation(
+    point ?? initialCenter,
+    setPoint,
+    locateOnOpen,
+  );
 
   const name = usePointName(point);
   const check = usePointDelivery(point);
@@ -64,6 +70,7 @@ export function AddressMapStep({
       {center ? (
         <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
           <AddressMapPreview
+            full
             center={center}
             point={point}
             select={(next) => {

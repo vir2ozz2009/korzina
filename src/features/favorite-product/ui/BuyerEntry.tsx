@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
 import { useState } from "react";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
@@ -10,7 +10,7 @@ import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useContact } from "../../contact";
 import { type PublicTerms, useFavoriteStatus, usePublicTerms } from "../api";
 import { saveChoiceOrigin, useChoiceReturn } from "../buyer-return";
-import { Conditions, Progress } from "./Conditions";
+import { Conditions } from "./Conditions";
 import { Feedback } from "./Feedback";
 export function useStartChoice() {
   useChoiceReturn();
@@ -120,8 +120,7 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
     contact = useContact(active && !assigned);
   const linked = !!contact.data?.telegramLinked;
   const status = useFavoriteStatus(active && linked && !assigned);
-  const start = useStartChoice(),
-    navigate = useNavigate();
+  const start = useStartChoice();
   const [open, setOpen] = useState(false);
   if (terms.error) return <Feedback error={terms.error} retry={() => void terms.refetch()} />;
   if (open && terms.data && !terms.data.program)
@@ -137,18 +136,15 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
       </section>
     );
   }
-  const t = terms.data.program;
   return (
     <>
-      <Prompt rate={t.rateBps} tomorrow={t.startMode === "next-day"} guest={!linked} begin={() => setOpen(true)}>
-        {linked && status.data?.participation && status.data.participation.missingMinor !== 0 ? (
-          <Progress
-            value={status.data.participation}
-            currency={status.data.currency}
-            store={() => void navigate({ to: "/catalog" })}
-          />
-        ) : undefined}
-      </Prompt>
+      <ListItem
+        variant="plain"
+        title="Любимый товар"
+        subtitle="Выбрать товар"
+        icon={<Heart size={22} className="text-primary-text" />}
+        onClick={() => setOpen(true)}
+      />
       {open && (
         <FavoriteTermsSheet
           terms={terms.data}

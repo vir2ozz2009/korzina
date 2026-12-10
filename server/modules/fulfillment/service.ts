@@ -41,6 +41,7 @@ export function publicFulfillment(settings: FulfillmentSettings, timeZone: strin
       ? {
           mode: delivery.mode,
           payee: delivery.payee,
+          ...(delivery.mode === "text" && delivery.mapCenter && { mapCenter: delivery.mapCenter }),
           ...(delivery.mode === "districts" && {
             districts: delivery.districts.map(({ id, name }) => ({ id, name })),
           }),

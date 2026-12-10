@@ -57,24 +57,30 @@ export function RegularCart({ revision, disabled }: { revision: number; disabled
   const period = state.selection?.period ?? state.period;
   return (
     <>
-      <Card className="ro-cart-regular pt-2.5 pb-2.5 [&_.text-small]:text-caption [&_.text-small]:leading-[1.125rem] [&_.text-small]:font-normal">
-        <Checkbox
-          label={
-            state.selection
-              ? `Повторять каждые ${period} дней`
-              : state.enabled
-                ? `Напоминания каждые ${period} дней`
-                : "Сделать заказ регулярным"
-          }
-          description={
-            !state.promotions || !state.program.rateBps
-              ? undefined
-              : `Скидка ${fromBasisPoints(state.program.rateBps)}% на следующий заказ`
-          }
-          checked={!!state.selection}
-          disabled={disabled}
-          onChange={() => setOpen(true)}
-        />
+      <Card className="c34-regular ro-cart-regular">
+        <div className="flex items-center gap-2.5">
+          <Repeat2 size={22} className="shrink-0 text-primary-text" />
+          <div className="min-w-0 flex-1">
+            <Checkbox
+              trailingRound
+              label={
+                state.selection
+                  ? `Повторять каждые ${period} дней`
+                  : state.enabled
+                    ? `Напоминания каждые ${period} дней`
+                    : "Сделать заказ регулярным"
+              }
+              description={
+                !state.promotions || !state.program.rateBps
+                  ? undefined
+                  : `Скидка ${fromBasisPoints(state.program.rateBps)}% на следующий заказ`
+              }
+              checked={!!state.selection}
+              disabled={disabled}
+              onChange={() => setOpen(true)}
+            />
+          </div>
+        </div>
       </Card>
       {open && <PeriodSheet state={state} mode="cart" revision={revision} close={() => setOpen(false)} />}
     </>

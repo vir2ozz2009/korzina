@@ -34,7 +34,7 @@ export function AddressSheet({
 }) {
   const choices = savedChoices(current, data);
   const [view, setView] = useState<"choose" | "search" | "details" | "map">(
-    edit || editCurrent ? "details" : choices.length ? "choose" : "search",
+    current && (edit || editCurrent) ? "details" : edit ? "search" : choices.length ? "choose" : "search",
   );
   const [draft, setDraft] = useState<DeliveryAddress>(
     edit || editCurrent ? (current ?? { mode: "delivery", address: "" }) : { mode: "delivery", address: "" },
@@ -68,6 +68,7 @@ export function AddressSheet({
   return (
     <Sheet
       open
+      screen={view === "map"}
       form
       title={
         view === "choose"
@@ -168,6 +169,7 @@ export function AddressSheet({
         )}
         {view === "map" && data.mapsEnabled && (
           <AddressMapStep
+            initialCenter={data.delivery?.mapCenter}
             address={draft.address}
             useTypedAddress={!!draft.address}
             point={point ?? draft.point}

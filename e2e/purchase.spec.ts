@@ -29,7 +29,7 @@ async function keyboardViewport(page: Page, open: boolean) {
 test("B10: товар, доставка и заказ наличными", async ({ page, browser, baseURL }) => {
   const host = baseURL && new URL(baseURL).hostname;
   const local = host === "127.0.0.1";
-  let demoRateWindowEnds: number | undefined;
+  let rateWindowEnds: number | undefined;
   test.setTimeout(local ? 145_000 : 105_000);
   await test.step("Блок 9 · 04: сохранённый заказ подтверждается при потере первого ответа", () =>
     freshPage(browser, baseURL, checkCheckoutRecovery));
@@ -38,7 +38,7 @@ test("B10: товар, доставка и заказ наличными", async
     await test.step("BL-15: Куда угодно принимает точку и ручной адрес", () => checkTextDelivery(browser, baseURL));
   if (!local) {
     const response = await page.request.get("/api/receiving/next?shop=test2");
-    if (host === "demo.korzina.app") demoRateWindowEnds = Date.now() + 60_000;
+    if (host === "demo.korzina.app") rateWindowEnds = Date.now() + 60_000;
     if (response.ok()) {
       const { methods, banners }: StorefrontReceiving = await response.json();
       if (!methods.length && banners.length) {
@@ -53,6 +53,7 @@ test("B10: товар, доставка и заказ наличными", async
       }
     }
   }
+  rateWindowEnds ??= Date.now() + 60_000;
   await page.goto("/p/product-17?shop=test2&variant=sku-20");
   const cartWrite = () =>
     page.waitForResponse(
@@ -139,7 +140,7 @@ test("B10: товар, доставка и заказ наличными", async
   await expect(page.getByText("Оплата наличными при получении")).toBeVisible();
   // The purchase is complete. Renew the demo rate window before reload/order-list
   // regression checks: these requests already exceed the first 120-request window.
-  if (demoRateWindowEnds !== undefined) await delay(Math.max(0, demoRateWindowEnds - Date.now()));
+  if (rateWindowEnds !== undefined) await delay(Math.max(0, rateWindowEnds - Date.now()));
   await page.reload();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await page.screenshot({ path: "test-results/purchase-done-390.png", animations: "disabled" });
@@ -149,7 +150,7 @@ test("B10: товар, доставка и заказ наличными", async
     await test.step("O5b · доплата на проверке и частичный возврат в сборке preview", () =>
       captureBuyerMoneyPreview(page, order.number));
   }
-  await page.getByRole("button", { name: "На главную" }).click();
+  await page.getByRole("button", { name: "К покупкам" }).click();
   await expect(page).toHaveURL(/\/\?shop=test2$/);
   await verifyOrderCancellation(page, order.number);
   await verifyFavoriteCart(page);

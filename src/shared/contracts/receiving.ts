@@ -49,7 +49,7 @@ export const fulfillmentSettingsInput = z.object({
           .min(1)
           .max(100),
       }),
-      z.object({ mode: z.literal("text"), payee: deliveryPayee, tariff }),
+      z.object({ mode: z.literal("text"), payee: deliveryPayee, tariff, mapCenter: pointInput.optional() }),
     ])
     .optional(),
   pickup: z.object({ address: z.string().min(1), hours: z.string().min(1), point: pointInput.optional() }).optional(),

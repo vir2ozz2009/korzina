@@ -129,7 +129,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/?shop=${shop}`);
     await page.getByRole("button", { name: /^Корзина/ }).click();
-    await expect(page.getByRole("radio", { name: "Доставка", exact: true })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Доставка", exact: true })).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: test.info().outputPath(`clarity-cart-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: /Комбо тест ·/ }).click();
     const dialog = page.getByRole("dialog", { name: "Комбо тест" });
@@ -141,10 +141,10 @@ export async function checkCartClarity(page: Page, shop = "test2") {
     await page.screenshot({ path: test.info().outputPath(`clarity-bundle-${width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await checkDetailsBack(page, shop);
-    await page.getByRole("radio", { name: "Самовывоз", exact: true }).click();
-    await expect(page.getByRole("radio", { name: "Самовывоз", exact: true })).toBeChecked();
+    await page.getByRole("button", { name: "Самовывоз", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Самовывоз", exact: true })).toHaveAttribute("aria-pressed", "true");
     await page.reload();
-    await expect(page.getByRole("radio", { name: "Самовывоз", exact: true })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Самовывоз", exact: true })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Промокод", exact: true }).click();
     await page.getByRole("textbox", { name: "Промокод" }).fill("SALE");
     await page.getByRole("button", { name: "Применить", exact: true }).click();
@@ -185,7 +185,7 @@ async function checkDetailsBack(page: Page, shop: string) {
     await expect(page).toHaveURL(new RegExp(`/cart\\?shop=${shop}$`));
     await expect(trigger).toBeFocused();
     expect(await page.getByRole("listitem").allTextContents()).toEqual(lines);
-    await expect(page.getByRole("radio", { name: "Доставка", exact: true })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Доставка", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(before.y, 0);
     expect(await page.evaluate(() => ({ index: history.state.__TSR_index, length: history.length }))).toEqual({
       index: before.index,

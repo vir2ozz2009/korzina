@@ -185,7 +185,7 @@ for (const width of [360, 390]) {
       await buyerFixture(page, group);
       await page.goto("/cart?shop=test2");
       await expect(total(page)).toContainText(money(group ? 120_000 : 180_000));
-      await expect(page.getByRole("radio", { name: "Самовывоз" })).toBeChecked();
+      await expect(page.getByRole("button", { name: "Самовывоз" })).toHaveAttribute("aria-pressed", "true");
       await screenshot(page, `cart-${width}`);
       if (group) {
         const row = page.getByRole("listitem").filter({ hasText: "Голубика" });
@@ -207,12 +207,7 @@ for (const width of [360, 390]) {
         await screenshot(page, `six-${width}`);
         for (let index = 0; index < 3; index++) await row.getByRole("button", { name: "Уменьшить количество" }).click();
       }
-      await page.getByRole("radio", { name: "Доставка" }).click();
-      await page.getByRole("button", { name: "Ввести адрес вручную", exact: true }).click();
-      const address = page.getByRole("dialog", { name: "Ввести адрес вручную" });
-      await address.getByRole("textbox", { name: "Адрес доставки" }).fill("28 Lê Lợi, Хошимин");
-      await address.getByRole("button", { name: "Сохранить адрес", exact: true }).click();
-      await expect(page.getByRole("button", { name: /28 Lê Lợi/ })).toBeVisible();
+      await page.getByRole("button", { name: "Доставка" }).click();
       await expect(total(page)).toContainText(money(group ? 140_000 : 200_000));
       await screenshot(page, `delivery-${width}`);
       await page.getByRole("button", { name: "Промокод", exact: true }).click();
@@ -225,11 +220,11 @@ for (const width of [360, 390]) {
       } else await expect(total(page)).toContainText(money(182_000));
       await page.getByRole("button", { name: /^BERRY10/ }).click();
       await sheet.getByRole("button", { name: "Убрать" }).click();
-      await page.getByRole("radio", { name: "Самовывоз" }).click();
-      await expect(page.getByRole("radio", { name: "Самовывоз" })).toBeChecked();
+      await page.getByRole("button", { name: "Самовывоз" }).click();
+      await expect(page.getByRole("button", { name: "Самовывоз" })).toHaveAttribute("aria-pressed", "true");
       await expect(total(page)).toContainText(money(group ? 120_000 : 180_000));
-      await page.getByRole("button", { name: /^Продолжить/ }).click();
-      await expect(page).toHaveURL(/\/checkout\/receiving/);
+      await page.getByRole("button", { name: /^К оформлению/ }).click();
+      await expect(page).toHaveURL(/\/checkout\/payment/);
     });
   }
 }

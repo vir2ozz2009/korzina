@@ -4,6 +4,7 @@ import type { PublicPromo } from "../../../shared/contracts/promo";
 import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
+import { Divider } from "../../../ui/Divider";
 import { ListItem } from "../../../ui/ListItem";
 import { PublicOfferCard } from "./PublicOfferCard";
 
@@ -25,6 +26,7 @@ export function PublicCartPromos({
   manual: _manual,
   retry,
   hasPersonal = false,
+  cart,
 }: {
   offers: PublicPromo[];
   zone?: string;
@@ -36,6 +38,7 @@ export function PublicCartPromos({
   manual: () => void;
   retry?: () => void;
   hasPersonal?: boolean;
+  cart?: Cart;
 }) {
   const money = (value: number) => formatMinor(value, currency);
   const benefit = ({ discount, group }: PublicPromo) =>
@@ -63,6 +66,10 @@ export function PublicCartPromos({
               offer={item}
               currency={currency}
               pending={pending}
+              applied={
+                cart?.adjustments.some((adjustment) => adjustment.sourceId === item.id) ||
+                (cart?.delivery?.benefit?.state !== "released" && cart?.delivery?.benefit?.offerId === item.id)
+              }
               conditions={() => open(item.id)}
               apply={() => apply(item)}
             />
@@ -158,15 +165,13 @@ export function PublicPromoTriggers({
 }) {
   return (
     <>
-      {
-        <div className="r1-available-offers rounded-xl bg-card">
-          <ListItem
-            title="Доступные акции"
-            icon={<Percent size={22} className="text-primary-text" aria-hidden />}
-            onClick={() => open()}
-          />
-        </div>
-      }
+      <ListItem
+        variant="plain"
+        title="Доступные акции"
+        icon={<Percent size={22} className="text-primary-text" aria-hidden />}
+        onClick={() => open()}
+      />
+      <Divider />
       {publicOffers?.offers
         .filter((item) => item.group?.type === "bundle" && item.applicable && item.code && item.code !== currentCode)
         .map((item) => (

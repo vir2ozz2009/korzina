@@ -9,7 +9,7 @@ export async function checkCartFooterRefresh(
   reprice: (priceMinor: number) => void,
 ) {
   const money = (value: number) => new RegExp(value.toLocaleString("ru-RU").replace(/\s/gu, "\\s"));
-  const next = page.locator("button").filter({ hasText: /^Продолжить/ });
+  const next = page.locator("button").filter({ hasText: /^К оформлению/ });
   const total = page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
   const dialog = page.getByRole("dialog", { name: "Комбо тест" });
   await expect(next).toContainText(money(291000));
@@ -40,5 +40,5 @@ export async function checkCartFooterRefresh(
   await expect(total).toContainText(money(313000));
   await expect(next).toContainText(money(313000));
   await next.click();
-  await expect(page).toHaveURL(/\/checkout\/receiving/);
+  await expect(page).toHaveURL(/\/checkout\/payment/);
 }

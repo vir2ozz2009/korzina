@@ -15,6 +15,7 @@ export function CashbackSection({
   onConfirm,
   pending = false,
   sellerExample = false,
+  compact = false,
 }: {
   quote: CashbackQuote;
   currency: string;
@@ -26,6 +27,7 @@ export function CashbackSection({
   onConfirm?: () => void;
   pending?: boolean;
   sellerExample?: boolean;
+  compact?: boolean;
 }) {
   const caption = "text-caption font-normal leading-4.5 text-muted-foreground";
   const money = (value: number) => formatMinor(value, currency);
@@ -35,6 +37,22 @@ export function CashbackSection({
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   if (zero && !sellerExample && !quote.needsConfirmation) return null;
+  if (compact && quote.status === "active" && !quote.needsConfirmation && !favoriteApplied)
+    return (
+      <div>
+        <Switch
+          label={`Списать ${money(spending ? quote.spendMinor : quote.maximumMinor)} кэшбэка`}
+          checked={spending}
+          disabled={pending || quote.maximumMinor === 0}
+          onChange={(event) => onToggle(event.target.checked)}
+        />
+        {spending && (
+          <Button variant="ghost" onClick={onEdit} disabled={pending}>
+            Изменить сумму
+          </Button>
+        )}
+      </div>
+    );
   return (
     <section
       aria-label="Кэшбэк"

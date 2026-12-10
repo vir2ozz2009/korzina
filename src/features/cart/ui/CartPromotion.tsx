@@ -122,7 +122,7 @@ export function CartPromotion({
       />
       <ListItem
         ref={trigger}
-        variant="compact"
+        variant="plain"
         title={promo?.code ?? "Промокод"}
         ariaLabel={promo?.code}
         subtitle={
@@ -132,7 +132,7 @@ export function CartPromotion({
               : "Промокод применён"
             : undefined
         }
-        icon={<Ticket size={20} />}
+        icon={<Ticket size={22} />}
         disabled={disabled}
         onClick={() => {
           setError("");
@@ -168,10 +168,10 @@ export function CartPromotion({
           )}
           {mode === "public" && publicOffers && (
             <PublicCartPromos
+              {...{ cart, currency }}
               {...publicOffers}
               hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
               selected={selected}
-              currency={currency}
               open={(id) => {
                 setSelected(id);
                 publicOffers.refresh();

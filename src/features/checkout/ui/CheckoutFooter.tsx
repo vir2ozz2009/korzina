@@ -53,7 +53,7 @@ export function CheckoutFooter({
     <StickyFooter floating>
       <Button
         full
-        size="xl"
+        size="lg"
         className="shadow-float"
         disabled={disabled}
         icon={step === "login" ? <Send size={16} /> : undefined}

@@ -50,7 +50,9 @@ it("opens personal offers from the referral card without treating the click as a
         return new Response(null, { status: 404 });
     }
   });
-  fireEvent.click(await screen.findByRole("button", { name: "Выбрать предложение" }));
+  const trigger = await screen.findByRole("button", { name: "Выбрать предложение" });
+  await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(trigger);
   const sheet = await screen.findByRole("dialog");
   expect(sheet.textContent).toContain("Доступные акции");
   const dialog = within(sheet);
