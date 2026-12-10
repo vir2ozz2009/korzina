@@ -68,7 +68,7 @@ export function OrderPayment({
         </>
       ) : topUp && cash ? (
         <>
-          <p>Нужно доплатить {formatMinor(order.debtMinor ?? 0, order.currency)}</p>
+          <p>К доплате {formatMinor(order.debtMinor ?? 0, order.currency)}</p>
           <p>Отдайте {order.receiving.mode === "delivery" ? "курьеру при получении" : "при получении"}</p>
           <Button full variant="secondary" onClick={onTopUp}>
             Оплатить иначе

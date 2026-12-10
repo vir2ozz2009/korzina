@@ -97,6 +97,8 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
     await expect(page.getByText("Отдайте при получении", { exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goto(`/checkout/done?shop=test2&order=${number}`);
+    await expect(page.getByRole("button", { name: "Изменить заказ", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Открыть заказ", exact: true }).click();
     await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await page.reload();
