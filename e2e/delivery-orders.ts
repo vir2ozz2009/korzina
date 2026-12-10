@@ -2,6 +2,20 @@ import { expect, type Page } from "@playwright/test";
 import { checkDeliveryLayout } from "./delivery-layout";
 
 export async function stubDeliveryRegular(page: Page) {
+  await page.route(/\/api\/favorite-product(?:\/[^?]+)?(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: new URL(route.request().url()).pathname.endsWith("/terms")
+        ? { program: null, currency: "RUB", timeZone: "Europe/Moscow" }
+        : {
+            currency: "RUB",
+            favoriteProduct: null,
+            product: null,
+            futureStartAt: null,
+            hasSelection: false,
+            canChoose: false,
+          },
+    }),
+  );
   await page.route(/\/api\/seller\/regular-orders(?:\?|$)/, (route) =>
     route.fulfill({
       json: { program: { version: 0, active: false, rateBps: 0 }, telegram: true, promotions: true, count: 0 },
@@ -11,6 +25,7 @@ export async function stubDeliveryRegular(page: Page) {
 
 // The same deployed screens with controlled API data; server transitions are covered by API tests.
 export async function checkDeliveryOrders(page: Page, store: string) {
+  await page.goto("about:blank");
   await page.unrouteAll({ behavior: "wait" });
   await page.routeWebSocket(/\/api\/seller\/orders\/live(?:\?|$)/, () => {});
   const shop = {

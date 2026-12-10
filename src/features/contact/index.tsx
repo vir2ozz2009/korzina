@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { type ContactLoginMode, readTelegramAttempt, saveTelegramAttempt } from "../../shared/telegram-browser-attempt";
+import type { Contact } from "./api";
 
 const Sheet = lazy(() => import("./ContactSheet").then((module) => ({ default: module.ContactSheet })));
 
@@ -36,4 +37,11 @@ export function ContactSheet({
 
 export { useContact } from "./api";
 
-export { PhoneForm } from "./PhoneForm";
+const PhoneContent = lazy(() => import("./PhoneForm").then((module) => ({ default: module.PhoneForm })));
+export function PhoneForm(props: { contact: Contact; close: () => void }) {
+  return (
+    <Suspense fallback={null}>
+      <PhoneContent {...props} />
+    </Suspense>
+  );
+}

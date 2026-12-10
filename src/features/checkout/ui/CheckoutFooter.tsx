@@ -9,6 +9,7 @@ export function CheckoutFooter({
   amount,
   disabled,
   timeError,
+  timeEmpty = false,
   address,
   time,
   login,
@@ -18,6 +19,7 @@ export function CheckoutFooter({
   amount?: string;
   disabled: boolean;
   timeError: boolean;
+  timeEmpty?: boolean;
   address: () => void;
   time: () => void;
   login: () => void;
@@ -28,7 +30,7 @@ export function CheckoutFooter({
     cart: "К корзине",
     help: "Помощь с заказом",
     address: "Укажите адрес",
-    time: timeError ? "Повторить" : "Выберите время",
+    time: timeError ? "Повторить" : timeEmpty ? "Обновить время" : "Выберите время",
     payment: "Выберите способ оплаты",
     receipt: "Прикрепите чек, чтобы оформить",
     login: "Войти через Telegram",

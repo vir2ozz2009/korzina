@@ -108,7 +108,10 @@ async function buyerFixture(page: Page, group: boolean, initialQuantity = item.q
       }
       case "/api/receiving":
         if (req.method() === "POST") {
-          receiving = (req.postDataJSON().receiving as Receiving | undefined) ?? null;
+          const input = req.postDataJSON();
+          receiving =
+            input.receiving ??
+            (input.mode === "pickup" ? { mode: "pickup" } : { mode: "delivery", address: "Учебный адрес" });
           revision++;
         }
         return route.fulfill({ json: { ...fulfillment, receiving, revision, availability: availability() } });

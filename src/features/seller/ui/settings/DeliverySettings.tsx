@@ -4,8 +4,10 @@ import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
+import { ListItem } from "../../../../ui/ListItem";
 import { Switch } from "../../../../ui/Switch";
 import { type ReceivingSettingsData, useSellerSetting } from "../../settings-api";
+import { useCatalogNav } from "../catalog/navigation";
 import { BuyerPreview } from "./BuyerPreview";
 import { DeliveryFields } from "./DeliveryFields";
 import { MoneyField } from "./MoneyField";
@@ -25,6 +27,7 @@ const fields = [
 
 export function DeliverySettings({ store, frame }: { store: string; frame: SettingsFrame }) {
   const query = useSellerSetting<ReceivingSettingsData>(store, path);
+  const nav = useCatalogNav(store);
   return (
     <QueryBoundary query={query} template="form">
       {(data) => (
@@ -56,38 +59,56 @@ export function DeliverySettings({ store, frame }: { store: string; frame: Setti
           {(value, change, disabled) => (
             <>
               <PauseCard store={store} />
-              {data.unifiedDelivery && value.delivery?.mode === "text" && (
-                <Card role="status">
-                  {value.delivery.tariff.kind === "free"
-                    ? "Теперь доставка бесплатна для любого адреса."
-                    : value.delivery.tariff.kind === "after_order"
-                      ? "Теперь стоимость доставки согласуется после заказа для любого адреса."
-                      : `Теперь одна цена доставки для любого адреса: ${formatMinor(value.delivery.tariff.feeMinor, data.currency)}.`}{" "}
-                  Изменить можно в настройках
-                </Card>
-              )}
-              <Card>
-                <Switch
-                  label="Доставка"
-                  checked={!!value.delivery}
-                  onChange={(event) =>
-                    change({
-                      ...value,
-                      delivery: event.target.checked ? { mode: "text", payee: "shop", tariff: free } : undefined,
-                    })
-                  }
-                />
-                {value.delivery && (
-                  <DeliveryFields
-                    store={store}
-                    value={value.delivery}
-                    maps={data.maps}
-                    currency={data.currency}
-                    disabled={disabled}
-                    change={(delivery) => change({ ...value, delivery })}
-                  />
+              <section className="c34-seller space-y-3">
+                {data.unifiedDelivery && value.delivery?.mode === "text" && (
+                  <p className="c34-warning" role="status">
+                    {value.delivery.tariff.kind === "free"
+                      ? "Теперь доставка бесплатна для любого адреса."
+                      : value.delivery.tariff.kind === "after_order"
+                        ? "Теперь стоимость доставки согласуется после заказа для любого адреса."
+                        : `Теперь одна цена доставки для любого адреса: ${formatMinor(value.delivery.tariff.feeMinor, data.currency)}.`}{" "}
+                    Изменить можно в настройках
+                  </p>
                 )}
-              </Card>
+                <Card>
+                  <Switch
+                    label="Доставка"
+                    checked={!!value.delivery}
+                    onChange={(event) =>
+                      change({
+                        ...value,
+                        delivery: event.target.checked ? { mode: "text", payee: "shop", tariff: free } : undefined,
+                      })
+                    }
+                  />
+                  {value.delivery && (
+                    <DeliveryFields
+                      store={store}
+                      value={value.delivery}
+                      maps={data.maps}
+                      currency={data.currency}
+                      disabled={disabled}
+                      apartment={value.requiredDetails.includes("apartment")}
+                      setApartment={(required) =>
+                        change({
+                          ...value,
+                          requiredDetails: required
+                            ? [...new Set([...value.requiredDetails, "apartment" as const])]
+                            : value.requiredDetails.filter((field) => field !== "apartment"),
+                        })
+                      }
+                      change={(delivery) => change({ ...value, delivery })}
+                    />
+                  )}
+                </Card>
+              </section>
+              {value.delivery && (
+                <ListItem
+                  title="Бесплатная доставка от суммы"
+                  subtitle="Условия акции в Продвижении"
+                  onClick={() => nav.open("/seller/promotions", { delivery: "1", back: nav.location.href })}
+                />
+              )}
               <Card>
                 <Switch
                   label="Самовывоз"
@@ -111,21 +132,23 @@ export function DeliverySettings({ store, frame }: { store: string; frame: Setti
               {value.delivery && (
                 <Card>
                   <h2 className="text-title-3">Обязательные поля адреса</h2>
-                  {fields.map(([field, label]) => (
-                    <Switch
-                      key={field}
-                      label={label}
-                      checked={value.requiredDetails.includes(field)}
-                      onChange={(event) =>
-                        change({
-                          ...value,
-                          requiredDetails: event.target.checked
-                            ? [...value.requiredDetails, field]
-                            : value.requiredDetails.filter((item) => item !== field),
-                        })
-                      }
-                    />
-                  ))}
+                  {fields
+                    .filter(([field]) => field !== "apartment")
+                    .map(([field, label]) => (
+                      <Switch
+                        key={field}
+                        label={label}
+                        checked={value.requiredDetails.includes(field)}
+                        onChange={(event) =>
+                          change({
+                            ...value,
+                            requiredDetails: event.target.checked
+                              ? [...value.requiredDetails, field]
+                              : value.requiredDetails.filter((item) => item !== field),
+                          })
+                        }
+                      />
+                    ))}
                 </Card>
               )}
               <Card>

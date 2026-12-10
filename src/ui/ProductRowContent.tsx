@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { IconButton } from "./IconButton";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
 import type { ProductRowProps } from "./ProductRow";
@@ -14,15 +16,16 @@ export function ProductRowContent({
   rating,
   previous,
   onChange,
-  onRemove: _onRemove,
+  onRemove,
   onOpen,
   note,
   priceReason,
   unavailable,
   disabled,
-  removeDisabled: _removeDisabled,
+  removeDisabled,
   ...price
 }: ProductRowProps) {
+  const editable = variant === "cart" || (variant === "change" && !!onChange);
   const photo = (
     <ProductImage
       {...imageSource(image)}
@@ -57,35 +60,38 @@ export function ProductRowContent({
             ) : (
               <p className={`text-label ${unavailable ? "text-muted-foreground" : ""}`}>{name}</p>
             )}
+            {variant === "change" && onRemove && (
+              <IconButton aria-label={`Удалить ${name}`} onClick={onRemove} disabled={removeDisabled}>
+                <X size={20} />
+              </IconButton>
+            )}
           </div>
         )}
         {(!!unit || (variant !== "cart" && variant !== "seller")) && (
           <p className="text-meta text-muted-foreground">
-            {variant === "cart" || variant === "seller"
-              ? unit
-              : [unit.trim(), `${quantity} шт.`].filter(Boolean).join(" · ")}
+            {editable || variant === "seller" ? unit : [unit.trim(), `${quantity} шт.`].filter(Boolean).join(" · ")}
           </p>
         )}
         {variant === "change" && previous && <del className="block text-small text-subtle-foreground">{previous}</del>}
         <div
           className={variant === "cart" ? "c34-product-bottom" : "flex flex-wrap items-center justify-between gap-2"}
         >
-          {variant === "cart" && onChange && (
+          {editable && onChange && (
             <Stepper
               removeLabel={`Удалить ${name}`}
               value={quantity}
               min={minQuantity}
               max={max}
               onChange={onChange}
-              disabled={unavailable ? _removeDisabled : disabled}
+              disabled={unavailable ? removeDisabled : disabled}
             />
           )}
-          {variant === "cart" ? (
+          {editable ? (
             <span className={`ml-auto flex flex-col items-end ${unavailable ? "text-muted-foreground" : ""}`}>
               {previous && price.oldMinor === undefined && (
                 <del className="whitespace-nowrap text-small text-subtle-foreground">{previous}</del>
               )}
-              <Price {...price} size="label" />
+              <Price {...price} size={variant === "cart" ? "label" : "title-3"} />
             </span>
           ) : (
             <Price {...price} size="title-3" />

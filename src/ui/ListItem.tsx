@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 export interface ListItemProps {
   title: string;
+  "data-favorite-trigger"?: string;
   size?: "md" | "lg";
   ref?: Ref<HTMLButtonElement>;
   disabled?: boolean;
@@ -16,6 +17,7 @@ export interface ListItemProps {
 }
 export function ListItem({
   title,
+  "data-favorite-trigger": favoriteTrigger,
   size = "md",
   ref,
   disabled,
@@ -63,6 +65,7 @@ export function ListItem({
     return (
       <button
         ref={ref}
+        data-favorite-trigger={favoriteTrigger}
         type="button"
         aria-label={ariaLabel}
         disabled={disabled}

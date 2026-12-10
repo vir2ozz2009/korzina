@@ -70,7 +70,7 @@ export function CartView({
       : undefined;
     const giftCount = gift?.reduce((sum, part) => sum + part.count, 0) ?? 0;
     return (
-      <li key={line.variantId} className="c34-product-row">
+      <li key={line.variantId} tabIndex={-1} data-favorite-return-row className="c34-product-row flex-wrap gap-y-0">
         <ProductRow
           variant="cart"
           minQuantity={0}
@@ -113,7 +113,7 @@ export function CartView({
         {giftCount > 0 && gift?.[0] && (
           <button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-pill bg-status-success px-3 text-small font-semibold text-status-success-foreground"
+            className="mt-2 basis-full inline-flex min-h-11 items-center gap-1 rounded-pill bg-status-success px-3 text-small font-semibold text-status-success-foreground"
             onClick={(event) => details.open(gift[0].item.sourceId, event.currentTarget, line.variantId)}
           >
             {giftCount} в подарок <ChevronRight size={14} aria-hidden />

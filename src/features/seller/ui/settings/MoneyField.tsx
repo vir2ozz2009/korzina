@@ -6,12 +6,14 @@ export function MoneyField({
   amount,
   currency,
   label,
+  unit,
   min = 0,
   change,
 }: {
   amount: number;
   currency: string;
   label: string;
+  unit?: string;
   min?: number;
   change: (minor: number) => void;
 }) {
@@ -22,6 +24,7 @@ export function MoneyField({
   return (
     <Input
       label={label}
+      unit={unit}
       inputMode="decimal"
       value={text}
       error={error ? "Проверьте сумму" : undefined}

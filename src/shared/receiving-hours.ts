@@ -2,8 +2,8 @@ import type { AvailabilityDay, MethodSchedule, Preparation, TimeChoice } from ".
 
 export const timeChangedMessage = "Время изменилось, выберите заново";
 
-export function requiresReceivingTime(mode: MethodSchedule["mode"], days: AvailabilityDay[]) {
-  return mode !== "after_order" && days.some(({ available }) => available);
+export function requiresReceivingTime(mode: MethodSchedule["mode"], _days: AvailabilityDay[]) {
+  return mode !== "after_order";
 }
 
 export function isTimeAvailable(mode: MethodSchedule["mode"], days: AvailabilityDay[], time: TimeChoice | null) {

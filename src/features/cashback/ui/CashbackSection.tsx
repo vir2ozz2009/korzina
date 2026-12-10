@@ -37,9 +37,9 @@ export function CashbackSection({
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   if (zero && !sellerExample && !quote.needsConfirmation) return null;
-  if (compact && quote.status === "active" && !quote.needsConfirmation && !favoriteApplied)
+  if (compact && quote.status === "active" && quote.maximumMinor > 0 && !quote.needsConfirmation && !favoriteApplied)
     return (
-      <div>
+      <section aria-label="Кэшбэк">
         <Switch
           label={`Списать ${money(spending ? quote.spendMinor : quote.maximumMinor)} кэшбэка`}
           checked={spending}
@@ -51,7 +51,7 @@ export function CashbackSection({
             Изменить сумму
           </Button>
         )}
-      </div>
+      </section>
     );
   return (
     <section

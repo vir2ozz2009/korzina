@@ -25,7 +25,7 @@ export function CartGiftHints({
     const item = hint.missing[0];
     if (hint.type !== "gift" || item?.variantId !== variantId || !hint.giftQuantity) return null;
     return (
-      <div className="mt-2 space-y-1" key={hint.id}>
+      <div className="mt-2 basis-full space-y-1" key={hint.id}>
         <p className="text-caption">
           Добавьте ещё {item.quantity} ({item.unit}) — {hint.giftQuantity} в подарок
         </p>

@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Heart } from "lucide-react";
 import { useState } from "react";
+import type { FavoriteProductStatus } from "../../../shared/contracts/favorite-product";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
@@ -10,7 +11,7 @@ import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useContact } from "../../contact";
 import { type PublicTerms, useFavoriteStatus, usePublicTerms } from "../api";
 import { saveChoiceOrigin, useChoiceReturn } from "../buyer-return";
-import { Conditions } from "./Conditions";
+import { Conditions, Progress } from "./Conditions";
 import { Feedback } from "./Feedback";
 export function useStartChoice() {
   useChoiceReturn();
@@ -28,11 +29,13 @@ export function FavoriteTermsSheet({
   close,
   begin,
   label,
+  status,
 }: {
   terms: PublicTerms;
   close: () => void;
   begin?: () => void;
   label?: string;
+  status?: FavoriteProductStatus;
 }) {
   return (
     <Sheet
@@ -48,6 +51,7 @@ export function FavoriteTermsSheet({
         ) : (
           <>
             <Conditions buyer {...terms} terms={terms.program} />
+            {status?.participation && <Progress value={status.participation} currency={terms.currency} />}
             <p>
               Скидка на один выбранный товар. На одну единицу применяется одна товарная скидка — наиболее выгодная
               допустимая.
@@ -58,7 +62,12 @@ export function FavoriteTermsSheet({
             </p>
           </>
         )}
-        <Button full variant="secondary" onClick={terms.program ? (begin ?? close) : close}>
+        <Button
+          full
+          variant="secondary"
+          disabled={!!begin && !!status && !status.canChoose}
+          onClick={terms.program ? (begin ?? close) : close}
+        >
           {terms.program ? (label ?? "Понятно") : "Понятно"}
         </Button>
       </div>
@@ -141,6 +150,7 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
       <ListItem
         variant="plain"
         title="Любимый товар"
+        data-favorite-trigger="cart"
         subtitle="Выбрать товар"
         icon={<Heart size={22} className="text-primary-text" />}
         onClick={() => setOpen(true)}
@@ -151,6 +161,7 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
           close={() => setOpen(false)}
           begin={() => start()}
           label="Выбрать товар"
+          status={status.data}
         />
       )}
     </>

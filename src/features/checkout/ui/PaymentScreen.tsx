@@ -150,6 +150,7 @@ export function PaymentScreen() {
             step={step}
             amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
             timeError={!!timeSelection.error}
+            timeEmpty={timeSelection.schedule.data?.days.every((day) => !day.available)}
             disabled={busy || needsAccept || receiving.isPending || contact.isPending || summary.isFetching}
             address={() => setAddressOpen(true)}
             time={() => void timeSelection.retry()}

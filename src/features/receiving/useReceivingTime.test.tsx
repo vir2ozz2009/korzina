@@ -60,3 +60,15 @@ it("does not select against a cached receiving revision while its fresh read is 
   rerender({ enabled: true });
   expect(mocked.mutate).toHaveBeenCalledTimes(1);
 });
+
+it("П-17: a full horizon requires time and never invents agreement after the order", () => {
+  const previous = mocked.availability;
+  mocked.availability = { mode: "slots", days: [] };
+  try {
+    const view = renderHook(() => useReceivingTime(data));
+    expect(view.result.current).toMatchObject({ schedulingLater: false, needsTime: true });
+    expect(mocked.mutate).not.toHaveBeenCalled();
+  } finally {
+    mocked.availability = previous;
+  }
+});
