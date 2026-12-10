@@ -1,15 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { QuoteResponse } from "../../../shared/contracts/checkout";
+import { hasFreeDeliveryBenefit } from "../../../shared/delivery-benefit";
 import { HttpError } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { isTimeAvailable, requiresReceivingTime } from "../../../shared/receiving-hours";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
+import { Divider } from "../../../ui/Divider";
 import { StickyFooter } from "../../../ui/StickyFooter";
+import { useCart } from "../../cart";
 import { usePrepareQuote, usePurchaseSummary } from "../../checkout";
 import type { ReceivingState } from "../api";
-import { deliveryLabel } from "../delivery-label";
 import type { useReceivingTime } from "../useReceivingTime";
 
 export function ReceivingContinue({
@@ -24,7 +26,8 @@ export function ReceivingContinue({
   onDetails: (field: ReceivingState["requiredDetails"][number]) => void;
 }) {
   const navigate = useNavigate();
-  const { schedule, needsTime, schedulingLater, checking, error: timeError } = timeSelection;
+  const { schedule, needsTime, checking, error: timeError } = timeSelection;
+  const { query: cart } = useCart();
   const summary = usePurchaseSummary(data.revision);
   const prepare = usePrepareQuote();
   const [updated, setUpdated] = useState<QuoteResponse>();
@@ -103,6 +106,32 @@ export function ReceivingContinue({
           </Button>
         </Card>
       )}
+      <Card className="r1-totals">
+        {data.availability.mode === "delivery" &&
+          (() => {
+            const delivery = data.availability;
+            const courier = delivery.payee === "courier";
+            const fee = courier ? delivery.feeMinor : total.deliveryMinor;
+            const free =
+              hasFreeDeliveryBenefit(cart.data?.delivery?.benefit) ||
+              delivery.tariff === "free" ||
+              (!delivery.unverified && delivery.feeMinor !== null && fee === 0);
+            const late = !free && (fee === null || delivery.unverified);
+            return (
+              <div className="r1-money">
+                <span>{courier && !free && !late ? "Оплата курьеру" : "Доставка"}</span>
+                <span className="text-right">
+                  {free ? "Бесплатно" : late ? "Согласуем после заказа" : formatMinor(fee ?? 0, total.currency)}
+                </span>
+              </div>
+            );
+          })()}
+        {data.availability.mode === "delivery" && <Divider />}
+        <div className="r1-money">
+          <span className="text-label">К оплате</span>
+          <strong className="text-title-3">{formatMinor(total.totalMinor, total.currency)}</strong>
+        </div>
+      </Card>
       <StickyFooter floating>
         <Button
           full
@@ -110,13 +139,6 @@ export function ReceivingContinue({
           className="shadow-float"
           loading={prepare.isPending}
           disabled={checking || !!timeError || !!currentUpdate}
-          subtitle={
-            schedule.data?.mode === "after_order"
-              ? "Дату и время согласуем после заказа"
-              : schedulingLater
-                ? "Время уточнит магазин после заказа"
-                : deliveryLabel(data.availability, total.currency)
-          }
           onClick={() => void next()}
         >
           {needsTime ? "Выбрать время" : `К оплате · ${formatMinor(total.totalMinor, total.currency)}`}

@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
+import { formatOfferPeriod } from "../../../shared/datetime";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -11,7 +12,7 @@ import { RatingStar } from "../../../ui/RatingStar";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
-import { dateAt, Photo, Progress, shortDuration, shortStart, zoneLabel } from "./Conditions";
+import { dateAt, Photo, Progress, shortDuration, shortStart } from "./Conditions";
 import { Feedback } from "./Feedback";
 export function FavoriteProfile() {
   const terms = usePublicTerms(),
@@ -38,7 +39,7 @@ export function FavoriteProfile() {
       ) : !t ? (
         <Card>Программа отключена</Card>
       ) : (
-        <div tabIndex={-1} data-favorite-return-row className="favorite-profile-section grid gap-3">
+        <div tabIndex={-1} data-favorite-return-row className="r1-favorite favorite-profile-section grid gap-3">
           <section className="favorite-block" aria-label="Любимый товар">
             <div className="favorite-block-title">
               <FavoriteMark />
@@ -59,12 +60,7 @@ export function FavoriteProfile() {
                       ? "Товар больше не участвует. Выберите другой без ожидания"
                       : expired
                         ? "Срок скидки закончился"
-                        : "Скидка " +
-                          fromBasisPoints(t.rateBps) +
-                          "% · " +
-                          (current.effectiveEndAt
-                            ? `До ${dateAt(current.effectiveEndAt, current.timeZone)}`
-                            : "Без срока")}
+                        : formatOfferPeriod(undefined, current.effectiveEndAt, current.timeZone)}
                   </p>
                 </div>
               </div>
@@ -82,15 +78,7 @@ export function FavoriteProfile() {
                 <p className="favorite-muted">
                   {future.unavailable
                     ? "Товар больше не участвует. Выберите другой без ожидания"
-                    : "Начнёт действовать " +
-                      dateAt(future.startAt, future.timeZone) +
-                      ". " +
-                      (future.endAt ? `Скидка до ${dateAt(future.endAt, future.timeZone)}. ` : "Без срока. ") +
-                      (expired
-                        ? "До начала новой скидки действует обычная цена."
-                        : current
-                          ? "Заменит текущий любимый товар."
-                          : "")}
+                    : formatOfferPeriod(future.startAt, future.endAt, future.timeZone)}
                 </p>
               </div>
             )}
@@ -105,9 +93,7 @@ export function FavoriteProfile() {
               </p>
             )}
             {s?.reason === "change-too-early" && s.changeAllowedAt && (
-              <p className="favorite-muted">
-                Можно изменить {dateAt(s.changeAllowedAt, s.timeZone)} · {zoneLabel(s.timeZone, s.changeAllowedAt)}
-              </p>
+              <p className="favorite-muted">Можно изменить {dateAt(s.changeAllowedAt, s.timeZone)}</p>
             )}
             {(!s?.participation || s.participation.missingMinor === 0) && (
               <Button

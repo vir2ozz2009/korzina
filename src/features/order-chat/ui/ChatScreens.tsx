@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { Screen } from "../../../app/shell/Screen";
-import { shopDateTime } from "../../../shared/datetime";
+import { calendarDate, formatChatDate, shopDateTime, shopDayStart } from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch, shopKey, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
@@ -21,11 +21,42 @@ import { ChatPhoto } from "./ChatPhoto";
 
 const needsLogin = (error: unknown) => error instanceof HttpError && error.code === "AUTH_REQUIRED";
 
-function ChatLogin({ retry }: { retry: () => void }) {
+function messageIcon() {
+  return <MessageCircle size={48} aria-hidden />;
+}
+
+function useInboxDate(timeZone: string, buyer: boolean) {
+  const [today, setToday] = useState(() => shopDateTime(Date.now(), timeZone).date);
+  useEffect(() => {
+    if (!buyer) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      clearTimeout(timer);
+      const now = Date.now();
+      const day = shopDateTime(now, timeZone).date;
+      setToday(day);
+      timer = setTimeout(update, Math.max(1, shopDayStart(calendarDate(day, 1), timeZone) - now));
+    };
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [timeZone, buyer]);
+  return today;
+}
+
+function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <EmptyState title="Войдите, чтобы открыть переписку" action="Войти" onAction={() => setOpen(true)} />
+      <EmptyState
+        title={seller ? "Войдите, чтобы открыть переписку" : "Войдите, чтобы читать сообщения"}
+        icon={seller ? undefined : messageIcon()}
+        action="Войти"
+        onAction={() => setOpen(true)}
+      />
       <ContactSheet
         mode={open ? "telegram" : undefined}
         close={() => {
@@ -39,7 +70,7 @@ function ChatLogin({ retry }: { retry: () => void }) {
 
 export function BuyerInbox() {
   return (
-    <Screen template="list" header={<Header title="Переписки" />}>
+    <Screen template="list" header={<Header title="Сообщения" />} contentClassName="r1-inbox">
       <ChatInbox />
     </Screen>
   );
@@ -48,7 +79,7 @@ export function BuyerChatScreen() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const number = Number(path.split("/").at(-2));
   return (
-    <Screen template="feedback" header={<Header title="Чат с магазином" />}>
+    <Screen template="feedback" header={<Header title="Чат с магазином" />} contentClassName="r1-chat">
       <ChatThread key={number} number={number} />
     </Screen>
   );
@@ -57,7 +88,19 @@ export function BuyerChatScreen() {
 export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; timeZone?: string }) {
   const navigate = useNavigate();
   const query = useChatList(store);
-  if (needsLogin(query.error)) return <ChatLogin retry={() => void query.refetch()} />;
+  const today = useInboxDate(timeZone, !store);
+  if (needsLogin(query.error)) return <ChatLogin seller={!!store} retry={() => void query.refetch()} />;
+  if (!store && query.isError && query.data === undefined)
+    return (
+      <div role="alert">
+        <EmptyState
+          title="Не удалось загрузить сообщения"
+          icon={messageIcon()}
+          action="Повторить"
+          onAction={() => void query.refetch()}
+        />
+      </div>
+    );
   return (
     <QueryBoundary query={query} template="list">
       {(data) => {
@@ -70,7 +113,7 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
               <ListItem
                 key={chat.number}
                 title={`Заказ №${chat.number}`}
-                subtitle={`${chat.preview} · ${shopDateTime(chat.lastAt, timeZone).time}`}
+                subtitle={`${chat.preview} · ${store ? shopDateTime(chat.lastAt, timeZone).time : formatChatDate(chat.lastAt, timeZone, today)}`}
                 icon={<MessageCircle size={20} aria-hidden />}
                 value={
                   chat.unread ? (
@@ -106,10 +149,16 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
                 Показать ещё
               </Button>
             )}
-            {query.isFetchNextPageError && <p role="alert">Не удалось загрузить переписки</p>}
+            {query.isFetchNextPageError && (
+              <p role="alert">{store ? "Не удалось загрузить переписки" : "Не удалось загрузить сообщения"}</p>
+            )}
           </>
         ) : (
-          <EmptyState title="Переписок пока нет" description="Написать магазину можно из карточки заказа." />
+          <EmptyState
+            title={store ? "Переписок пока нет" : "Сообщений пока нет"}
+            icon={store ? undefined : messageIcon()}
+            description="Написать магазину можно из карточки заказа."
+          />
         );
       }}
     </QueryBoundary>
@@ -152,7 +201,7 @@ export function ChatThread({
     observer.observe(lastEntry.current);
     return () => observer.disconnect();
   }, [latest, accessLost, markRead]);
-  if (needsLogin(history.error)) return <ChatLogin retry={() => void history.refetch()} />;
+  if (needsLogin(history.error)) return <ChatLogin seller={!!store} retry={() => void history.refetch()} />;
   if (!Number.isSafeInteger(number) || number < 1) return <EmptyState title="Переписка недоступна" />;
   const order = (changes = false) =>
     void (store
@@ -182,7 +231,7 @@ export function ChatThread({
               </Button>
             )}
             {history.isFetchNextPageError && <p role="alert">Не удалось загрузить предыдущие сообщения</p>}
-            {!entries.length && <EmptyState title="Сообщений пока нет" />}
+            {!entries.length && <EmptyState title="Сообщений пока нет" icon={store ? undefined : messageIcon()} />}
             <ol aria-label="История переписки" className="space-y-3">
               {entries.map((entry) => (
                 <li
@@ -193,7 +242,11 @@ export function ChatThread({
                   <Card className={entry.side === own ? "bg-primary-soft" : undefined}>
                     {entry.kind === "event" ? (
                       <>
-                        <p className="text-label">{eventLabel[entry.event] ?? "Заказ обновлён"}</p>
+                        <p className="text-label">
+                          {!store && entry.event === "time.withdrawn"
+                            ? "Предложение времени отозвано"
+                            : (eventLabel[entry.event] ?? "Заказ обновлён")}
+                        </p>
                         {(entry.event.startsWith("composition.") || entry.event.startsWith("time.")) && (
                           <Button
                             variant="ghost"

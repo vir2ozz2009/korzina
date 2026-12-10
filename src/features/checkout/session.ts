@@ -58,3 +58,20 @@ export function clearPurchaseSession() {
     // Browser storage is optional.
   }
 }
+
+// Only the first confirmed command in this page lifetime can animate.
+let pendingDoneAnimation: number | undefined;
+export function markDoneAnimation(number: number) {
+  try {
+    const entry = key(`animated:${number}`);
+    if (sessionStorage.getItem(entry)) return;
+    sessionStorage.setItem(entry, "1");
+    pendingDoneAnimation = number;
+  } catch {
+    // If the first visit cannot be established, show the finished state.
+  }
+}
+export const hasDoneAnimation = (number: number) => pendingDoneAnimation === number;
+export function clearDoneAnimation(number: number) {
+  if (pendingDoneAnimation === number) pendingDoneAnimation = undefined;
+}

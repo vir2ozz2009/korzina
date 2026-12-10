@@ -50,7 +50,7 @@ for (const width of [360, 390]) {
     await sheet.getByRole("button", { name: "Убрать" }).click();
     await expect(checkout).toHaveText(money(1200));
     await expect(checkout).toBeDisabled();
-    await page.getByRole("button", { name: "Закрыть корзину" }).click();
+    await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Перед запуском" })).toBeVisible();
     await page.getByRole("button", { name: "Изменить условия" }).click();
     await expect(page.getByLabel("Код", { exact: true })).toHaveValue("PROBA10");

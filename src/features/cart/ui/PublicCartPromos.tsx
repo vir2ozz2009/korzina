@@ -1,12 +1,14 @@
+import { Percent } from "lucide-react";
 import type { Cart } from "../../../shared/contracts/cart";
 import type { PublicPromo } from "../../../shared/contracts/promo";
+import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { ListItem } from "../../../ui/ListItem";
 
 export type PublicOffers = {
   offers: PublicPromo[];
-  zone: string;
+  zone?: string;
   failed: boolean;
   refresh: () => void;
 };
@@ -24,9 +26,9 @@ export function PublicCartPromos({
   hasPersonal = false,
 }: {
   offers: PublicPromo[];
+  zone?: string;
   selected?: string;
   currency: string;
-  zone: string;
   open: (id: string) => void;
   apply: (offer: PublicPromo) => void;
   pending: boolean;
@@ -103,7 +105,9 @@ export function PublicCartPromos({
         )}
         <dt>Срок</dt>
         <dd>
-          {fromDate || "Сразу"} · {throughDate ? `по ${throughDate} включительно` : "без срока"} · {zone}
+          {zone
+            ? `${fromDate || "Сразу"} · ${throughDate ? `по ${throughDate} включительно` : "без срока"} · ${zone}`
+            : formatOfferPeriod(fromDate, throughDate, "UTC")}
         </dd>
         {(offer.confirmed || purchase || offer.personalLimit) && (
           <>
@@ -156,13 +160,13 @@ export function PublicPromoTriggers({
   return (
     <>
       {(hasPersonal || (publicOffers && publicOffers.offers.length > 0)) && (
-        <ListItem
-          variant="compact"
-          title="Доступные акции"
-          onClick={() => {
-            open();
-          }}
-        />
+        <div className="r1-available-offers rounded-xl bg-card">
+          <ListItem
+            title="Доступные акции"
+            icon={<Percent size={22} className="text-primary-text" aria-hidden />}
+            onClick={() => open()}
+          />
+        </div>
       )}
       {publicOffers?.offers
         .filter((item) => item.group?.type === "bundle" && item.applicable && item.code && item.code !== currentCode)
@@ -184,23 +188,18 @@ export function PublicPromoTriggers({
         </p>
       )}
       {hint && (
-        <p className="text-caption text-muted-foreground">
-          {publicOffers?.offers.some(({ id }) => id === hint?.publicOfferId) ? (
-            <button
-              type="button"
-              className="min-h-11 text-left text-primary-strong underline"
-              onClick={() => {
-                open(hint.publicOfferId);
-              }}
-            >
-              Ещё {formatMinor(hint.missingMinor, currency)} до скидки · {hint.label}
+        <div className="r1-threshold flex items-center gap-2.5 rounded-md bg-primary-soft p-3 text-caption text-primary-strong">
+          <Percent size={22} className="shrink-0 text-primary-text" aria-hidden />
+          {publicOffers?.offers.some(({ id }) => id === hint.publicOfferId) ? (
+            <button type="button" className="text-left" onClick={() => open(hint.publicOfferId)}>
+              Ещё {formatMinor(hint.missingMinor, currency)} до скидки {hint.label}
             </button>
           ) : (
-            <>
-              Ещё {formatMinor(hint.missingMinor, currency)} до скидки · {hint.label}
-            </>
+            <p>
+              Ещё {formatMinor(hint.missingMinor, currency)} до скидки {hint.label}
+            </p>
           )}
-        </p>
+        </div>
       )}
     </>
   );

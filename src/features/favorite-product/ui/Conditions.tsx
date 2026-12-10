@@ -4,6 +4,7 @@ import type {
   FavoriteParticipation,
   FavoriteProductTerms,
 } from "../../../shared/contracts/favorite-product";
+import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { ProductImage } from "../../../ui/ProductImage";
@@ -43,12 +44,14 @@ export function Conditions({
   timeZone,
   assignment: a,
   changeAllowedAt,
+  buyer = false,
 }: {
   terms: FavoriteProductTerms;
   currency: string;
   timeZone: string;
   assignment?: FavoriteAssignment;
   changeAllowedAt?: number | null;
+  buyer?: boolean;
 }) {
   return (
     <div className="conditions favorite-conditions">
@@ -57,14 +60,17 @@ export function Conditions({
         name="Товары"
         value={t.assortment.mode === "all" ? "Все подходящие" : `Выбрано: ${t.assortment.productIds.length}`}
       />
-      <Row
-        name="Начало"
-        value={
-          a
-            ? dateAt(a.startAt, a.timeZone).replace(" г.,", ",") + (a.terms.startMode === "immediate" ? " · сразу" : "")
-            : shortStart(t)
-        }
-      />
+      {(!buyer || !a) && (
+        <Row
+          name="Начало"
+          value={
+            a
+              ? dateAt(a.startAt, a.timeZone).replace(" г.,", ",") +
+                (a.terms.startMode === "immediate" ? " · сразу" : "")
+              : shortStart(t)
+          }
+        />
+      )}
       <Row
         name="Условие участия"
         value={
@@ -73,23 +79,27 @@ export function Conditions({
             : "Без предварительных покупок"
         }
       />
-      <Row
-        name={a ? "Окончание" : "Срок скидки"}
-        value={
-          a
-            ? a.endAt
-              ? dateAt(a.endAt, a.timeZone)
-              : "Без срока"
-            : t.durationDays
-              ? `${t.durationDays} дн.`
-              : "Без срока"
-        }
-      />
+      {buyer && a ? (
+        <Row name="Срок" value={formatOfferPeriod(a.startAt, a.endAt, a.timeZone)} />
+      ) : (
+        <Row
+          name={a ? "Окончание" : "Срок скидки"}
+          value={
+            a
+              ? a.endAt
+                ? dateAt(a.endAt, a.timeZone)
+                : "Без срока"
+              : t.durationDays
+                ? `${t.durationDays} дн.`
+                : "Без срока"
+          }
+        />
+      )}
       <Row
         name={a ? "Следующая смена" : "Можно менять"}
         value={a ? dateAt(changeAllowedAt ?? a.nextChangeAt, a.timeZone) : `Раз в ${t.changeDays} дн.`}
       />
-      <p className="favorite-muted">Время магазина · {zoneLabel(timeZone, a?.startAt)}</p>
+      {!buyer && <p className="favorite-muted">Время магазина · {zoneLabel(timeZone, a?.startAt)}</p>}
     </div>
   );
 }

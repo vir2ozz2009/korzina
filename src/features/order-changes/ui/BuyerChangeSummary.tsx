@@ -41,7 +41,7 @@ export function BuyerChangeSummary({
         {money && (
           <div className="c153-totals space-y-2" aria-live="polite">
             <div className="flex items-baseline justify-between gap-4 text-title-3">
-              <span>Итого</span>
+              <span>Сумма заказа</span>
               <span>{rub(totals.currentMinor)}</span>
             </div>
             {!!totals.paidMinor && (

@@ -58,7 +58,8 @@ export async function checkCheckoutRecovery(page: Page) {
   });
   await retry.click();
   await expect(page.getByRole("heading", { name: "Заказ №70" })).toBeVisible({ timeout: 7000 });
-  await expect(page.getByText("Заказ сохранён", { exact: true })).toBeVisible();
+  await expect(page.getByText("Оплата не требуется", { exact: true })).toBeVisible();
+  await expect(page.locator(".r1-done-animate")).toHaveCount(0);
   await expect(page.locator("body")).not.toHaveAttribute("data-checkout-false-error", "true");
   expect(keys).toEqual([attempt.key, attempt.key]);
   expect(orders.size).toBe(1);

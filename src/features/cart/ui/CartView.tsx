@@ -1,4 +1,4 @@
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { Screen } from "../../../app/shell/Screen";
 import type { CartLine } from "../../../shared/contracts/cart";
 import { favoriteLine } from "../../../shared/favorite-line";
@@ -8,6 +8,7 @@ import { Card } from "../../../ui/Card";
 import { Header } from "../../../ui/Header";
 import { IconButton } from "../../../ui/IconButton";
 import { ProductRow } from "../../../ui/ProductRow";
+import { BuyerCashbackSummary } from "../../cashback";
 import { CartDeliveryTotals } from "./CartDeliveryTotals";
 import { CartGiftHints, CartGroupDetails, CartGroupPromos } from "./CartGroupPromos";
 import { CartNotice } from "./CartNotice";
@@ -28,6 +29,7 @@ export function CartView({
   openLine,
   back,
   onEmpty,
+  onMessages,
   shipping,
   method,
   total,
@@ -38,6 +40,7 @@ export function CartView({
   before,
   favorite,
   cashback,
+  cashbackEarnVisible,
   after,
   footer,
 }: CartViewProps) {
@@ -127,16 +130,20 @@ export function CartView({
   return (
     <Screen
       template="checkout"
+      contentClassName="r1-cart"
       header={
-        <div className="bg-background px-3 pt-3 [&_header]:rounded-xl">
+        <div className="r1-header r1-cart-header bg-background px-3 pt-3 [&_header]:rounded-xl">
           <Header
             title="Корзина"
             headingLevel={1}
             onBack={back}
+            telegram={!!window.Telegram?.WebApp}
             actions={
-              <IconButton aria-label="Закрыть корзину" className="text-muted-foreground" onClick={back}>
-                <X size={22} />
-              </IconButton>
+              onMessages && (
+                <IconButton aria-label="Сообщения" onClick={onMessages}>
+                  <MessageCircle size={22} aria-hidden />
+                </IconButton>
+              )
             }
           />
         </div>
@@ -167,7 +174,7 @@ export function CartView({
             )}
           </Card>
           {regular}
-          <Card role="region" aria-label="Итог заказа">
+          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
             <CartGroupPromos
               cart={cart}
               currency={currency}
@@ -203,6 +210,9 @@ export function CartView({
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total }} />
+            {total && cashbackEarnVisible && cart.cashback?.status === "active" && !cart.cashback.spendMinor && (
+              <BuyerCashbackSummary cashback={cart.cashback} currency={currency} />
+            )}
           </Card>
           {unavailable.length > 0 && (
             <Card size="lg">

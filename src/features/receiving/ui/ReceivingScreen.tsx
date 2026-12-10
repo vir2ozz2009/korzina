@@ -1,5 +1,5 @@
 import { Navigate, useNavigate } from "@tanstack/react-router";
-import { MapPin, MessageSquare, Store } from "lucide-react";
+import { MessageSquare, Store, Truck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
@@ -135,7 +135,13 @@ export function ReceivingScreen() {
           <ListItem
             title={address ? "Доставка" : "Самовывоз"}
             subtitle={address?.address ?? (data.pickup ? `${data.pickup.address} · ${data.pickup.hours}` : undefined)}
-            icon={address ? <MapPin size={22} /> : <Store size={22} />}
+            icon={
+              address ? (
+                <Truck size={22} className="text-primary-text" aria-hidden />
+              ) : (
+                <Store size={22} className="text-primary-text" aria-hidden />
+              )
+            }
             value="Изменить"
             onClick={back}
           />

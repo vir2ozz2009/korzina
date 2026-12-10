@@ -166,7 +166,7 @@ export function CartShippingView({
                 disabled={!!data.unavailable?.[mode]}
                 onChange={() => choose?.(mode)}
               />
-              <Icon size={24} aria-hidden />
+              <Icon size={22} className="text-primary-text" aria-hidden />
               <span className="mt-2 block text-label">{title}</span>
               <span className="mt-1 block text-small text-foreground-body">
                 {data.unavailable?.[mode] ?? description}
@@ -178,7 +178,7 @@ export function CartShippingView({
         methods.map(({ mode, title, Icon }) => (
           <Card key={mode}>
             <div className="flex items-center gap-3">
-              <Icon aria-hidden size={22} />
+              <Icon aria-hidden size={22} className="text-primary-text" />
               <h2 className="text-title-3">{title}</h2>
             </div>
             {data.unavailable?.[mode] && <p className="text-small">{data.unavailable[mode]}</p>}
@@ -194,7 +194,7 @@ export function CartShippingView({
               ? [address.apartment && `кв. ${address.apartment}`, addressStatus].filter(Boolean).join(" · ")
               : undefined
           }
-          icon={<MapPin size={22} />}
+          icon={<MapPin size={22} className="text-primary-text" aria-hidden />}
           onClick={blocked ? undefined : editAddress}
         />
       )}

@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react";
 import type { PaymentOption } from "../../../shared/contracts/seller-payments";
 import { Card } from "../../../ui/Card";
 import { Radio } from "../../../ui/Radio";
@@ -30,7 +31,10 @@ export function PaymentMethods({
   if (!choices) return null;
   return (
     <Card>
-      <h2 className="text-title-3">Способ оплаты</h2>
+      <h2 className="flex items-center gap-2.5 text-title-3">
+        <Wallet size={22} className="shrink-0 text-primary-text" aria-hidden />
+        Способ оплаты
+      </h2>
       <fieldset aria-label="Способ оплаты" disabled={busy}>
         {choices?.map((item) => (
           <div key={item.id}>

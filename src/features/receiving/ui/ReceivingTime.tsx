@@ -1,10 +1,14 @@
-import { Clock } from "lucide-react";
+import { Clock3 } from "lucide-react";
 import { useState } from "react";
 import type { AvailabilityDay, ReceivingMethod } from "../../../shared/contracts/receiving-time";
-import { formatInterval, formatReceivingTime, formatShopDay } from "../../../shared/datetime";
+import {
+  formatBuyerReceivingTime,
+  formatInterval,
+  formatShopDay,
+  receivingTimeAfterOrder,
+} from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { timeChangedMessage } from "../../../shared/receiving-hours";
-import { shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { ListItem } from "../../../ui/ListItem";
@@ -100,7 +104,6 @@ function TimeOptions({
           ) : (
             <>
               <h3 className="text-title-3">{formatShopDay(day.date, timeZone, now)}</h3>
-              <p className="text-meta text-muted-foreground">Доступное время по расписанию магазина</p>
               {mode === "day" ? (
                 <p>{method === "delivery" ? "Привезём" : "Заберёте"} в течение дня, без выбора часов</p>
               ) : (
@@ -186,15 +189,17 @@ export function ReceivingTime({
   return (
     <>
       <ListItem
-        title={schedulingLater ? "Договоримся после заказа" : title}
+        title={title}
         subtitle={
           schedulingLater
-            ? "Магазин свяжется с вами"
+            ? availability?.mode === "after_order"
+              ? receivingTimeAfterOrder
+              : "Магазин уточнит удобное время"
             : time
-              ? formatReceivingTime(time, availability?.timeZone ?? shopTimeZone)
+              ? formatBuyerReceivingTime(time)
               : "Выберите удобное время"
         }
-        icon={<Clock size={22} />}
+        icon={<Clock3 size={22} className="text-primary-text" aria-hidden />}
         onClick={
           disabled || schedulingLater
             ? undefined
@@ -236,7 +241,7 @@ export function ReceivingTime({
               retry={() => void query.refetch()}
             />
           ) : (
-            <p>Согласуем после заказа</p>
+            <p>{receivingTimeAfterOrder}</p>
           ))}
       </Sheet>
     </>

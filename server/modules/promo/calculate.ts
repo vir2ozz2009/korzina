@@ -1,7 +1,7 @@
 import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
 import type { PromoReason, PromoStatus, PromoTerms } from "../../../src/shared/contracts/promo";
-import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
+import { addMinor, allocateMinor, formatMinor, multiplyMinor } from "../../../src/shared/money";
 import { assess } from "./assess";
 import { positionSubtotal, priceDelivery } from "./delivery-calculation";
 import { discountAmount } from "./discount-amount";
@@ -178,7 +178,10 @@ function calculateStandard(
       if (amount)
         hints.push({
           missingMinor: result.missingMinor,
-          label: label(offer.terms),
+          label:
+            offer.terms.discount.type === "percent"
+              ? `${offer.terms.discount.value / 100}%`
+              : formatMinor(offer.terms.discount.value, currency),
           amount,
           id: offer.id,
           publicInCart: offer.terms.publicInCart,

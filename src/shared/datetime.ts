@@ -70,3 +70,45 @@ export function formatReceivingTime(time: TimeChoice, timeZone: string) {
   const day = formatShopDay(time.date, timeZone);
   return time.slotId ? `${day} · ${formatInterval(time.slotId)}` : day;
 }
+
+export const receivingTimeAfterOrder = "Время согласуем после заказа";
+
+export function formatBuyerReceivingTime(time: TimeChoice) {
+  const day = calendar.format(Date.parse(`${time.date}T00:00:00Z`));
+  return time.slotId ? `${day} · ${formatInterval(time.slotId)}` : day;
+}
+
+const shortCalendar = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", day: "numeric", month: "short" });
+
+export function formatChatDate(instant: number, timeZone: string, today: string) {
+  const { date, time } = shopDateTime(instant, timeZone);
+  if (date === today) return time;
+  const label = shortCalendar.format(Date.parse(`${date}T00:00:00Z`));
+  return `${label}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`} · ${time}`;
+}
+
+type PeriodBoundary = { date: string; time?: string };
+
+function periodBoundary(instant: number, timeZone: string, exclusiveEnd = false): PeriodBoundary {
+  const local = shopDateTime(instant, timeZone);
+  if (local.time !== "00:00") return local;
+  return { date: exclusiveEnd ? calendarDate(local.date, -1) : local.date };
+}
+
+export function formatOfferPeriod(
+  start: string | number | undefined | null,
+  end: string | number | undefined | null,
+  timeZone: string,
+  now = Date.now(),
+) {
+  const year = shopDateTime(now, timeZone).date.slice(0, 4);
+  const first = typeof start === "number" ? periodBoundary(start, timeZone) : start ? { date: start } : undefined;
+  const last = typeof end === "number" ? periodBoundary(end, timeZone, true) : end ? { date: end } : undefined;
+  const showYear = [first, last].some((part) => part && part.date.slice(0, 4) !== year);
+  const format = ({ date, time }: PeriodBoundary) =>
+    `${calendar.format(Date.parse(`${date}T00:00:00Z`))}${showYear ? ` ${date.slice(0, 4)}` : ""}${time ? ` · ${time}` : ""}`;
+  if (!last) return first ? `С ${format(first)} · Без срока` : "Без срока";
+  if (!first) return `До ${format(last)}${last.time ? "" : " включительно"}`;
+  const shorten = !first.time && !last.time && first.date.slice(0, 7) === last.date.slice(0, 7);
+  return `С ${shorten ? Number(first.date.slice(-2)) : format(first)} по ${format(last)}`;
+}

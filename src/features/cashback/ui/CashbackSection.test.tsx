@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { CashbackQuote } from "../../../shared/contracts/cashback";
+import { BuyerCashbackSummary } from "./BuyerCashbackSummary";
 import { CashbackSection } from "./CashbackSection";
 
 afterEach(cleanup);
@@ -28,7 +29,7 @@ it("keeps the switch about spending and hides earning when spending is selected"
   const view = render(<CashbackSection quote={quote} currency="RUB" onToggle={toggle} onEdit={edit} />);
   const control = screen.getByRole("switch", { name: /Списать 200/ });
   expect(control.getAttribute("aria-checked")).toBe("false");
-  expect(screen.getByText(/Начислим 75/)).toBeTruthy();
+  expect(screen.queryByText(/Начислим 75/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
   fireEvent.click(control);
   expect(toggle).toHaveBeenCalledWith(true);
@@ -46,18 +47,20 @@ it("keeps the switch about spending and hides earning when spending is selected"
   expect(edit).toHaveBeenCalledOnce();
 });
 
-it("shows variant A accrual without a title, spending controls or a second earning row", () => {
+it("shows a single muted accrual and no spending control on a zero balance", () => {
   render(
-    <CashbackSection
-      quote={{ ...quote, availableMinor: 0, maximumMinor: 0, eligibleMinor: 0 }}
-      currency="RUB"
-      onToggle={vi.fn()}
-      onEdit={vi.fn()}
-      onCompare={vi.fn()}
-    />,
+    <>
+      <CashbackSection
+        quote={{ ...quote, availableMinor: 0, maximumMinor: 0, eligibleMinor: 0 }}
+        currency="RUB"
+        onToggle={vi.fn()}
+        onEdit={vi.fn()}
+      />
+      <BuyerCashbackSummary cashback={quote} currency="RUB" />
+    </>,
   );
-  expect(screen.getByText(/\+75.*кэшбэком за этот заказ/)).toBeTruthy();
-  expect(screen.getByText("Начислим после получения — потратите в следующих заказах")).toBeTruthy();
+  expect(screen.getAllByText(/Кэшбэк за заказ \+75/)).toHaveLength(1);
+  expect(screen.queryByText(/Начислим после получения/)).toBeNull();
   expect(screen.queryByRole("heading", { name: "Кэшбэк" })).toBeNull();
   expect(screen.queryByText(/Пока нет кэшбэка|Начислим 75/)).toBeNull();
   expect(screen.queryByRole("switch")).toBeNull();

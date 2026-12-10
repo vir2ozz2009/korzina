@@ -26,7 +26,7 @@ export function BuyerEditorTotals({ base, quote }: { base: BuyerOrder; quote?: B
       )}
       <div className="c153-totals space-y-2" aria-live="polite">
         <div className="flex items-baseline justify-between gap-4 text-title-3">
-          <span>Итого</span>
+          <span>Сумма заказа</span>
           <span className="whitespace-nowrap text-right">{money(totals?.currentMinor ?? base.totalMinor)}</span>
         </div>
         {paid > 0 && (

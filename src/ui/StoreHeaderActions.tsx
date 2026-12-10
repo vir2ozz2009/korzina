@@ -11,7 +11,7 @@ export function StoreHeaderActions({
   return (
     <>
       {onChat && (
-        <IconButton aria-label="Чат с магазином" background="card" onClick={onChat}>
+        <IconButton aria-label="Сообщения" background="card" onClick={onChat}>
           <MessageSquare size={22} />
         </IconButton>
       )}

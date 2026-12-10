@@ -61,8 +61,9 @@ export function ProductRowContent({
           )}
         </div>
         <p className="text-meta text-muted-foreground">
-          {unit}
-          {variant !== "cart" && variant !== "seller" && ` · ${quantity} шт.`}
+          {variant === "cart" || variant === "seller"
+            ? unit
+            : [unit.trim(), `${quantity} шт.`].filter(Boolean).join(" · ")}
         </p>
         {variant === "change" && previous && <del className="block text-small text-subtle-foreground">{previous}</del>}
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -14,6 +14,7 @@ import { ContactSheet, useContact } from "../../contact";
 import { useCashbackBalance } from "../api";
 import { cashbackHistoryAmount, cashbackHistoryLabel } from "../history";
 import { CashbackMark } from "./CashbackMark";
+import { CashbackRules } from "./CashbackRules";
 
 export function CashbackScreen() {
   const contact = useContact();
@@ -24,7 +25,7 @@ export function CashbackScreen() {
   const history = query.data?.pages.flatMap((page) => page.history) ?? [];
   if (!bootstrap?.features.cashback) return <Navigate to="/profile" replace />;
   return (
-    <Screen template="list" header={<Header title="Кэшбэк" />}>
+    <Screen template="list" header={<Header title="Кэшбэк" />} contentClassName="r1-cashback">
       {contact.isPending && <Card role="status">Загрузка…</Card>}
       {contact.isError && (
         <Card role="alert">
@@ -52,7 +53,7 @@ export function CashbackScreen() {
       {data && (
         <>
           <Card>
-            <h2 className="text-small text-muted-foreground">Доступно в {bootstrap.name}</h2>
+            <h2 className="text-small text-muted-foreground">Доступно</h2>
             <p className="text-display">{formatMinor(data.account.availableMinor, data.account.currency)}</p>
             {data.account.reservedMinor > 0 && (
               <div className="flex justify-between gap-3">
@@ -63,10 +64,7 @@ export function CashbackScreen() {
             {data.program.status === "paused" && <p>Программа на паузе. Ваш кэшбэк сохранён</p>}
             {data.program.status === "draft" && <p>Программа ещё не опубликована</p>}
             {data.account.correctionMinor > 0 && (
-              <p>
-                Будущая корректировка {formatMinor(data.account.correctionMinor, data.account.currency)}. Удерживается
-                только из новых начислений после возврата товаров.
-              </p>
+              <p>Вычтем {formatMinor(data.account.correctionMinor, data.account.currency)} из следующих начислений</p>
             )}
           </Card>
           <Card>
@@ -87,10 +85,11 @@ export function CashbackScreen() {
               </>
             )}
             <p>Кэшбэк не сгорает и действует только в этом магазине.</p>
-            <p>Начисляется после выполнения и полной оплаты заказа. Доставка не участвует.</p>
+            <p>Доставка не участвует в начислении.</p>
             <p>При списании новый кэшбэк не начисляется.</p>
             <p>Списание доступно только на товары без применённых скидок.</p>
           </Card>
+          <CashbackRules />
           <h2 className="text-title-3">История</h2>
           {!history.length && <Card>Операций пока нет</Card>}
           {history.map((item) => (

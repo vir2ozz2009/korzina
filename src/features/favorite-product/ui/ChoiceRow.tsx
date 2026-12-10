@@ -25,7 +25,7 @@ export function ChoiceRow({
         <Photo image={p.image} name={p.name} />
         <div>
           <h3>{p.name}</h3>
-          <p className="favorite-muted">{v.name} · пример цены</p>
+          <p className="favorite-muted">{[v.name.trim(), "пример цены"].filter(Boolean).join(" · ")}</p>
           <Price amountMinor={v.expectedMinor} oldMinor={v.baseMinor} currency={currency} size="title-3" />
           <p className="favorite-muted">{v.available ? "В наличии" : "Временно нет в наличии · выбрать можно"}</p>
         </div>

@@ -1,11 +1,12 @@
+import { Wallet } from "lucide-react";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 
 function paymentText(order: BuyerOrder) {
-  if (order.refundMinor) return `Магазин вернёт вам ${formatMinor(order.refundMinor, order.currency)}`;
-  if (order.debtMinor) return `Доплатите ${formatMinor(order.debtMinor, order.currency)}`;
+  if (order.refundMinor) return `К возврату ${formatMinor(order.refundMinor, order.currency)}`;
+  if (order.debtMinor) return `К доплате ${formatMinor(order.debtMinor, order.currency)}`;
   if (order.stage === "cancelled") {
     if (order.paymentStatus === "pending_review") return "Оплата на проверке. Если деньги поступили, магазин их вернёт";
     return "Оплата не требуется";
@@ -39,31 +40,17 @@ export function OrderPayment({
   const cash = (order.topUpPayment?.id ?? order.paymentOption?.id ?? order.payment) === "cash";
   const option = order.paymentOption?.name ?? (order.payment === "cash" ? "Наличными при получении" : "Перевод");
   const topUp = !!order.debtMinor && onTopUp;
-  const replacementRaisedPrice =
-    order.composition?.by !== "buyer" && !!order.debtMinor && changed && changed.currentMinor > changed.originalMinor;
   const payment =
     order.paymentStatus === "pending_review" && order.topUpPayment
       ? "Чек отправлен, магазин проверит"
       : paymentText(order);
   return (
-    <Card>
-      <p className="text-label">Оплата · {option}</p>
-      {changed && !replacementRaisedPrice && (
-        <>
-          <p>
-            Итого {formatMinor(changed.currentMinor, order.currency)} (было{" "}
-            {formatMinor(changed.originalMinor, order.currency)})
-          </p>
-          {!!changed.paidMinor && <p>Оплачено {formatMinor(changed.paidMinor ?? 0, order.currency)}</p>}
-        </>
-      )}
-      {replacementRaisedPrice && changed && (
-        <p>
-          После замены сумма заказа выросла с {formatMinor(changed.originalMinor, order.currency)} до{" "}
-          {formatMinor(changed.currentMinor, order.currency)}. Уже оплачено{" "}
-          {formatMinor(changed.paidMinor ?? 0, order.currency)}.
-        </p>
-      )}
+    <Card className="r1-order-money">
+      <p className="flex items-start gap-2.5 text-label">
+        <Wallet size={22} className="shrink-0 text-primary-text" aria-hidden />
+        Оплата · {option}
+      </p>
+      {!!changed?.paidMinor && <p>Оплачено {formatMinor(changed.paidMinor, order.currency)}</p>}
       {order.topUp?.status === "pending_review" ? (
         <>
           <p>Подтверждение отправлено · повторно платить не нужно</p>
@@ -89,7 +76,7 @@ export function OrderPayment({
         </>
       ) : (
         <>
-          <p>{topUp ? `Нужно доплатить ${formatMinor(order.debtMinor ?? 0, order.currency)}` : payment}</p>
+          <p>{topUp ? `К доплате ${formatMinor(order.debtMinor ?? 0, order.currency)}` : payment}</p>
           {topUp && (
             <Button full onClick={onTopUp}>
               Доплатить

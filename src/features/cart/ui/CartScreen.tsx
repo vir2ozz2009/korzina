@@ -4,7 +4,6 @@ import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
-import { shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { CartCashback } from "../../cashback";
@@ -98,6 +97,7 @@ export function CartScreen() {
           />
         )
       }
+      cashbackEarnVisible={!!bootstrap?.features.cashback && !!contact.data?.telegramLinked && !query.isError}
       cashback={
         bootstrap?.features.cashback && cart ? (
           query.isError ? (
@@ -122,7 +122,6 @@ export function CartScreen() {
       }
       publicOffers={{
         offers: publicQuery.isError ? [] : (publicQuery.data ?? []),
-        zone: shopTimeZone,
         failed: publicQuery.isError,
         refresh: () => void publicQuery.refetch(),
       }}
@@ -130,6 +129,7 @@ export function CartScreen() {
         void navigate({ to: "/p/$id", params: { id: line.productId }, search: { variant: line.variantId } })
       }
       onEmpty={() => void navigate({ to: "/" })}
+      onMessages={() => void navigate({ to: "/chats" })}
       before={
         cart &&
         currency && (

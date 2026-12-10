@@ -1,5 +1,16 @@
 import { useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, Heart, LogOut, MapPin, Package, Send, ShieldCheck, Ticket, User } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  Heart,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Package,
+  Send,
+  ShieldCheck,
+  Ticket,
+  User,
+} from "lucide-react";
 import { useState } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import { Header } from "../../../app/shell/Header";
@@ -34,7 +45,7 @@ export function ProfileScreen() {
   const navigate = useNavigate();
   const close = () => setSheet(undefined);
   return (
-    <Screen template="form" header={<Header title="Профиль" />}>
+    <Screen template="form" header={<Header title="Профиль" />} contentClassName="r1-profile">
       <QueryBoundary query={contact} template="form">
         {() =>
           active ? (
@@ -51,6 +62,11 @@ export function ProfileScreen() {
                       {!person.telegramLinked && person.phone && <p>{person.phone}</p>}
                     </div>
                   </Card>
+                  <ListItem
+                    title="Сообщения"
+                    icon={<MessageCircle size={22} aria-hidden />}
+                    onClick={() => void navigate({ to: "/chats" })}
+                  />
                   <ListItem
                     title="Мои заказы"
                     icon={<Package size={22} />}
@@ -141,6 +157,11 @@ export function ProfileScreen() {
               <Button full onClick={() => setSheet("telegram")}>
                 Войти
               </Button>
+              <ListItem
+                title="Сообщения"
+                icon={<MessageCircle size={22} aria-hidden />}
+                onClick={() => void navigate({ to: "/chats" })}
+              />
               <ListItem
                 title="Избранное"
                 icon={<Heart size={22} />}

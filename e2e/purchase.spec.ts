@@ -176,7 +176,7 @@ test("B10: товар, доставка и заказ наличными", async
   expect(response.status()).toBe(201);
   const order: { number: number } = await response.json();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
-  await expect(page.getByText(/Оплатите.*при получении/)).toBeVisible();
+  await expect(page.getByText("Оплата наличными при получении")).toBeVisible();
   // The purchase is complete. Renew the demo rate window before reload/order-list
   // regression checks: these requests already exceed the first 120-request window.
   if (demoRateWindowEnds !== undefined) await delay(Math.max(0, demoRateWindowEnds - Date.now()));

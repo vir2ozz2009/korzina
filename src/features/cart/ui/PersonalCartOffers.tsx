@@ -1,5 +1,5 @@
 import type { Cart } from "../../../shared/contracts/cart";
-import { formatShopDate } from "../../../shared/datetime";
+import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { shopTimeZone } from "../../../shared/shop-api";
 import { usePersonalCartOffers, useSelectPersonalOffer } from "../api";
@@ -38,7 +38,7 @@ export function PersonalCartOffers({ cart, currency }: { cart: Cart; currency: s
               {offer.discount.type === "percent"
                 ? `${fromBasisPoints(offer.discount.value)}%`
                 : formatMinor(offer.discount.value, currency)}{" "}
-              · {offer.expiresAt ? `до ${formatShopDate(offer.expiresAt - 1, shopTimeZone)}` : "без срока"}
+              · {offer.expiresAt ? formatOfferPeriod(undefined, offer.expiresAt, shopTimeZone) : "Без срока"}
             </span>
             <span className="block text-small text-muted-foreground">
               {offer.reason

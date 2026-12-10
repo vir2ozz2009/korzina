@@ -1,11 +1,11 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Bike, Store } from "lucide-react";
+import { Clock3, Store, Truck } from "lucide-react";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import type { OrderStage } from "../../../shared/contracts/buyer-order";
 import { orderLineKey } from "../../../shared/contracts/order-changes";
-import { formatReceivingTime, shopDateTime } from "../../../shared/datetime";
+import { formatBuyerReceivingTime, receivingTimeAfterOrder, shopDateTime } from "../../../shared/datetime";
 import { errorKind, HttpError } from "../../../shared/http-error";
 import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
@@ -15,7 +15,6 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
 import { ListItem } from "../../../ui/ListItem";
 import { ProductRow } from "../../../ui/ProductRow";
-import { StatusPill } from "../../../ui/StatusPill";
 import { PurchaseTotals } from "../../checkout";
 import { ContactSheet } from "../../contact";
 import { BuyerEditEntry, TimeControls } from "../../order-changes";
@@ -98,7 +97,7 @@ export function OrderScreen() {
         ? order.fulfillment.pickup.address
         : "";
   return (
-    <Screen template="order" header={header} state={{ query }}>
+    <Screen template="order" header={header} state={{ query }} contentClassName="r1-order">
       {order && (
         <>
           {query.isError && (
@@ -109,15 +108,8 @@ export function OrderScreen() {
               </Button>
             </p>
           )}
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-title-2">{buyerStageLabel(order.stage, order.receiving.mode)}</h2>
-              <StatusPill
-                tone={order.stage === "cancelled" ? "danger" : order.stage === "completed" ? "success" : "primary"}
-              >
-                {order.stage === "cancelled" ? "Отменён" : order.stage === "completed" ? "Выполнен" : "В работе"}
-              </StatusPill>
-            </div>
+          <Card className="r1-status space-y-3">
+            <h2 className="text-title-2">{buyerStageLabel(order.stage, order.receiving.mode)}</h2>
             {order.stage === "placed" && <p>Магазин скоро возьмёт заказ в работу</p>}
             {order.stage !== "cancelled" && (
               <ol className="grid grid-cols-4 gap-2 text-small" aria-label="Этапы заказа">
@@ -133,13 +125,21 @@ export function OrderScreen() {
             )}
           </Card>
           <WatchOrder order={order} refresh={() => void query.refetch()} />
-          <ListItem
-            title={order.receiving.mode === "delivery" ? "Доставка" : "Самовывоз"}
-            icon={order.receiving.mode === "delivery" ? <Bike size={22} /> : <Store size={22} />}
-            subtitle={[address, order.time && formatReceivingTime(order.time, shopTimeZone)]
-              .filter(Boolean)
-              .join(" · ")}
-          />
+          <Card>
+            <h2 className="flex items-center gap-2.5 text-title-3">
+              {order.receiving.mode === "delivery" ? (
+                <Truck size={22} className="shrink-0 text-primary-text" aria-hidden />
+              ) : (
+                <Store size={22} className="shrink-0 text-primary-text" aria-hidden />
+              )}
+              {order.receiving.mode === "delivery" ? "Доставка" : "Самовывоз"}
+            </h2>
+            {address && <p className="text-meta wrap-anywhere">{address}</p>}
+            <p className="flex items-start gap-2.5">
+              <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
+              <span>{order.time ? formatBuyerReceivingTime(order.time) : receivingTimeAfterOrder}</span>
+            </p>
+          </Card>
           <TimeControls
             number={number}
             revision={order.version}
@@ -173,7 +173,7 @@ export function OrderScreen() {
               }
             />
           ) : (
-            <Card className="space-y-3">
+            <Card className="r1-order-lines space-y-3">
               <h2 className="text-title-3">Состав заказа</h2>
               {order.lines.map((line) => (
                 <div key={orderLineKey(line)} className="space-y-3">
@@ -198,41 +198,44 @@ export function OrderScreen() {
             refundDetails={() => setSheet("refund")}
             replaceProof={() => setSheet("proof")}
           />
-          <Button
-            full
-            variant="secondary"
-            onClick={() =>
-              void navigate({
-                to: "/orders/$number/chat",
-                params: { number: String(number) },
-                search: buyerOrderSearch,
-              })
-            }
-          >
-            Чат с магазином
-          </Button>
-          <Button full variant="secondary" onClick={() => setSheet("contacts")}>
-            Связь с магазином
-          </Button>
-          {order.canReplaceProof && !order.topUp?.status && (
-            <Button full variant="secondary" disabled={disabled} onClick={() => setSheet("proof")}>
-              {order.debtMinor ? "Прислать чек" : "Заменить подтверждение оплаты"}
+          <div className="r1-order-actions grid gap-3">
+            <Button
+              full
+              variant="secondary"
+              className="r1-white-button"
+              onClick={() =>
+                void navigate({
+                  to: "/orders/$number/chat",
+                  params: { number: String(number) },
+                  search: buyerOrderSearch,
+                })
+              }
+            >
+              Чат с магазином
             </Button>
-          )}
-          {order.canCancel && (
-            <Button full variant="secondary" disabled={disabled} onClick={() => setSheet("cancel")}>
-              Отменить заказ
+            <Button full variant="secondary" onClick={() => setSheet("contacts")}>
+              Связь с магазином
             </Button>
-          )}
-          <Button full disabled={disabled} onClick={() => setSheet("repeat")}>
-            Повторить заказ
-          </Button>
-          <Button full variant="ghost" onClick={() => void navigate({ to: "/orders", search: buyerOrderSearch })}>
-            Мои заказы
-          </Button>
-          <Button full variant="ghost" onClick={home}>
-            К покупкам
-          </Button>
+            {order.canReplaceProof && !order.topUp?.status && (
+              <Button full variant="secondary" disabled={disabled} onClick={() => setSheet("proof")}>
+                {order.debtMinor ? "Прислать чек" : "Заменить подтверждение оплаты"}
+              </Button>
+            )}
+            {order.canCancel && (
+              <Button full variant="secondary" disabled={disabled} onClick={() => setSheet("cancel")}>
+                Отменить заказ
+              </Button>
+            )}
+            <Button full disabled={disabled} onClick={() => setSheet("repeat")}>
+              Повторить заказ
+            </Button>
+            <Button full variant="ghost" onClick={() => void navigate({ to: "/orders", search: buyerOrderSearch })}>
+              Мои заказы
+            </Button>
+            <Button full variant="ghost" onClick={home}>
+              К покупкам
+            </Button>
+          </div>
           <OrderSheets {...{ sheet, order, close, number, changed }} refresh={() => void query.refetch()} />
         </>
       )}
