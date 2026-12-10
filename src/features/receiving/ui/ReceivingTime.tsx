@@ -194,7 +194,7 @@ export function ReceivingTime({
           schedulingLater
             ? availability?.mode === "after_order"
               ? receivingTimeAfterOrder
-              : "Магазин уточнит удобное время"
+              : "Время уточнит магазин после заказа"
             : time
               ? formatBuyerReceivingTime(time)
               : "Выберите удобное время"

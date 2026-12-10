@@ -29,7 +29,7 @@ export type CartViewProps = {
   before?: ReactNode;
   favorite?: ReactNode;
   cashback?: ReactNode;
-  cashbackEarnVisible?: boolean;
+  cashbackSummary?: ReactNode;
   after?: ReactNode;
   footer?: ReactNode;
 };

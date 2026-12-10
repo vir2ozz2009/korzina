@@ -6,7 +6,7 @@ import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
-import { CartCashback } from "../../cashback";
+import { BuyerCashbackSummary, CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { CartFavorite } from "../../favorite-product";
@@ -97,7 +97,17 @@ export function CartScreen() {
           />
         )
       }
-      cashbackEarnVisible={!!bootstrap?.features.cashback && !!contact.data?.telegramLinked && !query.isError}
+      cashbackSummary={
+        total &&
+        currency &&
+        bootstrap?.features.cashback &&
+        contact.data?.telegramLinked &&
+        !query.isError &&
+        cart?.cashback?.status === "active" &&
+        !cart.cashback.spendMinor ? (
+          <BuyerCashbackSummary cashback={cart.cashback} currency={currency} />
+        ) : undefined
+      }
       cashback={
         bootstrap?.features.cashback && cart ? (
           query.isError ? (

@@ -8,7 +8,6 @@ import { Card } from "../../../ui/Card";
 import { Header } from "../../../ui/Header";
 import { IconButton } from "../../../ui/IconButton";
 import { ProductRow } from "../../../ui/ProductRow";
-import { BuyerCashbackSummary } from "../../cashback";
 import { CartDeliveryTotals } from "./CartDeliveryTotals";
 import { CartGiftHints, CartGroupDetails, CartGroupPromos } from "./CartGroupPromos";
 import { CartNotice } from "./CartNotice";
@@ -40,7 +39,7 @@ export function CartView({
   before,
   favorite,
   cashback,
-  cashbackEarnVisible,
+  cashbackSummary,
   after,
   footer,
 }: CartViewProps) {
@@ -217,9 +216,7 @@ export function CartView({
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
-            {total && cashbackEarnVisible && cart.cashback?.status === "active" && !cart.cashback.spendMinor && (
-              <BuyerCashbackSummary cashback={cart.cashback} currency={currency} />
-            )}
+            {cashbackSummary}
           </Card>
           {unavailable.length > 0 && (
             <Card size="lg">
