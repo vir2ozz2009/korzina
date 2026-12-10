@@ -11,7 +11,13 @@ import { Card } from "../../../ui/Card";
 import { useCartRecalculating } from "../../cart";
 import { BuyerCashbackSummary } from "../../cashback";
 import { useContact } from "../../contact";
-import { InlineReceivingTime, isReceivingComplete, useReceiving, useReceivingTime } from "../../receiving";
+import {
+  activeReceiving,
+  InlineReceivingTime,
+  isReceivingComplete,
+  useReceiving,
+  useReceivingTime,
+} from "../../receiving";
 import { type Attempt, usePlaceOrder, usePurchaseSummary, useQuote } from "../api";
 import { readAttempt, storeAttempt } from "../session";
 import { CheckoutComment } from "./CheckoutComment";
@@ -128,10 +134,11 @@ export function PaymentScreen() {
   const receivingError = error?.code === "SLOT_TAKEN" || error?.code === "VALIDATION";
   const step = checkoutStep({
     cart:
-      !!summary.data &&
-      (summary.data.shortMinor > 0 ||
-        !summary.data.acceptingOrders ||
-        !!(summary.data.method && summary.data.unavailable?.[summary.data.method])),
+      (!!draft && (!draft.acceptingOrders || !activeReceiving(draft))) ||
+      (!!summary.data &&
+        (summary.data.shortMinor > 0 ||
+          !summary.data.acceptingOrders ||
+          !!(summary.data.method && summary.data.unavailable?.[summary.data.method]))),
     receiving: readyReceiving,
     time: timeReady,
     noMethods: methods?.length === 0,

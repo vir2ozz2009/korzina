@@ -182,8 +182,10 @@ export function CartScreen() {
             actionLabel="К оформлению"
             revision={cart.revision}
             summary={summary}
+            receivingUnavailable={!!receiving.data && (!receiving.data.acceptingOrders || !method)}
             disabled={
               checking ||
+              receiving.isPending ||
               query.isError ||
               pendingProducts.size > 0 ||
               !!cart.cashback?.needsConfirmation ||

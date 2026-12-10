@@ -7,10 +7,12 @@ import type { usePurchaseSummary } from "../api";
 export function CartContinue({
   summary,
   disabled,
+  receivingUnavailable = false,
 }: {
   revision: number;
   summary: ReturnType<typeof usePurchaseSummary>;
   disabled: boolean;
+  receivingUnavailable?: boolean;
   address: () => void;
   contact: () => void;
   actionLabel?: string;
@@ -33,24 +35,32 @@ export function CartContinue({
         size="lg"
         className="shadow-float"
         disabled={disabled || summary.isFetching}
-        subtitle={short ? `Минимальная сумма заказа — ${formatMinor(data.minimumMinor, data.currency)}` : undefined}
+        subtitle={
+          short && !paused && !receivingUnavailable
+            ? `Минимальная сумма заказа — ${formatMinor(data.minimumMinor, data.currency)}`
+            : undefined
+        }
         onClick={
-          paused
-            ? () => {
-                const choice = document.querySelector<HTMLButtonElement>(".c34-cart-receiving button:enabled");
-                choice?.scrollIntoView({ block: "center" });
-                choice?.focus();
-              }
-            : short
-              ? home
-              : () => void navigate({ to: "/checkout/payment", search: (previous) => ({ shop: previous.shop }) })
+          receivingUnavailable
+            ? home
+            : paused
+              ? () => {
+                  const choice = document.querySelector<HTMLButtonElement>(".c34-cart-receiving button:enabled");
+                  choice?.scrollIntoView({ block: "center" });
+                  choice?.focus();
+                }
+              : short
+                ? home
+                : () => void navigate({ to: "/checkout/payment", search: (previous) => ({ shop: previous.shop }) })
         }
       >
-        {paused
-          ? "Выберите получение"
-          : short
-            ? `Добавьте ещё ${formatMinor(data.shortMinor, data.currency)}`
-            : `К оформлению · ${formatMinor(data.totalMinor, data.currency)}`}
+        {receivingUnavailable
+          ? "К покупкам"
+          : paused
+            ? "Выберите получение"
+            : short
+              ? `Добавьте ещё ${formatMinor(data.shortMinor, data.currency)}`
+              : `К оформлению · ${formatMinor(data.totalMinor, data.currency)}`}
       </Button>
     </StickyFooter>
   );

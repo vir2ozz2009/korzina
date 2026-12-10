@@ -142,3 +142,45 @@ it("Р3+Р4: способ меняется в корзине без открыт
   await waitFor(() => expect(commands).toEqual([{ mode: "delivery", expectedRevision: 1 }]));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it.each([
+  {
+    acceptingOrders: false,
+    pickup: { address: "Магазин" },
+    closedMessage: "Учебная пауза",
+  },
+  {
+    acceptingOrders: true,
+    delivery: { mode: "text", payee: "shop" },
+    pickup: { address: "Магазин" },
+    unavailable: { delivery: "Доставка приостановлена", pickup: "Самовывоз приостановлен" },
+  },
+  { acceptingOrders: true },
+])("А-37: недоступное получение даёт выход из корзины и прямого оформления: %j", async (receiving) => {
+  let orders = 0;
+  const router = await storefront("/cart", (url) => {
+    if (url.pathname === "/api/cart") return Response.json(filledCart);
+    if (url.pathname === "/api/receiving")
+      return Response.json({ ...receiving, revision: 1, savedAddresses: [], availability: null });
+    if (url.pathname === "/api/checkout/summary")
+      return Response.json({
+        currency: "VND",
+        acceptingOrders: receiving.acceptingOrders,
+        shortMinor: 0,
+        totalMinor: 45000,
+      });
+    if (url.pathname === "/api/checkout") orders++;
+    return purchaseSupport(url);
+  });
+  await screen.findByRole("button", { name: "К покупкам" });
+  await router.navigate({ to: "/checkout/payment" });
+  const back = await screen.findByRole<HTMLButtonElement>("button", { name: "К корзине" });
+  await waitFor(() => expect(back.disabled).toBe(false));
+  expect(screen.queryByRole("button", { name: "Укажите адрес" })).toBeNull();
+  fireEvent.click(back);
+  const home = await screen.findByRole<HTMLButtonElement>("button", { name: "К покупкам" });
+  await waitFor(() => expect(home.disabled).toBe(false));
+  fireEvent.click(home);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(orders).toBe(0);
+});

@@ -3,7 +3,6 @@ import { ChevronRight, MapPin, Store, Truck } from "lucide-react";
 import type { Cart } from "../../../shared/contracts/cart";
 import type { Receiving } from "../../../shared/contracts/receiving";
 import { shopKey } from "../../../shared/shop-api";
-import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { AddressSheet, activeReceiving, type ReceivingState, useSaveReceiving } from "../../receiving";
 
@@ -24,6 +23,16 @@ export function CheckoutReceiving({
   const save = useSaveReceiving();
   const method = activeReceiving(data);
   const address = data.receiving?.mode === "delivery" ? data.receiving : undefined;
+  if (!method)
+    return (
+      <Card className="c34-receiving">
+        <p className="c34-warning">
+          {!data.acceptingOrders
+            ? (data.closedMessage ?? "Магазин временно не принимает заказы")
+            : (data.unavailable?.delivery ?? data.unavailable?.pickup ?? "Сейчас нет доступных способов получения")}
+        </p>
+      </Card>
+    );
   async function update(receiving: Receiving) {
     const current = client.getQueryData<ReceivingState>(["shop", shopKey, "receiving"]);
     const cart = client.getQueryData<Cart>(["shop", shopKey, "cart"]);
@@ -72,7 +81,6 @@ export function CheckoutReceiving({
           save={update}
         />
       )}
-      {!method && <Button onClick={() => history.back()}>К корзине</Button>}
     </>
   );
 }
