@@ -30,7 +30,7 @@ export const emailVerifyInput = z.strictObject({ challengeId: z.uuid(), code: z.
 export const telegramInput = z.strictObject({ initData: z.string().min(1).max(8192), bearer: z.boolean().optional() });
 export const phoneContactInput = z.strictObject({
   phone: z.string().trim().min(1).max(40),
-  confirmed: z.literal(true),
+  confirmed: z.boolean().optional(),
 });
 export const telegramFinishInput = z.strictObject({
   exchange: z.string().regex(/^purchase_[a-f0-9]{32}$/u),

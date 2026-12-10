@@ -46,9 +46,8 @@ export function TransferInstruction({
       {qrSrc && (
         <>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <QrImage key={qrSrc} src={qrSrc} preview />
             <Button variant="secondary" onClick={() => setQr(true)}>
-              QR крупнее
+              Показать QR
             </Button>
           </div>
           <Sheet title="QR для перевода" open={qr} onOpenChange={setQr}>

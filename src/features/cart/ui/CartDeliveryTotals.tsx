@@ -32,7 +32,7 @@ export function CartDeliveryTotals({
     <>
       {method === "delivery" && (
         <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
-          <span>{!free && !unknown && delivery?.payee === "courier" ? "Оплата курьеру" : "Доставка"}</span>
+          <span>{!free && !unknown && delivery?.payee === "courier" ? "Доставка курьеру" : "Доставка"}</span>
           <span className="text-right">
             {free
               ? (legacyBenefit ?? "Бесплатно")
@@ -44,9 +44,6 @@ export function CartDeliveryTotals({
           </span>
         </div>
       )}
-      {cart.delivery?.missingMinor && !free ? (
-        <p className="text-caption">До бесплатной доставки ещё {formatMinor(cart.delivery.missingMinor, currency)}</p>
-      ) : null}
       {total && (
         <>
           <Divider />

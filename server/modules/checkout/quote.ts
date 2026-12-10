@@ -23,7 +23,9 @@ export function purchaseSummary(env: Shop, subject: string) {
     env.timeZone ?? defaultShopTimeZone,
     Date.now(),
   );
-  const availability = selection.receiving ? checkFulfillment(settings, selection.receiving) : null;
+  const pricingReceiving =
+    selection.receiving ?? (selection.effectiveMode === "delivery" ? { mode: "delivery" as const, address: "" } : null);
+  const availability = pricingReceiving ? checkFulfillment(settings, pricingReceiving) : null;
   const cart = readCart(env.storage, subject, {
     id: env.shop.id,
     mediaOrigin: env.media.MEDIA_PUBLIC_URL,
@@ -55,6 +57,8 @@ export function purchaseSummary(env: Shop, subject: string) {
     closedMessage,
     unavailable,
     availability,
+    method: selection.effectiveMode,
+    paymentSettings,
   };
 }
 
@@ -65,6 +69,7 @@ export function purchaseDraft(
   now: number,
   checkTime: boolean,
   inTransaction = false,
+  requireContact = true,
 ) {
   const storage = env.storage;
   const context = contextFor(env, subject);
@@ -111,7 +116,8 @@ export function purchaseDraft(
     if (!isTimeAvailable(availability.mode, availability.days, time))
       throw new ApiError("SLOT_TAKEN", time ? timeChangedMessage : "Выберите доступное время получения");
   }
-  if (!context.phone && kind !== "telegram") throw new ApiError("VALIDATION", "Войдите или укажите номер телефона");
+  if (requireContact && !context.phone && kind !== "telegram")
+    throw new ApiError("VALIDATION", "Войдите или укажите номер телефона");
   const savings = new Map<string, number>();
   for (const part of cart.adjustments.flatMap((item) => item.allocations ?? []))
     savings.set(part.variantId, addMinor(savings.get(part.variantId) ?? 0, part.amount));
@@ -213,7 +219,7 @@ export function purchaseDraft(
 }
 
 export function createQuote(env: Shop, subject: string, kind: "guest" | "telegram", now = Date.now()): QuoteResponse {
-  const { snapshot } = purchaseDraft(env, subject, kind, now, true);
+  const { snapshot } = purchaseDraft(env, subject, kind, now, true, false, false);
   const quoteRevision = crypto.randomUUID();
   const expiresAt = now + quoteLifetime;
   env.storage.sql.exec(

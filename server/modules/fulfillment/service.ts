@@ -13,19 +13,27 @@ import {
 import type { TimeChoice } from "../../../src/shared/contracts/receiving-time";
 import { ApiError } from "../../../src/shared/errors";
 import { pauseStatus } from "./pause";
-import { deliveryZone } from "./zones";
+import { preserveDeliverySource, unifiedFulfillment } from "./unified-delivery";
 export function readFulfillment(storage: DurableObjectStorage, maps = true): FulfillmentSettings {
   const [row] = storage.sql.exec<{ value: string }>("SELECT value FROM settings WHERE key='fulfillment'").toArray();
-  return resolveFulfillment(row?.value, maps);
+  const resolved = resolveFulfillment(row?.value, maps);
+  if (row?.value && JSON.parse(row.value).delivery && JSON.parse(row.value).delivery.mode !== "text")
+    storage.transactionSync(() => {
+      preserveDeliverySource(storage, row.value);
+      storage.sql.exec(
+        "UPDATE settings SET value=? WHERE key='fulfillment' AND value=?",
+        JSON.stringify(resolved),
+        row.value,
+      );
+    });
+  return resolved;
 }
 export function resolveFulfillment(value: string | null | undefined, maps: boolean) {
   const settings = fulfillmentSettingsInput.parse(value ? JSON.parse(value) : {});
-  if (!maps && settings.delivery?.mode === "map") {
-    const { payee, zones } = settings.delivery;
-    return { ...settings, delivery: { mode: "text" as const, payee, tariff: zones[0].tariff } };
-  }
-  return settings;
+  void maps;
+  return unifiedFulfillment(settings);
 }
+
 export function publicFulfillment(settings: FulfillmentSettings, timeZone: string, now = Date.now()) {
   const delivery = settings.delivery;
   return {
@@ -75,17 +83,9 @@ export function checkFulfillment(settings: FulfillmentSettings, selection: Recei
       unverified,
     };
   }
-  if (delivery.mode === "text") return { ...available(delivery.tariff), inZone: null };
-  if (delivery.mode === "districts") {
-    const district = delivery.districts.find(({ id }) => id === selection.districtId);
-    return district ? available(district.tariff, district.id) : unavailable("district_required");
-  }
-  if (!selection.point)
-    return selection.acceptedWithoutPoint
-      ? available({ kind: "after_order" }, undefined, true)
-      : unavailable("address_required");
-  const zone = deliveryZone(delivery.zones, selection.point);
-  return zone ? available(zone.tariff, zone.id) : unavailable("outside");
+  const effective = unifiedFulfillment(settings).delivery;
+  if (effective?.mode !== "text") return unavailable("disabled");
+  return { ...available(effective.tariff), inZone: null };
 }
 const missingDetail: Record<DetailField, string> = {
   apartment: "Укажите квартиру.",
@@ -122,6 +122,7 @@ type Selection = {
   receivingUpdatedAt: number;
   lastUsedAddress?: DeliveryAddress;
   deliveryDraft?: DeliveryAddress;
+  pickupDraft?: Extract<Receiving, { mode: "pickup" }>;
 };
 export const emptySelection = (): Selection => ({
   receiving: null,
@@ -187,7 +188,7 @@ export function draftForMode(selection: Receiving, settings: FulfillmentSettings
 }
 
 export function rememberOrderedAddress(saved: SavedAddress[], receiving: DeliveryAddress) {
-  const { comment: _comment, ...address } = receiving;
+  const address = receiving;
   if (saved.length >= savedAddressLimit || saved.some((item) => addressKey(item) === addressKey(address))) return saved;
   return [{ ...address, id: crypto.randomUUID(), title: "" }, ...saved];
 }

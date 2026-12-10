@@ -46,21 +46,20 @@ it("учитывает границу полигона и радиуса и вы
   expect(deliveryZone([free, { ...free, id: "same" }], { lat: 0, lon: 0 })?.id).toBe("free");
 });
 
-it("рассчитывает фиксированный тариф, предлагает самовывоз вне зоны и возвращает его адрес и часы", async () => {
+it("Р3+Р4: фиксированный тариф не зависит от точки; самовывоз сохраняет адрес и часы", async () => {
   const check = (data: object) => postAuth("/api/receiving/check?shop=lavka", data);
   expect(await (await check(street)).json()).toMatchObject({
     available: true,
-    zoneId: "center",
-    inZone: true,
+    inZone: null,
     tariff: "fixed",
     feeMinor: 25000,
     payee: "shop",
   });
   expect(await (await check({ ...street, point: { lat: 0, lon: 0 } })).json()).toMatchObject({
-    available: false,
-    inZone: false,
-    reason: "outside",
-    pickup: { address: expect.any(String) },
+    available: true,
+    inZone: null,
+    tariff: "fixed",
+    feeMinor: 25000,
   });
   expect(await (await check({ mode: "pickup" })).json()).toMatchObject({
     mode: "pickup",
@@ -89,34 +88,33 @@ it("при свободном вводе применяет единый тар�
     },
     requiredDetails: ["entrance"],
   });
-  expect(checkFulfillment(districts, street)).toMatchObject({ available: false, reason: "district_required" });
+  expect(checkFulfillment(districts, street)).toMatchObject({ available: true, feeMinor: 35000 });
   expect(() => requireFulfillment(districts, { ...street, districtId: "north" }, true)).toThrow("Укажите подъезд.");
   expect(requireFulfillment(districts, { ...street, districtId: "north", entrance: "1" }, true)).toMatchObject({
     available: true,
-    zoneId: "north",
     payee: "courier",
     tariff: "fixed",
     feeMinor: 35000,
   });
 });
 
-it("сохраняет ручной адрес и его неподтверждённую зону, новую точку проверяет повторно", async () => {
+it("Р3+Р4: ручной адрес и новая точка используют один известный тариф", async () => {
   const headers = await guest();
   const draft = { mode: "delivery", address: "Мой адрес", apartment: "8" };
   const unconfirmed = await save(headers, 0, draft, true);
-  expect(unconfirmed.status).toBe(400);
-  const manual = await save(headers, 0, { ...draft, acceptedWithoutPoint: true }, true);
+  expect(unconfirmed.status).toBe(200);
+  const manual = unconfirmed;
   expect(manual.status).toBe(200);
   expect(await manual.json()).toMatchObject({
     revision: 1,
-    receiving: { ...draft, acceptedWithoutPoint: true },
-    availability: { available: true, inZone: null, unverified: true, tariff: "after_order", feeMinor: null },
+    receiving: draft,
+    availability: { available: true, inZone: null, tariff: "fixed", feeMinor: 25000 },
   });
   const verified = await save(headers, 1, { ...draft, point: center, acceptedWithoutPoint: true }, true);
   expect(verified.status).toBe(200);
   const actual = await verified.json<{ receiving: Record<string, unknown> }>();
   expect(actual.receiving).not.toHaveProperty("acceptedWithoutPoint");
-  expect(actual).toMatchObject({ revision: 2, availability: { inZone: true, tariff: "fixed" } });
+  expect(actual).toMatchObject({ revision: 2, availability: { inZone: null, tariff: "fixed" } });
 });
 
 it("хранит получение и адреса в своей корзине, проверяет ревизию и не открывает их другой сессии", async () => {
@@ -212,7 +210,7 @@ it("D12 · после сбоя подсказок проверяет ручно�
     expect(point).toEqual(center);
     expect(await (await save(headers, 0, { ...street, address, point }, true)).json()).toMatchObject({
       receiving: { address, point },
-      availability: { available: true, zoneId: "center", feeMinor: 25000 },
+      availability: { available: true, feeMinor: 25000 },
     });
     const cache = await caches.open("shop-geocoding");
     await geocodeAddress("korzina-demo-lavka", { type: "search", address: outside }, cache, async () => true, {
@@ -223,10 +221,8 @@ it("D12 · после сбоя подсказок проверяет ручно�
         }),
     });
     const rejected = await confirm(outside);
-    expect(rejected.status).toBe(409);
-    expect(await rejected.json()).toMatchObject({
-      error: { code: "OUT_OF_ZONE", details: { pickup: { address: expect.any(String) } } },
-    });
+    expect(rejected.status).toBe(200);
+    expect(await rejected.json()).toHaveProperty("point");
     expect(await (await getAuth(path, headers)).json()).toMatchObject({ revision: 1, receiving: { address, point } });
   } finally {
     vi.unstubAllGlobals();

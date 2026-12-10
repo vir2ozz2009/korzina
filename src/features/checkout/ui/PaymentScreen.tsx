@@ -1,7 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "@tanstack/react-router";
-import { Phone, Store, Truck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import type { CheckoutCommand, OrderResult, QuoteResponse } from "../../../shared/contracts/checkout";
@@ -11,26 +9,28 @@ import { timeChangedMessage } from "../../../shared/receiving-hours";
 import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { ListItem } from "../../../ui/ListItem";
-import { StickyFooter } from "../../../ui/StickyFooter";
-import { ContactSheet, useContact } from "../../contact";
-import { ReceivingTime, useReceiving, useReceivingTime } from "../../receiving";
-import { type Attempt, usePlaceOrder, useQuote } from "../api";
+import { useCartRecalculating } from "../../cart";
+import { useContact } from "../../contact";
+import { InlineReceivingTime, useReceiving, useReceivingTime } from "../../receiving";
+import { type Attempt, usePlaceOrder, usePurchaseSummary, useQuote } from "../api";
 import { readAttempt, storeAttempt } from "../session";
+import { CheckoutContact } from "./CheckoutContact";
+import { CheckoutFooter, checkoutStep } from "./CheckoutFooter";
+import { CheckoutIssue, cartIssueCodes } from "./CheckoutIssue";
+import { CheckoutReceiving } from "./CheckoutReceiving";
 import { PaymentHelp, QuoteChange } from "./PaymentExtras";
 import { PaymentMethods } from "./PaymentMethods";
 import { PurchaseTotals } from "./PurchaseTotals";
 import { useCompleteCheckout } from "./useCompleteCheckout";
 import { useReceipt } from "./useReceipt";
 export function PaymentScreen() {
-  const navigate = useNavigate();
   const client = useQueryClient();
   const complete = useCompleteCheckout();
   const receiving = useReceiving();
   const contact = useContact();
   const receipt = useReceipt();
   const [method, setMethod] = useState<string | undefined>(() => (receipt.draft?.bound ? "transfer" : undefined));
-  const [timeOpen, setTimeOpen] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [attempt, setAttempt] = useState(readAttempt);
   const [before, setBefore] = useState<QuoteResponse>();
@@ -40,14 +40,33 @@ export function PaymentScreen() {
     retried.current = true;
   });
   const draft = receiving.data;
+  const summary = usePurchaseSummary(draft?.revision);
   const timeSelection = useReceivingTime(draft, !attempt);
   const canQuote = !timeSelection.needsTime && !timeSelection.error;
   const timeReady = canQuote && !timeSelection.checking;
   const readyContact = !!(contact.data?.phone || contact.data?.telegramLinked),
-    readyReceiving = !!draft?.receiving;
-  const query = useQuote(draft?.revision, contact.data, !attempt && readyContact && readyReceiving && timeReady);
+    readyReceiving =
+      !!draft?.receiving &&
+      (draft.receiving.mode !== "delivery" ||
+        !draft.requiredDetails.some(
+          (field) => draft.receiving?.mode !== "delivery" || !draft.receiving[field]?.trim(),
+        ));
+  const query = useQuote(draft?.revision, contact.data, !attempt && readyReceiving && timeReady);
   const quote = query.data;
-  const payment = quote?.paymentSettings;
+  const lastQuote = useRef<QuoteResponse | undefined>(undefined);
+  useEffect(() => {
+    const previous = lastQuote.current ?? receipt.draft?.quote;
+    if (
+      previous &&
+      quote &&
+      previous.quoteRevision !== quote.quoteRevision &&
+      (previous.totalMinor !== quote.totalMinor ||
+        JSON.stringify(previous.paymentSettings) !== JSON.stringify(quote.paymentSettings))
+    )
+      setBefore(previous);
+    if (quote) lastQuote.current = quote;
+  }, [quote, receipt.draft?.quote]);
+  const payment = quote?.paymentSettings ?? summary.data?.paymentSettings;
   const methods =
     payment?.options ??
     payment?.methods.map((id) => ({
@@ -59,11 +78,13 @@ export function PaymentScreen() {
       instruction: payment.instruction,
       details: undefined,
     }));
-  const selected = methods?.find((option) => option.id === method) ?? methods?.[0];
-  const busy = !!attempt || place.isPending || receipt.pending;
+  const selected = methods?.find((option) => option.id === method);
+  const recalculating = useCartRecalculating();
+  const busy = recalculating || !!attempt || place.isPending || receipt.pending;
   const needsAccept = !!(before && quote && before.quoteRevision !== quote.quoteRevision);
   const disabled =
     busy ||
+    !readyContact ||
     !selected ||
     needsAccept ||
     query.isFetching ||
@@ -71,6 +92,10 @@ export function PaymentScreen() {
     (selected?.requiresReceipt && !receipt.draft?.bound);
   async function send(next: Attempt, fresh = false) {
     if (place.isPending) return;
+    if (Date.now() - next.startedAt >= 86_400_000) {
+      setFailure("Проверьте свои заказы или обратитесь в магазин перед повтором оформления.");
+      return;
+    }
     retried.current = false;
     setFailure("");
     setAttempt(next);
@@ -88,7 +113,7 @@ export function PaymentScreen() {
           void query.refetch();
         } else if (error.code === "SLOT_TAKEN") {
           void client.invalidateQueries({ queryKey: ["shop", shopKey, "receiving", "availability"] });
-          setTimeOpen(true);
+          document.querySelector(".c34-time")?.scrollIntoView({ block: "center" });
         }
       } else {
         setFailure("Результат оформления пока неизвестен. Проверьте ещё раз.");
@@ -99,50 +124,54 @@ export function PaymentScreen() {
     receipt.complete();
   }
   function submit() {
-    if (disabled || !quote || !selected) return;
+    if ((disabled && quote?.totalMinor !== 0) || !quote || !readyContact) return;
+    const chosen = quote.totalMinor === 0 ? { id: "cash", requiresReceipt: false } : selected;
+    if (!chosen) return;
     const proof = receipt.draft?.proofId;
     const request: CheckoutCommand =
-      selected.id === "cash"
+      chosen.id === "cash"
         ? { quoteRevision: quote.quoteRevision, payment: "cash" }
         : {
             quoteRevision: quote.quoteRevision,
             payment: "transfer",
-            ...(payment?.options && { methodId: selected.id }),
-            ...(selected.requiresReceipt && proof && { proofMediaId: proof }),
+            ...(payment?.options && { methodId: chosen.id }),
+            ...(proof && { proofMediaId: proof }),
           };
     void send({ key: crypto.randomUUID(), request, startedAt: Date.now() }, true);
   }
-  if (!attempt && ((contact.data && !readyContact) || (draft && !readyReceiving)))
-    return <Navigate to="/cart" search={(previous) => ({ shop: previous.shop })} replace />;
-  const address =
-    quote?.receiving.mode === "delivery"
-      ? quote.receiving.address
-      : quote?.fulfillment.mode === "pickup"
-        ? quote.fulfillment.pickup.address
-        : undefined;
-  const ReceivingIcon = quote?.receiving.mode === "delivery" ? Truck : Store;
   const error = query.error instanceof HttpError ? query.error : undefined;
-  const cartError =
-    error &&
-    ["OUT_OF_ZONE", "PICKUP_UNAVAILABLE", "QUOTE_CHANGED", "MIN_ORDER_SUM", "UNAUTHORIZED", "SHOP_CLOSED"].includes(
-      error.code ?? "",
-    );
+  const cartError = error && cartIssueCodes.includes(error.code ?? "");
   const receivingError = error?.code === "SLOT_TAKEN" || error?.code === "VALIDATION";
+  const step = checkoutStep({
+    cart:
+      !!summary.data &&
+      (summary.data.shortMinor > 0 ||
+        !summary.data.acceptingOrders ||
+        !!(summary.data.method && summary.data.unavailable?.[summary.data.method])),
+    receiving: readyReceiving,
+    time: timeReady,
+    noMethods: methods?.length === 0,
+    payment: !!selected || quote?.totalMinor === 0,
+    receipt: !selected?.requiresReceipt || !!receipt.draft?.bound,
+    contact: readyContact,
+  });
   return (
     <Screen
       template="checkout"
-      contentClassName="r1-payment"
-      header={<Header title={quote?.totalMinor === 0 ? "Подтверждение заказа" : "Оплата"} />}
+      contentClassName="c34-checkout"
+      header={<Header title="Оформление" />}
       after={
-        quote &&
-        timeReady &&
-        !attempt &&
-        !query.isError && (
-          <StickyFooter floating>
-            <Button full size="xl" className="shadow-float" disabled={disabled} onClick={submit}>
-              Оформить заказ · {formatMinor(quote.totalMinor, quote.currency)}
-            </Button>
-          </StickyFooter>
+        !attempt && (
+          <CheckoutFooter
+            step={step}
+            amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
+            timeError={!!timeSelection.error}
+            disabled={busy || needsAccept || receiving.isPending || contact.isPending || summary.isFetching}
+            address={() => setAddressOpen(true)}
+            time={() => void timeSelection.retry()}
+            login={() => setContactOpen(true)}
+            submit={submit}
+          />
         )
       }
     >
@@ -157,67 +186,54 @@ export function PaymentScreen() {
         </Card>
       ) : (
         <>
-          {query.isPending && (timeReady || timeSelection.checking) && <Card role="status">Проверяем оплату…</Card>}
+          {query.isPending && readyReceiving && (timeReady || timeSelection.checking) && (
+            <Card role="status">Проверяем оплату…</Card>
+          )}
           {(receiving.isError || contact.isError || (timeReady && query.isError)) && (
-            <Card role="alert">
-              <p>{error?.message ?? "Не удалось проверить оплату"}</p>
-              <Button
-                full
-                variant="secondary"
-                onClick={() => {
-                  if (cartError)
-                    void navigate({ to: "/cart", search: (previous) => ({ shop: previous.shop }), replace: true });
-                  else if (receivingError)
-                    void navigate({
-                      to: "/checkout/receiving",
-                      search: (previous) => ({ shop: previous.shop }),
-                      replace: true,
-                    });
-                  else if (receiving.isError) void receiving.refetch();
-                  else if (contact.isError) void contact.refetch();
-                  else void query.refetch();
-                }}
-              >
-                {cartError ? "К корзине" : receivingError ? "К получению" : "Повторить"}
-              </Button>
-            </Card>
+            <CheckoutIssue
+              message={error?.message ?? "Не удалось проверить оформление"}
+              cart={!!cartError}
+              receiving={receivingError}
+              retry={() => {
+                if (receiving.isError) void receiving.refetch();
+                else if (contact.isError) void contact.refetch();
+                else {
+                  void timeSelection.retry();
+                  void query.refetch();
+                }
+              }}
+            />
           )}
           {failure && !needsAccept && !query.isError && failure !== timeChangedMessage && (
             <Card role="alert">{failure}</Card>
           )}
           {draft && (
-            <ReceivingTime
-              data={draft}
-              selection={timeSelection}
-              open={timeOpen}
-              setOpen={setTimeOpen}
-              disabled={busy}
-            />
+            <>
+              <CheckoutReceiving
+                data={draft}
+                currency={summary.data?.currency ?? quote?.currency ?? "VND"}
+                disabled={busy}
+                open={addressOpen}
+                setOpen={setAddressOpen}
+              />
+              <InlineReceivingTime data={draft} selection={timeSelection} disabled={busy} />
+            </>
           )}
+          <PaymentMethods
+            quote={quote}
+            choices={quote?.totalMinor === 0 ? undefined : methods}
+            selected={selected}
+            select={setMethod}
+            receipt={receipt}
+            busy={busy}
+            locked={place.isPending || needsAccept || query.isFetching || !quote}
+            quoteRevision={quote?.quoteRevision ?? ""}
+            amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
+          />
+          <CheckoutContact contact={contact.data} busy={busy} open={contactOpen} close={() => setContactOpen(false)} />
           {quote && canQuote && !query.isError && (
             <>
-              {address && (
-                <ListItem
-                  title={quote.receiving.mode === "delivery" ? "Адрес доставки" : "Самовывоз"}
-                  description={
-                    quote.fulfillment.mode === "delivery" &&
-                    quote.fulfillment.payee === "courier" &&
-                    (quote.fulfillment.feeMinor === null || quote.fulfillment.unverified)
-                      ? "Оплата курьеру"
-                      : undefined
-                  }
-                  subtitle={address}
-                  icon={<ReceivingIcon size={22} className="text-primary-text" aria-hidden />}
-                />
-              )}
-              <ListItem
-                title={quote.telegramLinked ? "Telegram подключён" : "Номер для заказа"}
-                subtitle={quote.phone ?? undefined}
-                icon={<Phone size={20} />}
-                value="Изменить"
-                onClick={busy ? undefined : () => setContactOpen(true)}
-              />
-              <PurchaseTotals {...quote} />
+              <PurchaseTotals {...quote} compact />
               {before && needsAccept && (
                 <QuoteChange
                   old={before}
@@ -230,16 +246,6 @@ export function PaymentScreen() {
                   }}
                 />
               )}
-              <PaymentMethods
-                choices={quote.totalMinor === 0 ? undefined : methods}
-                selected={selected}
-                select={setMethod}
-                receipt={receipt}
-                busy={busy}
-                locked={place.isPending || needsAccept || query.isFetching}
-                quoteRevision={quote.quoteRevision}
-              />
-              <ContactSheet mode={contactOpen ? "phone" : undefined} close={() => setContactOpen(false)} />
             </>
           )}
         </>

@@ -1,7 +1,6 @@
 import { AsYouType, type CountryCode, getCountryCallingCode } from "libphonenumber-js/min";
 import { useId, useState } from "react";
 import { Button } from "../../ui/Button";
-import { Checkbox } from "../../ui/Checkbox";
 import { Input } from "../../ui/Input";
 import { type Contact, useSavePhone } from "./api";
 
@@ -11,18 +10,15 @@ export function PhoneForm({ contact, close }: { contact: Contact; close: () => v
   const country = contact.region as CountryCode;
   const prefix = `+${getCountryCallingCode(country)}`;
   const [number, setNumber] = useState(contact.phone ?? `${prefix} `);
-  const [confirmed, setConfirmed] = useState(false);
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const inputId = useId();
-  const confirmationId = useId();
   const phone = new AsYouType(country);
   phone.input(number);
   const saved = phone.getNumber()?.number;
   const valid = phone.isValid();
   const save = useSavePhone();
   const invalid = !valid && (submitted || (touched && number.trim() !== prefix));
-  const needsConfirmation = submitted && valid && !confirmed;
   return (
     <form
       className="space-y-3"
@@ -32,10 +28,6 @@ export function PhoneForm({ contact, close }: { contact: Contact; close: () => v
         setSubmitted(true);
         if (!valid || !saved) {
           document.getElementById(inputId)?.focus({ preventScroll: true });
-          return;
-        }
-        if (!confirmed) {
-          document.getElementById(confirmationId)?.focus({ preventScroll: true });
           return;
         }
         save.mutate(saved, {
@@ -60,24 +52,8 @@ export function PhoneForm({ contact, close }: { contact: Contact; close: () => v
           save.reset();
         }}
       />
-      <Checkbox
-        id={confirmationId}
-        aria-describedby={`${confirmationId}-hint`}
-        aria-invalid={needsConfirmation || undefined}
-        label="Это мой номер телефона"
-        checked={confirmed}
-        disabled={save.isPending}
-        onChange={(event) => setConfirmed(event.target.checked)}
-      />
-      <p
-        id={`${confirmationId}-hint`}
-        role={needsConfirmation ? "alert" : undefined}
-        className={`text-small ${needsConfirmation ? "text-status-danger-foreground" : "text-muted-foreground"}`}
-      >
-        Подтвердите номер галочкой, чтобы продолжить.
-      </p>
       <Button full type="submit" loading={save.isPending}>
-        Сохранить и продолжить
+        Сохранить
       </Button>
     </form>
   );

@@ -20,6 +20,7 @@ export function AddressSearch({
   zone,
   save,
   pickup,
+  maps = true,
 }: {
   address: string;
   change: (address: string) => void;
@@ -32,6 +33,7 @@ export function AddressSearch({
   zone: boolean;
   save: () => void;
   pickup?: () => void;
+  maps?: boolean;
 }) {
   const { query, searching } = useAddressSuggestions(address);
   const suggestions = query.data ?? [];
@@ -40,6 +42,11 @@ export function AddressSearch({
   return (
     <>
       <SearchField value={address} label="Улица, дом, город" disabled={pending} onChange={change} />
+      {!!address.trim() && (
+        <Button full variant="secondary" disabled={pending} onClick={save}>
+          Сохранить как написано
+        </Button>
+      )}
       {searching && (
         <p role="status" className="text-meta">
           Ищем адрес…
@@ -81,12 +88,16 @@ export function AddressSearch({
         </p>
       )}
       <div className="space-y-2">
-        <Button full variant="secondary" disabled={pending} onClick={map}>
-          Указать на карте
-        </Button>
-        <Button full variant="secondary" disabled={pending} icon={<LocateFixed size={18} />} onClick={locate}>
-          Определить мою позицию
-        </Button>
+        {maps && (
+          <>
+            <Button full variant="secondary" disabled={pending} onClick={map}>
+              Указать на карте
+            </Button>
+            <Button full variant="secondary" disabled={pending} icon={<LocateFixed size={18} />} onClick={locate}>
+              Определить мою позицию
+            </Button>
+          </>
+        )}
         {blocked && pickup && (
           <Button full variant="secondary" disabled={pending} onClick={pickup}>
             Выбрать самовывоз

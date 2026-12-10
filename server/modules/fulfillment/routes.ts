@@ -56,7 +56,12 @@ export const receivingRoutes = new Hono<ShopEnv>()
     const stored = session ? readReceiving(c.env.storage, session.subject) : { revision: 0, ...emptySelection() };
     const saved = currentSelection(stored, settings);
     const availability = saved.receiving ? checkFulfillment(settings, saved.receiving) : null;
-    return c.json({ ...saved, availability, ...publicFulfillment(settings, c.env.timeZone ?? defaultShopTimeZone) });
+    return c.json({
+      mapsEnabled: c.env.features.maps,
+      ...saved,
+      availability,
+      ...publicFulfillment(settings, c.env.timeZone ?? defaultShopTimeZone),
+    });
   })
   .post("/check", authBodyLimit, zValidator("json", receivingInput, validationFailure), (c) =>
     c.json(checkFulfillment(readFulfillment(c.env.storage, c.env.features.maps), c.req.valid("json"))),
@@ -65,7 +70,8 @@ export const receivingRoutes = new Hono<ShopEnv>()
     const session = await readCustomer(c.env.db, c.req.raw, c.env.shop.id);
     if (!session) throw new ApiError("UNAUTHORIZED", "Нужна сессия покупателя");
     const mode = readFulfillment(c.env.storage, c.env.features.maps).delivery?.mode;
-    if (mode !== "map" && mode !== "text") throw new ApiError("FEATURE_DISABLED", "Поиск по карте недоступен");
+    if (!c.env.features.maps || (mode !== "map" && mode !== "text"))
+      throw new ApiError("FEATURE_DISABLED", "Поиск по карте недоступен");
     geocodeLimit(c, session.sessionId);
     const results = await lookupShopAddress(c.env.shop.id, c.req.valid("json"));
     if (!results.length) throw new ApiError("ADDRESS_NOT_FOUND", "Не нашли такой адрес");
@@ -76,7 +82,7 @@ export const receivingRoutes = new Hono<ShopEnv>()
     const session = await readCustomer(db, c.req.raw, shop.id);
     if (!session) throw new ApiError("UNAUTHORIZED", "Нужна сессия покупателя");
     const settings = readFulfillment(storage, features.maps);
-    if (settings.delivery?.mode !== "map") throw new ApiError("FEATURE_DISABLED", "Проверка по карте недоступна");
+    if (!c.env.features.maps || !settings.delivery) throw new ApiError("FEATURE_DISABLED", "Карта недоступна");
     verifyAddressLimit(c, session.sessionId);
     const { address } = c.req.valid("json");
     const [place] = await lookupShopAddress(shop.id, { type: "search", address }, true);

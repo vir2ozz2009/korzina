@@ -61,16 +61,20 @@ export function AddressMapStep({
   return (
     <>
       <p className="text-meta text-muted-foreground">Коснитесь нужного места или переместите метку.</p>
-      <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
-        <AddressMapPreview
-          center={center}
-          point={point}
-          select={(next) => {
-            if (!pending && !locating) pick(next);
-          }}
-          onUnavailable={() => setTileError(true)}
-        />
-      </Suspense>
+      {center ? (
+        <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
+          <AddressMapPreview
+            center={center}
+            point={point}
+            select={(next) => {
+              if (!pending && !locating) pick(next);
+            }}
+            onUnavailable={() => setTileError(true)}
+          />
+        </Suspense>
+      ) : (
+        <p className="text-meta">Укажите адрес или определите свою позицию</p>
+      )}
       {tileError && <p className="text-meta">Карта загрузилась не полностью.</p>}
       <Button
         full

@@ -1,5 +1,3 @@
-import { X } from "lucide-react";
-import { IconButton } from "./IconButton";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
 import type { ProductRowProps } from "./ProductRow";
@@ -16,13 +14,13 @@ export function ProductRowContent({
   rating,
   previous,
   onChange,
-  onRemove,
+  onRemove: _onRemove,
   onOpen,
   note,
   priceReason,
   unavailable,
   disabled,
-  removeDisabled,
+  removeDisabled: _removeDisabled,
   ...price
 }: ProductRowProps) {
   const photo = (
@@ -34,7 +32,7 @@ export function ProductRowContent({
     />
   );
   return (
-    <div className="relative flex gap-3">
+    <div className={variant === "cart" ? "c34-product-row relative" : "relative flex gap-3"}>
       {variant === "seller" && onOpen && (
         <button type="button" className="absolute inset-0 rounded-md" aria-label={name} onClick={onOpen} />
       )}
@@ -45,7 +43,7 @@ export function ProductRowContent({
       ) : (
         photo
       )}
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className={variant === "cart" ? "c34-product-copy" : "min-w-0 flex-1 space-y-1"}>
         <div className="flex items-start justify-between gap-1">
           {onOpen && variant !== "seller" && !unavailable ? (
             <button type="button" onClick={onOpen} className="text-left text-label">
@@ -54,28 +52,34 @@ export function ProductRowContent({
           ) : (
             <p className={`text-label ${unavailable ? "text-muted-foreground" : ""}`}>{name}</p>
           )}
-          {variant === "cart" && (
-            <IconButton aria-label={`Удалить ${name}`} onClick={onRemove} disabled={removeDisabled}>
-              <X size={20} />
-            </IconButton>
-          )}
         </div>
-        <p className="text-meta text-muted-foreground">
-          {variant === "cart" || variant === "seller"
-            ? unit
-            : [unit.trim(), `${quantity} шт.`].filter(Boolean).join(" · ")}
-        </p>
+        {!!unit && (
+          <p className="text-meta text-muted-foreground">
+            {variant === "cart" || variant === "seller"
+              ? unit
+              : [unit.trim(), `${quantity} шт.`].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {variant === "change" && previous && <del className="block text-small text-subtle-foreground">{previous}</del>}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {variant === "cart" && !unavailable && onChange && (
-            <Stepper value={quantity} min={minQuantity} max={max} onChange={onChange} disabled={disabled} />
+        <div
+          className={variant === "cart" ? "c34-product-bottom" : "flex flex-wrap items-center justify-between gap-2"}
+        >
+          {variant === "cart" && onChange && (
+            <Stepper
+              removeLabel={`Удалить ${name}`}
+              value={quantity}
+              min={minQuantity}
+              max={max}
+              onChange={onChange}
+              disabled={unavailable ? _removeDisabled : disabled}
+            />
           )}
           {variant === "cart" ? (
             <span className={`ml-auto flex flex-col items-end ${unavailable ? "text-muted-foreground" : ""}`}>
               {previous && price.oldMinor === undefined && (
                 <del className="whitespace-nowrap text-small text-subtle-foreground">{previous}</del>
               )}
-              <Price {...price} size="title-3" />
+              <Price {...price} size="label" />
             </span>
           ) : (
             <Price {...price} size="title-3" />

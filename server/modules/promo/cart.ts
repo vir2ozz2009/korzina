@@ -2,7 +2,7 @@ import type { Cart, CartAdjustment } from "../../../src/shared/contracts/cart";
 import type { DeliveryBenefit } from "../../../src/shared/contracts/promo";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { formatMinor } from "../../../src/shared/money";
-import { currentSelection } from "../fulfillment/current-selection";
+import { currentSelection, pricingReceiving } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfillment/service";
 import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
@@ -140,7 +140,8 @@ export function pricePromoCart(
     }
   }
   const settings = context && resolveFulfillment(context.delivery_settings, source?.maps ?? true);
-  const receiving = settings && currentSelection(parseSelection(context.receiving), settings).receiving;
+  const selection = settings && currentSelection(parseSelection(context.receiving), settings);
+  const receiving = selection && pricingReceiving(selection);
   const availability = settings && receiving ? checkFulfillment(settings, receiving) : null;
   const delivery =
     source?.deliveryContext ??
@@ -236,7 +237,6 @@ export function consumePromotion(
 export function releasePromotion(storage: DurableObjectStorage, number: number, now = Date.now()) {
   storage.sql.exec("UPDATE promo_uses SET released_at=? WHERE order_number=? AND released_at IS NULL", now, number);
 }
-
 export const effectivePrice = (alias: string, enabled: boolean, now: number) => {
   const window = enabled
     ? `(${alias}promo_starts_at IS NULL OR ${alias}promo_starts_at<=${Math.trunc(now)})

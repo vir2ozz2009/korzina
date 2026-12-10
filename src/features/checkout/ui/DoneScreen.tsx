@@ -147,9 +147,15 @@ function DoneOrder({ number }: { number?: number }) {
                 <span>
                   {order.totalMinor === 0
                     ? "Оплата не требуется"
-                    : order.payment === "cash"
-                      ? "Оплата наличными при получении"
-                      : "Чек отправлен. Магазин проверит оплату."}
+                    : order.paymentState === "confirmed"
+                      ? "Заказ оплачен"
+                      : order.paymentState === "rejected"
+                        ? "Оплата не подтверждена"
+                        : order.payment === "cash"
+                          ? "Оплата наличными при получении"
+                          : (order.receiptAttached ?? order.paymentStatus === "pending_review")
+                            ? "Чек отправлен. Магазин проверит оплату."
+                            : "Оплата не подтверждена"}
                 </span>
               </p>
             </div>
@@ -219,14 +225,14 @@ function DoneOrder({ number }: { number?: number }) {
       </main>
       {!pending && (
         <div className="r1-done-actions mx-(--page-x) mb-3 grid shrink-0 gap-2 [&_button]:whitespace-normal [&_button]:shadow-float">
+          <Button full size="lg" onClick={home}>
+            На главную
+          </Button>
           {order && (
-            <Button full size="lg" onClick={open}>
+            <Button full size="lg" variant="secondary" className="bg-card!" onClick={open}>
               Открыть заказ
             </Button>
           )}
-          <Button full size="lg" variant="secondary" className="bg-card!" onClick={home}>
-            К покупкам
-          </Button>
         </div>
       )}
     </section>

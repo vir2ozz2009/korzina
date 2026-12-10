@@ -73,6 +73,8 @@ export function useAvailability(method: ReceivingMethod | undefined) {
     queryKey: [...receivingKey, "availability", method],
     enabled: !!method,
     refetchOnMount: "always",
+    refetchInterval: 60_000,
+    retry: false,
     refetchOnWindowFocus: "always",
     queryFn: async ({ signal }) => {
       const response = await shopApi.api.receiving.availability.$get(
@@ -95,6 +97,7 @@ export function useSaveTime() {
 }
 
 type ServerReceivingState = NonNullable<ReturnType<typeof useReceiving>["data"]>;
-export type ReceivingState = Omit<ServerReceivingState, "effectiveMode"> & {
+export type ReceivingState = Omit<ServerReceivingState, "effectiveMode" | "mapsEnabled"> & {
+  mapsEnabled?: boolean;
   effectiveMode?: ServerReceivingState["effectiveMode"];
 };

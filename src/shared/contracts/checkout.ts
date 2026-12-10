@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PaymentState } from "./buyer-order";
 import type { Cart, CartAdjustment, CartLine } from "./cart";
 import type { CashbackSnapshot } from "./cashback";
 import type { CompositionFloor } from "./order-changes";
@@ -79,4 +80,4 @@ export type OrderSnapshot = Omit<PurchaseQuote, "paymentSettings"> & {
   transferReview?: { priorTotalMinor: number; differenceMinor: number; credentialsChanged: boolean };
   paymentOption?: PaymentOption;
 };
-export type OrderResult = OrderSnapshot & { number: number };
+export type OrderResult = OrderSnapshot & { number: number; receiptAttached?: boolean; paymentState?: PaymentState };

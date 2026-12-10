@@ -101,7 +101,7 @@ it("§9.3 §12.1 §13.3 §13.5 пауза блокирует старый checko
   expect(await (await receiving()).json()).toMatchObject({ banner: null, unavailable: {} });
 });
 
-it("§11.2 §12.3 карты выключены: применяется цена первой зоны, исходные зоны остаются", () => {
+it("Р3+Р4: карта не влияет на единый тариф; исходник сохраняется отдельно", () => {
   const geometry = { type: "radius", center: { lat: 1, lon: 2 }, radiusMeters: 100 };
   const stored = JSON.stringify({
     delivery: {
@@ -118,8 +118,8 @@ it("§11.2 §12.3 карты выключены: применяется цена
     feeMinor: 300,
   });
   expect(resolveFulfillment(stored, true).delivery).toMatchObject({
-    mode: "map",
-    zones: [{ id: "first" }, { id: "second" }],
+    mode: "text",
+    tariff: { kind: "fixed", feeMinor: 300 },
   });
 });
 

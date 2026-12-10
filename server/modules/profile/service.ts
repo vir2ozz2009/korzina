@@ -57,7 +57,6 @@ export function editProfile(
 }
 
 export function profileAddresses(storage: DurableObjectStorage, actor: Actor) {
-  editableProfile(storage, actor);
   const { addressesRevision, savedAddresses } = readReceiving(storage, actor.subject);
   return { revision: addressesRevision, addresses: savedAddresses };
 }
@@ -68,7 +67,6 @@ export function updateProfileAddress(
   input: AddressCommand,
   maps: boolean,
 ) {
-  editableProfile(storage, actor);
   const { revision, ...current } = readReceiving(storage, actor.subject);
   if (input.revision !== current.addressesRevision) throw new ApiError("VERSION_CONFLICT", "Список адресов изменился");
   const original = input.id ? current.savedAddresses.find((item) => item.id === input.id) : undefined;
@@ -81,7 +79,7 @@ export function updateProfileAddress(
     const address = draftForMode(input.receiving, settings);
     if (address.mode !== "delivery") throw new ApiError("VALIDATION", "Укажите адрес доставки");
     requireFulfillment(settings, address, true);
-    const { comment: _comment, ...details } = address;
+    const details = address;
     const existing = savedAddresses.find((item) => addressKey(item) === addressKey(details));
     if (existing) throw new ApiError("VALIDATION", "Этот адрес уже сохранён");
     const update: SavedAddress = { ...details, id: original?.id ?? crypto.randomUUID(), title: input.title };
@@ -100,6 +98,13 @@ export function updateProfileAddress(
   writeReceiving(storage, actor.subject, nextRevision, {
     ...current,
     savedAddresses,
+    receiving:
+      input.action === "save" &&
+      original &&
+      current.receiving?.mode === "delivery" &&
+      addressKey(original) === addressKey(current.receiving)
+        ? input.receiving
+        : current.receiving,
     addressesRevision: nextRevision,
     lastUsedAddress,
   });

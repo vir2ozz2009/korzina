@@ -166,7 +166,7 @@ it("FIX1 при выключении сохраняет известную до�
   const { actor, read } = await fixture();
   await catalogSql("DELETE FROM settings WHERE key='cashback_program'");
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json('{\"kind\":\"fixed\",\"feeMinor\":3000}')) WHERE key='fulfillment'",
   );
   const receiving = {
     mode: "delivery",

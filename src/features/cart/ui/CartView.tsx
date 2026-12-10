@@ -73,6 +73,7 @@ export function CartView({
       <li key={line.variantId}>
         <ProductRow
           variant="cart"
+          minQuantity={0}
           name={line.name}
           unit={line.unit}
           image={line.image ?? undefined}
@@ -105,7 +106,7 @@ export function CartView({
           unavailable={!line.available}
           disabled={checking || pending || query.isError || !!cart?.review}
           removeDisabled={checking || pending}
-          onChange={(quantity) => change(line, quantity, currency)}
+          onChange={(quantity) => change(line, quantity, currency, quantity === 0)}
           onRemove={() => change(line, 0, currency, true)}
           onOpen={openLine ? () => openLine(line) : undefined}
         />
@@ -167,20 +168,14 @@ export function CartView({
       {cart && currency && cart.lines.length > 0 && (
         <>
           {before}
-          <Card size="lg" className="ro-cart-context">
-            <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
-              Ваш заказ
-            </h2>
+          <Card className="c34-products ro-cart-context">
             {available.length > 0 && (
-              <>
-                <ul className="ro-preview grid gap-3 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-3">
-                  {available.map((line) => row(line, currency))}
-                </ul>
-              </>
+              <ul className="ro-preview grid gap-3 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-3">
+                {available.map((line) => row(line, currency))}
+              </ul>
             )}
           </Card>
-          {regular}
-          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
+          <Card className="c34-benefits">
             <CartGroupPromos
               cart={cart}
               currency={currency}
@@ -203,6 +198,8 @@ export function CartView({
               {favorite}
             </div>
             {cashback}
+          </Card>
+          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
             <div className="flex items-baseline justify-between gap-2">
               <span>Товары</span>
               <strong>{formatMinor(cart.itemsMinor ?? cart.totalMinor, currency)}</strong>
@@ -218,6 +215,7 @@ export function CartView({
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
             {cashbackSummary}
           </Card>
+          {regular}
           {unavailable.length > 0 && (
             <Card size="lg">
               <h2 className="text-title-3">Сейчас нет в наличии</h2>

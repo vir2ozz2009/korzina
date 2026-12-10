@@ -5,6 +5,7 @@ import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { ListItem } from "../../../ui/ListItem";
+import { PublicOfferCard } from "./PublicOfferCard";
 
 export type PublicOffers = {
   offers: PublicPromo[];
@@ -21,7 +22,7 @@ export function PublicCartPromos({
   open,
   apply,
   pending,
-  manual,
+  manual: _manual,
   retry,
   hasPersonal = false,
 }: {
@@ -50,27 +51,25 @@ export function PublicCartPromos({
       <>
         {retry ? (
           <>
-            <p role="status">Акции пока недоступны. Промокод можно ввести вручную.</p>
+            <p role="status">Не удалось загрузить акции</p>
             <Button full variant="secondary" onClick={retry}>
               Повторить
             </Button>
           </>
         ) : offers.length ? (
           offers.map((item) => (
-            <ListItem
+            <PublicOfferCard
               key={item.id}
-              variant="compact"
-              title={item.name}
-              subtitle={item.group?.type === "bundle" ? `Комбо-набор · ${benefit(item)}` : `Скидка ${benefit(item)}`}
-              onClick={() => open(item.id)}
+              offer={item}
+              currency={currency}
+              pending={pending}
+              conditions={() => open(item.id)}
+              apply={() => apply(item)}
             />
           ))
         ) : !hasPersonal ? (
           <p>Пока нет доступных акций</p>
         ) : null}
-        <Button full variant="secondary" onClick={manual}>
-          Ввести промокод
-        </Button>
       </>
     );
   }
@@ -148,7 +147,7 @@ export function PublicPromoTriggers({
   currency,
   open,
   currentCode,
-  hasPersonal,
+  hasPersonal: _hasPersonal,
 }: {
   publicOffers?: PublicOffers;
   hint?: NonNullable<Cart["promo"]>["hint"];
@@ -159,7 +158,7 @@ export function PublicPromoTriggers({
 }) {
   return (
     <>
-      {(hasPersonal || (publicOffers && publicOffers.offers.length > 0)) && (
+      {
         <div className="r1-available-offers rounded-xl bg-card">
           <ListItem
             title="Доступные акции"
@@ -167,7 +166,7 @@ export function PublicPromoTriggers({
             onClick={() => open()}
           />
         </div>
-      )}
+      }
       {publicOffers?.offers
         .filter((item) => item.group?.type === "bundle" && item.applicable && item.code && item.code !== currentCode)
         .map((item) => (
@@ -188,15 +187,21 @@ export function PublicPromoTriggers({
         </p>
       )}
       {hint && (
-        <div className="r1-threshold flex items-center gap-2.5 rounded-md bg-primary-soft p-3 text-caption text-primary-strong">
+        <div className="c34-goal">
           <Percent size={22} className="shrink-0 text-primary-text" aria-hidden />
           {publicOffers?.offers.some(({ id }) => id === hint.publicOfferId) ? (
             <button type="button" className="text-left" onClick={() => open(hint.publicOfferId)}>
-              Ещё {formatMinor(hint.missingMinor, currency)} до скидки {hint.label}
+              <span className="text-label">Скидка {hint.label}</span>
+              <span className="block text-small text-muted-foreground">
+                Добавьте товаров ещё на {formatMinor(hint.missingMinor, currency)}
+              </span>
             </button>
           ) : (
             <p>
-              Ещё {formatMinor(hint.missingMinor, currency)} до скидки {hint.label}
+              <span className="text-label">Скидка {hint.label}</span>
+              <span className="block text-small text-muted-foreground">
+                Добавьте товаров ещё на {formatMinor(hint.missingMinor, currency)}
+              </span>
             </p>
           )}
         </div>

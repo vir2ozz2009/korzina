@@ -22,8 +22,8 @@ it("BUG-001: saved subscription does not select the current cart; only its expli
     offer: null,
   };
   const view = render(<RegularCart revision={1} disabled={false} />);
-  expect(screen.getByRole("checkbox", { name: /Сделать заказ регулярным/ })).toHaveProperty("checked", false);
+  expect(screen.getByRole("checkbox", { name: /Напоминания каждые 14 дней/ })).toHaveProperty("checked", false);
   state.current = { ...state.current, selection: { period: 7, expectedVersion: 1, programVersion: 1 } };
   view.rerender(<RegularCart revision={2} disabled={false} />);
-  expect(screen.getByRole("checkbox", { name: /Регулярный заказ · каждые 7 дней/ })).toHaveProperty("checked", true);
+  expect(screen.getByRole("checkbox", { name: /Повторять каждые 7 дней/ })).toHaveProperty("checked", true);
 });

@@ -63,7 +63,7 @@ export function ManualAddressFields({
       ))}
       {manual && (
         <TextArea
-          label="Комментарий"
+          label="Комментарий курьеру"
           value={value.comment ?? ""}
           disabled={disabled}
           maxLength={500}

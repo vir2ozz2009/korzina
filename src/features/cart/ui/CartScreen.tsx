@@ -4,6 +4,7 @@ import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
+import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { BuyerCashbackSummary, CartCashback } from "../../cashback";
@@ -15,7 +16,6 @@ import { RegularCart } from "../../regular-orders";
 import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
-import { CartSignIn } from "./CartSignIn";
 import { CartView } from "./CartView";
 import { useCheckingNotice } from "./useCheckingNotice";
 import { usePromoRefresh } from "./usePromoRefresh";
@@ -63,6 +63,7 @@ export function CartScreen() {
   );
   return (
     <CartView
+      personalOffersEnabled={!!contact.data?.telegramLinked}
       {...{ cart, query, change, pendingProducts, checking, showChecking, back, shipping, method, promotion }}
       regular={
         cart && contact.data?.telegramLinked ? (
@@ -91,7 +92,8 @@ export function CartScreen() {
       }}
       confirmed={confirm.isSuccess}
       favorite={
-        cart && (
+        cart &&
+        contact.data?.telegramLinked && (
           <CartFavorite
             assigned={!!(cart.favoriteProduct?.currentProductId || cart.favoriteProduct?.futureProductId)}
           />
@@ -109,7 +111,14 @@ export function CartScreen() {
         ) : undefined
       }
       cashback={
-        bootstrap?.features.cashback && cart ? (
+        contact.data && !contact.data.telegramLinked ? (
+          <div className="c34-guest-benefit">
+            <Button size="md" variant="soft" onClick={() => setContactMode("telegram")}>
+              Войти через Telegram
+            </Button>
+            <p className="text-small text-muted-foreground">Личные скидки и кэшбэк</p>
+          </div>
+        ) : bootstrap?.features.cashback && cart ? (
           query.isError ? (
             <p role="alert">
               Не удалось загрузить кэшбэк. <Button onClick={() => void refetch()}>Повторить</Button>
@@ -120,13 +129,6 @@ export function CartScreen() {
               onUnresolvedChange={setCashbackUnresolved}
               disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
             />
-          ) : contact.data && !contact.data.telegramLinked ? (
-            <section aria-label="Кэшбэк" className="space-y-2 rounded-xl bg-card p-4">
-              <p>Войдите, чтобы копить и списывать кэшбэк</p>
-              <Button variant="secondary" onClick={() => setContactMode("telegram")}>
-                Войти через Telegram
-              </Button>
-            </section>
           ) : undefined
         ) : undefined
       }
@@ -143,18 +145,20 @@ export function CartScreen() {
       before={
         cart &&
         currency && (
-          <>
-            <CartShipping
-              currency={currency}
-              revision={cart.revision}
-              disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
-              open={addressOpen}
-              setOpen={setAddressOpen}
-            />
-            {!telegramLaunch && contact.data && !contact.data.phone && !contact.data.telegramLinked && (
-              <CartSignIn onTelegram={() => setContactMode("telegram")} onPhone={() => setContactMode("phone")} />
-            )}
-          </>
+          <CartShipping
+            currency={currency}
+            deliveryCondition={
+              cart.delivery?.feeMinor === 0
+                ? "Бесплатно"
+                : cart.delivery?.freeFromMinor
+                  ? `Бесплатно от ${formatMinor(cart.delivery.freeFromMinor, currency)}`
+                  : undefined
+            }
+            revision={cart.revision}
+            disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
+            open={addressOpen}
+            setOpen={setAddressOpen}
+          />
         )
       }
       after={
@@ -173,13 +177,13 @@ export function CartScreen() {
               </Button>
             </StickyFooter>
           )}
-          <ContactSheet mode={contactMode} close={() => setContactMode(undefined)} />
+          <ContactSheet autoStart mode={contactMode} close={() => setContactMode(undefined)} />
         </>
       }
       footer={
         cart && (
           <CartContinue
-            actionLabel={cart.cashback ? "Оформить заказ" : undefined}
+            actionLabel="К оформлению"
             revision={cart.revision}
             summary={summary}
             disabled={

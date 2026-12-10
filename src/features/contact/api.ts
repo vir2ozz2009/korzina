@@ -23,10 +23,7 @@ export function useSavePhone() {
   return useMutation({
     mutationFn: async (phone: string) => {
       await ensureShopSession();
-      const response = await shopApi.api.auth.contact.$post(
-        { json: { phone, confirmed: true } },
-        { headers: commandHeaders() },
-      );
+      const response = await shopApi.api.auth.contact.$post({ json: { phone } }, { headers: commandHeaders() });
       await checkResponse(response);
       return response.json();
     },

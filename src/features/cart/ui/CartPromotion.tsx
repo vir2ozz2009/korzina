@@ -113,6 +113,13 @@ export function CartPromotion({
   return (
     <>
       <CartReferral cart={cart} currency={currency} enabled={personalOffersEnabled} choose={() => openOffers()} />
+      <PublicPromoTriggers
+        {...{ publicOffers, currency }}
+        hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
+        hint={promo?.hint}
+        currentCode={promo?.code}
+        open={openOffers}
+      />
       <ListItem
         ref={trigger}
         variant="compact"
@@ -140,16 +147,9 @@ export function CartPromotion({
       {promoMessage(promo, currency) && (
         <p className="text-caption text-muted-foreground">{promoMessage(promo, currency)}</p>
       )}
-      {promo?.telegramHint && (
+      {personalOffersEnabled && promo?.telegramHint && (
         <p className="text-caption text-muted-foreground">Войдите через Telegram для скидки на первый заказ</p>
       )}
-      <PublicPromoTriggers
-        {...{ publicOffers, currency }}
-        hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
-        hint={promo?.hint}
-        currentCode={promo?.code}
-        open={openOffers}
-      />
       <Divider />
       <Sheet
         open={!!mode}
@@ -212,7 +212,7 @@ export function CartPromotion({
               <Input
                 label="Промокод"
                 autoComplete="off"
-                placeholder="Введите код"
+                placeholder="Введите промокод"
                 maxLength={40}
                 value={input}
                 error={error}

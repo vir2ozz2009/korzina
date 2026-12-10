@@ -64,7 +64,7 @@ it("R1-L3-D1: заголовок вкладки подтверждает офо�
   expect(document.title).toBe("Заказ недоступен");
   expect(screen.queryByText("Учебный адрес")).toBeNull();
   expect(screen.queryByRole("button", { name: "Открыть заказ" })).toBeNull();
-  fireEvent.click(button("К покупкам"));
+  fireEvent.click(button("На главную"));
   await waitFor(() => expect(document.title).toBe("Магазин"));
   expect(router.state.location.search).toMatchObject({ shop: "test2" });
 });

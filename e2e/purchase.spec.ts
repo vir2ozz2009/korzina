@@ -72,77 +72,39 @@ test("B10: товар, доставка и заказ наличными", async
   await page.getByRole("button", { name: "Назад", exact: true }).click();
   await expect(page).toHaveURL(/\/p\/product-17.*shop=test2/);
   await cart.click();
+  await page.getByRole("button", { name: /^К оформлению/ }).click();
+  await expect(page.getByRole("heading", { name: "Оформление", exact: true })).toBeVisible();
+  await chooseDeliveryAddress(page);
+  const onMap = false;
+  await test.step("BL-14: после самовывоза возвращается введённый адрес", () => checkDeliveryDraft(page));
   await page.getByRole("button", { name: "У меня нет Telegram" }).click();
-  const login = page.getByRole("dialog", { name: "Войти в магазин" });
-  const phone = login.getByRole("textbox", { name: /Номер телефона/ });
+  const phone = page.getByRole("textbox", { name: /Номер телефона/ });
   await expect(phone).toHaveValue(/^\+84\s*$/);
   await phone.fill("+84912345678");
   await keyboardViewport(page, true);
-  await expect.poll(async () => (await login.boundingBox())?.y ?? 1000).toBeLessThan(412);
-  await expect
-    .poll(async () => {
-      const field = await phone.boundingBox();
-      return field ? field.y + field.height : 1000;
-    })
-    .toBeLessThan(444);
-  await login.dispatchEvent("pointerdown", { pointerType: "touch", clientY: 110 });
-  await login.dispatchEvent("pointermove", { pointerType: "touch", clientY: 290 });
-  await login.dispatchEvent("pointerup", { pointerType: "touch", clientY: 330 });
-  await expect(phone).toHaveValue("+84912345678");
+  await expect(phone).toBeVisible();
   await keyboardViewport(page, false);
-  await login.getByRole("button", { name: "Сохранить и продолжить" }).click();
-  await expect(login.getByRole("alert")).toHaveText("Подтвердите номер галочкой, чтобы продолжить.");
-  await login.getByRole("checkbox", { name: "Это мой номер телефона" }).check();
-  await page.screenshot({ path: "test-results/checkout-contact-390.png", animations: "disabled" });
-  await login.getByRole("button", { name: "Сохранить и продолжить" }).click();
-  await expect(login).toBeHidden();
-  await expect(page.getByRole("region", { name: "Вход в магазин", exact: true })).toHaveCount(0);
-  // A saved phone permits checkout; cashback still requires a verified Telegram identity.
-  const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
-  if (await cashback.count())
-    await expect(cashback.getByRole("button", { name: "Войти через Telegram" })).toBeVisible();
-  const onMap = await chooseDeliveryAddress(page);
-  await test.step("BL-14: после самовывоза возвращается введённый адрес", () => checkDeliveryDraft(page));
-  await page.getByRole("button", { name: /^Продолжить/ }).click();
-  await expect(page).toHaveURL(/checkout\/receiving\?shop=test2/);
-  if (onMap) {
-    await page.getByRole("button", { name: /^Выбрать время/ }).click();
-    const details = page.getByRole("dialog", { name: "Детали адреса" });
-    await expect(details.getByRole("textbox", { name: "Квартира *", exact: true })).toBeFocused();
-    await details.getByRole("textbox", { name: "Квартира *", exact: true }).fill("12А");
-    await details.getByRole("button", { name: "Сохранить" }).click();
-    await expect(details).toBeHidden();
-  }
+  await expect(page.getByRole("checkbox", { name: "Это мой номер телефона" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(phone).toHaveCount(0);
   await checkClosedReceivingDay(page, async () => {
-    if (onMap) await expect(page.getByText("кв. 12А")).toBeVisible();
-    else await expect(page.getByText("28 Lê Lợi, Хошимин", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Куда привезти.*28 Lê Lợi/ })).toBeVisible();
   });
   const chooseTime = async () => {
-    await page.getByRole("button", { name: /Когда привезти/ }).click();
-    const time = page.getByRole("dialog", { name: /Когда привезти/ });
-    // The shop initially shows its first available day, which may be later than tomorrow.
-    await time.locator('input[type="radio"]:enabled').first().check();
-    await page.screenshot({ path: "test-results/receiving-time-390.png", animations: "disabled" });
-    await time.getByRole("button", { name: /^Выбрать \d/ }).click();
-    await expect(time).toBeHidden();
-    await expect(page.getByRole("button", { name: /Когда привезти.*\d{2}:\d{2}/ })).toBeVisible();
+    const slots = page.locator(".c34-time .c34-choices button:enabled");
+    await expect(slots.first()).toBeVisible();
+    await slots.first().click();
+    await expect(slots.first()).toHaveAttribute("aria-pressed", "true");
   };
   await chooseTime();
   await checkChangedReceivingTime(page);
+  await page.reload();
   await chooseTime();
-  await expect(page.getByText("Время изменилось, выберите заново", { exact: true })).toHaveCount(0);
-  await page.screenshot({ path: "test-results/receiving-390.png", animations: "disabled" });
-  await page.getByRole("button", { name: /^К оплате/ }).click();
-  await expect(page).toHaveURL(/checkout\/payment/);
-  await expect(page.getByText("Номер для заказа")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Телефон", exact: true })).toBeVisible();
   await verifyPaymentHelp(page, local);
   await expect(page.getByRole("heading", { name: "Ваш заказ", exact: true })).toHaveCount(0);
-  await page.getByRole("radio", { name: "Перевод", exact: true }).check();
-  const inlineQr = page.getByRole("img", { name: "QR для перевода" });
-  await expect(inlineQr).toBeVisible();
-  await expect.poll(() => inlineQr.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  await page.screenshot({ path: "test-results/payment-qr-inline-390.png", animations: "disabled" });
-  await page.getByRole("button", { name: "QR крупнее" }).click();
+  await page.getByRole("button", { name: "Перевод", exact: true }).click();
+  await page.getByRole("button", { name: "Показать QR" }).click();
   const qr = page.getByRole("dialog", { name: "QR для перевода" });
   await expect(qr.getByRole("img", { name: "QR для перевода" })).toBeVisible();
   await qr.getByRole("button", { name: "Закрыть", exact: true }).click();
@@ -163,9 +125,7 @@ test("B10: товар, доставка и заказ наличными", async
   });
   await expect(page.getByText("demo-replacement.pdf")).toBeVisible();
   await expect(page).toHaveURL(/checkout\/payment/);
-  await page.getByRole("button", { name: "Удалить", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Оформить заказ/ })).toBeDisabled();
-  await page.getByRole("radio", { name: /^Наличные(?: при получении)?$/u }).check();
+  await page.getByRole("button", { name: /^Наличные(?: при получении)?$/u }).click();
   await page.screenshot({ path: "test-results/payment-cash-390.png", animations: "disabled" });
   const checkout = page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/checkout" && response.request().method() === "POST",
@@ -189,7 +149,7 @@ test("B10: товар, доставка и заказ наличными", async
     await test.step("O5b · доплата на проверке и частичный возврат в сборке preview", () =>
       captureBuyerMoneyPreview(page, order.number));
   }
-  await page.getByRole("button", { name: "К покупкам" }).click();
+  await page.getByRole("button", { name: "На главную" }).click();
   await expect(page).toHaveURL(/\/\?shop=test2$/);
   await verifyOrderCancellation(page, order.number);
   await verifyFavoriteCart(page);

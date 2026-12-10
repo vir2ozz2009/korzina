@@ -56,7 +56,16 @@ export function DeliverySettings({ store, frame }: { store: string; frame: Setti
           {(value, change, disabled) => (
             <>
               <PauseCard store={store} />
-              {data.mapsFallback && <Card role="status">Карта отключена. Проверьте условия доставки.</Card>}
+              {data.unifiedDelivery && value.delivery?.mode === "text" && (
+                <Card role="status">
+                  {value.delivery.tariff.kind === "free"
+                    ? "Теперь доставка бесплатна для любого адреса."
+                    : value.delivery.tariff.kind === "after_order"
+                      ? "Теперь стоимость доставки согласуется после заказа для любого адреса."
+                      : `Теперь одна цена доставки для любого адреса: ${formatMinor(value.delivery.tariff.feeMinor, data.currency)}.`}{" "}
+                  Изменить можно в настройках
+                </Card>
+              )}
               <Card>
                 <Switch
                   label="Доставка"

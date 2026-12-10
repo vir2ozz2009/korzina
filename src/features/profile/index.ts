@@ -1,1 +1,1 @@
-export { useProfile } from "./api";
+export { useEditAddress, useProfile } from "./api";

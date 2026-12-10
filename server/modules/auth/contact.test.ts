@@ -21,7 +21,7 @@ it("нормализует телефоны России и Таиланда и 
   await catalogSql("INSERT OR REPLACE INTO settings(key,value) VALUES('phone_region','RU')");
   const save = (phone: string, confirmed: boolean, headers: HeadersInit = {}) =>
     postAuth(path, { phone, confirmed }, headers);
-  expect((await save("9991234567", false)).status).toBe(400);
+  expect((await save("9991234567", false)).status).toBe(200);
   const first = await save("8 (912) 345-67-89", true);
   const firstCookie = cookieFrom(first);
   expect(await first.json()).toEqual({ phone: "+79123456789", telegramLinked: false });
@@ -172,7 +172,7 @@ it("§9.3 Telegram переносит заказы, адреса, корзину
       { variantId: "sku-01", quantity: 2 },
       { variantId: "sku-02", quantity: 1 },
     ]);
-    expect(JSON.parse(row.receiving)).toMatchObject({ receiving: where });
+    expect(JSON.parse(row.receiving)).toMatchObject({ receiving: { mode: where.mode, address: where.address } });
     expect(storage.sql.exec("SELECT * FROM carts WHERE customer=?", subject).toArray()).toEqual([]);
     const accountOrders = () => buyerOrdersPage(storage, telegram, "active").orders.map(({ number }) => number);
     expect(accountOrders()).toEqual([existingOrder, sourceOrder]);

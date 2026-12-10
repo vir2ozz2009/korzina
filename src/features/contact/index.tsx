@@ -7,10 +7,12 @@ export function ContactSheet({
   mode,
   close,
   watchOrder,
+  autoStart,
 }: {
   mode: ContactLoginMode | undefined;
   close: () => void;
   watchOrder?: number;
+  autoStart?: boolean;
 }) {
   const [resume, setResume] = useState(() => readTelegramAttempt("contact"));
   const activeMode = mode ?? resume?.mode;
@@ -19,6 +21,7 @@ export function ContactSheet({
     <Suspense fallback={null}>
       <Sheet
         mode={activeMode}
+        autoStart={autoStart}
         watchOrder={watchOrder}
         resume={resume}
         close={() => {
@@ -32,3 +35,5 @@ export function ContactSheet({
 }
 
 export { useContact } from "./api";
+
+export { PhoneForm } from "./PhoneForm";

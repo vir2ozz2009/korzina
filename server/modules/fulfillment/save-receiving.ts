@@ -35,16 +35,17 @@ export function saveReceiving(
       if (!settings[input.mode]) throw new ApiError("VALIDATION", "Способ получения недоступен");
       const receiving =
         input.mode === "pickup"
-          ? { mode: "pickup" as const }
+          ? (current.pickupDraft ?? { mode: "pickup" as const })
           : current.receiving?.mode === "delivery"
             ? current.receiving
-            : null;
+            : (current.deliveryDraft ?? null);
       const selection = {
         ...storedSelection,
         explicitMode: input.mode,
         receiving,
         time: null,
         receivingUpdatedAt: Date.now(),
+        pickupDraft: current.receiving?.mode === "pickup" ? current.receiving : current.pickupDraft,
         deliveryDraft: current.receiving?.mode === "delivery" ? current.receiving : current.deliveryDraft,
       };
       const availability = receiving ? checkFulfillment(settings, receiving) : null;
@@ -67,6 +68,8 @@ export function saveReceiving(
       time,
       receivingUpdatedAt: Date.now(),
       lastUsedAddress: current.lastUsedAddress,
+      pickupDraft:
+        receiving.mode === "delivery" && current.receiving?.mode === "pickup" ? current.receiving : current.pickupDraft,
       deliveryDraft:
         receiving.mode === "pickup"
           ? current.receiving?.mode === "delivery"

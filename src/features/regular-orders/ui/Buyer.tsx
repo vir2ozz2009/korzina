@@ -59,10 +59,16 @@ export function RegularCart({ revision, disabled }: { revision: number; disabled
     <>
       <Card className="ro-cart-regular pt-2.5 pb-2.5 [&_.text-small]:text-caption [&_.text-small]:leading-[1.125rem] [&_.text-small]:font-normal">
         <Checkbox
-          label={state.selection ? `Регулярный заказ · каждые ${period} дней` : "Сделать заказ регулярным"}
+          label={
+            state.selection
+              ? `Повторять каждые ${period} дней`
+              : state.enabled
+                ? `Напоминания каждые ${period} дней`
+                : "Сделать заказ регулярным"
+          }
           description={
             !state.promotions || !state.program.rateBps
-              ? "Напомним повторить заказ"
+              ? undefined
               : `Скидка ${fromBasisPoints(state.program.rateBps)}% на следующий заказ`
           }
           checked={!!state.selection}

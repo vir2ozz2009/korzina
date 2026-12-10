@@ -13,7 +13,8 @@ import type { ShopEnv } from "../../shop/env";
 import { shopTimeZoneSql } from "../../shop/time-zone";
 import { readSchedule } from "./availability";
 import { activePause, pauseDeadline, receivingMethods } from "./pause";
-import { resolveFulfillment } from "./service";
+import { readFulfillment, resolveFulfillment } from "./service";
+import { preserveDeliverySource } from "./unified-delivery";
 
 type Env = ShopEnv["Bindings"];
 type Section = "receiving" | "hours" | "pause";
@@ -53,7 +54,7 @@ function advanceRevision(storage: DurableObjectStorage, section: Section, seller
 export function readReceivingSettings(env: Env, seller: Seller) {
   const { storage, features, shop } = env;
   const saved = readSetting(storage, "fulfillment");
-  const settings = resolveFulfillment(saved, features.maps);
+  const settings = readFulfillment(storage, features.maps);
   const actual = resolveFulfillment(saved, true);
   const payment = readSetting(storage, "purchase_payment");
   const { currency } = storage.sql.exec<{ currency: string }>("SELECT currency FROM catalog_state WHERE id=1").one();
@@ -63,7 +64,8 @@ export function readReceivingSettings(env: Env, seller: Seller) {
     canWrite: managesSettings(seller),
     maps: features.maps,
     currency,
-    mapsFallback: !features.maps && actual.delivery?.mode === "map",
+    mapsFallback: false,
+    unifiedDelivery: !!readSetting(storage, "fulfillment_before_unified") && !!actual.delivery,
     delivery,
     pickup,
     requiredDetails,
@@ -81,17 +83,8 @@ export function updateReceivingSettings(
   assertRevision(storage, "receiving", expectedRevision);
   const saved = readSetting(storage, "fulfillment");
   const existing = resolveFulfillment(saved, true);
-  if (!env.features.maps && input.delivery?.mode === "map")
-    throw new ApiError("FEATURE_DISABLED", "Карта отключена. Проверьте условия доставки.");
-  let delivery = input.delivery;
-  if (!env.features.maps && existing.delivery?.mode === "map" && delivery?.mode === "text") {
-    const { tariff, payee } = delivery;
-    delivery = {
-      ...existing.delivery,
-      payee,
-      zones: existing.delivery.zones.map((zone, index) => (index ? zone : { ...zone, tariff })),
-    };
-  }
+  preserveDeliverySource(storage, saved);
+  const delivery = input.delivery;
   storeSetting(
     storage,
     "fulfillment",

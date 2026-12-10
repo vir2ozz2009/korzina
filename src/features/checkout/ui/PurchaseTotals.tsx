@@ -26,6 +26,7 @@ export function PurchaseTotals({
   currency,
   fulfillment,
   done = false,
+  compact = false,
   cashback,
 }: {
   lines?: PurchaseQuote["lines"];
@@ -39,6 +40,7 @@ export function PurchaseTotals({
   currency: string;
   fulfillment: Extract<ReceivingAvailability, { available: true }>;
   done?: boolean;
+  compact?: boolean;
   cashback?: CashbackSnapshot;
 }) {
   const terms = usePublicTerms(!done);
@@ -51,7 +53,7 @@ export function PurchaseTotals({
   const free = benefit || delivery?.tariff === "free" || (!lateCost && fee === 0);
   return (
     <Card className="r1-totals">
-      {!done && (terms.data?.program || adjustments?.some((a) => a.kind === "favorite_product")) && (
+      {!compact && !done && (terms.data?.program || adjustments?.some((a) => a.kind === "favorite_product")) && (
         <div className="favorite-checkout-lines grid gap-3">
           <h2 className="text-title-3">Ваш заказ</h2>
           {lines?.map((line) => (
@@ -104,7 +106,7 @@ export function PurchaseTotals({
       )}
       {delivery && (
         <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
-          <span>{courier && !free && !lateCost ? "Оплата курьеру" : "Доставка"}</span>
+          <span>{courier && !free && !lateCost ? "Доставка курьеру" : "Доставка"}</span>
           <span className="text-right">
             {free ? "Бесплатно" : lateCost ? "Согласуем после заказа" : amount(fee ?? 0)}
           </span>

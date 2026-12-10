@@ -6,9 +6,9 @@ export interface PriceProps {
   oldMinor?: number;
   currency: string;
   compact?: boolean;
-  size?: "price" | "display" | "title-3";
+  size?: "price" | "display" | "title-3" | "label";
 }
-const sizes = { price: "text-price", display: "text-display", "title-3": "text-title-3" };
+const sizes = { label: "text-label", price: "text-price", display: "text-display", "title-3": "text-title-3" };
 export function Price({ amountMinor, oldMinor, from, currency, size = "price", compact }: PriceProps) {
   const label = `${from ? "от " : ""}${formatMinor(amountMinor, currency)}`;
   const valueRef = useRef<HTMLSpanElement>(null);
