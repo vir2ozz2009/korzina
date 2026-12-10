@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
 import { useState } from "react";
+import type { FavoriteProductStatus } from "../../../shared/contracts/favorite-product";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
@@ -28,11 +29,13 @@ export function FavoriteTermsSheet({
   close,
   begin,
   label,
+  status,
 }: {
   terms: PublicTerms;
   close: () => void;
   begin?: () => void;
   label?: string;
+  status?: FavoriteProductStatus;
 }) {
   return (
     <Sheet
@@ -48,6 +51,7 @@ export function FavoriteTermsSheet({
         ) : (
           <>
             <Conditions buyer {...terms} terms={terms.program} />
+            {status?.participation && <Progress value={status.participation} currency={terms.currency} />}
             <p>
               Скидка на один выбранный товар. На одну единицу применяется одна товарная скидка — наиболее выгодная
               допустимая.
@@ -58,7 +62,12 @@ export function FavoriteTermsSheet({
             </p>
           </>
         )}
-        <Button full variant="secondary" onClick={terms.program ? (begin ?? close) : close}>
+        <Button
+          full
+          variant="secondary"
+          disabled={!!begin && !!status && !status.canChoose}
+          onClick={terms.program ? (begin ?? close) : close}
+        >
           {terms.program ? (label ?? "Понятно") : "Понятно"}
         </Button>
       </div>
@@ -120,8 +129,7 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
     contact = useContact(active && !assigned);
   const linked = !!contact.data?.telegramLinked;
   const status = useFavoriteStatus(active && linked && !assigned);
-  const start = useStartChoice(),
-    navigate = useNavigate();
+  const start = useStartChoice();
   const [open, setOpen] = useState(false);
   if (terms.error) return <Feedback error={terms.error} retry={() => void terms.refetch()} />;
   if (open && terms.data && !terms.data.program)
@@ -137,24 +145,23 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
       </section>
     );
   }
-  const t = terms.data.program;
   return (
     <>
-      <Prompt rate={t.rateBps} tomorrow={t.startMode === "next-day"} guest={!linked} begin={() => setOpen(true)}>
-        {linked && status.data?.participation && status.data.participation.missingMinor !== 0 ? (
-          <Progress
-            value={status.data.participation}
-            currency={status.data.currency}
-            store={() => void navigate({ to: "/catalog" })}
-          />
-        ) : undefined}
-      </Prompt>
+      <ListItem
+        variant="plain"
+        title="Любимый товар"
+        data-favorite-trigger="cart"
+        subtitle="Выбрать товар"
+        icon={<Heart size={22} className="text-primary-text" />}
+        onClick={() => setOpen(true)}
+      />
       {open && (
         <FavoriteTermsSheet
           terms={terms.data}
           close={() => setOpen(false)}
           begin={() => start()}
           label="Выбрать товар"
+          status={status.data}
         />
       )}
     </>

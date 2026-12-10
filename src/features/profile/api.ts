@@ -132,7 +132,7 @@ export function useEditAddress() {
       client.setQueryData(addressKey, { revision, addresses });
       client.setQueryData<ReceivingState>(receivingKey, (current) =>
         current && current.revision <= revision
-          ? { ...current, revision, savedAddresses: addresses, lastUsedAddress }
+          ? { ...current, revision, addressesRevision: revision, savedAddresses: addresses, lastUsedAddress }
           : current,
       );
       client.setQueryData<Cart>(cartKey, (current) =>

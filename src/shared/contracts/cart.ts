@@ -182,6 +182,7 @@ const baseCartContract = z.object({
   itemsMinor: money.optional(),
   delivery: z
     .object({
+      freeFromMinor: money.optional(),
       baseMinor: money.nullable(),
       feeMinor: money.nullable(),
       missingMinor: money.optional(),

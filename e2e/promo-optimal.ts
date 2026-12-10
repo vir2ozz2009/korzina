@@ -108,6 +108,6 @@ export async function checkOptimalBundles(page: Page) {
   await expect(total(page)).toContainText(money(450));
   await page.reload();
   await expect(total(page)).toContainText(money(450));
-  await page.getByRole("button", { name: /^Продолжить/ }).click();
-  await expect(page).toHaveURL(/\/checkout\/receiving/);
+  await page.getByRole("button", { name: /^К оформлению/ }).click();
+  await expect(page).toHaveURL(/\/checkout\/payment/);
 }

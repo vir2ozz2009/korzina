@@ -5,7 +5,7 @@ import { expect, test } from "./test";
 test("отмена выбора возвращает фокус на кнопку корзины, назначение — на состав", async ({ page }) => {
   await setup(page);
   await page.goto("/cart?shop=test2");
-  const trigger = page.getByRole("button", { name: "Выберите любимый товар" });
+  const trigger = page.getByRole("button", { name: /^Любимый товар/ });
   const start = async () => {
     await trigger.click();
     await page.getByRole("dialog").getByRole("button", { name: "Выбрать товар" }).click();
@@ -17,7 +17,7 @@ test("отмена выбора возвращает фокус на кнопк�
   await start();
   await page.getByRole("button", { name: /Гранола.*пример цены/u }).click();
   await page.getByRole("button", { name: "Подтвердить выбор", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Ваш заказ" })).toBeFocused();
+  await expect(page.locator("[data-favorite-return-row]").first()).toBeFocused();
 });
 test("истёкшая сессия покупателя и продавца даёт штатный вход, запрет не повторяется", async ({ page }) => {
   await setup(page);
@@ -84,7 +84,7 @@ test("открытое подтверждение смены показывае�
 test("выход из кабинета и обычный визит в другой магазин очищают прежние попытки", async ({ page }) => {
   await setup(page);
   await page.goto("/cart?shop=test2");
-  await expect(page.getByRole("button", { name: "Выберите любимый товар" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Любимый товар/ })).toBeVisible();
   await page.evaluate(() =>
     sessionStorage.setItem(
       "korzina:favorite:buyer",
@@ -210,6 +210,9 @@ test("участие в открытой корзине обновляется �
     });
   });
   await page.goto("/cart?shop=test2");
-  await expect(page.locator(".cart-favorite-prompt")).toContainText("Скидка 20%");
-  await expect(page.locator(".cart-favorite-prompt")).toContainText(/Осталось купить ещё на 120/u, { timeout: 6500 });
+  await page.getByRole("button", { name: /^Любимый товар/ }).click();
+  const terms = page.getByRole("dialog", { name: "Условия любимого товара" });
+  await expect(terms.getByText("20%", { exact: true })).toBeVisible();
+  await expect(terms).toContainText(/Осталось купить ещё на 120/u, { timeout: 6500 });
+  await expect(terms.getByRole("button", { name: "Выбрать товар", exact: true })).toBeDisabled();
 });

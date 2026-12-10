@@ -178,7 +178,7 @@ it("прежний расчёт отклоняется после изменен
   });
 });
 
-it("Блок 9 · 07, §11.8: заполненный горизонт позволяет оформить заказ без времени", async () => {
+it("Р3+Р4 П-17: заполненный горизонт не разрешает заказ без времени", async () => {
   const days = Object.fromEntries(weekdays.map((day) => [day, [{ start: "09:00", end: "20:00" }]]));
   await catalogSql(
     "UPDATE settings SET value=? WHERE key='receiving_schedule'",
@@ -195,11 +195,11 @@ it("Блок 9 · 07, §11.8: заполненный горизонт позво
       date,
       Date.now() + 86_400_000,
     );
-  const quote = await getQuote(cookie);
-  expect(quote.time).toBeNull();
-  const placed = await buy("checkout", { quoteRevision: quote.quoteRevision, payment: "cash" }, cookie);
-  expect(placed.status).toBe(201);
-  expect(await placed.json()).toMatchObject({ time: null });
+  const orders = await catalogSql("SELECT COUNT(*) AS count FROM orders");
+  const quote = await buy("quote", {}, cookie);
+  expect(quote.status).toBe(409);
+  expect(await quote.json()).toMatchObject({ error: { code: "SLOT_TAKEN" } });
+  expect(await catalogSql("SELECT COUNT(*) AS count FROM orders")).toEqual(orders);
   expect(await catalogSql("SELECT SUM(booked) AS booked FROM receiving_seats")).toEqual([{ booked: 7 }]);
 });
 

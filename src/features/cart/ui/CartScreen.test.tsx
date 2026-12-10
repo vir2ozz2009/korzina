@@ -80,12 +80,12 @@ it("§3.1: удаление можно отменить, а на время пе
     );
   });
   const plus = await screen.findByRole<HTMLButtonElement>("button", { name: "Увеличить количество" });
-  const next = await screen.findByRole<HTMLButtonElement>("button", { name: /^Продолжить/ });
+  const next = await screen.findByRole<HTMLButtonElement>("button", { name: /^К оформлению/ });
   await waitFor(() => expect(next.disabled).toBe(false));
   fireEvent.click(plus);
   await waitFor(() => expect(commands).toHaveLength(1));
   expect(plus.disabled).toBe(true);
-  expect(button("Уменьшить количество").disabled).toBe(true);
+  expect(button("Удалить Томаты").disabled).toBe(true);
   expect(next.disabled).toBe(true);
   expect(screen.queryByText("Проверяем корзину…")).toBeNull();
   expect(next.textContent).toContain(formatMinor(45000, "VND"));
@@ -100,122 +100,45 @@ it("§3.1: удаление можно отменить, а на время пе
       }),
     ),
   );
-  const remove = button("Удалить Томаты");
+  await waitFor(() => expect(button("Уменьшить количество").disabled).toBe(false));
+  fireEvent.click(button("Уменьшить количество"));
+  const remove = await screen.findByRole<HTMLButtonElement>("button", { name: "Удалить Томаты" });
   await waitFor(() => expect(remove.disabled).toBe(false));
   fireEvent.click(remove);
   const undo = await screen.findByRole("button", { name: "Вернуть" });
-  await waitFor(() => expect(commands).toHaveLength(2));
+  await waitFor(() => expect(commands).toHaveLength(3));
   fireEvent.click(undo);
   await screen.findByRole("button", { name: "Удалить Томаты" });
   await waitFor(() => expect(button("Удалить Томаты").disabled).toBe(false));
   expect(commands).toEqual([
     { variantId: "sku-01", quantity: 2, expectedRevision: 1 },
-    { variantId: "sku-01", quantity: 0, expectedRevision: 2 },
-    { variantId: "sku-01", quantity: 2, expectedRevision: 3 },
+    { variantId: "sku-01", quantity: 1, expectedRevision: 2 },
+    { variantId: "sku-01", quantity: 0, expectedRevision: 3 },
+    { variantId: "sku-01", quantity: 1, expectedRevision: 4 },
   ]);
 });
 
-it("PR 228 · 01: перед первым выбором окна обновляются итог и минимум с той же ревизией корзины", async () => {
-  const fresh = reply();
-  const terms = { currency: "VND", acceptingOrders: true, hasItems: true, unavailable: {} };
-  const availability = { mode: "delivery", available: true, payee: "shop", tariff: "fixed", feeMinor: 20000 };
-  let onReceiving = false;
-  await storefront("/cart", (url) => {
-    switch (url.pathname) {
-      case "/api/cart":
-        return Response.json(filledCart);
-      case "/api/receiving":
-        return Response.json({
-          receiving: { mode: "delivery", address: "Учебный адрес" },
-          delivery: { mode: "text", payee: "shop" },
-          acceptingOrders: true,
-          revision: filledCart.revision,
-          savedAddresses: [],
-          availability,
-        });
-      case "/api/receiving/availability":
-        return Response.json({
-          mode: "slots",
-          days: [{ date: "2026-11-19", available: true, intervals: [{ id: "14:00-16:00", available: true }] }],
-        });
-      case "/api/checkout/summary":
-        return onReceiving
-          ? fresh.promise.then((response) => response.clone())
-          : Response.json({ ...terms, availability, totalMinor: 65000, shortMinor: 0 });
-      default:
-        return purchaseSupport(url);
-    }
-  });
-  const next = await screen.findByRole<HTMLButtonElement>("button", { name: /^Продолжить/ });
-  await waitFor(() => expect(next.disabled).toBe(false));
-  expect(next.textContent).toContain(formatMinor(65000, "VND"));
-  onReceiving = true;
-  fireEvent.click(next);
-  await screen.findByRole("heading", { name: "Получение" });
-  const noStaleAction = () => screen.queryByRole("button", { name: /^Выбрать время/ });
-  expect(noStaleAction()).toBeNull();
-  fresh.resolve(
-    Response.json({
-      ...terms,
-      availability: { ...availability, feeMinor: 25000 },
-      totalMinor: 70000,
-      minimumMinor: 110000,
-      shortMinor: 65000,
-    }),
-  );
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    `Добавьте товаров ещё на ${formatMinor(65000, "VND")}`,
-  );
-  expect(noStaleAction()).toBeNull();
-  fireEvent.click(button("В корзину"));
-  await screen.findByRole("heading", { name: "Корзина" });
-  const display = (minor: number) => formatMinor(minor, "VND").replace(/\s/gu, " ");
-  await screen.findByText(display(70000));
-  await screen.findByText(`Минимальная сумма товаров — ${display(110000)}`);
-  expect(screen.queryByText(display(65000))).toBeNull();
-});
-
-it("BL-1 · PR 228 · 04: сохранённый адрес подставляется сразу, новый адрес проверяется", async () => {
-  const saved = { mode: "delivery", address: "28 Lê Lợi", apartment: "12", acceptedWithoutPoint: true } as const;
-  const pickup = { address: "Магазин", hours: "09:00–20:00" };
-  const calls: string[] = [];
+it("Р3+Р4: способ меняется в корзине без открытия адреса или контакта", async () => {
+  const commands: unknown[] = [];
   await storefront("/cart", (url, init) => {
-    switch (url.pathname) {
-      case "/api/cart":
-        return Response.json(filledCart);
-      case "/api/receiving": {
-        const verification = init?.method === "POST" ? JSON.parse(String(init.body)).receiving : undefined;
-        if (verification) calls.push("save");
-        return Response.json({
-          acceptingOrders: true,
-          revision: verification ? 2 : 1,
-          receiving: verification ?? { mode: "pickup" },
-          pickup,
-          availability: verification ? { mode: "delivery", available: true, unverified: true, feeMinor: null } : null,
-          delivery: { mode: "map", payee: "shop" },
-          savedAddresses: [{ ...saved, id: "saved", title: "Дом" }],
-        });
-      }
-      case "/api/receiving/verify-address":
-        calls.push(JSON.parse(String(init?.body)).address);
-        return Response.json({ error: { code: "OUT_OF_ZONE", message: "Сюда не доставляем" } }, { status: 409 });
-      default:
-        return purchaseSupport(url);
+    if (url.pathname === "/api/cart") return Response.json(filledCart);
+    if (url.pathname === "/api/receiving") {
+      if (init?.method === "POST") commands.push(JSON.parse(String(init.body)));
+      return Response.json({
+        receiving: { mode: "pickup" },
+        delivery: { mode: "text", payee: "shop" },
+        pickup: { address: "Магазин" },
+        acceptingOrders: true,
+        revision: 1,
+        savedAddresses: [],
+        availability: null,
+      });
     }
+    return purchaseSupport(url);
   });
-  const delivery = await screen.findByRole<HTMLInputElement>("radio", { name: "Доставка" });
-  await waitFor(() => expect(delivery.closest("fieldset")?.disabled).toBe(false));
+  const delivery = await screen.findByRole<HTMLButtonElement>("button", { name: "Доставка" });
+  await waitFor(() => expect(delivery.disabled).toBe(false));
   fireEvent.click(delivery);
-  fireEvent.click(await screen.findByRole("button", { name: "Указать другой адрес" }));
-  const search = await screen.findByRole("searchbox", { name: "Улица, дом, город" });
-  fireEvent.change(search, { target: { value: "Другой адрес" } });
-  fireEvent.click(await screen.findByRole("button", { name: "Ввести адрес вручную" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Сохранить адрес вручную" }));
-  await screen.findByText("Сюда не доставляем");
-  fireEvent.click(button("Назад"));
-  fireEvent.click(button("Назад"));
-  fireEvent.click(await screen.findByRole("button", { name: /^Дом/ }));
-  await screen.findByRole("button", { name: /28 Lê Lợi.*Условия доставки уточняются/ });
-  expect(screen.queryByRole("button", { name: "Сохранить адрес вручную" })).toBeNull();
-  expect(calls).toEqual(["Другой адрес", "save"]);
+  await waitFor(() => expect(commands).toEqual([{ mode: "delivery", expectedRevision: 1 }]));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

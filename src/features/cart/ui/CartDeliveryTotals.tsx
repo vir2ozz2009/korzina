@@ -31,9 +31,9 @@ export function CartDeliveryTotals({
   return (
     <>
       {method === "delivery" && (
-        <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
-          <span>{!free && !unknown && delivery?.payee === "courier" ? "Оплата курьеру" : "Доставка"}</span>
-          <span className="text-right">
+        <div className="c34-money text-meta">
+          <span>{!free && !unknown && delivery?.payee === "courier" ? "Доставка курьеру" : "Доставка"}</span>
+          <strong>
             {free
               ? (legacyBenefit ?? "Бесплатно")
               : unknown
@@ -41,17 +41,14 @@ export function CartDeliveryTotals({
                 : fee === undefined
                   ? "Рассчитаем по адресу"
                   : formatMinor(fee ?? 0, currency)}
-          </span>
+          </strong>
         </div>
       )}
-      {cart.delivery?.missingMinor && !free ? (
-        <p className="text-caption">До бесплатной доставки ещё {formatMinor(cart.delivery.missingMinor, currency)}</p>
-      ) : null}
       {total && (
         <>
           <Divider />
-          <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere">
-            <span className="text-label">К оплате</span>
+          <div className="c34-money text-title-3">
+            <span>К оплате</span>
             <strong className="text-title-3">{formatMinor(total.totalMinor, currency)}</strong>
           </div>
         </>

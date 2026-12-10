@@ -27,7 +27,11 @@ const need = (key: "canvas" | "build" | "canvas-selector" | "build-selector") =>
 
 async function read(page: Page, url: string, selector: string, clicks: string[]): Promise<Block> {
   await page.goto(url);
-  for (const text of clicks) await page.getByText(text, { exact: true }).first().click();
+  for (const text of clicks) {
+    const option = page.getByRole("option", { name: text, exact: true });
+    if (await option.count()) await option.first().locator("..").selectOption({ label: text });
+    else await page.getByText(text, { exact: true }).first().click();
+  }
   const root = page.locator(selector).first();
   await root.waitFor({ timeout: 15_000 });
   return root.evaluate((element) => {

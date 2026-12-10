@@ -12,7 +12,7 @@ const address = { mode: "delivery", address: "Учебный дом", apartment:
 async function setup() {
   const { actor, read } = await favoritePricingFixture();
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json('{\"kind\":\"fixed\",\"feeMinor\":3000}')) WHERE key='fulfillment'",
   );
   const cart = await (
     await buy("cart", { variantId: "sku-01", quantity: 1, expectedRevision: 2 }, actor.Cookie)
@@ -87,7 +87,7 @@ it("FIX2 явный выбор доставки принимает выбран�
   const { actor, delivery, read } = await setup();
   expect((await delivery()).status).toBe(200);
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',5000) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json('{\"kind\":\"fixed\",\"feeMinor\":5000}')) WHERE key='fulfillment'",
   );
   const cart = await read();
   expect(cart).toMatchObject({
@@ -108,14 +108,14 @@ it("FIX2 явная смена самовывоза на доставку по �
 it("FIX2 выбор самовывоза сохраняет 80 ₽ без предупреждения, даже если прежний адрес к этому моменту подорожал", async () => {
   const { actor, delivery, read } = await setup();
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff',json(?)) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json(?)) WHERE key='fulfillment'",
     JSON.stringify({ kind: "free" }),
   );
   expect((await delivery()).status).toBe(200);
   const accepted = await read();
   expect(accepted.delivery?.feeMinor).toBe(0);
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff',json(?)) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json(?)) WHERE key='fulfillment'",
     JSON.stringify({ kind: "fixed", feeMinor: 3000 }),
   );
   expect(

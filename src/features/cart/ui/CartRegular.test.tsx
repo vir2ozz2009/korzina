@@ -68,7 +68,7 @@ it.each([
           return new Response(null, { status: 404 });
       }
     });
-    const checkbox = await screen.findByRole<HTMLInputElement>("checkbox", { name: /регулярн/i });
+    const checkbox = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Напоминания|Повторять|Сделать/i });
     await waitFor(() => expect(checkbox.disabled).toBe(false));
     fireEvent.click(checkbox);
     await screen.findByRole("dialog", { name: "Как часто?" });
@@ -93,12 +93,14 @@ it.each([
     await waitFor(() => expect(router.options.context.qc.isMutating()).toBe(0));
     await waitFor(() => expect(router.options.context.qc.isFetching()).toBe(0));
     expect(screen.queryByRole("dialog", { name: "Как часто?" })).toBeNull();
-    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /регулярн/i }).checked).toBe(after !== null);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Напоминания|Повторять|Сделать/i }).checked).toBe(
+      after !== null,
+    );
     const input = { period: after, expectedVersion: 1, programVersion: 1, expectedRevision: 1 };
     expect(commands).toEqual(retry ? [input, input] : [input]);
     expect(keys[0]).toBeTruthy();
     if (retry) expect(keys[1]).toBe(keys[0]);
-    fireEvent.click(screen.getByRole("checkbox", { name: /регулярн/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Напоминания|Повторять|Сделать/i }));
     await screen.findByRole("dialog", { name: "Как часто?" });
     expect(screen.getByRole<HTMLInputElement>("radio", { name: `${after ?? 7} дней` }).checked).toBe(true);
   },

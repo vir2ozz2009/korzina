@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import { useRef } from "react";
+import type { QuoteResponse } from "../../../shared/contracts/checkout";
 import { Button } from "../../../ui/Button";
 import type { useReceipt } from "./useReceipt";
 
@@ -7,10 +8,12 @@ export function ReceiptField({
   receipt,
   quoteRevision,
   locked,
+  quote,
 }: {
   receipt: ReturnType<typeof useReceipt>;
   quoteRevision: string;
   locked: boolean;
+  quote?: QuoteResponse;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -25,7 +28,7 @@ export function ReceiptField({
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          if (file) void receipt.attach(quoteRevision, file);
+          if (file) void receipt.attach(quoteRevision, file, quote);
         }}
       />
       {receipt.draft ? (
@@ -41,9 +44,6 @@ export function ReceiptField({
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" disabled={locked || receipt.pending} onClick={() => input.current?.click()}>
               Заменить
-            </Button>
-            <Button variant="ghost" disabled={locked || receipt.pending} onClick={receipt.clear}>
-              Удалить
             </Button>
           </div>
         </>

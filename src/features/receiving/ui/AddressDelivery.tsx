@@ -55,11 +55,3 @@ export function ManualDeliveryStatus() {
     </Card>
   );
 }
-
-export function AddressSheetError({ message }: { message: string }) {
-  return (
-    <p role="alert" className="text-meta text-status-danger-foreground">
-      {message}
-    </p>
-  );
-}

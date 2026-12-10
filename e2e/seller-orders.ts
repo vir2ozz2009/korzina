@@ -102,18 +102,19 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     const orderCard = orderButton.locator("..");
     await expect(orderButton).toBeVisible();
     await cabinet.screenshot({ path: "test-results/seller-orders-390.png", animations: "disabled" });
-    await orderCard.getByRole("button", { name: "Принять", exact: true }).click();
     const slot = order.time?.slotId;
     if (!order.time || !slot) throw new Error("Demo pickup must have a scheduled interval");
     // Just after midnight in the shop. The browser in Los Angeles is still on the previous day.
     const now = Date.parse(`${order.time.date}T00:30:00+07:00`);
     const telegram = await seller.request.post(`/__e2e/test2/order-message?number=${order.number}&now=${now}`);
     expect(telegram.ok()).toBe(true);
-    const [day, start] = (await telegram.text()).split("\n")[1].split(" · ");
+    const line = (await telegram.text()).split("\n").find((text) => text.startsWith("Сегодня, "));
+    const [day, interval] = line?.split(" · ") ?? [];
     expect(day).toMatch(/^Сегодня, /);
     const [startAt, endAt] = slot.split("-");
-    expect(start).toBe(startAt);
-    const receiving = `${day} · ${start}–${endAt}`;
+    expect(interval).toBe(`${startAt}–${endAt}`);
+    const receiving = `${day} · ${interval}`;
+    await orderCard.getByRole("button", { name: "Принять", exact: true }).click();
     await cabinet.clock.setFixedTime(now);
     await orderCard.getByRole("button", { name: "Открыть сборку" }).click();
     await expect(cabinet.getByText(receiving, { exact: true })).toBeVisible();
@@ -192,7 +193,7 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
       await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
     });
     await test.step("Блок 8 §12.7 · витрина внутри кабинета и возврат", async () => {
-      const open = cabinet.getByRole("button", { name: "Открыть витрину как покупатель", exact: true });
+      const open = cabinet.getByRole("button", { name: /^Открыть витрину как покупатель:/ });
       await expect(open).toBeVisible();
       await cabinet.screenshot({ path: "test-results/seller-storefront-390.png", animations: "disabled" });
       await open.click();

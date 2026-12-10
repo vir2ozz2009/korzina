@@ -2,6 +2,7 @@ import { type Browser, expect } from "@playwright/test";
 import type { BuyerOrder } from "../src/shared/contracts/buyer-order";
 import type { Cart } from "../src/shared/contracts/cart";
 import type { CatalogOffer, CatalogTile } from "../src/shared/contracts/catalog";
+import { formatMinor } from "../src/shared/money";
 import { placePickup } from "./seller-orders";
 
 export async function checkBuyerCompositionPicker(browser: Browser, baseURL: string) {
@@ -46,6 +47,12 @@ export async function checkBuyerCompositionPicker(browser: Browser, baseURL: str
       (product) =>
         !product.variants.some((variant) => original.lines.some((line) => line.variantId === variant.id)) &&
         product.variants.filter(available).length >= 2 &&
+        new Set(
+          product.variants
+            .filter(available)
+            .slice(0, 2)
+            .map((variant) => available(variant)?.oldPriceMinor ?? available(variant)?.priceMinor),
+        ).size === 2 &&
         product.variants
           .filter(available)
           .slice(0, 2)
@@ -66,7 +73,13 @@ export async function checkBuyerCompositionPicker(browser: Browser, baseURL: str
     await tile.getByRole("button", { name: /\d+ фасовк/ }).click();
     const sheet = page.getByRole("dialog", { name: "Выберите фасовку", exact: true });
     for (const variant of variants) {
-      const row = sheet.getByText(variant.name, { exact: true }).locator("..").locator("..");
+      const offer = available(variant);
+      if (!offer) throw new Error("Фасовка больше недоступна");
+      const priceMinor = offer.oldPriceMinor ?? offer.priceMinor;
+      if (priceMinor === null) throw new Error("У доступной фасовки нет цены");
+      const amount = formatMinor(priceMinor, original.currency);
+      const row = sheet.locator("div.rounded-lg").filter({ has: page.getByText(amount, { exact: true }) });
+      await expect(row).toHaveCount(1);
       await row.getByRole("button", { name: "Добавить в корзину", exact: true }).click();
     }
     await sheet.getByRole("button", { name: "К товарам", exact: true }).click();

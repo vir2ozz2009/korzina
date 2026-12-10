@@ -29,14 +29,11 @@ export async function checkClosedReceivingDay(page: Page, checkAddressAfterReloa
     // The screen starts loading availability as soon as the saved address is restored.
     await page.reload();
     await checkAddressAfterReload();
-    await page.getByRole("button", { name: /Когда привезти/ }).click();
-    const sheet = page.getByRole("dialog", { name: /Когда привезти/ });
-    await sheet.getByRole("button", { name: "Другой день" }).click();
-    await expect(sheet.getByText("Не работаем", { exact: true })).toBeVisible();
-    await expect(sheet.getByText("Занято", { exact: true })).toBeVisible();
-    await page.screenshot({ path: "test-results/receiving-closed-day-390.png", animations: "disabled" });
-    await sheet.getByRole("button", { name: "Назад", exact: true }).click();
-    await expect(sheet).toBeHidden();
+    const days = page.locator(".c34-time .c34-days button");
+    await expect(days.nth(3)).toBeDisabled();
+    await expect(days.nth(4)).toBeDisabled();
+    await expect(days.nth(3)).toHaveAttribute("title", "Не работаем");
+    await expect(days.nth(4)).toHaveAttribute("title", "Занято");
     await page.unroute(availability);
   });
 }
@@ -46,14 +43,9 @@ export async function checkChangedReceivingTime(page: Page) {
     await page.route(availability, (route) =>
       overrideAvailability(route, (days) => days.map((day) => ({ ...day, intervals: [] })), "day"),
     );
-    await page.getByRole("button", { name: /Когда привезти.*\d{2}:\d{2}/ }).click();
-    const sheet = page.getByRole("dialog", { name: /Когда привезти/ });
-    await expect(sheet.getByRole("button", { name: "Выбрать день", exact: true })).toBeEnabled();
-    await sheet.getByRole("button", { name: "Назад", exact: true }).click();
-    await expect(page.getByText("Время изменилось, выберите заново", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Когда привезти.*\d{2}:\d{2}/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Выбрать время/ })).toBeEnabled();
-    await page.screenshot({ path: "test-results/receiving-time-changed-390.png", animations: "disabled" });
+    await page.reload();
+    await expect(page.getByText("Это время уже недоступно. Выберите другое", { exact: true })).toBeVisible();
+    await expect(page.locator(".c34-time .c34-choices")).toHaveCount(0);
     const cart = await page.request.get("/api/receiving?shop=test2");
     expect(cart.ok()).toBe(true);
     expect(await cart.json()).toMatchObject({ time: null });

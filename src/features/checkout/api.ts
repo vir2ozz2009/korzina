@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import type { CheckoutCommand } from "../../shared/contracts/checkout";
 import { checkResponse, errorKind } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
@@ -32,14 +32,6 @@ const quoteKey = (
   phone: string | null | undefined,
   telegramLinked: boolean | undefined,
 ) => ["shop", shopKey, "quote", revision, phone, telegramLinked] as const;
-
-export function usePrepareQuote() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => fetchQuote(),
-    onSuccess: (quote) => client.setQueryData(quoteKey(quote.revision, quote.phone, quote.telegramLinked), quote),
-  });
-}
 
 export function useQuote(
   revision: number | undefined,

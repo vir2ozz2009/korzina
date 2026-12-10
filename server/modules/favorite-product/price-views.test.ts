@@ -59,7 +59,7 @@ it("ЛТ-18/20 персональные цены одной проекцией, 
     assignment: { productId: "product-01" },
   });
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json('{\"kind\":\"fixed\",\"feeMinor\":3000}')) WHERE key='fulfillment'",
   );
   const example = (withoutDiscounts: boolean) =>
     postAuth(

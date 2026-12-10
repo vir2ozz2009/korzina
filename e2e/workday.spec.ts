@@ -1,4 +1,3 @@
-import type { OrderResult } from "../src/shared/contracts/checkout";
 import type { StorefrontReceiving } from "../src/shared/contracts/receiving-time";
 import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { calendarDate, formatShopDay } from "../src/shared/datetime";
@@ -166,26 +165,22 @@ test("Блок 9 · ближайшее получение, рабочий ден
       ).toBeVisible();
       await cabinet.screenshot({ path: "test-results/block11-seller-operations-390.png", animations: "disabled" });
     });
-    await test.step("Блок 9 · 07, §11.8: оформление без выбора времени при пустом горизонте", async () => {
+    await test.step("Р3+Р4 П-17: пустой горизонт не превращается в согласование", async () => {
       expect((await seller.request.post(fixture, { data: "empty" })).status()).toBe(204);
       await preparePickup(buyer.request);
       await storefront.goto("/checkout/receiving?shop=test2");
-      await expect(storefront.getByText("Время уточнит магазин после заказа", { exact: true })).toBeVisible();
+      await expect(storefront.getByText("Нет свободного времени в ближайшие 7 дней", { exact: true })).toBeVisible();
       await expect(storefront.getByRole("button", { name: /Выбрать время|Когда заберёте/ })).toHaveCount(0);
       await storefront.screenshot({ path: "test-results/workday-empty-horizon-390.png", animations: "disabled" });
-      await storefront.getByRole("button", { name: /^К оплате/ }).click();
-      await expect(storefront.getByRole("heading", { name: "Оплата", exact: true })).toBeVisible();
-      await storefront.getByRole("radio", { name: "Наличные", exact: true }).check();
-      const [created] = await Promise.all([
-        storefront.waitForResponse(
-          (response) => new URL(response.url()).pathname === "/api/checkout" && response.request().method() === "POST",
-        ),
-        storefront.getByRole("button", { name: /^Оформить заказ/ }).click(),
-      ]);
-      expect(created.status()).toBe(201);
-      const withoutTime: OrderResult = await created.json();
-      expect(withoutTime.time).toBeNull();
-      await expect(storefront.getByRole("heading", { name: `Заказ №${withoutTime.number}` })).toBeVisible();
+      await expect(storefront.getByRole("heading", { name: "Оформление", exact: true })).toBeVisible();
+      await expect(storefront.getByRole("button", { name: "Обновить время", exact: true })).toBeVisible();
+      await expect(storefront.getByRole("button", { name: /^Оформить заказ/ })).toHaveCount(0);
+      const rejected = await buyer.request.post("/api/quote?shop=test2", {
+        data: {},
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      });
+      expect(rejected.status()).toBe(409);
+      expect(await rejected.json()).toMatchObject({ error: { code: "SLOT_TAKEN" } });
     });
   } finally {
     try {

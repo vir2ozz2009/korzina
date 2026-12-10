@@ -13,7 +13,7 @@ for (const width of [360, 390]) {
     await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
     const settings = page.locator("details").filter({ hasText: "Изменить пример" });
     await expect(settings).not.toHaveAttribute("open", "");
-    await expect(page.getByRole("button", { name: /^Продолжить/ })).toHaveText(money(1080));
+    await expect(page.getByRole("button", { name: /^К оформлению/ })).toHaveText(money(1080));
     await page.getByRole("button", { name: /^PROBA10/ }).click();
     await page.getByRole("dialog", { name: "Промокод" }).getByRole("button", { name: "Убрать" }).click();
     await settings.locator("summary").click();
@@ -24,7 +24,7 @@ for (const width of [360, 390]) {
     await settings.getByRole("spinbutton", { name: "Томаты розовые · 500 г" }).fill("1");
     await settings.getByRole("spinbutton", { name: "Клубника · 250 г" }).fill("4");
     if (await settings.evaluate((node: HTMLDetailsElement) => node.open)) await settings.locator("summary").click();
-    const checkout = page.getByRole("button", { name: /^Продолжить/ });
+    const checkout = page.getByRole("button", { name: /^К оформлению/ });
     await expect(checkout).toHaveText(money(1200));
     await expect(checkout).toBeDisabled();
     await page.screenshot({ animations: "disabled", path: test.info().outputPath(`preview-before-${width}.png`) });
@@ -63,7 +63,7 @@ async function openExample(page: Page, confirmed: boolean) {
   await page.getByRole("button", { name: "Открыть черновик" }).click();
   await page.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
   const settings = page.locator("details").filter({ hasText: "Изменить пример" });
-  await expect(page.getByRole("button", { name: /^Продолжить/ })).toHaveText(money(1080));
+  await expect(page.getByRole("button", { name: /^К оформлению/ })).toHaveText(money(1080));
   await page.getByRole("button", { name: /^PROBA10/ }).click();
   await page.getByRole("dialog", { name: "Промокод" }).getByRole("button", { name: "Убрать" }).click();
   await settings.locator("summary").click();
@@ -104,13 +104,12 @@ for (const width of [360, 390]) {
             );
           for (const page of [buyer, example]) {
             await expect(signIn(page)).toHaveCount(confirmed ? 0 : 1);
-            await expect(page.getByRole("button", { name: "У меня нет Telegram" })).toHaveCount(confirmed ? 0 : 1);
-            await expect(publicRow(page)).toHaveCount(shown ? 1 : 0);
+            await expect(page.getByRole("button", { name: "У меня нет Telegram" })).toHaveCount(0);
+            await expect(publicRow(page)).toHaveCount(1);
             await expect(totals(page)).toContainText(money(1200));
-            const button = page.getByRole("button", { name: confirmed ? /^Продолжить/ : /^К времени и оплате/ });
+            const button = page.getByRole("button", { name: /^К оформлению/ });
             await expect(button).toBeVisible();
-            if (confirmed) await expect(button).toHaveText(money(1200));
-            else await expect(button).toContainText("Войдите через Telegram или укажите номер");
+            await expect(button).toHaveText(money(1200));
             if (page === example) await expect(button).toBeDisabled();
             else await expect(button).toBeEnabled();
           }
@@ -119,7 +118,11 @@ for (const width of [360, 390]) {
             for (const page of [buyer, example]) {
               await publicRow(page).click();
               const dialog = page.getByRole("dialog");
-              await dialog.getByRole("button", { name: /Скидка к выходным/ }).click();
+              await dialog
+                .locator(".c34-offer-card")
+                .filter({ hasText: "Скидка к выходным" })
+                .getByRole("button", { name: "Условия", exact: true })
+                .click();
               await expect(dialog.getByText("Промокод PROBA10")).toBeVisible();
               await expect(dialog.getByText(money(400))).toBeVisible();
             }

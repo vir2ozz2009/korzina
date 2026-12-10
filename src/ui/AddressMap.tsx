@@ -5,6 +5,7 @@ import type { DeliveryZone, Point } from "../shared/contracts/receiving";
 
 export function AddressMap({
   center,
+  full = false,
   point,
   geometry,
   moveVertex,
@@ -12,6 +13,7 @@ export function AddressMap({
   onUnavailable,
 }: {
   center?: Point;
+  full?: boolean;
   point?: Point;
   geometry?: DeliveryZone["geometry"];
   moveVertex?: (index: number, point: Point) => void;
@@ -109,7 +111,7 @@ export function AddressMap({
   return (
     <section
       ref={container}
-      className="relative isolate z-0 h-44 overflow-hidden rounded-xl bg-input"
+      className={`relative isolate z-0 overflow-hidden rounded-xl bg-input ${full ? "h-[55dvh]" : "h-44"}`}
       aria-label="Карта доставки"
     />
   );

@@ -15,7 +15,7 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   await page.screenshot({ path: ".artifacts/cashback-buyer/cart-off-390.png", animations: "disabled" });
   await cashback.getByRole("switch").click();
   await expect(accrual).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Оформить заказ · 1\s?300/u })).toBeVisible();
+  await expect(page.getByRole("button", { name: /К оформлению · 1\s?300/u })).toBeVisible();
   await cashback.getByRole("button", { name: "Изменить сумму" }).click();
   await page.getByRole("textbox", { name: "Списать кэшбэк" }).fill("125,50");
   await page.screenshot({ path: ".artifacts/cashback-buyer/amount-sheet-390.png", animations: "disabled" });
@@ -49,12 +49,12 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   await cashback.getByRole("switch").click();
   await expect(cashback.getByRole("switch")).not.toBeChecked();
   expect(fixture.commands.at(-1)).toMatchObject({ cashback: { mode: "earn", withoutDiscounts: false } });
-  await expect(page.getByRole("button", { name: /Оформить заказ · 1\s?500/u })).toBeVisible();
+  await expect(page.getByRole("button", { name: /К оформлению · 1\s?500/u })).toBeVisible();
   fixture.pause();
   await page.reload();
-  await expect(page.getByRole("button", { name: /Оформить заказ/u })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /К оформлению/u })).toBeDisabled();
   await cashback.getByRole("button", { name: "Принять расчёт без кэшбэка" }).click();
-  await expect(page.getByRole("button", { name: /Оформить заказ/u })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /К оформлению/u })).toBeEnabled();
   expect(fixture.commands.at(-1)).toMatchObject({
     cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false },
     confirmCashback: true,

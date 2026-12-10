@@ -21,7 +21,7 @@ it("ЛТ-14 оплаченные 290 ₽ → возвращаем исходны
     other,
   );
   await catalogSql(
-    "UPDATE settings SET value=json_set(value,'$.delivery.zones[0].tariff.feeMinor',3000) WHERE key='fulfillment'",
+    "UPDATE settings SET value=json_set(value,'$.delivery.mode','text','$.delivery.tariff',json('{\"kind\":\"fixed\",\"feeMinor\":3000}')) WHERE key='fulfillment'",
   );
   const owner = await sellerFixture(shop),
     a = await buyer(220224);

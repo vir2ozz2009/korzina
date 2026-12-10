@@ -8,7 +8,7 @@ export function currentSelection<T extends Selection>(selection: T, settings: Fu
   const available = (mode: "delivery" | "pickup") => !!settings[mode] && !activePause(settings, mode, now);
   const preferred = selection.explicitMode;
   const effectiveMode =
-    preferred && available(preferred)
+    preferred && settings[preferred]
       ? preferred
       : available("delivery")
         ? "delivery"
@@ -27,4 +27,10 @@ export function currentSelection<T extends Selection>(selection: T, settings: Fu
     effectiveMode,
     time: selection.receiving?.mode === effectiveMode ? selection.time : null,
   };
+}
+
+export function pricingReceiving(selection: ReturnType<typeof currentSelection>) {
+  return (
+    selection.receiving ?? (selection.effectiveMode === "delivery" ? { mode: "delivery" as const, address: "" } : null)
+  );
 }

@@ -3,12 +3,10 @@ import { StickyFooter } from "../../../ui/StickyFooter";
 
 export function CartContinueButton({
   amount,
-  needsAddress,
-  needsContact,
   disabled,
   loading,
   onClick,
-  actionLabel = "Продолжить",
+  actionLabel = "К оформлению",
 }: {
   amount: string;
   needsAddress: boolean;
@@ -18,15 +16,10 @@ export function CartContinueButton({
   onClick?: () => void;
   actionLabel?: string;
 }) {
-  const subtitle = needsAddress
-    ? "Укажите адрес доставки"
-    : needsContact
-      ? "Войдите через Telegram или укажите номер"
-      : undefined;
   return (
     <StickyFooter floating>
-      <Button full size="xl" className="shadow-float" {...{ disabled, loading, subtitle, onClick }}>
-        {subtitle ? "К времени и оплате" : `${actionLabel} · ${amount}`}
+      <Button full size="lg" className="shadow-float" {...{ disabled, loading, onClick }}>
+        {`${actionLabel} · ${amount}`}
       </Button>
     </StickyFooter>
   );

@@ -27,7 +27,7 @@ const receiptUnavailable = () => new ApiError("VALIDATION", "Чек недост
 export function bindReceipt(storage: DurableObjectStorage, subject: string, mediaId: string, quoteId: string) {
   const now = Date.now();
   const quote = loadQuote(storage, subject, quoteId, now);
-  if (!paymentOptions(quote.paymentSettings).some((option) => option.enabled && option.requiresReceipt))
+  if (!paymentOptions(quote.paymentSettings).some((option) => option.enabled && option.id !== "cash"))
     throw new ApiError("PAYMENT_METHOD_UNAVAILABLE", "Перевод недоступен");
   const row = storage.sql
     .exec<{ expires_at: number }>(
@@ -188,14 +188,18 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
     }
     removeOrderedLines(storage, subject, cart, storedReceiving);
     env.changes.orderPlaced(number);
-    const body: OrderResult = { ...order, number };
+    const body: OrderResult = { ...order, number, receiptAttached: !!proof, paymentState: paymentStatus };
     return { status: 201, body };
   });
 }
 
 export function readOrder(storage: DurableObjectStorage, subject: string, number: number): OrderResult {
   const row = storage.sql
-    .exec<{ snapshot: string }>("SELECT snapshot FROM orders WHERE customer=? AND number=?", subject, number)
+    .exec<{
+      snapshot: string;
+      proof_media_id: string | null;
+      payment_status: NonNullable<OrderResult["paymentState"]>;
+    }>("SELECT snapshot,proof_media_id,payment_status FROM orders WHERE customer=? AND number=?", subject, number)
     .toArray()[0];
   if (!row) throw new ApiError("NOT_FOUND", "Заказ недоступен");
   const {
@@ -204,5 +208,5 @@ export function readOrder(storage: DurableObjectStorage, subject: string, number
     customerNameKey: _nameKey,
     ...order
   } = decodeCashbackJson<ReservedOrder>(row.snapshot);
-  return { ...order, number };
+  return { ...order, number, receiptAttached: !!row.proof_media_id, paymentState: row.payment_status };
 }

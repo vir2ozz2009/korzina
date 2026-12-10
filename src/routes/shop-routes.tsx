@@ -46,13 +46,13 @@ const cart = createRoute({
 const receiving = createRoute({
   getParentRoute: () => rootRoute,
   path: "/checkout/receiving",
-  staticData: { template: "checkout", transition: "push", title: "Получение" },
+  staticData: { template: "checkout", transition: "push", title: "Оформление" },
   component: lazyRouteComponent(() => import("../features/receiving/ui/ReceivingScreen"), "ReceivingScreen"),
 });
 const payment = createRoute({
   getParentRoute: () => rootRoute,
   path: "/checkout/payment",
-  staticData: { template: "checkout", transition: "push", title: "Оплата" },
+  staticData: { template: "checkout", transition: "push", title: "Оформление" },
   component: lazyRouteComponent(() => import("../features/checkout/ui/PaymentScreen"), "PaymentScreen"),
 });
 const done = createRoute({

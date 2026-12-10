@@ -1,7 +1,8 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Clock3, Info, Package, Store, Truck, Wallet } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { formatBuyerReceivingTime, receivingTimeAfterOrder } from "../../../shared/datetime";
+import { bootstrap } from "../../../app/bootstrap";
+import { defaultShopTimeZone, formatReceivingTime, receivingTimeAfterOrder } from "../../../shared/datetime";
 import { errorKind } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
@@ -15,6 +16,8 @@ import { BuyerCashbackSummary } from "../../cashback";
 import { useOrder } from "../api";
 import { clearDoneAnimation, hasDoneAnimation, readOrderNumber } from "../session";
 import { animateDone } from "./animate-done";
+import { DoneDelivery } from "./DoneDelivery";
+import { PaymentHelp } from "./PaymentExtras";
 
 const plural = new Intl.PluralRules("ru");
 function quantityLabel(count: number) {
@@ -147,9 +150,15 @@ function DoneOrder({ number }: { number?: number }) {
                 <span>
                   {order.totalMinor === 0
                     ? "Оплата не требуется"
-                    : order.payment === "cash"
-                      ? "Оплата наличными при получении"
-                      : "Чек отправлен. Магазин проверит оплату."}
+                    : order.paymentState === "confirmed"
+                      ? "Заказ оплачен"
+                      : order.paymentState === "rejected"
+                        ? "Оплата не подтверждена"
+                        : order.payment === "cash"
+                          ? "Оплата наличными при получении"
+                          : (order.receiptAttached ?? order.paymentStatus === "pending_review")
+                            ? "Чек отправлен. Магазин проверит оплату."
+                            : "Оплата не подтверждена"}
                 </span>
               </p>
             </div>
@@ -168,17 +177,20 @@ function DoneOrder({ number }: { number?: number }) {
                 <div className="r1-icon-line flex min-w-0 items-start gap-2.5 [&>p]:min-w-0 [&>p]:wrap-anywhere">
                   <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
                   <p className="text-meta">
-                    {order.time ? formatBuyerReceivingTime(order.time) : receivingTimeAfterOrder}
+                    {order.time
+                      ? formatReceivingTime(order.time, bootstrap?.timeZone ?? defaultShopTimeZone)
+                      : receivingTimeAfterOrder}
                   </p>
                 </div>
                 <Divider />
-                <div className="r1-money flex min-w-0 items-baseline justify-between gap-3 [&>span]:min-w-0 [&>span]:wrap-anywhere [&>strong]:max-w-2/3 [&>strong]:text-right [&>strong]:wrap-anywhere text-title-3">
+                <div className="c34-money text-title-3">
                   <span>Сумма заказа</span>
                   <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
                 </div>
                 {order.cashback && order.telegramLinked && !order.cashback.spendMinor && (
                   <BuyerCashbackSummary cashback={order.cashback} currency={order.currency} />
                 )}
+                <DoneDelivery order={order} />
               </Card>
               {transfer && (transfer.credentialsChanged || transfer.differenceMinor !== 0) && (
                 <Card className="r1-transfer-notice bg-primary-soft!">
@@ -201,6 +213,7 @@ function DoneOrder({ number }: { number?: number }) {
                 </Card>
               )}
             </div>
+            <PaymentHelp label="Помощь с оплатой" />
           </section>
         ) : pending ? (
           <section className="r1-done-loading space-y-5" aria-label="Загрузка заказа" aria-busy="true">
@@ -219,14 +232,14 @@ function DoneOrder({ number }: { number?: number }) {
       </main>
       {!pending && (
         <div className="r1-done-actions mx-(--page-x) mb-3 grid shrink-0 gap-2 [&_button]:whitespace-normal [&_button]:shadow-float">
+          <Button full size="lg" onClick={home}>
+            На главную
+          </Button>
           {order && (
-            <Button full size="lg" onClick={open}>
+            <Button full size="lg" variant="secondary" className="bg-card!" onClick={open}>
               Открыть заказ
             </Button>
           )}
-          <Button full size="lg" variant="secondary" className="bg-card!" onClick={home}>
-            К покупкам
-          </Button>
         </div>
       )}
     </section>

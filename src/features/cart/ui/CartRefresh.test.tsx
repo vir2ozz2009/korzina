@@ -17,7 +17,7 @@ it("D2 · периодическая проверка с той же ревиз�
   let release: (() => void) | undefined;
   let delayed: Promise<void> | undefined;
   const money = (value: number) => formatMinor(value, "VND").replace(/\s/gu, " ");
-  const next = () => screen.queryByRole<HTMLButtonElement>("button", { name: /^Продолжить/ });
+  const next = () => screen.queryByRole<HTMLButtonElement>("button", { name: /^К оформлению/ });
   try {
     await storefront("/cart", async (url) => {
       switch (url.pathname) {

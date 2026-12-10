@@ -39,8 +39,8 @@ const fulfillment = {
 };
 const availability = { mode: "delivery", available: true, payee: "shop", tariff: "fixed", feeMinor: 12000 };
 const receiving = { mode: "delivery", address: "Адрес в зоне доставки · пример" };
-const buyer = { confirmed: true, completed: 0, exactUsed: false };
 export async function checkDelivery(page: Page, store = "test2") {
+  await page.goto("about:blank");
   await page.unrouteAll({ behavior: "wait" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -75,7 +75,7 @@ export async function checkDelivery(page: Page, store = "test2") {
     calculatePromo(
       { revision, currency: "RUB", ...cartTotals(values) },
       terms.map((term, i) => candidate(term, offers[i]?.id)),
-      buyer,
+      { confirmed: true, completed: 0, exactUsed: false },
       ({ name }) => name,
       entered,
       undefined,
@@ -230,20 +230,20 @@ export async function checkDelivery(page: Page, store = "test2") {
               totalMinor: cart.totalMinor + (cart.delivery?.feeMinor ?? 12000),
               deliveryMinor: cart.delivery?.feeMinor ?? 12000,
             }
-          : cart,
+          : { ...cart, delivery: cart.delivery && { ...cart.delivery, freeFromMinor: 60000 } },
     });
   });
   await page.goto(`/cart?shop=${store}`);
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Удалить Огурцы", exact: true }).click();
-  await expect(page.getByText(/До бесплатной доставки ещё/)).toContainText(/50/);
+  await expect(page.getByRole("button", { name: /^Доставка/ })).toContainText(/Бесплатно от 600/);
   await expect(page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..")).toContainText(/670/);
   await page.getByRole("button", { name: "Промокод", exact: true }).click();
   const codeDialog = page.getByRole("dialog");
   await codeDialog.getByLabel("Промокод", { exact: true }).fill("SHIP");
   await codeDialog.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
-  await expect(page.getByText(/До бесплатной доставки ещё/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Доставка/ })).not.toContainText("Бесплатно от");
   await checkDeliveryLayout(page);
   await checkDeliveryOrders(page, store);
   expect(errors).toEqual([]);

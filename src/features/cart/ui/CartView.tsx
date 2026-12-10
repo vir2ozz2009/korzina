@@ -70,9 +70,10 @@ export function CartView({
       : undefined;
     const giftCount = gift?.reduce((sum, part) => sum + part.count, 0) ?? 0;
     return (
-      <li key={line.variantId}>
+      <li key={line.variantId} tabIndex={-1} data-favorite-return-row className="c34-product-row flex-wrap gap-y-0">
         <ProductRow
           variant="cart"
+          minQuantity={0}
           name={line.name}
           unit={line.unit}
           image={line.image ?? undefined}
@@ -105,14 +106,14 @@ export function CartView({
           unavailable={!line.available}
           disabled={checking || pending || query.isError || !!cart?.review}
           removeDisabled={checking || pending}
-          onChange={(quantity) => change(line, quantity, currency)}
+          onChange={(quantity) => change(line, quantity, currency, quantity === 0)}
           onRemove={() => change(line, 0, currency, true)}
           onOpen={openLine ? () => openLine(line) : undefined}
         />
         {giftCount > 0 && gift?.[0] && (
           <button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-pill bg-status-success px-3 text-small font-semibold text-status-success-foreground"
+            className="mt-2 basis-full inline-flex min-h-11 items-center gap-1 rounded-pill bg-status-success px-3 text-small font-semibold text-status-success-foreground"
             onClick={(event) => details.open(gift[0].item.sourceId, event.currentTarget, line.variantId)}
           >
             {giftCount} в подарок <ChevronRight size={14} aria-hidden />
@@ -132,9 +133,10 @@ export function CartView({
       template="checkout"
       contentClassName="r1-cart"
       header={
-        <div className="r1-header r1-cart-header bg-background px-3 pt-3 [&_header]:rounded-xl">
+        <div className="c34-header">
           <Header
             title="Корзина"
+            background="background"
             headingLevel={1}
             onBack={back}
             telegram={!!window.Telegram?.WebApp}
@@ -165,22 +167,14 @@ export function CartView({
     >
       <CartNotice cart={cart} checking={showChecking} error={query.isError} confirmed={confirmed} retry={retry} />
       {cart && currency && cart.lines.length > 0 && (
-        <>
+        <section className="c34-cart space-y-3">
           {before}
-          <Card size="lg" className="ro-cart-context">
-            <h2 tabIndex={-1} data-favorite-return-row className="text-title-2">
-              Ваш заказ
-            </h2>
+          <Card className="c34-products ro-cart-context">
             {available.length > 0 && (
-              <>
-                <ul className="ro-preview grid gap-3 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-3">
-                  {available.map((line) => row(line, currency))}
-                </ul>
-              </>
+              <ul className="ro-preview space-y-3">{available.map((line) => row(line, currency))}</ul>
             )}
           </Card>
-          {regular}
-          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
+          <Card className="c34-benefits">
             <CartGroupPromos
               cart={cart}
               currency={currency}
@@ -203,12 +197,14 @@ export function CartView({
               {favorite}
             </div>
             {cashback}
-            <div className="flex items-baseline justify-between gap-2">
+          </Card>
+          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
+            <div className="c34-money text-meta">
               <span>Товары</span>
               <strong>{formatMinor(cart.itemsMinor ?? cart.totalMinor, currency)}</strong>
             </div>
             {cart.adjustments.map((item) => (
-              <div key={item.sourceId} className="flex justify-between gap-2">
+              <div key={item.sourceId} className="c34-money text-meta">
                 <span className="min-w-0 wrap-anywhere">
                   {item.groups?.type === "gift" ? "Количество в подарок" : item.label}
                 </span>
@@ -216,15 +212,16 @@ export function CartView({
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />
-            {cashbackSummary}
           </Card>
+          {cashbackSummary}
+          {regular}
           {unavailable.length > 0 && (
             <Card size="lg">
               <h2 className="text-title-3">Сейчас нет в наличии</h2>
               <ul className="space-y-4">{unavailable.map((line) => row(line, currency))}</ul>
             </Card>
           )}
-        </>
+        </section>
       )}
       {details.detail && (
         <CartGroupDetails

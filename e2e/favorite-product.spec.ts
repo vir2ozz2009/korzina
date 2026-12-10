@@ -30,7 +30,7 @@ test("13.3 продавец сохраняет черновик и публик�
 });
 async function choose(page: Page) {
   await page.goto("/cart?shop=test2");
-  await page.getByRole("button", { name: "Выберите любимый товар" }).click();
+  await page.getByRole("button", { name: /^Любимый товар/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Выбрать товар" }).click();
   const search = page.getByRole("searchbox");
   await search.fill("гранола");
@@ -43,7 +43,7 @@ test("13.3 выбор из корзины, фасовка примера и во
   const f = await setup(page);
   await choose(page);
   await expect(page).toHaveURL(/\/cart\?/u);
-  await expect(page.getByRole("button", { name: "Выберите любимый товар" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Любимый товар/ })).toHaveCount(0);
   expect(f.calls.filter((c) => c.path === "/api/favorite-product" && c.body).map((c) => c.body)).toMatchObject([
     { variantId: "g600", productId: "granola", priceRevision: "price:g600" },
   ]);

@@ -54,7 +54,7 @@ export function BuyerEditorLines({
                 }
                 amountMinor={actual.totalMinor}
                 currency={base.currency}
-                variant="cart"
+                variant="change"
                 disabled={locked}
                 onChange={(quantity) => update(line, quantity)}
                 onRemove={() => update(line, 0)}

@@ -6,7 +6,7 @@ import { materialsSpec } from "./materials.ts";
 import { mediaSpec } from "./media.ts";
 import { promoTerms } from "./promo.ts";
 import { referralTerms } from "./referrals.ts";
-import { saveReceivingHours } from "./seller-receiving.ts";
+import { saveReceivingHours, saveReceivingSettings } from "./seller-receiving.ts";
 
 export const shopSpec = z.object({
   homeSections: homeSections
@@ -52,6 +52,12 @@ export const shopSpec = z.object({
     .optional()
     .describe(
       "Две суммы программы приглашений в minor. Настройка магазина; не переносить ссылки, участников и выдачи при копировании. Включение — штатной командой продавца.",
+    ),
+  receiving: saveReceivingSettings
+    .omit({ expectedRevision: true })
+    .optional()
+    .describe(
+      "Получение: доставка любому адресу с одним тарифом free/fixed/after_order и получателем shop/courier, самовывоз, обязательные детали и минимум. Старые зоны сохраняются только для совместимого чтения",
     ),
   receivingHours: saveReceivingHours
     .omit({ expectedRevision: true })

@@ -14,6 +14,7 @@ export type ReceivingSettingsData = SellerRevision &
   Pick<FulfillmentSettings, "delivery" | "pickup" | "requiredDetails"> & {
     maps: boolean;
     mapsFallback: boolean;
+    unifiedDelivery?: boolean;
     minimumMinor: number;
     currency: string;
   };

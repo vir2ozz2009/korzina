@@ -72,7 +72,7 @@ export async function verifyFavoriteCart(page: Page) {
   await expect(page.getByRole("button", { name: /Увеличить|Добавить одну штуку/ }).first()).toBeVisible();
 }
 
-export async function verifySavedAddress(page: Page, onMap: boolean) {
+export async function verifySavedAddress(page: Page, _onMap: boolean) {
   await page.goBack();
   await expect(page).toHaveURL(/\/favorites/);
   await page.goBack();
@@ -84,16 +84,13 @@ export async function verifySavedAddress(page: Page, onMap: boolean) {
   await page.getByRole("button", { name: "Добавить адрес", exact: true }).click();
   await page.getByRole("textbox", { name: "Название", exact: true }).fill("Работа");
   await page.getByRole("button", { name: /Адрес доставки/ }).click();
-  if (!onMap) await page.getByRole("button", { name: "Ввести адрес вручную", exact: true }).click();
-  const entry = page.getByRole("dialog", { name: onMap ? "Новый адрес" : "Ввести адрес вручную" });
-  const address = onMap
-    ? entry.getByRole("searchbox", { name: "Улица, дом, город", exact: true })
-    : entry.getByRole("textbox", { name: "Адрес доставки", exact: true });
-  const saveAddress = onMap ? "Сохранить адрес вручную" : "Сохранить адрес";
-  await address.fill("улица Ле Лой, 45");
-  if (!onMap) await fillAddressDetails(entry, "7");
-  await entry.getByRole("button", { name: saveAddress, exact: true }).click();
-  await expect(entry).toBeHidden();
+  const entry = page.getByRole("dialog", { name: "Новый адрес" });
+  await entry.getByRole("searchbox").fill("улица Ле Лой, 45");
+  await entry.getByRole("button", { name: "Сохранить как написано", exact: true }).click();
+  const details = page.getByRole("dialog", { name: "Детали адреса" });
+  await fillAddressDetails(details, "7");
+  await details.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(details).toBeHidden();
   const apartment = page.getByRole("textbox", { name: "Квартира", exact: true });
   const expectedApartment = (await apartment.isVisible()) ? "7" : undefined;
   await fillAddressDetails(page, "7", false);
@@ -109,14 +106,15 @@ export async function verifySavedAddress(page: Page, onMap: boolean) {
   await page.screenshot({ path: "test-results/b13-addresses-390.png", animations: "disabled" });
   await page.getByRole("button", { name: /^Корзина/ }).click();
   await expect(page).toHaveURL(/\/cart/);
-  await page
-    .getByRole("button", { name: /Адрес доставки|Условия доставки|Нужно проверить адрес/ })
-    .first()
-    .click();
-  const chooser = page.getByRole("dialog", { name: "Адрес доставки" });
-  const editor = page.getByRole("dialog", { name: "Редактировать адрес" });
-  await expect(chooser.or(editor)).toBeVisible();
-  if (await editor.isVisible()) await editor.getByRole("button", { name: "Сохранённые адреса" }).click();
+  // The saved-address journey uses the same three-item minimum as the purchase fixture.
+  for (let quantity = 2; quantity <= 3; quantity++) {
+    await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
+    await expect(page.getByLabel("Количество", { exact: true })).toHaveText(String(quantity));
+  }
+  await page.getByRole("button", { name: /^К оформлению/ }).click();
+  await page.getByRole("button", { name: /^Куда привезти/ }).click();
+  const chooser = page.getByRole("dialog", { name: "Куда привезти" });
+  await expect(chooser).toBeVisible();
   await page.screenshot({ path: "test-results/bl-1-saved-addresses-390.png", animations: "disabled" });
   const selectSaved = async () => {
     const [response] = await Promise.all([
@@ -126,7 +124,7 @@ export async function verifySavedAddress(page: Page, onMap: boolean) {
           result.request().method() === "POST" &&
           result.request().postDataJSON()?.receiving?.address === "улица Ле Лой, 45",
       ),
-      chooser.getByRole("button", { name: /^Работа/ }).click(),
+      chooser.getByRole("button", { name: "улица Ле Лой, 45", exact: true }).click(),
     ]);
     expect(response.ok()).toBe(true);
     const { receiving } = await response.json();
@@ -138,12 +136,15 @@ export async function verifySavedAddress(page: Page, onMap: boolean) {
   const current = page.getByRole("button", { name: /улица Ле Лой, 45/ });
   await selectSaved();
   await expect(current).toBeVisible();
-  const pickup = page.getByRole("radio", { name: "Самовывоз" });
+  await page.goto("/cart?shop=test2");
+  const pickup = page.getByRole("button", { name: "Самовывоз" });
   if ((await pickup.count()) && (await pickup.isEnabled())) {
     await pickup.click();
-    await expect(pickup).toBeChecked();
-    await page.getByRole("radio", { name: "Доставка" }).click();
-    await current.click();
-    await expect(editor.getByRole("textbox", { name: "Адрес доставки" })).toHaveValue("улица Ле Лой, 45");
+    await expect(pickup).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Доставка" }).click();
+    await page.getByRole("button", { name: /^К оформлению/ }).click();
+    await expect(current).toBeVisible();
+    const receiving = await (await page.request.get("/api/receiving?shop=test2")).json();
+    expect(receiving.receiving).toMatchObject({ address: "улица Ле Лой, 45", apartment: expectedApartment });
   }
 }

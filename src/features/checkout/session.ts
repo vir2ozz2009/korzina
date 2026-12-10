@@ -10,13 +10,7 @@ export function readAttempt(): Attempt | undefined {
     if (!raw) return undefined;
     const entry: Attempt = JSON.parse(raw);
     const age = Date.now() - entry.startedAt;
-    if (
-      age >= 0 &&
-      age < 24 * 60 * 60_000 &&
-      typeof entry.key === "string" &&
-      checkoutInput.safeParse(entry.request).success
-    )
-      return entry;
+    if (age >= 0 && typeof entry.key === "string" && checkoutInput.safeParse(entry.request).success) return entry;
     localStorage.removeItem(key("attempt"));
   } catch {
     // The attempt remains in memory if storage is unavailable.
@@ -54,6 +48,7 @@ export function clearPurchaseSession() {
   storeAttempt();
   try {
     localStorage.removeItem(key("order"));
+    sessionStorage.removeItem(`korzina:${shopKey}:receipt:v1`);
   } catch {
     // Browser storage is optional.
   }

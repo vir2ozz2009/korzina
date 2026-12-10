@@ -115,16 +115,28 @@ function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, 
     to,
     from,
   );
-  if (!result.rowsWritten) return;
+  const pending = storage.sql.exec(
+    `UPDATE checkout_receipts SET customer=? WHERE customer=? AND expires_at>? AND media_id IN (
+      SELECT id FROM media WHERE owner=? AND purpose='receipt' AND status='temp' AND ready=1 AND expires_at>?)`,
+    to,
+    from,
+    Date.now(),
+    from,
+    Date.now(),
+  );
+  if (!result.rowsWritten && !pending.rowsWritten) return;
   storage.sql.exec(
     `UPDATE media SET owner=?,request_key='order:'||id WHERE owner=? AND id IN (
-       SELECT proof_media_id FROM orders WHERE customer=?
+       SELECT media_id FROM checkout_receipts WHERE customer=? AND expires_at>?
+       UNION ALL SELECT proof_media_id FROM orders WHERE customer=?
        UNION ALL SELECT h.media_id FROM order_receipt_history h JOIN orders o ON o.number=h.order_number WHERE o.customer=?
        UNION ALL SELECT json_extract(fulfillment_state,'$.topUp.proof') FROM orders WHERE customer=?
        UNION ALL SELECT json_extract(fulfillment_state,'$.finance.refund.details.mediaId') FROM orders WHERE customer=?
      )`,
     to,
     from,
+    to,
+    Date.now(),
     to,
     to,
     to,
@@ -139,7 +151,7 @@ export const buyerMergeSteps = [
   { tables: ["favorite_product_choices", "favorite_product_purchases"], run: mergeFavoriteProduct },
   { tables: ["cashback_accounts", "cashback_orders", "cashback_events"], run: mergeCashback },
   {
-    tables: ["orders", "media", "order_receipt_history", "promo_uses", "personal_offer_links"],
+    tables: ["orders", "media", "checkout_receipts", "order_receipt_history", "promo_uses", "personal_offer_links"],
     run: transferOrdersAndReceipts,
   },
 ] as const;

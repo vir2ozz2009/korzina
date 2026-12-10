@@ -1,3 +1,4 @@
+import { HelpCircle } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import type { QuoteResponse } from "../../../shared/contracts/checkout";
@@ -46,9 +47,8 @@ export function TransferInstruction({
       {qrSrc && (
         <>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <QrImage key={qrSrc} src={qrSrc} preview />
             <Button variant="secondary" onClick={() => setQr(true)}>
-              QR крупнее
+              Показать QR
             </Button>
           </div>
           <Sheet title="QR для перевода" open={qr} onOpenChange={setQr}>
@@ -98,14 +98,23 @@ export function ShopContacts({ enabled }: { enabled: boolean }) {
   return query.data.map((contact) => <ListItem key={contact.href} title={contact.title} href={contact.href} />);
 }
 
-export function PaymentHelp() {
+export function PaymentHelp({ label = "Помощь с заказом" }: { label?: string }) {
   const [open, setOpen] = useState(false);
+  const contacts = useShopContacts(true);
+  const only = contacts.data?.length === 1 ? contacts.data[0] : undefined;
+  if (only)
+    return (
+      <a id="checkout-help" className="c34-help" href={only.href}>
+        <HelpCircle size={20} />
+        {label}
+      </a>
+    );
   return (
     <>
-      <Button full variant="ghost" onClick={() => setOpen(true)}>
-        Проблема с оплатой?
+      <Button id="checkout-help" full variant="ghost" onClick={() => setOpen(true)}>
+        {label}
       </Button>
-      <Sheet title="Помощь с оплатой" open={open} onOpenChange={setOpen}>
+      <Sheet title={label} open={open} onOpenChange={setOpen}>
         {open && <ShopContacts enabled={open} />}
       </Sheet>
     </>

@@ -82,7 +82,10 @@ export function priceDelivery(
       amountMinor: delivery.feeMinor ?? 0,
       state: delivery.feeMinor === null ? "reserved" : "applied",
     };
-  else if (missing.length && delivery.feeMinor !== 0) pricedDelivery.missingMinor = Math.min(...missing);
+  else if (missing.length && delivery.feeMinor !== 0) {
+    pricedDelivery.missingMinor = Math.min(...missing);
+    pricedDelivery.freeFromMinor = addMinor(base, pricedDelivery.missingMinor);
+  }
   if (entered?.terms.delivery)
     result.promo = {
       ...result.promo,
