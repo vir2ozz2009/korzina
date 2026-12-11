@@ -105,9 +105,7 @@ export function purchaseDraft(
     },
     inTransaction,
   );
-  if (cart.cashback?.needsConfirmation)
-    throw new ApiError("QUOTE_CHANGED", "Условия кэшбэка изменились. Проверьте расчёт", { cart });
-  if (cart.review) throw new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart });
+  if (cart.cashbackUnavailable) throw new ApiError("VALIDATION", "Выберите вариант без списания кэшбэка в корзине");
   if (!receiving) throw new ApiError("VALIDATION", "Укажите способ получения");
   const fulfillment = requireFulfillment(settings, receiving, true);
   if (!fulfillment.available) throw new ApiError("VALIDATION", "Уточните получение");

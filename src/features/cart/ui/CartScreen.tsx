@@ -6,14 +6,13 @@ import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { StickyFooter } from "../../../ui/StickyFooter";
 import { BuyerCashbackSummary, CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
 import { ContactSheet, useContact } from "../../contact";
 import { CartFavorite } from "../../favorite-product";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
 import { RegularCart } from "../../regular-orders";
-import { useAddPromoItems, useCartRecalculating, useConfirmCart, usePromoCart, usePublicCartPromos } from "../api";
+import { useAddPromoItems, useCartRecalculating, usePromoCart, usePublicCartPromos } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
 import { CartSignIn } from "./CartSignIn";
@@ -44,7 +43,6 @@ export function CartScreen() {
   const navigate = useNavigate();
   const back = useBack();
   const toast = useToast();
-  const confirm = useConfirmCart(toast);
   const addPromoItems = useAddPromoItems(toast);
   const cart = confirmedCart ?? saved;
   usePromoRefresh(cart?.promo, refetch, !!cart?.favoriteProduct);
@@ -59,7 +57,7 @@ export function CartScreen() {
   const method = receiving.data ? activeReceiving(receiving.data) : undefined;
   const promotion = usePromoCart();
   const publicQuery = usePublicCartPromos(
-    !opening && !cart?.review && query.data?.promo && available.length ? query.data.revision : undefined,
+    !opening && query.data?.promo && available.length ? query.data.revision : undefined,
     !!contact.data?.telegramLinked,
   );
   return (
@@ -68,10 +66,7 @@ export function CartScreen() {
       {...{ cart, query, change, pendingProducts, checking, showChecking, back, shipping, method, promotion }}
       regular={
         cart && contact.data?.telegramLinked ? (
-          <RegularCart
-            revision={cart.revision}
-            disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
-          />
+          <RegularCart revision={cart.revision} disabled={checking || query.isError || pendingProducts.size > 0} />
         ) : undefined
       }
       total={
@@ -91,7 +86,7 @@ export function CartScreen() {
             key: crypto.randomUUID(),
           });
       }}
-      confirmed={confirm.isSuccess}
+      confirmed={false}
       favorite={
         cart &&
         contact.data?.telegramLinked && (
@@ -114,16 +109,16 @@ export function CartScreen() {
       cashback={
         contact.data && !contact.data.telegramLinked ? (
           <CartSignIn onTelegram={() => setContactMode("telegram")} />
-        ) : bootstrap?.features.cashback && cart ? (
+        ) : (bootstrap?.features.cashback || cart?.cashbackUnavailable) && cart ? (
           query.isError ? (
             <p role="alert">
               Не удалось загрузить кэшбэк. <Button onClick={() => void refetch()}>Повторить</Button>
             </p>
-          ) : query.data?.cashback && contact.data?.telegramLinked ? (
+          ) : (query.data?.cashback || query.data?.cashbackUnavailable) && contact.data?.telegramLinked ? (
             <CartCashback
               cart={query.data}
               onUnresolvedChange={setCashbackUnresolved}
-              disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
+              disabled={checking || query.isError || pendingProducts.size > 0}
             />
           ) : undefined
         ) : undefined
@@ -151,31 +146,13 @@ export function CartScreen() {
                   : undefined
             }
             revision={cart.revision}
-            disabled={checking || query.isError || !!cart.review || pendingProducts.size > 0}
+            disabled={checking || query.isError || pendingProducts.size > 0}
             open={addressOpen}
             setOpen={setAddressOpen}
           />
         )
       }
-      after={
-        <>
-          {cart?.review && !checking && !query.isError && (
-            <StickyFooter floating>
-              <Button
-                full
-                size="xl"
-                className="shadow-float"
-                loading={confirm.isPending}
-                disabled={pendingProducts.size > 0}
-                onClick={() => confirm.mutate({ revision: cart.revision, key: crypto.randomUUID() })}
-              >
-                Принять изменения
-              </Button>
-            </StickyFooter>
-          )}
-          <ContactSheet autoStart mode={contactMode} close={() => setContactMode(undefined)} />
-        </>
-      }
+      after={<ContactSheet autoStart mode={contactMode} close={() => setContactMode(undefined)} />}
       footer={
         cart && (
           <CartContinue
@@ -188,7 +165,7 @@ export function CartScreen() {
               receiving.isPending ||
               query.isError ||
               pendingProducts.size > 0 ||
-              !!cart.cashback?.needsConfirmation ||
+              !!cart.cashbackUnavailable ||
               cashbackUnresolved
             }
             address={() => setAddressOpen(true)}

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { formatMinor } from "../shared/money";
 import { Button } from "./Button";
 export function FloatingActions({
@@ -22,11 +22,11 @@ export function FloatingActions({
         <Button
           size="lg"
           variant="inverse"
-          icon={<Sparkles size={22} />}
+          icon={<Search size={22} />}
           className="pointer-events-auto px-3 shadow-float"
           onClick={onSearch}
         >
-          Нейропоиск
+          Поиск
         </Button>
       ) : (
         <span aria-hidden />

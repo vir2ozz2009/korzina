@@ -36,14 +36,17 @@ export function useCatalogSearch(q: string, filters?: CatalogFilters, active?: b
   return useQuery(searchQuery(q, filters, active));
 }
 
-export function useShoppingMatches(q: string, enabled: boolean) {
+export function useShoppingMatches(q: string, enabled: boolean, filters: CatalogFilters = {}) {
   return useQuery({
-    queryKey: ["shop", shopKey, "shopping-search", q] as const,
+    queryKey: ["shop", shopKey, "shopping-search", q, filters] as const,
     ...queryPolicy.stock,
     refetchOnWindowFocus: "always",
     enabled: enabled && buyerStorefrontOpen,
     queryFn: async ({ signal }) => {
-      const response = await shopApi.api.catalog["shopping-search"].$post({ json: { q } }, { init: { signal } });
+      const response = await shopApi.api.catalog["shopping-search"].$post(
+        { json: { q, ...filters } },
+        { init: { signal } },
+      );
       await checkResponse(response);
       const data = (await import("../../shared/contracts/catalog")).shoppingSearchContract.parse(await response.json());
       const image = (item: Parameters<typeof resolveDocumentImage>[0]) =>

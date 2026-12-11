@@ -32,15 +32,15 @@ export function SearchInput({
   }, []);
   return (
     <form
-      className="r1-search flex min-h-11 items-center rounded-xl bg-card p-1 -outline-offset-0.5 focus-within:outline-2 focus-within:outline-ring has-[textarea[aria-invalid=true]]:focus-within:outline-status-danger-foreground"
+      className="r1-search r2-search-field has-[textarea[aria-invalid=true]]:focus-within:outline-status-danger-foreground"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <IconButton type="submit" aria-label="Искать товары">
+      <button type="submit" aria-label="Искать товары">
         <Search size={20} />
-      </IconButton>
+      </button>
       <textarea
         ref={field}
         data-search-input={keyboardOpen || undefined}
@@ -61,7 +61,7 @@ export function SearchInput({
       />
       {query && (
         <IconButton type="button" aria-label="Очистить запрос" onClick={onClear}>
-          <X size={19} />
+          <X size={18} />
         </IconButton>
       )}
     </form>

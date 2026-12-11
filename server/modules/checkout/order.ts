@@ -96,7 +96,11 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
       try {
         return purchaseDraft(env, subject, actor.kind, now, false, true);
       } catch (error) {
-        if (previous.cashback && error instanceof ApiError && error.code === "VALIDATION")
+        if (
+          error instanceof ApiError &&
+          error.code === "VALIDATION" &&
+          (previous.cashback || error.message === "Корзина пуста")
+        )
           throw new ApiError("QUOTE_CHANGED", "Корзина изменилась. Проверьте расчёт");
         throw error;
       }

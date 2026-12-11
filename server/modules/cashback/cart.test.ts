@@ -6,7 +6,7 @@ import { changeCart, readCart } from "../cart/service";
 import { catalogSql, catalogStub } from "../catalog/testing";
 
 beforeAll(setupPlatform);
-it("КБ-04/16: выбор хранится, максимум не повышается, изменение бонусов требует подтверждения", async () => {
+it("КБ-04/16: выбор хранится, максимум не повышается, пересчёт бонусов не требует отдельного принятия", async () => {
   const subject = "telegram:cashback-cart";
   await catalogSql("UPDATE catalog_state SET currency='RUB'");
   await catalogSql("UPDATE variants SET price_minor=100000,old_price_minor=NULL,stock=20 WHERE id='sku-01'");
@@ -55,7 +55,7 @@ it("КБ-04/16: выбор хранится, максимум не повыша�
       subject,
     );
     const changed = readCart(ctx.storage, subject, source);
-    expect(changed.cashback).toMatchObject({ spendMinor: 10000, needsConfirmation: true });
+    expect(changed.cashback).toMatchObject({ spendMinor: 10000, needsConfirmation: false });
     const confirmed = send({
       cashback: { mode: "spend", amountMinor: 10000, withoutDiscounts: false },
       confirmCashback: true,
@@ -125,21 +125,12 @@ it("КБ-06: сравнение показывает полные итоги, н
       expectedRevision: accrual.revision,
     });
     const off = { ...source, cashback: false };
-    expect(readCart(ctx.storage, subject, off).review).toBeDefined();
-    expect(() =>
-      changeCart(
-        ctx.storage,
-        subject,
-        off,
-        { cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false }, expectedRevision: chosen.revision },
-        { key: crypto.randomUUID(), fingerprint: "off" },
-      ),
-    ).toThrow();
+    expect(readCart(ctx.storage, subject, off).cashbackUnavailable).toBe(true);
     const reset = changeCart(
       ctx.storage,
       subject,
       off,
-      { confirm: true, expectedRevision: chosen.revision },
+      { cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false }, expectedRevision: chosen.revision },
       { key: crypto.randomUUID(), fingerprint: "reset" },
     );
     expect(reset).toMatchObject({ totalMinor: 100000 });

@@ -32,11 +32,18 @@ export function useBack(fallback = "/") {
       });
       return;
     }
-    if (["/categories", "/brands", "/catalog", "/checkout/done"].includes(router.state.location.pathname)) {
+    if (["/checkout/done"].includes(router.state.location.pathname)) {
       void router.navigate({ to: "/", search: (previous) => ({ shop: previous.shop }), replace: true });
       return;
     }
-    if (canGoBack(index)) router.history.back();
-    else void router.navigate({ to: fallback, search: (previous) => ({ shop: previous.shop }), replace: true });
+    if (canGoBack(index)) {
+      const unsubscribe = router.subscribe("onResolved", () => {
+        unsubscribe();
+        if (/(?:^|&)tgWebAppData=/.test(router.state.location.hash)) {
+          void router.navigate({ hash: "", replace: true, resetScroll: false });
+        }
+      });
+      router.history.back();
+    } else void router.navigate({ to: fallback, search: (previous) => ({ shop: previous.shop }), replace: true });
   };
 }

@@ -3,10 +3,10 @@ import type { InferResponseType } from "hono/client";
 import { buyerStorefrontOpen } from "../../app/bootstrap";
 import { checkResponse } from "../../shared/http-error";
 import { shopApi, shopKey } from "../../shared/shop-api";
-export function useCollections() {
+export function useCollections(enabled = true) {
   return useInfiniteQuery({
     queryKey: ["shop", shopKey, "collections"],
-    enabled: buyerStorefrontOpen,
+    enabled: enabled && buyerStorefrontOpen,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page: InferResponseType<typeof shopApi.api.materials.collections.$get>) =>
       page.next ?? undefined,

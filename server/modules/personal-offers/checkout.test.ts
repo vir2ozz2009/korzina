@@ -106,13 +106,13 @@ it("consumes only the winning one-time offer with the order, replaying without a
       }),
     );
   const results = await Promise.all(keys.map(place));
-  expect(results.map((response) => response.status).sort()).toEqual([201, 400]);
+  expect(results.map((response) => response.status).sort()).toEqual([201, 409]);
   expect(
     await results
-      .find((response) => response.status === 400)
+      .find((response) => response.status === 409)
       ?.clone()
       .json(),
-  ).toMatchObject({ error: { code: "VALIDATION", message: "Корзина пуста" } });
+  ).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
   const winner = results.findIndex((response) => response.status === 201);
   const order = results[winner];
   assertSqlBudget(JSON.parse(order.headers.get("x-korzina-sql") ?? "null") as SqlMetrics, {

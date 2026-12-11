@@ -72,7 +72,7 @@ it("§9 §7.1 проверяет роль и магазин, сохраняет 
   const changed = await buy("checkout", { payment: "cash", quoteRevision: quote.quoteRevision }, cookie);
   expect(changed.status).toBe(409);
   expect(await changed.json()).toMatchObject({
-    error: { code: "QUOTE_CHANGED", details: { cart: { review: { beforeMinor: 41500 }, totalMinor: 49000 } } },
+    error: { code: "QUOTE_CHANGED", details: { beforeMinor: 41500, afterMinor: 49000 } },
   });
 });
 

@@ -1,10 +1,7 @@
 import { HelpCircle } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
-import type { QuoteResponse } from "../../../shared/contracts/checkout";
-import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
 import { CopyField } from "../../../ui/CopyField";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
@@ -118,51 +115,5 @@ export function PaymentHelp({ label = "Помощь с заказом" }: { labe
         {open && <ShopContacts enabled={open} />}
       </Sheet>
     </>
-  );
-}
-
-export function QuoteChange({
-  old,
-  quote,
-  hasReceipt,
-  methodId,
-  accept,
-}: {
-  old: QuoteResponse;
-  quote: QuoteResponse;
-  hasReceipt: boolean;
-  methodId?: string;
-  accept: () => void;
-}) {
-  const diff = quote.totalMinor - old.totalMinor;
-  const before = old.paymentSettings.options?.find(({ id }) => id === methodId);
-  const next = quote.paymentSettings.options?.find(({ id }) => id === methodId);
-  const changedDetails =
-    old.paymentSettings.qrSrc !== quote.paymentSettings.qrSrc ||
-    old.paymentSettings.instruction !== quote.paymentSettings.instruction ||
-    before?.imageSrc !== next?.imageSrc ||
-    before?.details !== next?.details ||
-    before?.instruction !== next?.instruction;
-  return (
-    <Card role="alert">
-      <h2 className="text-title-3">Условия заказа изменились</h2>
-      {diff !== 0 && (
-        <>
-          <p>Было {formatMinor(old.totalMinor, old.currency)}</p>
-          <p>Стало {formatMinor(quote.totalMinor, quote.currency)}</p>
-          {hasReceipt && (
-            <p>
-              {diff > 0 ? "Доплата" : "Переплата"} {formatMinor(Math.abs(diff), quote.currency)}
-            </p>
-          )}
-        </>
-      )}
-      {changedDetails && (
-        <p>{hasReceipt ? "Магазин проверит перевод по прежним реквизитам" : "Реквизиты изменились"}</p>
-      )}
-      <Button full onClick={accept}>
-        Подтвердить
-      </Button>
-    </Card>
   );
 }

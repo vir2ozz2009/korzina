@@ -7,7 +7,7 @@ import { favoritePricingFixture as fixture } from "./pricing-fixture";
 
 beforeAll(setupPlatform);
 it.each(["read", "edit"])(
-  "FIX1 рост 70→80 при календарном окончании автоматики требует подтверждения (%s)",
+  "FIX1 рост 70→80 при календарном окончании автоматики обновляет расчёт без принятия (%s)",
   async (first) => {
     const { actor, read } = await fixture();
     const ends = Date.now() + 60000;
@@ -42,8 +42,7 @@ it.each(["read", "edit"])(
         review: { beforeMinor: 7000, includesDelivery: true },
         lines: [{ quantity: 1 }],
       });
-      expect((await buy("quote", {}, actor.Cookie)).status).toBe(409);
-      expect((await buy("cart", { confirm: true, expectedRevision: current.revision }, actor.Cookie)).status).toBe(200);
+      expect((await buy("quote", {}, actor.Cookie)).status).toBe(200);
       expect(await getQuote(actor.Cookie)).toMatchObject({ totalMinor: 8000 });
     } finally {
       vi.useRealTimers();

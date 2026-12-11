@@ -6,18 +6,18 @@ export async function checkCatalogBack(page: Page) {
     await page.goto("/?shop=test2");
     await page.locator('a[href="/categories"]').click();
     const tabs = page.getByRole("navigation", { name: "Разделы каталога" });
-    for (const name of ["Бренды", "Все товары", "Категории", "Бренды", "Категории"]) {
+    for (const name of ["Бренды", "Подборки", "Категории", "Бренды", "Категории"]) {
       await tabs.getByRole("link", { name, exact: true }).click();
       await expect(tabs.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
     }
-    await page.locator('a[href="/c/home"]').click();
+    await page.locator('a[href^="/c/home"]').click();
     await page.locator("article a").first().click();
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === "/c/home");
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === "/categories");
     await tabs.getByRole("link", { name: "Бренды", exact: true }).click();
-    await page.locator('a[href="/b/brand-1"]').click();
+    await page.locator('a[href^="/b/brand-1"]').click();
     await page.locator("article a").first().click();
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === "/b/brand-1");
@@ -58,7 +58,7 @@ export async function checkCatalogBack(page: Page) {
   await telegram.goto("/?shop=test2&telegram=1");
   await telegram.locator('a[href="/categories"]').click();
   const telegramTabs = telegram.getByRole("navigation", { name: "Разделы каталога" });
-  for (const name of ["Бренды", "Все товары", "Категории"]) {
+  for (const name of ["Бренды", "Подборки", "Категории"]) {
     await telegramTabs.getByRole("link", { name, exact: true }).click();
     await expect(telegramTabs.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
   }

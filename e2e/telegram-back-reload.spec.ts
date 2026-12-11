@@ -27,7 +27,7 @@ test("Telegram BackButton survives reload and returns through catalog screens", 
   await page.reload();
   await page.locator('a[href="/categories"]').click();
   const tabs = page.getByRole("navigation", { name: "Разделы каталога" });
-  for (const name of ["Бренды", "Все товары", "Категории", "Бренды", "Категории"]) {
+  for (const name of ["Бренды", "Подборки", "Категории", "Бренды", "Категории"]) {
     await tabs.getByRole("link", { name, exact: true }).click();
     await expect(tabs.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
   }
@@ -35,7 +35,7 @@ test("Telegram BackButton survives reload and returns through catalog screens", 
   await telegramBack();
   await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("shop") === "test2");
   await page.locator('a[href="/categories"]').click();
-  await page.locator('a[href="/c/home"]').click();
+  await page.locator('a[href^="/c/home"]').click();
   await telegramBack();
   await expect(page).toHaveURL((url) => url.pathname === "/categories" && url.searchParams.get("shop") === "test2");
 });

@@ -1,26 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { Header } from "../../../app/shell/Header";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
-import {
-  type CatalogScope,
-  type CatalogFilters as Filters,
-  usesLiveSelection,
-} from "../../../shared/contracts/catalog-list";
+import type { CatalogScope, CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import { HttpError } from "../../../shared/http-error";
 import { ErrorState } from "../../../ui/AsyncErrorState";
-import { BrandTile } from "../../../ui/BrandTile";
 import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart } from "../../cart";
-import { ActiveOrders } from "../../orders";
-import { readFilterParams } from "../filter-params";
+import { readFilterParams, validFilterRange } from "../filter-params";
 import { productListKey, useProductList } from "../list-api";
 import { CatalogFilters } from "./CatalogFilters";
-import { CatalogTabs } from "./CatalogTabs";
+
 import { VariantsSheet } from "./DeferredVariantsSheet";
 import { toTiles } from "./toTiles";
 export function ProductList({
@@ -35,17 +30,20 @@ export function ProductList({
   onSelect?: (id?: string) => void;
 }) {
   const parameters = useSearch({ strict: false }) as Filters & { variants?: string };
-  const filters = readFilterParams(parameters);
+  const filters = { ...readFilterParams(parameters), ...(categoryId ? { cat: undefined } : {}) };
+  const hasFilters = !!(
+    filters.min !== undefined ||
+    filters.max !== undefined ||
+    filters.cat ||
+    filters.brands ||
+    filters.inStock
+  );
   const [draft, setDraft] = useState<Filters>();
   const list = useProductList(scope, filters);
   const client = useQueryClient();
   const reordered =
     list.isFetchNextPageError && list.error instanceof HttpError && list.error.code === "VERSION_CONFLICT";
-  const preview = useProductList(
-    scope,
-    draft,
-    !!draft && (draft.min === undefined || draft.max === undefined || draft.min <= draft.max),
-  );
+  const preview = useProductList(scope, draft, !!draft && validFilterRange(draft));
   const document = list.data?.pages[0];
   const navigate = useNavigate();
   const cart = useCart();
@@ -99,11 +97,11 @@ export function ProductList({
         choose: (id) =>
           void navigate({ to: ".", search: (previous) => ({ ...previous, variants: id }), resetScroll: false }),
       }).map(({ id, ...props }) => <ProductTile key={id} {...props} />);
-  if (!unavailable && !products.length && !list.isPending && usesLiveSelection(filters)) {
+  if (!unavailable && !products.length && !list.isPending && hasFilters) {
     content = (
       <div className="col-span-2">
         <EmptyState
-          title="0 товаров"
+          title="По этим фильтрам ничего не найдено"
           description="Измените цену или сбросьте фильтры"
           action="Сбросить фильтры"
           onAction={() => apply({ sort: filters.sort })}
@@ -115,13 +113,22 @@ export function ProductList({
     <>
       <CatalogTemplate
         title={title ?? category?.name ?? brand?.name ?? "Все товары"}
+        header={
+          <div className="r2-header">
+            <Header
+              title={title ?? category?.name ?? brand?.name ?? "Все товары"}
+              titleClassName="r2-title"
+              headingLevel={brand ? 2 : 1}
+            />
+          </div>
+        }
         layout={unavailable ? "list" : "grid"}
         state={
           unavailable
             ? undefined
             : {
                 query: list,
-                empty: !usesLiveSelection(filters) && !list.isPending && !products.length && !list.hasNextPage,
+                empty: !hasFilters && !list.isPending && !products.length && !list.hasNextPage,
                 emptyTitle: "Здесь пока пусто",
                 emptyDescription: "",
                 onEmpty: home,
@@ -130,18 +137,7 @@ export function ProductList({
         toolbar={
           !unavailable && (
             <>
-              <ActiveOrders />
-              {scope === "all" && <CatalogTabs active="/catalog" />}
-              {brand && (
-                <div className="flex items-center gap-3 rounded-xl bg-card p-3">
-                  <BrandTile
-                    name={brand.name}
-                    logo={typeof brand.image === "string" ? brand.image : brand.image?.src}
-                  />
-                  <span className="min-w-0 text-title-3">{brand.name}</span>
-                </div>
-              )}
-              {category && onSelect && (
+              {category && onSelect && document?.categories.some((c) => c.parentId === categoryId && c.hasProducts) && (
                 <nav className="flex gap-2 overflow-x-auto" aria-label="Подкатегории">
                   <Chip selected={selected === categoryId} onClick={() => onSelect()}>
                     Все
@@ -155,9 +151,10 @@ export function ProductList({
                     ))}
                 </nav>
               )}
-              {document && (
+              {document && (products.length > 0 || hasFilters) && (
                 <CatalogFilters
                   filters={filters}
+                  hideCategory={!!categoryId}
                   categories={document.categories.filter(
                     (c) => c.hasProducts && (categoryId ? c.parentId === categoryId : !c.parentId),
                   )}

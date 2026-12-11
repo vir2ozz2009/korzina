@@ -48,12 +48,10 @@ export function CartView({
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
   const unavailable = cart?.lines.filter((line) => !line.available) ?? [];
-  const issues = new Map(cart?.review?.changes.map((issue) => [issue.variantId, issue]));
-  const promoBlocked = checking || !!cart?.review || query.isError || !!pendingProducts?.size;
+  const promoBlocked = checking || query.isError || !!pendingProducts?.size;
   function row(line: CartLine, currency: string) {
-    const issue = issues.get(line.variantId);
     const pending = pendingProducts?.has(line.productId) ?? false;
-    const previous = issue?.oldPriceMinor ?? line.oldPriceMinor;
+    const previous = line.oldPriceMinor;
     const amount = multiplyMinor(line.priceMinor, line.quantity);
     const savings =
       cart?.adjustments
@@ -98,13 +96,13 @@ export function CartView({
           {...favoriteLine(line, cart?.adjustments, currency)}
           note={
             !line.available
-              ? "Не учитывается"
-              : issue?.remaining === undefined
+              ? "Нет в наличии"
+              : line.stock === null || line.stock > line.quantity
                 ? undefined
-                : `Осталось ${issue.remaining}`
+                : `Осталось ${line.stock}`
           }
           unavailable={!line.available}
-          disabled={checking || pending || query.isError || !!cart?.review}
+          disabled={checking || pending || query.isError}
           removeDisabled={checking || pending}
           onChange={(quantity) => change(line, quantity, currency, quantity === 0)}
           onRemove={() => change(line, 0, currency, true)}
@@ -232,7 +230,7 @@ export function CartView({
           returnFocus={details.returnFocus}
         />
       )}
-      {available.length > 0 && cart && !cart.review && footer}
+      {available.length > 0 && cart && footer}
     </Screen>
   );
 }

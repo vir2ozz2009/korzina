@@ -12,7 +12,6 @@ export async function cashbackFixture(page: Page) {
   let excluded = false;
   let without = false;
   let paused = false;
-  let needsConfirmation = false;
   const commands: Record<string, unknown>[] = [];
   const quote = (): CashbackQuote => ({
     status: paused ? "paused" : "active",
@@ -28,7 +27,7 @@ export async function cashbackFixture(page: Page) {
     earnMinor: spending || paused ? 0 : 7500,
     requestedMinor: spending ? selected : null,
     withoutDiscounts: without,
-    needsConfirmation,
+    needsConfirmation: false,
     units: [],
   });
   const cart = (): Cart => ({
@@ -128,7 +127,6 @@ export async function cashbackFixture(page: Page) {
           });
         }
         if (input.cashback) {
-          needsConfirmation = false;
           spending = input.cashback.mode === "spend";
           selected = input.cashback.amountMinor ?? 20000;
           without = input.cashback.withoutDiscounts;
@@ -201,7 +199,6 @@ export async function cashbackFixture(page: Page) {
     commands,
     pause: () => {
       paused = true;
-      needsConfirmation = true;
       spending = false;
       without = false;
       revision++;

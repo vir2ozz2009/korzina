@@ -20,3 +20,7 @@ export function readFilterParams(search: Record<string, unknown>): CatalogFilter
     inStock: search.inStock === "1" || search.inStock === 1 ? "1" : undefined,
   };
 }
+
+export const validFilterRange = (filters: CatalogFilters) =>
+  [filters.min, filters.max].every((value) => value === undefined || (Number.isSafeInteger(value) && value >= 0)) &&
+  (filters.min === undefined || filters.max === undefined || filters.min <= filters.max);

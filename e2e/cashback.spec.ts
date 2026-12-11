@@ -52,13 +52,9 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   await expect(page.getByRole("button", { name: /К оформлению · 1\s?500/u })).toBeVisible();
   fixture.pause();
   await page.reload();
-  await expect(page.getByRole("button", { name: /К оформлению/u })).toBeDisabled();
-  await cashback.getByRole("button", { name: "Принять расчёт без кэшбэка" }).click();
   await expect(page.getByRole("button", { name: /К оформлению/u })).toBeEnabled();
-  expect(fixture.commands.at(-1)).toMatchObject({
-    cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false },
-    confirmCashback: true,
-  });
+  await expect(cashback.getByRole("button", { name: "Принять расчёт без кэшбэка" })).toHaveCount(0);
+  expect(fixture.commands.at(-1)).toMatchObject({ cashback: { mode: "earn", withoutDiscounts: false } });
 });
 
 test("13.2 profile history paginates and returns from the buyer's order to the same position", async ({ page }) => {

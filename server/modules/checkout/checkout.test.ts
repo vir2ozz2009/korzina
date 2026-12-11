@@ -112,8 +112,6 @@ it("чек связывается один раз с исходной суммо
   expect(
     (await buy("checkout", { payment: "transfer", quoteRevision: old.quoteRevision, proofMediaId: id }, cookie)).status,
   ).toBe(409);
-  const reviewed = await (await getAuth("/api/cart?shop=lavka", { Cookie: cookie })).json<{ revision: number }>();
-  expect((await buy("cart", { confirm: true, expectedRevision: reviewed.revision }, cookie)).status).toBe(200);
   const next = await getQuote(cookie);
   const command = { payment: "transfer", quoteRevision: next.quoteRevision, proofMediaId: id };
   const response = await catalogStub().fetch(
@@ -164,13 +162,11 @@ it("служебные поля сохранённого расчёта не т�
   expect((await buy("checkout", { quoteRevision, payment: "cash" }, cookie)).status).toBe(201);
 });
 
-it("прежний расчёт отклоняется после изменения и подтверждения цены в корзине", async () => {
+it("прежний расчёт отклоняется после изменения цены без отдельного принятия", async () => {
   await catalogSql("UPDATE variants SET price_minor=130000 WHERE id='sku-01'");
   const cookie = await customer("sku-01");
   const { quoteRevision } = await getQuote(cookie);
   await catalogSql("UPDATE variants SET price_minor=135000 WHERE id='sku-01'");
-  const reviewed = await (await getAuth("/api/cart?shop=lavka", { Cookie: cookie })).json<{ revision: number }>();
-  expect((await buy("cart", { confirm: true, expectedRevision: reviewed.revision }, cookie)).status).toBe(200);
   const response = await buy("checkout", { quoteRevision, payment: "cash" }, cookie);
   expect(response.status).toBe(409);
   expect(await response.json()).toMatchObject({

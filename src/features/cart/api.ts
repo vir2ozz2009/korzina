@@ -6,10 +6,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { buyerStorefrontOpen } from "../../app/bootstrap";
 import { queryPolicy } from "../../app/query-defaults";
 import type { useToast } from "../../app/shell/ToastProvider";
+import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import type { Cart, CartCommandInput } from "../../shared/contracts/cart";
 import type { PublicPromo } from "../../shared/contracts/promo";
 import { checkResponse, errorKind, HttpError } from "../../shared/http-error";
@@ -88,43 +89,42 @@ async function sendCart(input: CartCommandInput, key: string): Promise<Cart> {
 
 export function useAddPromoItems(notify: (value: string) => void) {
   const client = useQueryClient();
+  type Request = { input: Extract<CartCommandInput, { addItems: unknown }>; key: string };
+  const epochs = useRef(new WeakMap<Request, number>()).current;
+  const requireSession = (epoch: number | undefined) => {
+    if (epoch !== buyerSessionEpoch()) throw new HttpError(401, "Сессия изменилась. Обновите вход", "UNAUTHORIZED");
+  };
   return useMutation({
     scope: { id: JSON.stringify(cartKey) },
     retry: (count, error) => count < 1 && errorKind(error) === "retry",
-    mutationFn: async ({ input, key }: { input: Extract<CartCommandInput, { addItems: unknown }>; key: string }) => {
+    mutationFn: async (request: Request) => {
+      const epoch = epochs.get(request);
+      requireSession(epoch);
       await ensureShopSession();
-      return sendCart(input, key);
+      requireSession(epoch);
+      const cart = await sendCart(request.input, request.key);
+      requireSession(epoch);
+      return cart;
     },
-    onMutate: () => client.cancelQueries({ queryKey: cartKey }),
-    onSuccess: (cart) =>
+    onMutate: async (request) => {
+      const epoch = buyerSessionEpoch();
+      epochs.set(request, epoch);
+      await client.cancelQueries({ queryKey: cartKey });
+      return { epoch };
+    },
+    onSuccess: (cart, _request, context) => {
+      if (context?.epoch !== buyerSessionEpoch()) return;
       client.setQueryData<Cart>(cartKey, (previous) =>
         previous && previous.revision > cart.revision ? previous : cart,
-      ),
-    onError: (error) => {
-      const details = error instanceof HttpError ? error.details : undefined;
-      if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
-      notify(error.message);
+      );
     },
-  });
-}
-
-export function useConfirmCart(notify: (message: string) => void) {
-  const client = useQueryClient();
-  return useMutation({
-    scope: { id: JSON.stringify(cartKey) },
-    retry: (count, error) => count < 1 && errorKind(error) === "retry",
-    mutationFn: ({ revision, key }: { revision: number; key: string }) =>
-      sendCart({ confirm: true, expectedRevision: revision }, key),
-    onMutate: () => client.cancelQueries({ queryKey: cartKey }),
-    onSuccess: (cart) =>
-      client.setQueryData<Cart>(cartKey, (previous) =>
-        previous && previous.revision > cart.revision ? previous : cart,
-      ),
-    onError: (error) => {
+    onError: (error, _request, context) => {
+      if (context?.epoch !== buyerSessionEpoch()) return;
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
       notify(error.message);
     },
   });
@@ -151,7 +151,9 @@ export function usePromoCart() {
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
     },
   });
 }
@@ -199,7 +201,9 @@ export function useSelectPersonalOffer() {
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
     },
   });
 }

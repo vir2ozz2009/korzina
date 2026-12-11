@@ -128,7 +128,7 @@ export function registerCategoryHomeTests() {
         await home.reload();
         await expect(home.getByRole("heading", { name: "Категории", exact: true })).toHaveCount(0);
         await home.goto("/categories?shop=test2");
-        await expect(home.getByRole("heading", { name: "Все категории", exact: true })).toBeVisible();
+        await expect(home.getByRole("heading", { name: "Каталог", exact: true })).toBeVisible();
         await home.getByRole("link", { name: "Полуфабрикаты", exact: true }).click();
         await expect(home.getByRole("heading", { name: "Полуфабрикаты", exact: true })).toBeVisible();
         await page.goto("/seller/showcase?shop=test2&store=test2");
