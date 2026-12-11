@@ -58,7 +58,13 @@ export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" 
                   data-scroll-restoration-id={`directory:${tab}`}
                 >
                   {items.map((c) => (
-                    <Link className="r2-section-tile" key={c.id} to={c.href} search={(p) => ({ shop: p.shop })}>
+                    <Link
+                      className="r2-section-tile"
+                      aria-label={c.name}
+                      key={c.id}
+                      to={c.href}
+                      search={(p) => ({ shop: p.shop })}
+                    >
                       <span className="r2-section-photo">
                         <Img
                           src={c.image?.src}

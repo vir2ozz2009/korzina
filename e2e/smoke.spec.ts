@@ -153,7 +153,7 @@ test("витрина своего магазина → фасовка/корзи
   });
   try {
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.getByText("Проверяем корзину…")).toBeVisible();
+    await expect(page.getByText("Проверяем корзину…")).toHaveCount(0);
     await expect(quantity).toHaveText("1");
     await expect(tomato.getByRole("button", { name: "Увеличить количество" })).toBeDisabled();
   } finally {

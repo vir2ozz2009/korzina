@@ -74,7 +74,7 @@ export async function openCart(page: Page, api: ReturnType<typeof captureApi>, r
     "GET /api/cart/personal-offers",
     // Public offers load once for a settled cart, separately from the purchase summary.
     "GET /api/cart/promotions",
-    ...(review ? ["GET /api/checkout/summary", "GET /api/cart/personal-offers"] : []),
+    ...(review ? ["GET /api/checkout/summary", "GET /api/cart/personal-offers", "GET /api/cart/promotions"] : []),
     ...(localWorker(page)
       ? ["GET /api/auth/contact", "GET /api/receiving", "GET /api/checkout/summary", "GET /api/cart/personal-offers"]
       : []),
