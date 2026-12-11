@@ -4,9 +4,13 @@ export async function loadedPhotos(page: Page, names: Set<string>) {
   let checked = 0;
   for (const row of await page.locator("[data-product-name]").all()) {
     const name = await row.getAttribute("data-product-name");
-    if (!name || !names.has(name) || !(await row.isVisible())) continue;
+    const frame = row.locator("[data-product-photo]").first();
+    if (!name || !names.has(name)) continue;
+    // Cart rows use display:contents: check their visible children as well.
+    if (!(await row.isVisible()) && !(await row.locator(":scope > :visible").count())) continue;
+    await expect(frame, `У ${name} обязательно есть место для фото`).toBeVisible();
     const image = row.locator("[data-product-photo] img").first();
-    await row.scrollIntoViewIfNeeded();
+    await frame.scrollIntoViewIfNeeded();
     await expect(image, `У ${name} есть исходное фото: значок «нет фото» недопустим`).toBeVisible();
     await expect
       .poll(

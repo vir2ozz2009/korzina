@@ -3,7 +3,16 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { collectionStyle, pictureGeometry } from "../shared/material-art";
 import type { MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
-export function CollectionCard({ material: m, onOpen }: { material: Material; onOpen?: () => void; large?: boolean }) {
+export function CollectionCard({
+  material: m,
+  onOpen,
+  showTitle = true,
+}: {
+  material: Material;
+  onOpen?: () => void;
+  large?: boolean;
+  showTitle?: boolean;
+}) {
   const host = useRef<HTMLElement | null>(null);
   const [size, setSize] = useState({
       width: 104,
@@ -89,12 +98,14 @@ export function CollectionCard({ material: m, onOpen }: { material: Material; on
           />
         )}
       </span>
-      <span
-        lang="ru"
-        className="collection34-title q145-collection-caption line-clamp-2 whitespace-normal text-caption text-foreground [overflow-wrap:anywhere] [hyphens:auto]"
-      >
-        {m.title || "Название подборки"}
-      </span>
+      {showTitle && (
+        <span
+          lang="ru"
+          className="collection34-title q145-collection-caption line-clamp-2 whitespace-normal text-caption text-foreground [overflow-wrap:anywhere] [hyphens:auto]"
+        >
+          {m.title || "Название подборки"}
+        </span>
+      )}
     </>
   );
   const className = "collection-tile q145-collection block w-full min-w-0 text-left text-foreground";

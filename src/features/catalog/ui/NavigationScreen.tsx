@@ -60,14 +60,17 @@ export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" 
                 >
                   {items.map((c) => (
                     <Link
-                      className="r2-section-tile"
+                      className="r2-section-tile [&_.collection34]:rounded-xl"
                       aria-label={c.name}
                       key={c.id}
                       to={c.href}
                       search={(p) => ({ shop: p.shop })}
                     >
                       {"material" in c ? (
-                        <CollectionCard material={c.material} />
+                        <>
+                          <CollectionCard material={c.material} showTitle={false} />
+                          <span>{c.name}</span>
+                        </>
                       ) : (
                         <>
                           <SectionPhoto image={c.image} brand={tab === "/brands"} all={c.id === "all"} />

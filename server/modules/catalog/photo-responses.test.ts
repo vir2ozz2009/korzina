@@ -27,6 +27,9 @@ it("BUG-035: фото с кадром есть во всех ответах с �
   await env.PLATFORM.prepare(
     "INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES('korzina-demo-lavka','promotions',1)",
   ).run();
+  await env.PLATFORM.prepare(
+    "INSERT OR REPLACE INTO feature_overrides(shop_id,key,enabled) VALUES('korzina-demo-lavka','cashback',1)",
+  ).run();
   const id = crypto.randomUUID();
   await catalogSql(
     `INSERT INTO media(id,owner,purpose,status,ready,bytes,mime,request_key,fingerprint,created_at,crop_position,width,height)
@@ -99,6 +102,23 @@ it("BUG-035: фото с кадром есть во всех ответах с �
     prices.prices.find((r) => r.variantId === "sku-01"),
     "seller promo price",
   );
+  const example = await postAuth(
+    "/api/seller/cashback/example?store=lavka",
+    {
+      terms: { rateBps: 500, limitBps: 2000 },
+      availableMinor: 0,
+      selection: { mode: "earn", amountMinor: null },
+      lines: [{ variantId: "sku-01", quantity: 1 }],
+    },
+    headers,
+  );
+  expect(example.status).toBe(200);
+  const demo = await example.json<{ cart: { lines: Row[] }; catalog: Row[] }>();
+  image(demo.cart.lines[0], "seller cashback example");
+  image(
+    demo.catalog.find((r) => r.variantId === "sku-01"),
+    "seller cashback picker",
+  );
   const Cookie = await customer("sku-01");
   const buyer = { Cookie };
   const favor = await postAuth("/api/favorites/merge?shop=lavka", { ids: ["product-01"] }, buyer);
@@ -158,4 +178,12 @@ it("BUG-035: фото с кадром есть во всех ответах с �
   await catalogSql("DELETE FROM product_photos WHERE product_id='product-01'");
   expect((await read<{ lines: Row[] }>("cart", buyer)).lines[0]).toHaveProperty("image", null);
   expect((await getAuth("/api/seller/catalog/products?store=test2", headers)).status).toBe(403);
+  await catalogSql("UPDATE orders SET snapshot=json_remove(snapshot,'$.lines[0].image') WHERE number=?", order.number);
+  const legacy = await catalogSql("SELECT snapshot FROM orders WHERE number=?", order.number);
+  expect((await read<{ lines: Row[] }>(`orders/${order.number}`, buyer)).lines[0]).toHaveProperty("image", null);
+  expect((await read<{ lines: Row[] }>(`seller/orders/${order.number}?store=lavka`, headers)).lines[0]).toHaveProperty(
+    "image",
+    null,
+  );
+  expect(await catalogSql("SELECT snapshot FROM orders WHERE number=?", order.number)).toEqual(legacy);
 });

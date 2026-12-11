@@ -14,6 +14,8 @@ export function registerProductPhotoWalk() {
   }) => {
     test.setTimeout(150_000);
     const remote = !baseURL?.startsWith("http://127.0.0.1");
+    test.skip(remote && !process.env.PHOTO_SHOP, "CI выполняет обход локально; Demo требует явных учебных сессий");
+    if (remote) expect(new URL(baseURL ?? "").hostname).toBe("demo.korzina.app");
     if (
       remote &&
       (!process.env.PHOTO_BUYER_STATE || !process.env.PHOTO_SELLER_SESSION || !process.env.PHOTO_ORDER_NUMBER)
@@ -28,6 +30,7 @@ export function registerProductPhotoWalk() {
     });
     const seller = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
     let prepared = false;
+    let generatedOrder: number | undefined;
     try {
       if (remote)
         await seller.addCookies([
@@ -37,6 +40,9 @@ export function registerProductPhotoWalk() {
       const orderNumber = remote
         ? Number(process.env.PHOTO_ORDER_NUMBER)
         : (await placePickup(buyer.request, false)).number;
+      if (!remote) generatedOrder = orderNumber;
+      const initialCart = await (await buyer.request.get(`/api/cart?${suffix}`)).json();
+      expect(initialCart.lines, "Обход использует отдельную пустую учебную корзину").toHaveLength(0);
       prepared = true;
       const doc = await buyer.request.get(`/api/catalog/page?${suffix}&scope=all`);
       expect(doc.ok()).toBe(true);
@@ -63,6 +69,9 @@ export function registerProductPhotoWalk() {
       });
       expect(selected.ok()).toBe(true);
       const page = await buyer.newPage();
+      await page.goto(`/?${suffix}`);
+      const context = JSON.parse((await page.locator("#shop-context").textContent()) ?? "{}") as { id: string };
+      await buyer.addInitScript((id) => localStorage.setItem(`korzina:${id}:buyer`, "1"), context.id);
       let checked = 0;
       for (const route of [
         "/",
@@ -80,8 +89,33 @@ export function registerProductPhotoWalk() {
           if (!["/cart", "/bundles"].includes(route) && !route.startsWith("/p/"))
             await expect(page.locator("[data-product-name]").first()).toBeVisible();
           checked += await loadedPhotos(page, names);
+          if (route === "/") {
+            const circles = page.locator(".is-brand .r2-section-photo");
+            for (const circle of await circles.all()) {
+              await circle.scrollIntoViewIfNeeded();
+              const shape = await circle.evaluate((el) => ({
+                w: el.clientWidth,
+                h: el.clientHeight,
+                radius: Number.parseFloat(getComputedStyle(el).borderRadius),
+              }));
+              expect(Math.abs(shape.w - shape.h), "IMP-076: круглый бренд").toBeLessThanOrEqual(1);
+              expect(shape.radius).toBeGreaterThanOrEqual(shape.w / 2);
+              for (const logo of await circle.locator("img").all())
+                expect(await logo.evaluate((el) => getComputedStyle(el).objectFit)).toBe("contain");
+            }
+          }
         });
       }
+      await test.step("D-R2-L01: пустой поиск с условием", async () => {
+        await page.goto(`/search?q=несуществует&inStock=1&${suffix}`);
+        await expect(page.getByText("По этим фильтрам ничего не найдено", { exact: true })).toBeVisible();
+        await expect(page.getByRole("group", { name: "Управление списком" })).toHaveCount(0);
+        await expect(page.getByText("0 товаров", { exact: true })).toHaveCount(0);
+        await page.getByRole("button", { name: "Сбросить фильтры", exact: true }).click();
+        await expect(page).toHaveURL(
+          (url) => !url.searchParams.has("inStock") && url.searchParams.get("q") === "несуществует",
+        );
+      });
       await page.goto(`/orders/${orderNumber}?${suffix}`);
       await page.getByRole("button", { name: "Повторить заказ", exact: true }).click();
       const repeat = page.getByRole("dialog", { name: "Повторить заказ" });
@@ -92,6 +126,8 @@ export function registerProductPhotoWalk() {
       checked += await loadedPhotos(page, names);
       await repeat.getByRole("button", { name: /Добавить в корзину|Принять изменения и добавить/ }).click();
       await expect(page).toHaveURL(/\/cart\?/);
+      await expect(repeat).toHaveCount(0);
+      await expect(page.locator("[data-product-name]").first()).toBeVisible();
       checked += await loadedPhotos(page, names);
       await page.goto(`/collections?${suffix}`);
       const materials = await buyer.request.get(`/api/materials/collections?${suffix}`);
@@ -124,6 +160,14 @@ export function registerProductPhotoWalk() {
     } finally {
       // Only this fixture buyer's temporary cart is cleared; educational orders remain.
       if (prepared) {
+        if (generatedOrder !== undefined) {
+          const order = await (await buyer.request.get(`/api/orders/${generatedOrder}?${suffix}`)).json();
+          const cancelled = await buyer.request.post(`/api/orders/${generatedOrder}/cancel?${suffix}`, {
+            data: { expectedVersion: order.version },
+            headers: { "Idempotency-Key": crypto.randomUUID() },
+          });
+          expect(cancelled.ok(), "Учебный заказ сохранён отменённым, запас возвращён").toBe(true);
+        }
         const cart = (await (await buyer.request.get(`/api/cart?${suffix}`)).json()) as {
           revision: number;
           lines: { variantId: string }[];
