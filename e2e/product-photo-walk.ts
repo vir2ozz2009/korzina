@@ -9,13 +9,13 @@ import { expect, test } from "./test";
 const shop = process.env.PHOTO_SHOP ?? "test2";
 const suffix = `shop=${shop}`;
 export function registerProductPhotoWalk() {
-  test("@home-cart BUG-035: покупатель и продавец — исходные фото без заглушек и ошибок загрузки", async ({
+  test("BUG-035: покупатель и продавец — исходные фото без заглушек и ошибок загрузки", async ({
     browser,
     baseURL,
   }) => {
     test.setTimeout(150_000);
     const remote = !baseURL?.startsWith("http://127.0.0.1");
-    test.skip(remote && !process.env.PHOTO_SHOP, "CI выполняет обход локально; Demo требует явных учебных сессий");
+    test.skip(remote && !process.env.PHOTO_SHOP, "Demo требует явных учебных сессий");
     if (remote) expect(new URL(baseURL ?? "").hostname).toBe("demo.korzina.app");
     if (
       remote &&
