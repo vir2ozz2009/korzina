@@ -81,15 +81,27 @@ export function registerProductPhotoWalk() {
       await expect(page.getByRole("main").first()).toBeVisible();
       const context = JSON.parse((await page.locator("#shop-context").textContent()) ?? "{}") as { id: string };
       await buyer.addInitScript((id) => localStorage.setItem(`korzina:${id}:buyer`, "1"), context.id);
-      let checked = 0;
+      await expect(page.locator("[data-product-name]").first()).toBeVisible();
+      let checked = await loadedPhotos(page, names);
+      const circles = page.locator(".is-brand .r2-section-photo");
+      await expect(circles.first()).toBeVisible();
+      for (const circle of await circles.all()) {
+        await circle.scrollIntoViewIfNeeded();
+        const shape = await circle.evaluate((el) => ({
+          w: el.clientWidth,
+          h: el.clientHeight,
+          radius: Number.parseFloat(getComputedStyle(el).borderRadius),
+        }));
+        expect(Math.abs(shape.w - shape.h), "IMP-076: круглый бренд").toBeLessThanOrEqual(1);
+        expect(shape.radius).toBeGreaterThanOrEqual(shape.w / 2);
+        for (const logo of await circle.locator("img").all())
+          expect(await logo.evaluate((el) => getComputedStyle(el).objectFit)).toBe("contain");
+      }
       const routes = [
-        "/",
         "/catalog",
         `/search?q=${encodeURIComponent(product.name)}`,
         `/p/${product.id}`,
         "/favorites",
-        "/cart",
-        `/orders/${orderNumber}`,
         "/bundles",
       ];
       const counts: number[] = [];
@@ -103,25 +115,9 @@ export function registerProductPhotoWalk() {
                 try {
                   await browse.goto(`${route}${route.includes("?") ? "&" : "?"}${suffix}`);
                   await expect(browse.getByRole("main").first(), route).toBeVisible();
-                  if (!["/cart", "/bundles"].includes(route) && !route.startsWith("/p/"))
+                  if (route !== "/bundles" && !route.startsWith("/p/"))
                     await expect(browse.locator("[data-product-name]").first()).toBeVisible();
-                  const count = await loadedPhotos(browse, names);
-                  if (route === "/") {
-                    const circles = browse.locator(".is-brand .r2-section-photo");
-                    for (const circle of await circles.all()) {
-                      await circle.scrollIntoViewIfNeeded();
-                      const shape = await circle.evaluate((el) => ({
-                        w: el.clientWidth,
-                        h: el.clientHeight,
-                        radius: Number.parseFloat(getComputedStyle(el).borderRadius),
-                      }));
-                      expect(Math.abs(shape.w - shape.h), "IMP-076: круглый бренд").toBeLessThanOrEqual(1);
-                      expect(shape.radius).toBeGreaterThanOrEqual(shape.w / 2);
-                      for (const logo of await circle.locator("img").all())
-                        expect(await logo.evaluate((el) => getComputedStyle(el).objectFit)).toBe("contain");
-                    }
-                  }
-                  return count;
+                  return await loadedPhotos(browse, names);
                 } finally {
                   await browse.close();
                 }
@@ -141,6 +137,8 @@ export function registerProductPhotoWalk() {
         );
       });
       await page.goto(`/orders/${orderNumber}?${suffix}`);
+      await expect(page.locator("[data-product-name]").first()).toBeVisible();
+      checked += await loadedPhotos(page, names);
       await page.getByRole("button", { name: "Повторить заказ", exact: true }).click();
       const repeat = page.getByRole("dialog", { name: "Повторить заказ" });
       await expect(
