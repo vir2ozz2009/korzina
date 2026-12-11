@@ -6,6 +6,7 @@ import { calculatePromo } from "./calculate";
 
 const buyer = { confirmed: false, completed: 0, exactUsed: false };
 const line = (variantId: string, priceMinor: number, props: Partial<CartLine> = {}): CartLine => ({
+  image: null,
   variantId,
   productId: variantId,
   name: variantId,

@@ -11,6 +11,7 @@ import { signIn, snapshot } from "../../testing/orders";
 import { catalogSql } from "../catalog/testing";
 
 export const milk: OrderLine = {
+  image: null,
   variantId: "sku-01",
   productId: "product-01",
   name: "Молоко",
@@ -20,6 +21,7 @@ export const milk: OrderLine = {
   totalMinor: 40_000,
 };
 export const curd: OrderLine = {
+  image: null,
   variantId: "sku-02",
   productId: "product-02",
   name: "Творог",

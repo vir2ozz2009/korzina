@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ImageOff, LayoutGrid } from "lucide-react";
 import { Header } from "../../../app/shell/Header";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { Button } from "../../../ui/Button";
+import { CollectionCard } from "../../../ui/CollectionCard";
 import { EmptyState } from "../../../ui/EmptyState";
-import { Img } from "../../../ui/Img";
-import { useCollections } from "../../materials";
+import { SectionPhoto } from "../../../ui/SectionPhoto";
+import { materialVisual, useCollections } from "../../materials";
 import { useProductList } from "../list-api";
 import { CatalogTabs } from "./CatalogTabs";
 
@@ -20,7 +20,8 @@ export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" 
       ? (collections.data?.pages.flatMap((p) => p.items) ?? []).map((m) => ({
           id: m.id,
           name: m.title,
-          image: m.photo,
+          image: null,
+          material: materialVisual(m),
           href: `/collections/${encodeURIComponent(m.id)}`,
         }))
       : tab === "/brands"
@@ -65,17 +66,14 @@ export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" 
                       to={c.href}
                       search={(p) => ({ shop: p.shop })}
                     >
-                      <span className="r2-section-photo">
-                        <Img
-                          src={c.image?.src}
-                          srcSet={c.image?.srcSet}
-                          alt=""
-                          className="size-full"
-                          imageClassName={tab === "/brands" ? "object-contain size-full" : "object-cover size-full"}
-                          fallback={c.id === "all" ? <LayoutGrid size={40} /> : <ImageOff size={32} />}
-                        />
-                      </span>
-                      <span>{c.name}</span>
+                      {"material" in c ? (
+                        <CollectionCard material={c.material} />
+                      ) : (
+                        <>
+                          <SectionPhoto image={c.image} brand={tab === "/brands"} all={c.id === "all"} />
+                          <span>{c.name}</span>
+                        </>
+                      )}
                     </Link>
                   ))}
                 </div>

@@ -5,7 +5,7 @@ import { SkeletonBlock } from "./SkeletonBlock";
 export interface ProductRowProps extends PriceProps {
   name: string;
   unit: string;
-  image?: ProductImageValue;
+  image: ProductImageValue | null;
   quantity: number;
   max?: number;
   minQuantity?: number;

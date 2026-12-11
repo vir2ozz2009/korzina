@@ -4,6 +4,7 @@ import type { Cart, CartLine } from "../../../src/shared/contracts/cart";
 import { calculateCashback } from "./calculate";
 
 const line = (variantId: string, priceMinor: number, quantity = 1): CartLine => ({
+  image: null,
   variantId,
   productId: variantId,
   name: variantId,

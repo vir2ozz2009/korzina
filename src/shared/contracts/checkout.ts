@@ -46,7 +46,7 @@ type PurchaseLine = Pick<CartLine, "variantId" | "productId" | "name" | "unit" |
   promoSavingsMinor?: number;
   undiscountedQuantity?: number;
   oldPriceMinor?: CartLine["oldPriceMinor"];
-  image?: CartLine["image"];
+  image: CartLine["image"];
 };
 export type PurchaseQuote = {
   regular?: boolean;

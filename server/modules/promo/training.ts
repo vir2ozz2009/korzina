@@ -40,6 +40,7 @@ export function seedPromoTraining(storage: DurableObjectStorage, now = Date.now(
         lines: [
           {
             variantId: "sku-01",
+            image: null,
             productId: "product-01",
             name: "Учебный товар",
             unit: "500 г",

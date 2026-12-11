@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { paymentImageLimit } from "../../../../shared/contracts/seller-payments";
 import { Button } from "../../../../ui/Button";
 import { Input } from "../../../../ui/Input";
+import { imageSource } from "../../../../ui/product-image";
 import { useUpload } from "../../../media";
 import { sellerSessionHeaders } from "../../api";
 
@@ -43,7 +44,7 @@ export function SettingsImage({
         onProgress: setProgress,
         onPrepared: () => {},
       });
-      if (result.image && !request.signal.aborted) change({ id: result.id, src: result.image.src });
+      if (result.image && !request.signal.aborted) change({ id: result.id, src: imageSource(result.image).src });
     } catch (error) {
       if (!request.signal.aborted) setError(error instanceof Error ? error.message : "Не удалось загрузить файл");
     }

@@ -1,16 +1,11 @@
-export function BrandTile({ name, logo, href }: { name: string; logo?: string; href?: string }) {
+import type { ProductImageValue } from "./product-image";
+import { SectionPhoto } from "./SectionPhoto";
+export function BrandTile({ name, image, href }: { name: string; image: ProductImageValue | null; href?: string }) {
   const Tile = href ? "a" : "div";
   return (
-    <Tile
-      href={href}
-      className="flex h-28 w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-lg bg-card p-3"
-    >
-      {logo ? (
-        <img src={logo} alt="" loading="lazy" className="h-11 w-full object-contain" />
-      ) : (
-        <span className="flex h-11 items-center text-title-2 text-muted-foreground">{name.slice(0, 1)}</span>
-      )}
-      <span className="text-center text-small font-medium">{name}</span>
+    <Tile href={href} className="is-brand r2-section-tile w-18 shrink-0">
+      <SectionPhoto image={image} brand />
+      <span>{name}</span>
     </Tile>
   );
 }

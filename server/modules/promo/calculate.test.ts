@@ -14,6 +14,7 @@ const defaults: PromoTerms = {
 };
 const buyer: Buyer = { confirmed: false, completed: 0, exactUsed: false };
 const line = (variantId: string, priceMinor: number, props: Partial<CartLine> = {}): CartLine => ({
+  image: null,
   variantId,
   productId: variantId,
   name: variantId,

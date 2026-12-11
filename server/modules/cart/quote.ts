@@ -82,7 +82,7 @@ export function reconcileQuote(revision: number, currency: string, lines: CartLi
         ...saved?.review,
         beforeMinor:
           saved?.review?.beforeMinor ??
-          cartTotals(saved?.lines.map((line) => ({ ...line, stock: null })) ?? lines).totalMinor,
+          cartTotals(saved?.lines.map((line) => ({ ...line, stock: null, image: null })) ?? lines).totalMinor,
         changes: [...issues.values()],
       }
     : saved?.review;

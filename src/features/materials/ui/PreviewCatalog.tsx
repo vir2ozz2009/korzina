@@ -34,7 +34,7 @@ export function previewTiles(
         variants: selected.multiple ? { label: selected.unit, open: () => open(p.id) } : undefined,
         from: selected.from,
         stock: variant.stock,
-        image: resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? "") ?? undefined,
+        image: resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? ""),
         amountMinor: variant.priceMinor,
         oldMinor: variant.oldPriceMinor ?? undefined,
         currency: data.offers.currency,

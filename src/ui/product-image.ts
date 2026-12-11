@@ -14,7 +14,7 @@ export interface ProductImageSource extends ImageSource {
 }
 export type ProductImageValue = string | ProductImageSource;
 
-export function imageSource(image?: ProductImageValue): ProductImageSource {
+export function imageSource(image?: ProductImageValue | null): ProductImageSource {
   return typeof image === "string" ? { src: image } : (image ?? { src: "" });
 }
 

@@ -13,10 +13,10 @@ export function materialProducts(storage: DurableObjectStorage, shopId: string, 
       JSON.stringify(ids),
     )
     .toArray();
-  return rows.map((row) => ({
+  return rows.map(({ photo, ...row }) => ({
     ...row,
     available: !!row.available,
-    photoId: row.photo ? (JSON.parse(row.photo) as { id: string }).id : null,
-    photo: documentImage(row.photo, shopId, origin),
+    photoId: photo ? (JSON.parse(photo) as { id: string }).id : null,
+    image: documentImage(photo, shopId, origin),
   }));
 }

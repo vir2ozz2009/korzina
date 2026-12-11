@@ -37,7 +37,7 @@ export type SellerWorkday = {
 };
 type SellerPackingOrder = { number: number; name: string | null; quantity: number; window?: string };
 export type SellerPackingRow = {
-  image?: CatalogImage | null;
+  image: CatalogImage | null;
   productId: string;
   variantId: string;
   name: string;

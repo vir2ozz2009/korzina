@@ -60,8 +60,8 @@ export function useMaterialEditor({
   const dirty = JSON.stringify(draft) !== JSON.stringify(original.current);
   const busy = command.locked || upload.isPending || previewing;
   const autoPhoto =
-    draft.products.flatMap((id) => products.data?.filter((p) => p.id === id && p.available && p.photo) ?? [])[0]
-      ?.photo ?? null;
+    draft.products.flatMap((id) => products.data?.filter((p) => p.id === id && p.available && p.image) ?? [])[0]
+      ?.image ?? null;
   const displayedPhoto = draft.photoId ? photo : kind === "collections" ? autoPhoto : null;
   function patch(input: Partial<MaterialDraft>) {
     setError("");
@@ -81,7 +81,7 @@ export function useMaterialEditor({
         id: p.id,
         title: p.name,
         photoId: p.photoId,
-        photo: p.photo,
+        photo: p.image,
         status: p.available ? "Показывается" : "Не показывается: товар нельзя купить",
       });
     } catch (e) {

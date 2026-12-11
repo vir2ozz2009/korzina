@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import type { AddToCartProps } from "./AddToCart";
 import { Price, type PriceProps } from "./Price";
 import { ProductImage } from "./ProductImage";
-import { imageSource, type ProductImageValue } from "./product-image";
+import type { ProductImageValue } from "./product-image";
 import { RatingStar } from "./RatingStar";
 import { TileCounter } from "./TileCounter";
 export interface ProductTileProps extends PriceProps {
   name: string;
   unit: string;
-  image?: ProductImageValue;
+  image: ProductImageValue | null;
   href: string;
   onOpen?: () => void;
   cart: AddToCartProps;
@@ -66,11 +66,11 @@ export function ProductTile({
     }
   };
   return (
-    <article className="t145-tile">
+    <article data-product-name={name} className="t145-tile">
       <div className="t145-photo">
         <a href={href} onClick={open} aria-label={name} className={unavailable ? "t145-faded" : ""}>
           <ProductImage
-            {...imageSource(image)}
+            image={image}
             alt={name}
             shape="square"
             fit="cover"

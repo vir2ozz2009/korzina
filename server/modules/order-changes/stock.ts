@@ -3,7 +3,8 @@ import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
 import { multiplyMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
-import { catalogImage } from "../catalog/images";
+import { documentImage } from "../catalog/images";
+import { mediaJsonSql } from "../catalog/queries";
 import { pauseUntil } from "../catalog/sale-pause";
 
 type Shop = ShopEnv["Bindings"];
@@ -14,7 +15,7 @@ type OfferRow = {
   unit: string;
   priceMinor: number;
   stock: number | null;
-  photoId: string | null;
+  photo: string | null;
 };
 
 export function replacementOffers(env: Shop, ids: string[], ordinary = false) {
@@ -22,7 +23,9 @@ export function replacementOffers(env: Shop, ids: string[], ordinary = false) {
   const rows = env.storage.sql
     .exec<OfferRow>(
       `SELECT v.id AS variantId,p.id AS productId,p.name,v.name AS unit,${ordinary ? "COALESCE(v.old_price_minor,v.price_minor)" : "v.price_minor"} AS priceMinor,v.stock,
-        COALESCE(v.photo_id,(SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY position LIMIT 1)) AS photoId
+        (SELECT ${mediaJsonSql} FROM product_photos pp JOIN media m ON m.id=pp.media_id
+         WHERE pp.product_id=p.id AND m.ready=1 AND m.status='attached'
+         ORDER BY (pp.media_id=v.photo_id) DESC,pp.position LIMIT 1) AS photo
      FROM variants v JOIN products p ON p.id=v.product_id
      WHERE v.id IN (SELECT value FROM json_each(?)) AND v.visible=1
        AND v.product_available=1 AND v.product_paused=0 AND v.sale_pause IS NULL`,
@@ -35,8 +38,8 @@ export function replacementOffers(env: Shop, ids: string[], ordinary = false) {
 export function replacementLine(env: Shop, offer: OfferRow | undefined, quantity: number, lineId?: string): OrderLine {
   if (!offer || (offer.stock !== null && offer.stock < quantity))
     throw new ApiError("STOCK_CHANGED", "Этого количества больше нет", { available: offer?.stock ?? 0 });
-  const { photoId, stock: _stock, ...line } = offer;
-  const image = photoId ? catalogImage(photoId, env.shop.id, env.media.MEDIA_PUBLIC_URL) : undefined;
+  const { photo, stock: _stock, ...line } = offer;
+  const image = documentImage(photo, env.shop.id, env.media.MEDIA_PUBLIC_URL);
   return { ...line, lineId, quantity, totalMinor: multiplyMinor(line.priceMinor, quantity), image };
 }
 

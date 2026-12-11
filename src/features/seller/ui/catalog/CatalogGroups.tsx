@@ -9,6 +9,7 @@ import { CategoryPhoto } from "../../../../ui/CategoryPhoto";
 import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
 import { ListItem } from "../../../../ui/ListItem";
+import { ProductImage } from "../../../../ui/ProductImage";
 import { imageSource, type ProductImageValue } from "../../../../ui/product-image";
 import { useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
@@ -74,7 +75,7 @@ export function CatalogGroups({
                       category ? (
                         <GroupThumb name={row.name} image={image ?? undefined} />
                       ) : (
-                        <Avatar name={row.name} src={image?.src} />
+                        <ProductImage image={image} alt={row.name} className="size-8 rounded-pill!" />
                       )
                     }
                     onClick={() =>

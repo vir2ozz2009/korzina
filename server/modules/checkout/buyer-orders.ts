@@ -13,13 +13,12 @@ import { revisionResponse } from "../../revisions";
 import type { ShopEnv } from "../../shop/env";
 import { sessions } from "../../shop/schema";
 import { readCustomerWith } from "../auth/service";
-import { decodeCashbackJson } from "../cashback/encoding";
 import { currentCashbackSnapshot } from "../cashback/state";
 import { buyerCompositionAccess, compositionFloor } from "../order-changes/buyer-plan";
 import { orderComposition, orderTimeChange } from "../order-changes/state";
 import { expectedCashbackReturn } from "../seller-orders/refunds";
 import { openOrderRefund } from "./order-refund";
-import type { ReservedOrder } from "./order-reservation";
+import { orderSnapshot } from "./order-snapshot";
 import { orderBalance, orderFinance, orderWorkflow } from "./order-workflow";
 import { buyerOrderRevisions } from "./schema";
 import { defaultTopUp } from "./top-up-proof";
@@ -53,7 +52,7 @@ export function buyerOrderRow(storage: DurableObjectStorage, customer: string, n
 }
 
 export function unpackOrder(row: Pick<OrderRow, "snapshot">) {
-  return decodeCashbackJson<ReservedOrder>(row.snapshot);
+  return orderSnapshot(row.snapshot);
 }
 
 export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): BuyerOrder {

@@ -49,7 +49,7 @@ export function MediaUploadItem({
           disabled={saving}
         />
       ) : (
-        file.image && <ProductImage {...file.image} alt={name} shape="tile" fit="contain" className="w-full" />
+        file.image && <ProductImage image={file.image} alt={name} shape="tile" fit="contain" className="w-full" />
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant={cropPhoto ? "primary" : "secondary"} loading={saving} onClick={() => void save()}>

@@ -8,6 +8,7 @@ export const snapshot: OrderSnapshot = {
   currency: "VND",
   lines: [
     {
+      image: null,
       variantId: "sku-01",
       productId: "product-01",
       name: "Томаты",

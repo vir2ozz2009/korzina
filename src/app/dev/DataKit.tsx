@@ -131,8 +131,15 @@ export function DataKit({ notify }: { notify: (message: string) => void }) {
         <StatTile label="Новые" count={3} onClick={() => notify("Заказы дня")} />
         <WindowProducts
           rows={[
-            { productId: "croissant", variantId: "one", name: "Круассан", variant: "классический", quantity: 12 },
-            { productId: "milk", variantId: "one", name: "Молоко", variant: "1 л", quantity: 3 },
+            {
+              image: null,
+              productId: "croissant",
+              variantId: "one",
+              name: "Круассан",
+              variant: "классический",
+              quantity: 12,
+            },
+            { image: null, productId: "milk", variantId: "one", name: "Молоко", variant: "1 л", quantity: 3 },
           ]}
         />
         <RevenueBars

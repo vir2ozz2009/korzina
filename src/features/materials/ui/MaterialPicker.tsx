@@ -7,6 +7,7 @@ import { Checkbox } from "../../../ui/Checkbox";
 import { Input } from "../../../ui/Input";
 import { ListItem } from "../../../ui/ListItem";
 import { photoThumb } from "../../../ui/material-classes";
+import { ProductImage } from "../../../ui/ProductImage";
 import { Sheet } from "../../../ui/Sheet";
 import { resolveDocumentImage } from "../../catalog";
 import { useCatalogProducts } from "../../seller";
@@ -45,9 +46,9 @@ export function ProductPicker({
             .map((p) => (
               <div key={p.id} className="flex items-center gap-2">
                 {p.image && (
-                  <img
+                  <ProductImage
                     className={photoThumb}
-                    src={resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? "")?.src}
+                    image={resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? "")}
                     alt=""
                   />
                 )}

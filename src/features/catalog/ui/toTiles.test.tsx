@@ -39,6 +39,7 @@ it("Т-04/06/11: показанная фасовка даёт собственн
   };
   const change = vi.fn();
   const line = {
+    image: null,
     variantId: "large",
     productId: "tomato",
     quantity: 2,

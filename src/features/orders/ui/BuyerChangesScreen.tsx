@@ -14,7 +14,6 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductImage } from "../../../ui/ProductImage";
-import { imageSource } from "../../../ui/product-image";
 import { StickyFooter } from "../../../ui/StickyFooter";
 import { BuyerChangeSummary, ChangeAmount, ChangeTotals, useAnswerComposition } from "../../order-changes";
 import { useBuyerOrder } from "../api";
@@ -151,7 +150,7 @@ function ChangeProduct({ line, currency, before }: { line: OrderLine; currency: 
     >
       <span className="text-small">{before ? "Было" : "Предлагаем"}</span>
       <div className={before ? "opacity-55 grayscale" : undefined}>
-        <ProductImage {...imageSource(line.image ?? undefined)} alt="" className="w-full" priority />
+        <ProductImage image={line.image} alt="" className="w-full" priority />
       </div>
       <span className={before ? "break-words text-label line-through" : "break-words text-label"}>{line.name}</span>
       <span className="text-small">

@@ -67,6 +67,7 @@ it("prices the recipient's personal discount and leaves another buyer's cart unc
     const { pricePromoCart } = await import("../promo/cart");
     const { cartTotals } = await import("../../../src/shared/cart-totals");
     const line = {
+      image: null,
       variantId: "x",
       productId: "x",
       name: "x",
@@ -115,6 +116,7 @@ it("treats another customer's personal code like an unknown code", async () => {
       currency: "VND",
       ...cartTotals([
         {
+          image: null,
           variantId: "x",
           productId: "x",
           name: "x",

@@ -7,6 +7,7 @@ import { priceOptions } from "./group-offer";
 
 vi.mock("./group-offer", { spy: true });
 const row = (variantId: string, quantity: number, priceMinor = 100): CartLine => ({
+  image: null,
   variantId,
   productId: variantId,
   name: variantId,

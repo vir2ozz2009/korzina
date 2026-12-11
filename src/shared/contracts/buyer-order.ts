@@ -67,6 +67,7 @@ export type ActiveOrders =
   | { rev: string; unchanged: true };
 export type BuyerOrdersPage = { orders: OrderSummary[]; cursor?: string };
 type RepeatLine = {
+  image: Cart["lines"][number]["image"];
   variantId: string;
   name: string;
   unit: string;

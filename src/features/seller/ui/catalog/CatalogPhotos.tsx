@@ -5,6 +5,7 @@ import type { SellerPhotoInput } from "../../../../shared/contracts/seller-catal
 import { Button } from "../../../../ui/Button";
 import { PhotoPicker } from "../../../../ui/PhotoPicker";
 import type { PhotoPickerItem } from "../../../../ui/photo-picker";
+import { imageSource } from "../../../../ui/product-image";
 import { Sheet } from "../../../../ui/Sheet";
 import { PhotoCropEditor, useMediaUploads } from "../../../media";
 import { sellerSessionHeaders } from "../../api";
@@ -24,7 +25,15 @@ export function useCatalogPhotos(store: string, initial: Existing[], limit = 12)
     if (upload) return [upload];
     const image = source.get(id);
     return image
-      ? [{ id, kind: "image", name: index === 0 ? "Обложка" : `Фото ${index + 1}`, src: image.src, status: "ready" }]
+      ? [
+          {
+            id,
+            kind: "image",
+            name: index === 0 ? "Обложка" : `Фото ${index + 1}`,
+            src: imageSource(image).src,
+            status: "ready",
+          },
+        ]
       : [];
   });
   const active = items.find((item) => item.id === selected);

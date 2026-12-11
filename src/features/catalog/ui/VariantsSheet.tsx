@@ -53,6 +53,7 @@ export function VariantsSheet({ id, onClose }: { id: string; onClose?: () => voi
                         cart.change(
                           {
                             variantId: variant.id,
+                            image: data.images.find((image) => image.id === variant.photoId) ?? data.images[0] ?? null,
                             productId: data.id,
                             name: data.name,
                             unit: variant.name,

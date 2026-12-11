@@ -37,6 +37,17 @@ export function inspectSource({ path, content }: SourceFile) {
   )
     errors.push(`${path}: стили должны быть Tailwind-классами на токенах`);
   const report = (message: string) => errors.push(`${path}: ${message}`);
+  // BUG-035: render complete photo values through shared components. Uploads and
+  // document adapters have different contracts; this guard concerns screen JSX.
+  if (path.startsWith("src/features/") && path.endsWith(".tsx") && !path.endsWith(".test.tsx")) {
+    if (
+      /<Img\b[^>]*\{\.\.\.[^}]*\.(?:photo|image)\b/.test(content) ||
+      /\bimage\s*(?:\?\.|\.)\s*(?:src|srcSet)\b|\bphoto\s*\?*\.\s*original\b/.test(content) ||
+      /\b(?:src|srcSet|logo)\s*=\s*\{[^}]*\.(?:image|photo)\b/.test(content) ||
+      /\bimage\s*[:=]\s*\{?\s*\w+\.photo\b/.test(content)
+    )
+      report("BUG-035 · передайте целое фото общему компоненту; материал преобразуйте через materialVisual");
+  }
   if (
     (path === "cloudflare.config.ts" || path.startsWith("server/")) &&
     [...content.matchAll(/PLATFORM_BOT_\w*/gu)].some(

@@ -48,7 +48,7 @@ export function toTiles({
           ? ratingNumber(product.rating.average)
           : undefined,
       name: product.name,
-      image: product.image ?? undefined,
+      image: product.image,
       href: `/p/${encodeURIComponent(product.id)}${search.size ? `?${search}` : ""}`,
       unit: variant.name,
       quantityKey: variant.id,
@@ -72,6 +72,7 @@ export function toTiles({
           cart.change(
             {
               variantId: variant.id,
+              image: product.image,
               productId: product.id,
               name: product.name,
               unit: variant.name,

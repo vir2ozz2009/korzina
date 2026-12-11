@@ -5,7 +5,8 @@ import type { MaterialKind } from "../../../shared/contracts/materials";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { IconButton } from "../../../ui/IconButton";
-import { materialRow, photoThumb } from "../../../ui/material-classes";
+import { MaterialThumb } from "../../../ui/MaterialThumb";
+import { materialRow } from "../../../ui/material-classes";
 import { StatusPill } from "../../../ui/StatusPill";
 import { HomeRailToggle } from "../../seller";
 import { useMaterialCommand } from "../command";
@@ -95,7 +96,7 @@ export function MaterialList({
                   onClick={() => open(m.id)}
                 >
                   {m.photo ? (
-                    <img className={photoThumb} src={visual(m).photo} alt="" />
+                    <MaterialThumb material={visual(m)} />
                   ) : (
                     <span className="photo-thumb grid place-items-center">
                       <Image size={18} />

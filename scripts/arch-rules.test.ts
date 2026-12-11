@@ -25,6 +25,10 @@ describe("архитектурные ограничения", () => {
     [feature, "const major = value / 100;"],
     [feature, "const minor = 100 * value;"],
     [feature, "const formatted = value.toFixed(2);"],
+    [feature, "<img src={row.image?.src} />"],
+    [feature, "<PromoPhoto src={price.image.src} />"],
+    [feature, "<Img {...row.photo} />; const image = row.photo;"],
+    [feature, "const src = photo.original.src;"],
     ["scripts/long.ts", "const x = 1;\n".repeat(251)],
   ])("отклоняет нарушение в %s: %s", (path, content) => {
     expect(inspectSource({ path, content }).errors).not.toHaveLength(0);
@@ -52,6 +56,8 @@ describe("архитектурные ограничения", () => {
     [feature, "import { X } from '../../catalog/index.ts'"],
     [feature, "import { x } from '../model'"],
     [feature, "import { x } from '@/shared/money'"],
+    [feature, "<ProductRow image={line.image} />"],
+    [feature, "<CollectionCard material={materialVisual(material)} />"],
     ["src/shared/money.ts", "const minor = value * 100;"],
     ["src/shared/theme-presets.ts", 'const color = "#ffffff";'],
     ["src/styles/main.css", "@import 'tailwindcss';"],

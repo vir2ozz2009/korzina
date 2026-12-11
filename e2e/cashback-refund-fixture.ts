@@ -36,6 +36,7 @@ export async function cashbackRefundFixture(page: Page, bonusOnly = false) {
     balance: { paidMinor: bonusOnly ? 0 : 80000, outstandingMinor: 0, debtMinor: 0, refundMinor: 0 },
     lines: [
       {
+        image: null,
         variantId: "milk",
         productId: "milk",
         name: "Молоко",
@@ -47,6 +48,7 @@ export async function cashbackRefundFixture(page: Page, bonusOnly = false) {
       ...(!bonusOnly
         ? [
             {
+              image: null,
               variantId: "bread",
               productId: "bread",
               name: "Хлеб",

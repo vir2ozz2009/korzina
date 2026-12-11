@@ -27,13 +27,23 @@ function inspect(env: Shop, customer: string, number: number) {
   );
   const available = new Map(offered.filter((line) => line.available).map((line) => [line.variantId, line]));
   const next = new Map(cart.lines.map((line) => [line.variantId, line]));
-  const candidates = lines.map(({ variantId, name, unit, quantity: requested, priceMinor: previousMinor }) => {
+  const photos = new Map(offered.map((line) => [line.variantId, line.image]));
+  const candidates = lines.map(({ variantId, name, unit, image, quantity: requested, priceMinor: previousMinor }) => {
     const offer = available.get(variantId);
     const before = next.get(variantId)?.quantity ?? 0;
     const canAdd = offer && (next.has(variantId) || next.size < 50);
     const quantity = canAdd ? Math.min(requested, Math.max(0, (offer.stock ?? 999) - before)) : 0;
     if (offer && quantity > 0) next.set(variantId, { ...offer, quantity: before + quantity });
-    return { variantId, name, unit, requested, quantity, previousMinor, priceMinor: offer?.priceMinor ?? null };
+    return {
+      variantId,
+      name,
+      unit,
+      image: photos.get(variantId) ?? image ?? null,
+      requested,
+      quantity,
+      previousMinor,
+      priceMinor: offer?.priceMinor ?? null,
+    };
   });
   const preview: RepeatPreview = {
     lines: candidates,

@@ -125,7 +125,7 @@ export function OfferTile({ offer, currency, onClick }: { offer: PromoOffer; cur
   );
 }
 
-export function PromoPhoto(props: Pick<ComponentProps<typeof ProductImage>, "src"> & { className?: string }) {
+export function PromoPhoto(props: Pick<ComponentProps<typeof ProductImage>, "image"> & { className?: string }) {
   return <ProductImage {...props} alt="" fallback={<ImageOff size={28} aria-hidden="true" />} />;
 }
 
@@ -139,9 +139,9 @@ export function PromoPriceTile({
   onClick: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className={promoTile}>
+    <button type="button" onClick={onClick} className={promoTile} data-product-name={price.productName}>
       <span className="flex items-start gap-3">
-        <PromoPhoto src={price.image?.src} className="w-16 shrink-0" />
+        <PromoPhoto image={price.image} className="w-16 shrink-0" />
         <span className="min-w-0 space-y-1">
           <span className="block wrap-anywhere text-label">{price.productName}</span>
           {price.variantName && (

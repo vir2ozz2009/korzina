@@ -43,7 +43,7 @@ export function cashbackExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
   const lines = selected.flatMap(({ variantId, quantity }) => {
     const row = catalog.find((item) => item.variantId === variantId);
     if (!row) return [];
-    return [{ ...row, quantity: Math.min(quantity, row.stock ?? 999), available: true }];
+    return [{ ...row, image: null, quantity: Math.min(quantity, row.stock ?? 999), available: true }];
   });
   const cart: Cart = { revision: 0, currency, ...cartTotals(lines) };
   // This context explicitly skips receiving/cart lookups and excludes personal offers.

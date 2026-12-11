@@ -8,7 +8,8 @@ import { telegramApi } from "../../auth/telegram-api";
 import { digest } from "../../middleware/idempotency";
 import { staffBot, staffBotToken } from "../../platform/team/bot";
 import type { ShopEnv } from "../../shop/env";
-import { catalogImage } from "../catalog/images";
+import { documentImage } from "../catalog/images";
+import { mediaJsonSql } from "../catalog/queries";
 import { scheduleBroadcasts } from "./dispatch";
 import { snapshotMessage, telegramBroadcast } from "./message";
 import {
@@ -57,10 +58,10 @@ export const broadcastRoutes = new Hono<BroadcastEnv>()
     const query = (c.req.query("query") ?? "").slice(0, 100);
     const productId = (c.req.query("id") ?? "").slice(0, 120);
     const products = c.env.storage.sql
-      .exec<{ id: string; name: string; detail: string; photoId: string | null }>(
+      .exec<{ id: string; name: string; detail: string; photo: string | null }>(
         `SELECT p.id,p.name,
       COALESCE((SELECT name FROM variants WHERE product_id=p.id AND visible=1 ORDER BY position,id LIMIT 1),'') || CASE WHEN EXISTS(SELECT 1 FROM variants v WHERE v.product_id=p.id AND v.visible=1 AND (v.stock IS NULL OR v.stock>0)) THEN '' ELSE ' · Нет в наличии' END AS detail,
-      (SELECT media_id FROM product_photos WHERE product_id=p.id ORDER BY position LIMIT 1) AS photoId
+      (SELECT ${mediaJsonSql} FROM product_photos pp JOIN media m ON m.id=pp.media_id WHERE pp.product_id=p.id AND m.ready=1 AND m.status='attached' ORDER BY pp.position LIMIT 1) AS photo
       FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
       WHERE p.published=1 AND p.visible=1 AND c.visible=1 AND (b.id IS NULL OR b.visible=1)
       AND EXISTS(SELECT 1 FROM variants v WHERE v.product_id=p.id AND v.visible=1)
@@ -72,9 +73,9 @@ export const broadcastRoutes = new Hono<BroadcastEnv>()
       )
       .toArray();
     return c.json({
-      products: products.map(({ photoId, ...p }) => ({
+      products: products.map(({ photo, ...p }) => ({
         ...p,
-        photo: catalogImage(photoId, c.env.shop.id, c.env.media.MEDIA_PUBLIC_URL)?.src ?? null,
+        image: documentImage(photo, c.env.shop.id, c.env.media.MEDIA_PUBLIC_URL),
       })),
     });
   })

@@ -60,7 +60,7 @@ export function PurchaseTotals({
             <ProductRow
               key={line.variantId}
               {...line}
-              image={line.image ?? undefined}
+              image={line.image}
               amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, adjustments)}
               oldMinor={
                 line.oldPriceMinor

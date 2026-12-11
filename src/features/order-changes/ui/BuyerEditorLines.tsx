@@ -44,7 +44,7 @@ export function BuyerEditorLines({
               <ProductRow
                 name={line.name}
                 unit={`${line.unit} · ${formatMinor(actual.priceMinor, base.currency)} / шт.`}
-                image={line.image ?? undefined}
+                image={line.image}
                 quantity={line.quantity}
                 max={999}
                 minQuantity={

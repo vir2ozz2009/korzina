@@ -25,6 +25,7 @@ it("плитка предлагает минимум только доступн
     [first, second],
     [
       {
+        image: null,
         variantId: "two",
         productId: "p",
         name: "Томаты",
@@ -42,6 +43,7 @@ it("плитка предлагает минимум только доступн
     [first, second],
     [
       {
+        image: null,
         variantId: "two",
         productId: "p",
         name: "Томаты",

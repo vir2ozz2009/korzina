@@ -10,12 +10,12 @@ import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
 import { acceptsCheckout, type ShopEnv } from "../../shop/env";
 import { removeOrderedLines } from "../cart/service";
-import { decodeCashbackJson, encodeCashbackJson } from "../cashback/encoding";
+import { encodeCashbackJson } from "../cashback/encoding";
 import { reserveCashback } from "../cashback/ledger";
 import { reserveTime } from "../fulfillment/availability";
 import { consumePromotion } from "../promo/cart";
 import { regularPurchase } from "../regular-orders/service";
-import type { ReservedOrder } from "./order-reservation";
+import { orderSnapshot } from "./order-snapshot";
 import { paymentOptions, selectedPayment } from "./payment-settings";
 import { loadQuote, purchaseDraft } from "./quote";
 import { quoteTerms } from "./quote-terms";
@@ -211,6 +211,6 @@ export function readOrder(storage: DurableObjectStorage, subject: string, number
     reservedStock: _stock,
     customerNameKey: _nameKey,
     ...order
-  } = decodeCashbackJson<ReservedOrder>(row.snapshot);
+  } = orderSnapshot(row.snapshot);
   return { ...order, number, receiptAttached: !!row.proof_media_id, paymentState: row.payment_status };
 }

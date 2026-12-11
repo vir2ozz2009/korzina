@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Img } from "./Img";
-import { imagePosition, type ProductImageSource } from "./product-image";
+import { imagePosition, imageSource, type ProductImageValue } from "./product-image";
 
-export interface ProductImageProps extends Partial<ProductImageSource> {
+export interface ProductImageProps {
+  image: ProductImageValue | null;
   alt: string;
   sizes?: string;
   shape?: "square" | "tile";
@@ -13,10 +14,7 @@ export interface ProductImageProps extends Partial<ProductImageSource> {
   priority?: boolean;
 }
 export function ProductImage({
-  src,
-  srcSet,
-  edgeColor,
-  cropPosition,
+  image,
   alt,
   sizes,
   shape = "square",
@@ -26,6 +24,7 @@ export function ProductImage({
   fit = "cover",
   priority,
 }: ProductImageProps) {
+  const { src, srcSet, edgeColor, cropPosition } = imageSource(image);
   const photoStyle = {
     "--photo-edge": fit === "contain" ? edgeColor : undefined,
     "--photo-position": imagePosition(cropPosition),
@@ -33,6 +32,7 @@ export function ProductImage({
   return (
     <span
       data-product-photo
+      data-photo-source={src || undefined}
       style={photoStyle}
       className={`relative flex self-start items-center justify-center overflow-hidden bg-[var(--photo-edge,var(--card))] ${shape === "tile" ? "aspect-[179/142]" : "aspect-square"} ${radius === "xl" ? "rounded-xl" : "rounded-md"} ${className}`}
     >

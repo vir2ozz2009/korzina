@@ -27,7 +27,7 @@ function product(id: string, name: string, variant: string, quantity: number, im
     orders: [{ number: 1042, name: "Алексей", quantity }],
     ...(image
       ? { image: { src: asset + image, srcSet: `${asset + image} 800w`, original: { src: asset + image } } }
-      : {}),
+      : { image: null }),
   };
 }
 const cro = (q: number) => product("cro", "Круассан", "классический", q, photo.cro),

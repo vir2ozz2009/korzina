@@ -51,6 +51,7 @@ export function RepeatSheet({ number, currency, close }: { number: number; curre
           <ProductRow
             key={line.variantId}
             name={line.name}
+            image={line.image}
             unit={line.unit}
             currency={currency}
             amountMinor={line.priceMinor ?? line.previousMinor}

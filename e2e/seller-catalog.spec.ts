@@ -1,8 +1,10 @@
 import { registerCategoryHomeTests } from "./category-home";
 import { checkCategorySettings } from "./category-recheck";
+import { registerProductPhotoWalk } from "./product-photo-walk";
 import { registerSellerProductOrderTests } from "./seller-product-order";
 import { type BrowserContext, expect, test } from "./test";
 
+registerProductPhotoWalk();
 registerCategoryHomeTests();
 registerSellerProductOrderTests();
 

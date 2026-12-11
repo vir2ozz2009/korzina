@@ -185,7 +185,7 @@ export function OrderScreen() {
                   <ProductRow
                     name={line.name}
                     unit={line.unit}
-                    image={line.image ?? undefined}
+                    image={line.image}
                     quantity={line.quantity}
                     amountMinor={beforeRegularDiscount(line.totalMinor, line.variantId, order.adjustments)}
                     currency={order.currency}
