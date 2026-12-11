@@ -82,10 +82,7 @@ export function priceCart(
   if (!source.cashback && state.saved && (selection.mode === "spend" || selection.withoutDiscounts))
     return {
       ...priced,
-      review: priced.review ?? {
-        beforeMinor: JSON.parse(state.saved.accepted || "{}").totalMinor ?? priced.totalMinor,
-        changes: [],
-      },
+      cashbackUnavailable: true,
     };
   if (!source.cashback || !subject.startsWith("telegram:") || !cart.currency || !state.program?.published)
     return priced;
@@ -115,6 +112,7 @@ export function priceCart(
   const result: Cart = {
     ...priced,
     cashback,
+    cashbackUnavailable: !active && (spend || selection.withoutDiscounts),
     totalMinor: priced.totalMinor - cashback.spendMinor,
     lines: priced.lines.map((line) => ({
       ...line,
@@ -136,6 +134,6 @@ export function priceCart(
         : []),
     ],
   };
-  cashback.needsConfirmation = !!state.saved && state.saved.accepted !== cashbackFingerprint(result);
+  cashback.needsConfirmation = false;
   return result;
 }

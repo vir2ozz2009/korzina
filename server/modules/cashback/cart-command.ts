@@ -16,7 +16,15 @@ export function changeCashbackCart(
   price: (cart: Cart) => Cart,
   persist: (storage: DurableObjectStorage, subject: string, cart: Cart) => void,
 ) {
-  if (!source.cashback || !subject.startsWith("telegram:")) throw new ApiError("FORBIDDEN", "Кэшбэк недоступен");
+  if (!subject.startsWith("telegram:")) throw new ApiError("FORBIDDEN", "Кэшбэк недоступен");
+  if ("cashback" in input && input.cashback.mode === "earn" && (!source.cashback || !state.program?.published)) {
+    state.saved = null;
+    storage.sql.exec("UPDATE carts SET cashback_selection=NULL WHERE customer=?", subject);
+    const next = price({ ...cart, cashbackUnavailable: undefined, revision: cart.revision + 1 });
+    persist(storage, subject, next);
+    return next;
+  }
+  if (!source.cashback) throw new ApiError("FORBIDDEN", "Кэшбэк недоступен");
   if (!state.program?.published) throw new ApiError("VALIDATION", "Программа ещё не опубликована");
   if ("cashbackCompare" in input) {
     const normal = price(cart);
@@ -91,7 +99,10 @@ export function changeCashbackCart(
 }
 
 export function checkCashbackAccess(subject: string, source: CartSource, input: CartCommandInput) {
-  if (("cashback" in input || "cashbackCompare" in input) && (!source.cashback || !subject.startsWith("telegram:")))
+  if (
+    ("cashbackCompare" in input || ("cashback" in input && input.cashback.mode !== "earn")) &&
+    (!source.cashback || !subject.startsWith("telegram:"))
+  )
     throw new ApiError("FORBIDDEN", "Кэшбэк недоступен");
 }
 export function confirmCashbackAvailability(

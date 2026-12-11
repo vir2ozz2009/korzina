@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { formatMinor } from "../../../shared/money";
-import { filledCart, storefront } from "../../../testing/storefront";
+import { filledCart, preloadStorefrontRoutes, storefront } from "../../../testing/storefront";
 
+beforeAll(() => preloadStorefrontRoutes("/cart"));
 const button = (name: RegExp | string) => screen.getByRole<HTMLButtonElement>("button", { name });
 function reply() {
   let resolve!: (response: Response) => void;
@@ -62,7 +63,7 @@ it("13.2: фоновые запросы и новый summary сохраняют
   expect(button(/^К оформлению/).textContent).toContain(formatMinor(55000, "VND"));
 });
 
-it("13.2: сохранённая корзина не показывает плашку при входе, review требует подтверждения", async () => {
+it("13.2: сохранённая корзина не показывает плашку при входе, review не блокирует обычный переход", async () => {
   localStorage.setItem("korzina/cart/v1/korzina-demo-test2", JSON.stringify(filledCart));
   const fresh = reply();
   await storefront("/cart", (url) => (url.pathname === "/api/cart" ? fresh.promise : purchaseSupport(url)));
@@ -70,9 +71,9 @@ it("13.2: сохранённая корзина не показывает пла
   expect(screen.queryByText("Проверяем корзину…")).toBeNull();
   expect((await screen.findByRole<HTMLButtonElement>("button", { name: /^К оформлению/ })).disabled).toBe(true);
   fresh.resolve(Response.json({ ...filledCart, review: { beforeMinor: 40000, changes: [] } }));
-  await screen.findByText("В корзине изменились условия");
-  expect(screen.queryByRole("button", { name: /^К оформлению/ })).toBeNull();
-  expect(await screen.findByRole("button", { name: "Принять изменения" })).toBeTruthy();
+  await waitFor(() => expect(button(/^К оформлению/).disabled).toBe(false));
+  expect(screen.queryByText("В корзине изменились условия")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Принять изменения" })).toBeNull();
 });
 
 it("13.2: переключение получения блокирует прежнюю кнопку уже во время сохранения", async () => {

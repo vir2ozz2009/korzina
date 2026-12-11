@@ -1,65 +1,86 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { ImageOff, LayoutGrid } from "lucide-react";
+import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
-import { BrandTile } from "../../../ui/BrandTile";
 import { Button } from "../../../ui/Button";
-import { CategoryTile } from "../../../ui/CategoryTile";
+import { EmptyState } from "../../../ui/EmptyState";
+import { Img } from "../../../ui/Img";
+import { useCollections } from "../../materials";
 import { useProductList } from "../list-api";
 import { CatalogTabs } from "./CatalogTabs";
 
-export function NavigationScreen({ brands = false }: { brands?: boolean }) {
-  const query = useProductList("all");
-  const document = query.data?.pages[0];
-  const navigate = useNavigate();
-  const categories = document?.categories.filter((item) => !item.parentId && item.hasProducts) ?? [];
-  const items = document?.brands.filter((item) => item.hasProducts) ?? [];
+export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" | "/brands" | "/collections" }) {
+  const list = useProductList("all", undefined, tab !== "/collections");
+  const collections = useCollections(tab === "/collections");
+  const document = list.data?.pages[0];
+  const query = tab === "/collections" ? collections : list;
+  const items =
+    tab === "/collections"
+      ? (collections.data?.pages.flatMap((p) => p.items) ?? []).map((m) => ({
+          id: m.id,
+          name: m.title,
+          image: m.photo,
+          href: `/collections/${encodeURIComponent(m.id)}`,
+        }))
+      : tab === "/brands"
+        ? (document?.brands ?? [])
+            .filter((b) => b.hasProducts)
+            .map((b) => ({ ...b, href: `/b/${encodeURIComponent(b.id)}` }))
+        : [
+            { id: "all", name: "Все товары", image: null, href: "/catalog" },
+            ...(document?.categories ?? [])
+              .filter((c) => !c.parentId && c.hasProducts)
+              .map((c) => ({ ...c, href: `/c/${encodeURIComponent(c.id)}` })),
+          ];
   return (
     <CatalogTemplate
-      title={brands ? "Бренды" : "Все категории"}
+      title="Каталог"
       layout="list"
-      toolbar={<CatalogTabs active={brands ? "/brands" : "/categories"} />}
-      state={{
-        query,
-        empty: brands ? !items.length : !categories.length,
-        emptyTitle: "Здесь пока пусто",
-        emptyDescription: "",
-        onEmpty: () => void navigate({ to: "/" }),
-      }}
+      toolbar={<CatalogTabs active={tab} />}
+      onLoadMore={
+        tab === "/collections" && collections.hasNextPage ? () => void collections.fetchNextPage() : undefined
+      }
+      loadingMore={collections.isFetchingNextPage}
     >
-      {!brands && (
-        <Button full onClick={() => void navigate({ to: "/catalog", replace: true })}>
-          Все товары ›
-        </Button>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        {brands
-          ? items.map((item) => (
-              <div key={item.id} className="flex justify-center">
-                <BrandTile
-                  name={item.name}
-                  logo={typeof item.image === "string" ? item.image : item.image?.src}
-                  href={`/b/${encodeURIComponent(item.id)}`}
-                />
+      <QueryBoundary<unknown> query={query} template="catalog">
+        {() =>
+          items.length ? (
+            <section className="r2-directory">
+              <div
+                className={`r2-section-grid ${tab === "/categories" ? "is-category" : tab === "/brands" ? "is-brand" : "is-collection"}`}
+                data-scroll-restoration-id={`directory:${tab}`}
+              >
+                {items.map((c) => (
+                  <Link className="r2-section-tile" key={c.id} to={c.href} search={(p) => ({ shop: p.shop })}>
+                    <span className="r2-section-photo">
+                      <Img
+                        src={c.image?.src}
+                        srcSet={c.image?.srcSet}
+                        alt=""
+                        className="size-full"
+                        imageClassName={tab === "/brands" ? "object-contain size-full" : "object-cover size-full"}
+                        fallback={c.id === "all" ? <LayoutGrid size={40} /> : <ImageOff size={32} />}
+                      />
+                    </span>
+                    <span>{c.name}</span>
+                  </Link>
+                ))}
               </div>
-            ))
-          : categories.map((item) => (
-              <div key={item.id} className="min-w-0">
-                <CategoryTile
-                  list
-                  name={item.name}
-                  image={item.image ?? undefined}
-                  href={`/c/${encodeURIComponent(item.id)}`}
-                />
-              </div>
-            ))}
-      </div>
-      {!brands && !!items.length && (
-        <Button full variant="secondary" onClick={() => void navigate({ to: "/brands", replace: true })}>
-          Все бренды ›
-        </Button>
+            </section>
+          ) : (
+            <EmptyState title="Здесь пока пусто" />
+          )
+        }
+      </QueryBoundary>
+      {collections.isFetchNextPageError && tab === "/collections" && (
+        <Button onClick={() => void collections.fetchNextPage()}>Повторить</Button>
       )}
     </CatalogTemplate>
   );
 }
 export function BrandsScreen() {
-  return <NavigationScreen brands />;
+  return <NavigationScreen tab="/brands" />;
+}
+export function CollectionsDirectoryScreen() {
+  return <NavigationScreen tab="/collections" />;
 }

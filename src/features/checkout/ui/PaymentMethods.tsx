@@ -2,10 +2,12 @@ import { Wallet } from "lucide-react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import type { QuoteResponse } from "../../../shared/contracts/checkout";
 import type { PaymentOption } from "../../../shared/contracts/seller-payments";
+import { formatMinor } from "../../../shared/money";
 import { Card } from "../../../ui/Card";
 import { CopyField } from "../../../ui/CopyField";
 import { TransferInstruction } from "./PaymentExtras";
 import { ReceiptField } from "./ReceiptField";
+import { useQuoteReview } from "./useQuoteReview";
 import type { useReceipt } from "./useReceipt";
 
 type Choice = Pick<
@@ -35,6 +37,19 @@ export function PaymentMethods({
   quote?: QuoteResponse;
 }) {
   const toast = useToast();
+  const { before } = useQuoteReview(quote, receipt.draft?.quote);
+  const basis = receipt.draft?.bound ? receipt.draft.quote : undefined;
+  const shown = basis?.paymentSettings.options?.find((p) => p.id === selected?.id) ?? selected;
+  const previous = basis ?? before;
+  const oldChoice = previous?.paymentSettings.options?.find((p) => p.id === selected?.id);
+  const changedDetails =
+    !!previous &&
+    !!selected &&
+    (oldChoice?.details !== selected.details ||
+      oldChoice?.instruction !== selected.instruction ||
+      oldChoice?.imageSrc !== selected.imageSrc);
+  const changedAmount = !!previous && !!quote && previous.totalMinor !== quote.totalMinor;
+
   if (!choices) return null;
   return (
     <Card id="c34-payment-block" tabIndex={-1} className="c34-payment">
@@ -63,17 +78,22 @@ export function PaymentMethods({
           {amount && (
             <CopyField
               label="Сумма перевода"
-              value={amount}
+              value={basis ? formatMinor(basis.totalMinor, basis.currency) : amount}
               onCopied={() => toast("Сумма скопирована")}
               onError={() => toast("Не удалось скопировать сумму")}
             />
           )}
           <TransferInstruction
-            key={selected.imageSrc}
-            instruction={selected.instruction}
-            qrSrc={selected.imageSrc}
-            details={selected.details}
+            key={shown?.imageSrc}
+            instruction={shown?.instruction}
+            qrSrc={shown?.imageSrc}
+            details={shown?.details}
           />
+          {(changedDetails || changedAmount) && (
+            <p className="text-caption text-muted-foreground">
+              {changedDetails ? "Реквизиты изменились" : "Сумма к оплате изменилась"}
+            </p>
+          )}
           {quoteRevision && (
             <ReceiptField quote={quote} quoteRevision={quoteRevision} receipt={receipt} locked={locked} />
           )}

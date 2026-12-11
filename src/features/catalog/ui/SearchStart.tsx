@@ -6,7 +6,7 @@ import type { useCart } from "../../cart";
 import { useCatalog, useOffers } from "../api";
 import { toTiles } from "./toTiles";
 
-const examples = ["Томаты 500 г", "Молоко, хлеб, яйца", "Греческий салат"];
+const examples = ["Молоко", "Молоко, хлеб, яйца", "Греческий салат"];
 
 export function SearchStart({
   history,
@@ -36,17 +36,24 @@ export function SearchStart({
   const tiles = offers.data ? toTiles({ products, currency: offers.data.currency, cart, choose }) : [];
 
   return (
-    <div className="space-y-3">
+    <div className="r2-search-start">
+      <fieldset className="r2-examples" aria-label="Примеры поиска">
+        {examples.map((value) => (
+          <Chip key={value} onClick={() => pick(value)}>
+            {value}
+          </Chip>
+        ))}
+      </fieldset>
       {history.length > 0 && (
-        <section className="space-y-2 rounded-xl bg-card p-4">
-          <div className="flex items-center justify-between">
+        <section className="r2-history">
+          <div className="r2-section-heading">
             <h2 className="text-title-3">Вы искали</h2>
             <Button variant="ghost" onClick={clearHistory}>
               Очистить
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {history.slice(0, 4).map((value) => (
+            {history.slice(0, 8).map((value) => (
               <Chip key={value} className="max-w-full truncate bg-secondary" title={value} onClick={() => pick(value)}>
                 {value}
               </Chip>
@@ -54,16 +61,6 @@ export function SearchStart({
           </div>
         </section>
       )}
-      <section className="space-y-2">
-        <h2 className="text-title-3">Попробуйте поискать</h2>
-        <div className="flex flex-wrap gap-2">
-          {examples.map((value) => (
-            <Chip key={value} onClick={() => pick(value)}>
-              {value}
-            </Chip>
-          ))}
-        </div>
-      </section>
       {tiles.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-title-3">Товары магазина</h2>

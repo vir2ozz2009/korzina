@@ -64,7 +64,7 @@ it.each(["read", "edit"])(
           { variantId: "sku-01", quantity: 2, expectedRevision: before.revision + 1 },
           actor.Cookie,
         );
-        expect(await edit.json()).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
+        expect(await edit.json()).toMatchObject({ error: { code: "VERSION_CONFLICT" } });
       }
       const after = await read();
       expect(after).toMatchObject({
@@ -73,8 +73,7 @@ it.each(["read", "edit"])(
         delivery: { feeMinor: 3000 },
         review: { beforeMinor: 8000, includesDelivery: true },
       });
-      expect(await (await buy("quote", {}, actor.Cookie)).json()).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
-      expect((await buy("cart", { confirm: true, expectedRevision: after.revision }, actor.Cookie)).status).toBe(200);
+      expect((await buy("quote", {}, actor.Cookie)).status).toBe(200);
       expect(await getQuote(actor.Cookie)).toMatchObject({ totalMinor: 11000, time });
     } finally {
       vi.useRealTimers();
@@ -95,7 +94,7 @@ it("FIX2 явный выбор доставки принимает выбран�
     delivery: { feeMinor: 5000 },
     review: { beforeMinor: 11000, includesDelivery: true },
   });
-  expect(await (await buy("quote", {}, actor.Cookie)).json()).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
+  expect((await buy("quote", {}, actor.Cookie)).status).toBe(200);
 });
 
 it("FIX2 явная смена самовывоза на доставку по известному тарифу не требует повторного подтверждения", async () => {

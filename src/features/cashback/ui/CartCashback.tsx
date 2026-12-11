@@ -29,7 +29,6 @@ export function CartCashback({
   }, [attempt, onUnresolvedChange]);
   const quote = cart.cashback;
   const currency = cart.currency;
-  if (!quote || !currency) return null;
   const close = () => {
     if (!mutation.isPending) {
       setSheet(undefined);
@@ -64,6 +63,22 @@ export function CartCashback({
     setAttempt(current);
     check(current);
   };
+  if (cart.cashbackUnavailable)
+    return (
+      <div className="space-y-2">
+        <p className="text-caption text-muted-foreground">Кэшбэк сейчас недоступен</p>
+        <Button
+          disabled={disabled || mutation.isPending}
+          onClick={() =>
+            attempt ? check(attempt) : send({ mode: "earn", amountMinor: null, withoutDiscounts: false })
+          }
+        >
+          {attempt ? "Проверить результат" : "Не списывать кэшбэк"}
+        </Button>
+        {mutation.error && <p role="alert">{mutation.error.message}</p>}
+      </div>
+    );
+  if (!quote || !currency) return null;
   const selection = (amountMinor = quote.spendMinor): CashbackSelection => ({
     mode: "spend",
     amountMinor,

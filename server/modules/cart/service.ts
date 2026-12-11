@@ -92,7 +92,7 @@ export function changeCart(
       const priced = reprice(cart);
       if (reconcileFavoritePrice(priced, baseline) && priced.review) {
         persistCart(storage, customer, priced);
-        return new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart: priced });
+        return new ApiError("VERSION_CONFLICT", "Корзина изменилась. Попробуйте ещё раз.", { cart: priced });
       }
     }
     if (cart.revision !== input.expectedRevision) {
@@ -169,7 +169,6 @@ export function changeCart(
       storage.sql.exec("UPDATE carts SET promo_code=?,promo_alternative=NULL WHERE customer=?", codes.code, customer);
     } else if ("addItems" in input) {
       if (!source.promotions) throw new ApiError("FORBIDDEN", "Акции недоступны");
-      if (cart.review) return new ApiError("QUOTE_CHANGED", "Подтвердите изменения в корзине", { cart: reprice(cart) });
       const lines = new Map(cart.lines.map((line) => [line.variantId, line]));
       for (const part of input.addItems) {
         const offered = current.offered.find(({ variantId }) => variantId === part.variantId);

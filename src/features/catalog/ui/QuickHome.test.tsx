@@ -6,6 +6,7 @@ import { QuickHome } from "./QuickHome";
 const m = vi.hoisted(() => {
   const query = () => ({ data: undefined as unknown, error: null as unknown, isError: false, refetch: vi.fn() });
   return {
+    signals: query(),
     contact: query(),
     orders: query(),
     cash: query(),
@@ -22,6 +23,7 @@ vi.mock("../../../app/cabinet-storefront", () => ({ cabinetStorefront: undefined
 vi.mock("../../../app/telegram/launch", () => ({ telegramLaunch: false }));
 vi.mock("../../../shared/shop-session", () => ({ hasBuyerMarker: () => m.buyer }));
 vi.mock("../../../shared/shop-api", () => ({ buyerOrderSearch: (p: object) => p }));
+vi.mock("../storefront-offers-api", () => ({ useOfferSignals: () => m.signals }));
 vi.mock("../../contact", () => ({ useContact: () => m.contact }));
 vi.mock("../../orders", () => ({ useActiveOrders: () => m.orders }));
 vi.mock("../../cashback", () => ({ useCashbackBalance: () => m.cash }));
@@ -29,7 +31,7 @@ vi.mock("../../favorite-product", () => ({ usePublicTerms: () => m.terms }));
 vi.mock("../../regular-orders", () => ({ useRegular: () => m.regular }));
 vi.mock("../../favorites", () => ({ useFavorites: () => m.favorites }));
 beforeEach(() => {
-  for (const q of [m.contact, m.orders, m.cash, m.terms, m.regular]) {
+  for (const q of [m.signals, m.contact, m.orders, m.cash, m.terms, m.regular]) {
     q.data = undefined;
     q.error = null;
     q.isError = false;
@@ -94,4 +96,16 @@ it("гость видит только публичные условия и со
   m.favorites.ids = ["milk"];
   render(<QuickHome />);
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Любимый товар", "Избранное"]);
+});
+
+it("А-27: одна новая кнопка показывает ряд и порядок сохранён", () => {
+  m.buyer = false;
+  m.terms.data = undefined;
+  m.signals.data = { sale: true, bundles: false };
+  const view = render(<QuickHome />);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Скидки"]);
+  m.favorites.ids = ["milk"];
+  m.signals.data = { sale: true, bundles: true };
+  view.rerender(<QuickHome />);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Избранное", "Скидки", "Наборы"]);
 });

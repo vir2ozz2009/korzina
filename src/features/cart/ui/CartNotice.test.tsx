@@ -1,10 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { formatMinor } from "../../../shared/money";
 import { filledCart } from "../../../testing/storefront";
 import { CartNotice } from "./CartNotice";
 
-it("FIX1 показывает обе суммы с платной доставкой при пересчёте любимой цены", () => {
+it("IMP-072: нет сравнения прежней и текущей суммы при пересчёте любимой цены", () => {
   const review = { beforeMinor: 11000, includesDelivery: true as const, changes: [] };
   render(
     <CartNotice
@@ -21,6 +20,6 @@ it("FIX1 показывает обе суммы с платной доставк
       retry={() => {}}
     />,
   );
-  expect(screen.getByRole("status").querySelector("del")?.textContent).toBe(formatMinor(11000, "RUB"));
-  expect(screen.getByRole("status").querySelector("strong")?.textContent).toBe(formatMinor(13000, "RUB"));
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByText(/110/)).toBeNull();
 });

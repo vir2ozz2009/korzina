@@ -173,6 +173,7 @@ const baseCartContract = z.object({
     })
     .optional(),
   cashback: cashbackQuote.optional(),
+  cashbackUnavailable: z.boolean().optional(),
   revision: expectedRevision,
   currency: z.string().nullable(),
   lines: z.array(cartLine),

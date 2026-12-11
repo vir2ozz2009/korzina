@@ -1,0 +1,204 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useToast } from "../../../app/shell/ToastProvider";
+import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
+import type { StorefrontBundle } from "../../../shared/contracts/storefront-offers";
+import { HttpError } from "../../../shared/http-error";
+import { formatMinor } from "../../../shared/money";
+import { shopKey } from "../../../shared/shop-api";
+import { Button } from "../../../ui/Button";
+import { EmptyState } from "../../../ui/EmptyState";
+import { Price } from "../../../ui/Price";
+import { ProductImage } from "../../../ui/ProductImage";
+import { useAddPromoItems, useCart, useCartRecalculating } from "../../cart";
+import { type BundleAttempt, readBundleAttempt, saveBundleAttempt } from "../bundle-attempt";
+import { useBundles } from "../storefront-offers-api";
+
+export function BundlesScreen() {
+  const query = useBundles();
+  const cart = useCart();
+  const busyCart = useCartRecalculating();
+  const notify = useToast();
+  const mutation = useAddPromoItems(notify);
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const [attempt, setAttempt] = useState(readBundleAttempt);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const conflict = query.error instanceof HttpError && query.error.code === "VERSION_CONFLICT";
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || !query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) void query.fetchNextPage();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError, query.fetchNextPage]);
+  useEffect(() => {
+    const update = () => setAttempt(readBundleAttempt());
+    window.addEventListener("storage", update);
+    return () => window.removeEventListener("storage", update);
+  }, []);
+  async function send(value: BundleAttempt, expected?: StorefrontBundle) {
+    setAttempt(value);
+    saveBundleAttempt(value);
+    if (Date.now() - value.startedAt >= 86400000) {
+      notify("Проверьте корзину перед новым добавлением");
+      return;
+    }
+    try {
+      await mutation.mutateAsync(value);
+      saveBundleAttempt();
+      setAttempt(undefined);
+      const fresh = await query.refetch();
+      const current = expected && fresh.data?.pages.flatMap((p) => p.items).find((b) => b.id === expected.id);
+      notify(
+        expected && (!current || JSON.stringify(current) !== JSON.stringify(expected))
+          ? "Условия набора изменились"
+          : "Набор добавлен",
+      );
+    } catch (error) {
+      if (error instanceof HttpError && error.status < 500 && error.status !== 429) {
+        saveBundleAttempt();
+        setAttempt(undefined);
+        void query.refetch();
+      } else notify("Результат добавления пока неизвестен. Проверьте ещё раз.");
+    }
+  }
+  async function act(bundle?: StorefrontBundle) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    const run = async () => {
+      const pending = readBundleAttempt() ?? attempt;
+      if (pending) {
+        await send(pending);
+        return;
+      }
+      if (!bundle || !cart.query.data || busyCart) return;
+      const fresh = await query.refetch();
+      if (fresh.isError) return;
+      const current = fresh.data?.pages.flatMap((p) => p.items).find((b) => b.id === bundle.id);
+      if (!current || JSON.stringify(current) !== JSON.stringify(bundle)) {
+        notify("Условия набора изменились");
+        return;
+      }
+      await send(
+        {
+          key: crypto.randomUUID(),
+          startedAt: Date.now(),
+          input: {
+            addItems: current.components.map(({ variantId, quantity }) => ({ variantId, quantity })),
+            expectedRevision: cart.query.data.revision,
+          },
+        },
+        current,
+      );
+    };
+    try {
+      if (navigator.locks) await navigator.locks.request(`korzina:${shopKey}:bundle-add`, run);
+      else await run();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <CatalogTemplate title="Наборы" layout="list" state={{ query, empty: false }}>
+      {attempt && (
+        <div role="status" className="r2-offers-result">
+          <p>Результат добавления пока неизвестен</p>
+          <Button loading={busy} onClick={() => void act()}>
+            Проверить результат
+          </Button>
+        </div>
+      )}
+      <section className="r2-offers-bundles">
+        {!items.length && (
+          <EmptyState
+            title="Наборов пока нет"
+            action="В каталог"
+            onAction={() => void navigate({ to: "/categories" })}
+          />
+        )}
+        {items.map((bundle) => {
+          const saving = bundle.comparisonMinor - bundle.priceMinor;
+          return (
+            <article key={bundle.id} className="r2-offers-bundle">
+              <div className="r2-offers-bundle-heading">
+                <h2>{bundle.name}</h2>
+                {saving > 0 && <span className="r2-offers-saving">−{formatMinor(saving, bundle.currency)}</span>}
+              </div>
+              <div className="r2-offers-components" data-scroll-restoration-id={`bundle:${bundle.id}`}>
+                {bundle.components.map((c, i) => (
+                  <Fragment key={c.variantId}>
+                    {i > 0 && <Plus size={16} />}
+                    <button
+                      type="button"
+                      className="r2-offers-component"
+                      onClick={() =>
+                        void navigate({
+                          to: "/p/$id",
+                          params: { id: c.productId },
+                          search: (p) => ({ shop: p.shop, variant: c.variantId }),
+                        })
+                      }
+                    >
+                      <ProductImage {...c.image} alt={c.name} />
+                      <span className="r2-offers-component-name">{c.name}</span>
+                      <span className="r2-offers-component-unit">
+                        {c.unit}
+                        {c.quantity > 1 ? ` × ${c.quantity}` : ""}
+                      </span>
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+              <div className="r2-offers-buy-row">
+                <div className="r2-offers-buy-copy">
+                  <div className="r2-offers-price">
+                    <Price
+                      amountMinor={bundle.priceMinor}
+                      oldMinor={saving > 0 ? bundle.comparisonMinor : undefined}
+                      currency={bundle.currency}
+                    />
+                  </div>
+                  {saving <= 0 && <p className="r2-offers-explanation">Скидка магазина выгоднее</p>}
+                  {bundle.limit !== null && <p className="r2-offers-limit">Не больше {bundle.limit} на заказ</p>}
+                </div>
+                <Button
+                  disabled={!!attempt || busyCart || query.isFetching || query.isError || !cart.query.data}
+                  loading={busy}
+                  onClick={() => void act(bundle)}
+                >
+                  Добавить
+                </Button>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+      {query.isFetchNextPageError && (
+        <Button
+          onClick={() =>
+            conflict
+              ? void client.resetQueries({ queryKey: ["shop", shopKey, "storefront-offers", "bundles"], exact: true })
+              : void query.fetchNextPage()
+          }
+        >
+          {conflict ? "Обновить список" : "Повторить"}
+        </Button>
+      )}
+      {query.isFetchingNextPage && <p role="status">Загрузка…</p>}
+      <div ref={sentinel} className="r2-offers-next" />
+    </CatalogTemplate>
+  );
+}

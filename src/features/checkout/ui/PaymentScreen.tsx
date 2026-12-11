@@ -26,11 +26,10 @@ import { CheckoutFooter, checkoutStep } from "./CheckoutFooter";
 import { CheckoutHeader } from "./CheckoutHeader";
 import { CheckoutIssue, cartIssueCodes } from "./CheckoutIssue";
 import { CheckoutReceiving } from "./CheckoutReceiving";
-import { PaymentHelp, QuoteChange } from "./PaymentExtras";
+import { PaymentHelp } from "./PaymentExtras";
 import { PaymentMethods } from "./PaymentMethods";
 import { PurchaseTotals } from "./PurchaseTotals";
 import { useCompleteCheckout } from "./useCompleteCheckout";
-import { useQuoteReview } from "./useQuoteReview";
 import { useReceipt } from "./useReceipt";
 export function PaymentScreen() {
   const client = useQueryClient();
@@ -56,7 +55,6 @@ export function PaymentScreen() {
   const readyReceiving = isReceivingComplete(draft);
   const query = useQuote(draft?.revision, contact.data, !attempt && readyReceiving && timeReady);
   const quote = query.data;
-  const { before, setBefore, needsAccept } = useQuoteReview(quote, receipt.draft?.quote);
   const payment = quote?.paymentSettings ?? summary.data?.paymentSettings;
   const methods =
     payment?.options ??
@@ -76,7 +74,6 @@ export function PaymentScreen() {
     busy ||
     !readyContact ||
     !selected ||
-    needsAccept ||
     query.isFetching ||
     query.isError ||
     (selected?.requiresReceipt && !receipt.draft?.bound);
@@ -99,7 +96,6 @@ export function PaymentScreen() {
         setAttempt(undefined);
         setFailure(error.message);
         if (error.code === "QUOTE_CHANGED" || error.code === "PAYMENT_METHOD_UNAVAILABLE") {
-          if (quote) setBefore(quote);
           void query.refetch();
         } else if (error.code === "SLOT_TAKEN") {
           void client.invalidateQueries({ queryKey: ["shop", shopKey, "receiving", "availability"] });
@@ -158,7 +154,7 @@ export function PaymentScreen() {
             amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
             timeError={!!timeSelection.error}
             timeEmpty={timeSelection.schedule.data?.days.every((day) => !day.available)}
-            disabled={busy || needsAccept || receiving.isPending || contact.isPending || summary.isFetching}
+            disabled={busy || receiving.isPending || contact.isPending || summary.isFetching}
             address={() => setAddressOpen(true)}
             time={() => void timeSelection.retry()}
             login={() => setContactOpen(true)}
@@ -196,9 +192,7 @@ export function PaymentScreen() {
               }}
             />
           )}
-          {failure && !needsAccept && !query.isError && failure !== timeChangedMessage && (
-            <Card role="alert">{failure}</Card>
-          )}
+          {failure && !query.isError && failure !== timeChangedMessage && <Card role="alert">{failure}</Card>}
           {draft && (
             <>
               <CheckoutReceiving
@@ -218,7 +212,7 @@ export function PaymentScreen() {
             select={setMethod}
             receipt={receipt}
             busy={busy}
-            locked={place.isPending || needsAccept || query.isFetching || !quote}
+            locked={place.isPending || query.isFetching || !quote}
             quoteRevision={quote?.quoteRevision ?? ""}
             amount={quote ? formatMinor(quote.totalMinor, quote.currency) : undefined}
           />
@@ -229,18 +223,6 @@ export function PaymentScreen() {
               <PurchaseTotals {...quote} compact />
               {quote.cashback && !quote.cashback.spendMinor && quote.telegramLinked && (
                 <BuyerCashbackSummary cashback={quote.cashback} currency={quote.currency} />
-              )}
-              {before && needsAccept && (
-                <QuoteChange
-                  old={before}
-                  quote={quote}
-                  hasReceipt={!!receipt.draft?.bound}
-                  methodId={selected?.id}
-                  accept={() => {
-                    setBefore(undefined);
-                    setFailure("");
-                  }}
-                />
               )}
             </>
           )}

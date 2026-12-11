@@ -89,7 +89,7 @@ it("не подтверждает повышение после публикац
   const edit = await buy("cart", { variantId: "sku-01", quantity: 3, expectedRevision: 2 }, actor.Cookie);
   expect(edit.status).toBe(409);
   expect(await edit.json()).toMatchObject({
-    error: { code: "QUOTE_CHANGED", details: { cart: { review: { beforeMinor: 16000 } } } },
+    error: { code: "VERSION_CONFLICT", details: { cart: { review: { beforeMinor: 16000 } } } },
   });
   expect(await read()).toMatchObject({ lines: [{ quantity: 2 }], totalMinor: 18000 });
 });
@@ -192,7 +192,6 @@ it("FIX1 при выключении сохраняет известную до�
     lines: [{ quantity: 1 }],
   });
   expect((await buy("checkout", { payment: "cash", quoteRevision: old.quoteRevision }, actor.Cookie)).status).toBe(409);
-  expect((await buy("quote", {}, actor.Cookie)).status).toBe(409);
-  expect((await buy("cart", { confirm: true, expectedRevision: current.revision }, actor.Cookie)).status).toBe(200);
+  expect((await buy("quote", {}, actor.Cookie)).status).toBe(200);
   expect(await getQuote(actor.Cookie)).toMatchObject({ totalMinor: 13000 });
 });

@@ -14,17 +14,19 @@ export function toTiles({
   cart,
   choose,
   preferred,
+  publicPrice = false,
 }: {
   products: StorefrontProduct[];
   currency: string;
   cart: ReturnType<typeof useCart>;
   choose: (id: string) => void;
   preferred?: Record<string, string>;
+  publicPrice?: boolean;
 }): HomeViewProps["products"] {
   const lines = cart.query.data?.lines ?? [];
   return products.map((product) => {
     const offer = selectOffer(product.variants, lines, product.id);
-    const manual = product.variants.find((v) => v.id === preferred?.[product.id] && v.available);
+    const manual = product.variants.find((v) => v.id === preferred?.[product.id] && (publicPrice || v.available));
     const variant = manual ?? offer.variant;
     const value = manual ? (lines.find((line) => line.variantId === manual.id)?.quantity ?? 0) : offer.quantity;
     const multiple = !manual && offer.multiple;
@@ -57,7 +59,7 @@ export function toTiles({
       stock: multiple ? undefined : variant.stock,
       amountMinor: variant.priceMinor,
       oldMinor: variant.oldPriceMinor ?? undefined,
-      ...favorite.price,
+      ...(!publicPrice && favorite.price),
       favoriteLabel: favorite.selected ? "Любимый" : undefined,
       currency,
       cart: {

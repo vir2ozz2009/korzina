@@ -103,28 +103,9 @@ export function useAddPromoItems(notify: (value: string) => void) {
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
-      notify(error.message);
-    },
-  });
-}
-
-export function useConfirmCart(notify: (message: string) => void) {
-  const client = useQueryClient();
-  return useMutation({
-    scope: { id: JSON.stringify(cartKey) },
-    retry: (count, error) => count < 1 && errorKind(error) === "retry",
-    mutationFn: ({ revision, key }: { revision: number; key: string }) =>
-      sendCart({ confirm: true, expectedRevision: revision }, key),
-    onMutate: () => client.cancelQueries({ queryKey: cartKey }),
-    onSuccess: (cart) =>
-      client.setQueryData<Cart>(cartKey, (previous) =>
-        previous && previous.revision > cart.revision ? previous : cart,
-      ),
-    onError: (error) => {
-      const details = error instanceof HttpError ? error.details : undefined;
-      if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
       notify(error.message);
     },
   });
@@ -151,7 +132,9 @@ export function usePromoCart() {
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
     },
   });
 }
@@ -199,7 +182,9 @@ export function useSelectPersonalOffer() {
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(cartKey, details.cart as Cart);
+        client.setQueryData<Cart>(cartKey, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
     },
   });
 }

@@ -1,15 +1,22 @@
+import type { CatalogFilters } from "../../../src/shared/contracts/catalog-list";
 import type { readShoppingSearch } from "../../../src/shared/shopping-search";
 import { findMatches, preferredVariants } from "./search";
 import { readDocument, readLive } from "./service";
 
 type Parsed = Exclude<ReturnType<typeof readShoppingSearch>, { kind: "error" }>;
 
-export function readShoppingMatches(storage: DurableObjectStorage, query: Parsed, shopId: string, promotions = false) {
+export function readShoppingMatches(
+  storage: DurableObjectStorage,
+  query: Parsed,
+  shopId: string,
+  promotions = false,
+  filters: CatalogFilters = {},
+) {
   const names = query.kind === "single" ? [query.q] : query.parts;
   const matches = new Map(
     [...new Set(names)].map((q) => [
       q,
-      findMatches(storage, { scope: "all", q }, { limit: 4, nameOnly: query.kind === "dish" }),
+      findMatches(storage, { ...filters, scope: "all", q }, { limit: 4, nameOnly: query.kind === "dish" }),
     ]),
   );
   const ids = [...new Set([...matches.values()].flatMap((match) => match.ids))];

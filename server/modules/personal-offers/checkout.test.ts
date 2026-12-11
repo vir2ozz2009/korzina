@@ -106,7 +106,7 @@ it("consumes only the winning one-time offer with the order, replaying without a
       }),
     );
   const results = await Promise.all(keys.map(place));
-  expect(results.map((response) => response.status).sort()).toEqual([201, 400]);
+  expect(results.map((response) => response.status).sort()).toEqual([201, 409]);
   expect(
     await results
       .find((response) => response.status === 400)

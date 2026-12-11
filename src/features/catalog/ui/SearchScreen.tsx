@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
+import { errorKind } from "../../../shared/http-error";
 import { readShoppingSearch } from "../../../shared/shopping-search";
+import { useOnline } from "../../../shared/use-online";
 import { Button } from "../../../ui/Button";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
@@ -15,7 +17,7 @@ import { useCatalogSearch } from "../search-api";
 import { useSearchHistory } from "../search-history";
 import { CatalogFilters } from "./CatalogFilters";
 import { VariantsSheet } from "./DeferredVariantsSheet";
-import { SearchInput } from "./SearchInput";
+import { SearchHeader, useSearchFocus } from "./SearchHeader";
 import { SearchStart } from "./SearchStart";
 import { ShoppingResults } from "./ShoppingResults";
 import { asksForPackSize } from "./search-pack-size";
@@ -29,6 +31,8 @@ export function SearchScreen() {
   const field = useRef<HTMLTextAreaElement>(null);
   const { history, remember, clear: clearHistory } = useSearchHistory(params.shop ?? window.location.hostname);
   const filters = readFilterParams(params);
+  useEffect(() => setQuery(params.q ?? ""), [params.q]);
+  useSearchFocus(field, params.q);
   const q = (params.q ?? "").trim();
   const draftQuery = readShoppingSearch(query);
   const parsed = readShoppingSearch(q);
@@ -43,19 +47,10 @@ export function SearchScreen() {
   );
   const supported = /[\p{L}\p{N}]/u.test(query);
   const waiting = supported && query.trim() !== q;
-  const data = waiting ? undefined : result.data;
+  const data = waiting || errorKind(result.error) === "access" ? undefined : result.data;
   const popular = useProductList("all", undefined, !!data && !data.count && !Object.values(filters).some(Boolean));
-  const [offline, setOffline] = useState(!navigator.onLine);
+  const offline = !useOnline();
   const cart = useCart();
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
   useEffect(() => {
     if (draftQuery.kind === "error" || query.trim() === q) return;
     const timer = setTimeout(
@@ -102,7 +97,13 @@ export function SearchScreen() {
         preferred: data?.preferred,
       })
     : [];
-  const hasFilters = Object.values(filters).some(Boolean);
+  const hasFilters = !!(
+    filters.min !== undefined ||
+    filters.max !== undefined ||
+    filters.cat ||
+    filters.brands ||
+    filters.inStock
+  );
   const clearQuery = () => {
     setQuery("");
     field.current?.blur();
@@ -110,18 +111,23 @@ export function SearchScreen() {
   };
   return (
     <>
-      <CatalogTemplate title="Нейропоиск" layout="list">
-        <SearchInput
-          field={field}
-          query={query}
-          invalid={draftQuery.kind === "error"}
-          onChange={setQuery}
-          onClear={clearQuery}
-          onSubmit={() => {
-            if (draftQuery.kind !== "error") remember(query);
-            field.current?.blur();
-          }}
-        />
+      <CatalogTemplate
+        title="Поиск"
+        layout="list"
+        header={
+          <SearchHeader
+            field={field}
+            query={query}
+            invalid={draftQuery.kind === "error"}
+            onChange={setQuery}
+            onClear={clearQuery}
+            onSubmit={() => {
+              if (draftQuery.kind !== "error") remember(query);
+              field.current?.blur();
+            }}
+          />
+        }
+      >
         {draftQuery.kind === "error" ? (
           <section role="alert" className="space-y-1 rounded-xl bg-card p-4">
             <h2 className="text-title-3">{draftQuery.title}</h2>
@@ -142,7 +148,14 @@ export function SearchScreen() {
             {offline && <p className="rounded-xl bg-card p-3">Цена и наличие уточнятся при добавлении</p>}
             <ShoppingResults
               query={q}
-              dish={parsed.kind === "dish" ? parsed.name : undefined}
+              filters={filters}
+              apply={apply}
+              openGroup={(term) =>
+                void navigate({
+                  search: (previous) => ({ ...previous, q: term, variants: undefined }),
+                  resetScroll: true,
+                })
+              }
               offline={offline}
               cart={cart}
               choose={choose}
@@ -171,23 +184,25 @@ export function SearchScreen() {
                     </Button>
                   </div>
                 )}
-                <CatalogFilters
-                  defaultSortLabel="По релевантности"
-                  filters={filters}
-                  categories={data.categories.filter((c) => !c.parentId && c.hasProducts)}
-                  brands={data.brands}
-                  currency={data.offers.currency}
-                  count={data.count}
-                  previewCount={preview.data?.count ?? null}
-                  pending={!!draft && preview.isFetching}
-                  onDraft={setDraft}
-                  onApply={apply}
-                />
+                {(data.count > 0 || hasFilters) && (
+                  <CatalogFilters
+                    defaultSortLabel="По релевантности"
+                    filters={filters}
+                    categories={data.categories.filter((c) => !c.parentId && c.hasProducts)}
+                    brands={data.brands}
+                    currency={data.offers.currency}
+                    count={data.count}
+                    previewCount={preview.data?.count ?? null}
+                    pending={!!draft && preview.isFetching}
+                    onDraft={setDraft}
+                    onApply={apply}
+                  />
+                )}
                 {!data.count && (
                   <EmptyState
                     title={
                       hasFilters
-                        ? "0 товаров"
+                        ? "По этим фильтрам ничего не найдено"
                         : data.categories.some((c) => c.hasProducts)
                           ? "Ничего не нашли"
                           : "В магазине пока нет товаров"

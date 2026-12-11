@@ -45,6 +45,9 @@ export function storeOrderNumber(number: number) {
 }
 
 export function clearPurchaseSession() {
+  try {
+    localStorage.removeItem(`korzina:${shopKey}:bundle-attempt:v1`);
+  } catch {}
   storeAttempt();
   try {
     localStorage.removeItem(key("order"));

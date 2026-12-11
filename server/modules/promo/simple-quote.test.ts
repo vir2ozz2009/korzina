@@ -74,7 +74,7 @@ it.each(["automatic", "code"] as const)(
   },
 );
 
-it("PROMO-SIMPLE К6 · старый снимок заказа неизменен, новая цена открытой корзины требует подтверждения", async () => {
+it("PROMO-SIMPLE К6 · старый снимок заказа неизменен, новая цена открытой корзины требует нового явного оформления", async () => {
   const { headers } = await sellerFixture(shop);
   const draft = {
     ...terms,
@@ -107,15 +107,14 @@ it("PROMO-SIMPLE К6 · старый снимок заказа неизмене�
   );
   expect(blockedChange.status).toBe(409);
   expect(await blockedChange.json()).toMatchObject({
-    error: { code: "QUOTE_CHANGED", details: { cart: { count: 1, review: { beforeMinor: 44100 } } } },
+    error: { code: "VERSION_CONFLICT", details: { cart: { count: 1, review: { beforeMinor: 44100 } } } },
   });
   const changed = await readCart(open);
   expect(changed).toMatchObject({ totalMinor: 49000, adjustments: [], review: { beforeMinor: 44100, changes: [] } });
   const rejected = await buy("checkout", { payment: "cash", quoteRevision: openQuote.quoteRevision }, open);
   expect(rejected.status).toBe(409);
   expect(await rejected.json()).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
-  expect((await buy("quote", {}, open)).status).toBe(409);
-  expect((await buy("cart", { confirm: true, expectedRevision: changed.revision }, open)).status).toBe(200);
+  expect((await buy("quote", {}, open)).status).toBe(200);
   expect((await getQuote(open)).totalMinor).toBe(49000);
   expect(await catalogSql("SELECT snapshot FROM orders WHERE number=?", order.number)).toEqual(snapshot);
 });

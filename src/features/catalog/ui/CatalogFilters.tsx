@@ -1,28 +1,21 @@
-import { SlidersHorizontal } from "lucide-react";
+import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Checkbox } from "../../../ui/Checkbox";
 import { Chip } from "../../../ui/Chip";
+import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
 import { Radio } from "../../../ui/Radio";
 import { Sheet } from "../../../ui/Sheet";
+import { countLabel, sortOptions } from "./filter-labels";
 
-const sortOptions = [
-  ["default", "По умолчанию"],
-  ["price-asc", "Сначала дешевле"],
-  ["price-desc", "Сначала дороже"],
-  ["name", "По названию"],
-] as const;
 type Choice = { id: string; name: string };
-const plural = new Intl.PluralRules("ru");
-const forms = { zero: "товаров", one: "товар", two: "товара", few: "товара", many: "товаров", other: "товаров" };
-function countLabel(n: number) {
-  return `${n} ${forms[plural.select(n)]}`;
-}
 export function CatalogFilters({
   filters,
+  hideCategory = false,
+  onlyFilters = false,
   defaultSortLabel = "По умолчанию",
   categories,
   brands,
@@ -34,6 +27,8 @@ export function CatalogFilters({
   onApply,
 }: {
   filters: Filters;
+  hideCategory?: boolean;
+  onlyFilters?: boolean;
   defaultSortLabel?: string;
   categories: Choice[];
   brands: Choice[];
@@ -66,7 +61,8 @@ export function CatalogFilters({
     new Intl.NumberFormat("ru", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 0;
   const scale = 10 ** digits;
   const amount = (value: string) => (value ? Math.round(Number(value) * scale) : undefined);
-  const rangeValid = draft.min === undefined || draft.max === undefined || draft.min <= draft.max;
+  const nonnegative = [draft.min, draft.max].every((v) => v === undefined || (Number.isFinite(v) && v >= 0));
+  const rangeValid = nonnegative && (draft.min === undefined || draft.max === undefined || draft.min <= draft.max);
   const category = categories.find((c) => c.id === filters.cat);
   const activeBrands = brands.filter((b) => selected(filters.brands).includes(b.id));
   const hasPrice = filters.min !== undefined || filters.max !== undefined;
@@ -75,15 +71,21 @@ export function CatalogFilters({
   return (
     <>
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-2">
-          <Chip compact className="r1-filter-chip" onClick={() => setSheet("sort")}>
-            {sort}
-          </Chip>
-          <Chip compact className="r1-filter-chip inline-flex items-center gap-1.5" onClick={open}>
-            <SlidersHorizontal size={20} className="text-primary-text" aria-hidden />
-            Фильтры
-          </Chip>
-        </div>
+        <fieldset className={`r2-toolbar ${onlyFilters ? "r2-toolbar-filters" : ""}`} aria-label="Управление списком">
+          {!onlyFilters && count !== null && <span>{countLabel(count)}</span>}
+          <div>
+            {!onlyFilters && (
+              <button type="button" aria-label={`Сортировка: ${sort}`} onClick={() => setSheet("sort")}>
+                <ArrowDownUp size={18} />
+                <span>{!filters.sort || filters.sort === "default" ? "Сортировка" : sort}</span>
+              </button>
+            )}
+            <IconButton background="card" aria-label="Фильтры" onClick={open}>
+              <SlidersHorizontal size={20} />
+              {hasFilters && <i className="r2-filter-dot" />}
+            </IconButton>
+          </div>
+        </fieldset>
         {hasFilters && (
           <div className="flex items-center gap-2 overflow-x-auto py-2">
             {hasPrice && (
@@ -115,7 +117,6 @@ export function CatalogFilters({
             </Button>
           </div>
         )}
-        {count !== null && <p className="text-muted-foreground">{countLabel(count)}</p>}
       </div>
       <Sheet
         open={Boolean(sheet)}
@@ -181,7 +182,9 @@ export function CatalogFilters({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <Input
-                label="Цена от"
+                label={`Цена от, ${formatMinor(0, currency).replace(/[0\s,.]/g, "")}`}
+                placeholder={formatMinor(currency === "VND" ? 100000 : 10000, currency)}
+                error={nonnegative ? undefined : "Введите корректную цену"}
                 type="number"
                 min="0"
                 step={1 / scale}
@@ -189,19 +192,30 @@ export function CatalogFilters({
                 onChange={(e) => update({ ...draft, min: amount(e.target.value) })}
               />
               <Input
-                label="Цена до"
+                label={`Цена до, ${formatMinor(0, currency).replace(/[0\s,.]/g, "")}`}
+                placeholder={formatMinor(currency === "VND" ? 100000 : 10000, currency)}
                 type="number"
                 min="0"
                 step={1 / scale}
                 value={draft.max === undefined ? "" : draft.max / scale}
                 onChange={(e) => update({ ...draft, max: amount(e.target.value) })}
-                error={rangeValid ? undefined : "Укажите цену больше или равную нижней границе"}
+                error={
+                  rangeValid
+                    ? undefined
+                    : nonnegative
+                      ? "Цена «До» должна быть не меньше «От»"
+                      : "Введите корректную цену"
+                }
               />
             </div>
-            <p className="text-label">Категория</p>
-            <Button full variant="secondary" onClick={() => setLevel("category")}>
-              {categories.find((c) => c.id === draft.cat)?.name ?? "Все категории"} ›
-            </Button>
+            {!hideCategory && (
+              <>
+                <p className="text-label">Категория</p>
+                <Button full variant="secondary" onClick={() => setLevel("category")}>
+                  {categories.find((c) => c.id === draft.cat)?.name ?? "Все категории"} ›
+                </Button>
+              </>
+            )}
             <p className="text-label">Бренд</p>
             <Button full variant="secondary" onClick={() => setLevel("brand")}>
               {selected(draft.brands).length ? `Выбрано: ${selected(draft.brands).length}` : "Все бренды"} ›

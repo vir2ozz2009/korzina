@@ -26,7 +26,7 @@ const search = createRoute({
     ...catalogSearch(input),
     q: typeof input.q === "string" ? input.q : undefined,
   }),
-  staticData: { template: "catalog", transition: "push", title: "Нейропоиск" },
+  staticData: { template: "catalog", transition: "push", title: "Поиск" },
   component: lazyRouteComponent(() => import("../features/catalog/ui/SearchScreen"), "SearchScreen"),
 });
 const category = createRoute({
@@ -48,7 +48,7 @@ const brand = createRoute({
 const categories = createRoute({
   getParentRoute: () => rootRoute,
   path: "/categories",
-  staticData: { template: "catalog", transition: "push", title: "Все категории" },
+  staticData: { template: "catalog", transition: "push", title: "Каталог" },
   component: lazyRouteComponent(() => import("../features/catalog/ui/NavigationScreen"), "NavigationScreen"),
 });
 const brands = createRoute({
@@ -61,7 +61,7 @@ const collections = createRoute({
   getParentRoute: () => rootRoute,
   path: "/collections",
   staticData: { template: "catalog", transition: "push", title: "Подборки" },
-  component: lazyRouteComponent(() => import("../features/materials/ui/CollectionsScreen"), "CollectionsScreen"),
+  component: lazyRouteComponent(() => import("../features/catalog/ui/NavigationScreen"), "CollectionsDirectoryScreen"),
 });
 const collection = createRoute({
   getParentRoute: () => rootRoute,
@@ -70,4 +70,28 @@ const collection = createRoute({
   staticData: { template: "catalog", transition: "push", title: "Подборка" },
   component: lazyRouteComponent(() => import("../features/materials/ui/CollectionsScreen"), "CollectionScreen"),
 });
-export const catalogRoutes = [collections, collection, allProducts, search, category, brand, categories, brands];
+const sales = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sales",
+  validateSearch: catalogSearch,
+  staticData: { template: "catalog", transition: "push", title: "Скидки" },
+  component: lazyRouteComponent(() => import("../features/catalog/ui/SaleScreen"), "SaleScreen"),
+});
+const bundles = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/bundles",
+  staticData: { template: "catalog", transition: "push", title: "Наборы" },
+  component: lazyRouteComponent(() => import("../features/catalog/ui/BundlesScreen"), "BundlesScreen"),
+});
+export const catalogRoutes = [
+  sales,
+  bundles,
+  collections,
+  collection,
+  allProducts,
+  search,
+  category,
+  brand,
+  categories,
+  brands,
+];

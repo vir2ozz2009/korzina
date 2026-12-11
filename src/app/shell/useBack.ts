@@ -32,7 +32,7 @@ export function useBack(fallback = "/") {
       });
       return;
     }
-    if (["/categories", "/brands", "/catalog", "/checkout/done"].includes(router.state.location.pathname)) {
+    if (["/checkout/done"].includes(router.state.location.pathname)) {
       void router.navigate({ to: "/", search: (previous) => ({ shop: previous.shop }), replace: true });
       return;
     }

@@ -16,6 +16,8 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const contact = { phone: null, telegramLinked: false, region: "VN" };
 const base = (url: URL) => {
   switch (url.pathname) {
+    case "/api/catalog/offer-signals":
+      return Response.json({ sale: false, bundles: false, version: "test", validUntil: null });
     case "/api/cart":
       return Response.json(filledCart);
     case "/api/catalog/document":
@@ -135,7 +137,7 @@ it("П3: сброс пустой выборки сохраняет сортир�
   );
   fireEvent.click(await screen.findByRole("button", { name: "Сбросить фильтры" }));
   await screen.findAllByRole("link", { name: /Томаты/ });
-  expect(button("Сначала дешевле")).toBeTruthy();
+  expect(button("Сортировка: Сначала дешевле")).toBeTruthy();
 });
 
 it("§7.5: поиск сообщает, сколько товаров показано из общего числа", async () => {
@@ -163,5 +165,5 @@ it("§6: ошибка следующей страницы оставляет т�
   expect(screen.getAllByRole("link", { name: /Томаты/ })).toHaveLength(2);
   fireEvent.click(retry);
   await waitFor(() => expect(screen.queryByRole("button", { name: "Показать ещё" })).toBeNull());
-  expect(attempts).toBe(2);
+  await waitFor(() => expect(attempts).toBe(2));
 });
