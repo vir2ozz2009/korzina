@@ -63,8 +63,8 @@ export async function openCart(page: Page, api: ReturnType<typeof captureApi>, r
     (response) => new URL(response.url()).pathname === "/api/checkout/summary" && response.ok(),
   );
   await page.getByRole("button", { name: /^Корзина/ }).click();
-  const ready = page.getByRole("button", { name: "Увеличить количество" });
-  await expect(ready).toBeEnabled();
+  const ready = page.getByRole("status", { name: "Количество", exact: true });
+  await expect(ready).toBeVisible();
   await summary;
   const actual = api.expectBudget([
     "GET /api/cart",
