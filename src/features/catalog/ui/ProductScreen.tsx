@@ -59,6 +59,7 @@ export function ProductScreen() {
     cart.change(
       {
         variantId: variant.id,
+        image: data.images.find((image) => image.id === variant.photoId) ?? data.images[0] ?? null,
         productId: id,
         name,
         unit: variant.name,
@@ -97,14 +98,7 @@ export function ProductScreen() {
           emptyDescription: "",
           onEmpty: () => void navigate({ to: "/" }),
         }}
-        gallery={
-          <Gallery
-            key={id}
-            images={data?.images.map((image) => ({ ...image, src: image.src ?? "" })) ?? []}
-            name={name}
-            selectedIndex={selectedPhoto}
-          />
-        }
+        gallery={<Gallery key={id} images={data?.images ?? []} name={name} selectedIndex={selectedPhoto} />}
         info={
           <div className="space-y-3">
             <h1 className="text-title-1">{data?.name}</h1>

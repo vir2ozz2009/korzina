@@ -13,7 +13,7 @@ export function AdminOwner({ shop }: { shop: AdminShop }) {
   const [replacing, setReplacing] = useState(false);
   const [reason, setReason] = useState("");
   const [status, setStatus] = useState("");
-  const [qr, setQr] = useState<{ url: string; image: string }>();
+  const [qr, setQr] = useState<{ url: string; qrDataUrl: string }>();
   const { invite } = shop;
   const url = invite.url;
   const shown = qr?.url === url ? qr : undefined;
@@ -46,7 +46,7 @@ export function AdminOwner({ shop }: { shop: AdminShop }) {
       const code = qrcode(0, "M");
       code.addData(url);
       code.make();
-      setQr({ url, image: code.createDataURL(5, 20) });
+      setQr({ url, qrDataUrl: code.createDataURL(5, 20) });
     } catch {
       setStatus("Не удалось показать QR-код");
     }
@@ -87,7 +87,7 @@ export function AdminOwner({ shop }: { shop: AdminShop }) {
         </p>
       )}
       {command.error && <p role="alert">{command.error}</p>}
-      {shown && <img src={shown.image} alt="QR-код ссылки-приглашения" className="size-44 max-w-full" />}
+      {shown && <img src={shown.qrDataUrl} alt="QR-код ссылки-приглашения" className="size-44 max-w-full" />}
       {shop.ownerAccepted && (
         <Button variant="ghost" aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>
           Сменить владельца

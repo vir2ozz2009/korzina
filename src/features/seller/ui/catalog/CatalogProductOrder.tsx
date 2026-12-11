@@ -88,7 +88,7 @@ export function CatalogProductOrder({
               render={(row, index) => (
                 <>
                   <span className="position text-caption">{index + 1}</span>
-                  <ProductImage {...(row.image ?? {})} alt="" className="order-photo" sizes="48px" />
+                  <ProductImage image={row.image} alt="" className="order-photo" sizes="48px" />
                   <ProductListText {...productCopy(row, currency)} />
                 </>
               )}

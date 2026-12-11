@@ -45,6 +45,7 @@ it("КБ-17: уменьшение 2+1 и скидки на обычный ост
         },
       ];
       const line = {
+        image: null,
         variantId: "sku-01",
         productId: "product-01",
         name: "Томаты",

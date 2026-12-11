@@ -63,7 +63,7 @@ export function CatalogProductRow({
         ))}
     </div>
   );
-  const photo = <ProductImage {...(row.image ?? {})} alt="" className="row-photo" sizes="64px" />;
+  const photo = <ProductImage image={row.image} alt="" className="row-photo" sizes="64px" />;
   const className = `product-row ${row.status !== "selling" ? "muted-product" : ""} ${selecting ? "selectable" : ""} ${selecting && selected ? "is-selected" : ""}`;
   const content = (
     <>
@@ -88,6 +88,7 @@ export function CatalogProductRow({
   );
   return selecting ? (
     <label
+      data-product-name={row.name}
       data-product-status={row.status}
       className={`${className} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring`}
     >
@@ -108,7 +109,7 @@ export function CatalogProductRow({
       {content}
     </label>
   ) : (
-    <div data-product-status={row.status} className={className}>
+    <div data-product-name={row.name} data-product-status={row.status} className={className}>
       {content}
     </div>
   );

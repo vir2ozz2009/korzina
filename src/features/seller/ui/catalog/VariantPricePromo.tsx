@@ -60,7 +60,7 @@ export function VariantPricePromo({
       : (row.promoDates?.throughDate ?? "");
   const name = product.name.trim() || "Товар";
   const unit = row.name.trim();
-  const listing = { ...price, name, unit, image: product.image };
+  const listing = { ...price, name, unit, image: product.image ?? null };
   const prices = (
     <>
       {heading}
@@ -186,7 +186,7 @@ export function VariantPricePromo({
           </Card>
           <Card>
             <h3 className="text-title-3">Карточка товара</h3>
-            <ProductImage src={product.image} alt="" className="w-24" />
+            <ProductImage image={product.image ?? null} alt="" className="w-24" />
             <p className="text-title-2 wrap-anywhere">{name}</p>
             {unit && <p className="text-caption text-muted-foreground">{unit}</p>}
             <Price {...price} size="display" />
@@ -197,7 +197,7 @@ export function VariantPricePromo({
               <ProductRow
                 name={name}
                 unit={unit}
-                image={product.image}
+                image={product.image ?? null}
                 amountMinor={price.amountMinor}
                 currency={currency}
                 previous={price.oldMinor == null ? undefined : formatMinor(price.oldMinor, currency)}

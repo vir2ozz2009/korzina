@@ -7,6 +7,7 @@ import { type CartCommand, cartMutationOptions, optimisticCart } from "./command
 const key = ["shop", "one", "cart"];
 const empty: Cart = { revision: 0, currency: null, lines: [], count: 0, totalMinor: 0, adjustments: [] };
 const line = (id: string, priceMinor = 100): CartLine => ({
+  image: null,
   productId: id,
   variantId: id,
   name: id,

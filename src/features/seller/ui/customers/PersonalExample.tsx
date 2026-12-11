@@ -106,7 +106,7 @@ export function PersonalExample({
                 variant="cart"
                 name={line.name}
                 unit={line.unit}
-                image={line.image ?? undefined}
+                image={line.image}
                 quantity={line.quantity}
                 max={line.stock ?? 999}
                 currency={catalog.currency}

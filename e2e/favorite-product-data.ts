@@ -77,6 +77,7 @@ export function sampleCart(active: string | null, lines = defaultLines, rate = 2
     return [
       {
         ...line,
+        image: null,
         name: product.name,
         productId: product.productId,
         unit: pack.name,

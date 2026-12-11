@@ -3,6 +3,7 @@ import { Camera, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { IconButton } from "../../../ui/IconButton";
 import { PhotoPicker } from "../../../ui/PhotoPicker";
+import { imageSource } from "../../../ui/product-image";
 import { SheetContent } from "../../../ui/SheetContent";
 import { useMediaUploads } from "../../media";
 import { sellerSessionHeaders } from "../../seller";
@@ -42,7 +43,7 @@ export function BroadcastPhoto({
   }, [id]);
   const pending = !!item && item.status !== "ready";
   useEffect(() => reportUploading(pending), [pending]);
-  const photo = item?.result?.image?.src ?? saved.data?.photo;
+  const photo = imageSource(item?.result?.image).src ?? saved.data?.photo;
   return (
     <div>
       <p className="text-label">

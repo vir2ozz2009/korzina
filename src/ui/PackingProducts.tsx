@@ -1,32 +1,29 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CatalogImage } from "../shared/contracts/catalog";
+import { ProductImage } from "./ProductImage";
 export type PackingProduct = {
   productId: string;
   variantId: string;
   name: string;
   variant: string;
   quantity: number;
-  image?: CatalogImage | null;
+  image: CatalogImage | null;
 };
 export function ProductPhoto({ row, small = false }: { row: PackingProduct; small?: boolean }) {
-  const [broken, setBroken] = useState<string>();
   return (
     <span
+      data-product-name={row.name}
       className={`sh-product-photo inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-status-neutral text-status-neutral-foreground [&_img]:size-full [&_img]:object-cover ${small ? "is-small size-5.5! rounded-pill!" : ""}`}
       aria-hidden="true"
     >
-      {row.image?.src && broken !== row.image.src ? (
-        <img
-          src={row.image?.src}
-          srcSet={row.image?.srcSet}
-          sizes={small ? "22px" : "44px"}
-          alt=""
-          onError={() => setBroken(row.image?.src)}
-          loading="eager"
-        />
-      ) : (
-        <span>{row.name[0]}</span>
-      )}
+      <ProductImage
+        image={row.image}
+        sizes={small ? "22px" : "44px"}
+        alt=""
+        priority
+        className="size-full rounded-none!"
+        fallback={<span>{row.name[0]}</span>}
+      />
     </span>
   );
 }

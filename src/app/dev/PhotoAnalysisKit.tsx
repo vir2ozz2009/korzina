@@ -53,7 +53,7 @@ export function PhotoAnalysisKit() {
       />
       {item?.status === "ready" && (
         <>
-          <ProductImage src={item.src} edgeColor={item.edgeColor} alt={item.name} fit="contain" className="w-full" />
+          <ProductImage image={{ ...item, src: item.src ?? "" }} alt={item.name} fit="contain" className="w-full" />
           <output aria-label="edgeColor" className="text-small">
             edgeColor: {item.edgeColor}
           </output>

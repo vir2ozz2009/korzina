@@ -8,6 +8,7 @@ import { checkOptimalBundles } from "./promo-optimal";
 import { expect, type Page, test } from "./test";
 
 const item: CartLine = {
+  image: null,
   variantId: "berry-125",
   productId: "berry",
   name: "Голубика",

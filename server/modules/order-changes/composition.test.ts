@@ -14,6 +14,7 @@ import { expireCompositionChanges } from "./deadline";
 
 const shop = "korzina-demo-lavka";
 const original = (variantId: string, productId: string, name: string, totalMinor: number): OrderLine => ({
+  image: null,
   variantId,
   productId,
   name,

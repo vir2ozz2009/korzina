@@ -8,7 +8,7 @@ import { readSeller } from "../../auth/roles";
 import { requireFeature } from "../../middleware/feature";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
-import { catalogImage } from "../catalog/images";
+import { documentImage } from "../catalog/images";
 import { exampleCart } from "./example-cart";
 import { readOffer, writeOffer } from "./offers";
 import { listPromoPrices } from "./prices";
@@ -33,9 +33,9 @@ export const sellerPromoRoutes = new Hono<PromoEnv>()
     const prices = listPromoPrices(c.env.storage, input, c.env.timeZone);
     return c.json({
       ...offers,
-      prices: prices.slice(0, 30).map(({ photoId, ...price }) => ({
+      prices: prices.slice(0, 30).map(({ photo, ...price }) => ({
         ...price,
-        image: catalogImage(photoId ?? null, c.env.shop.id, c.env.media.MEDIA_PUBLIC_URL),
+        image: documentImage(photo, c.env.shop.id, c.env.media.MEDIA_PUBLIC_URL),
       })),
       nextOffset: prices.length > 30 ? input.offset + 30 : offers.nextOffset,
       timeZone: c.env.timeZone,

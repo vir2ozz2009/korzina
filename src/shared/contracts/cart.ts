@@ -54,7 +54,7 @@ const cartLine = z.object({
   nextPriceAt: z.number().nullable().optional(),
   stock: z.number().int().nullable(),
   available: z.boolean(),
-  image: catalogImageContract.nullable().optional(),
+  image: catalogImageContract.nullable(),
   totalMinor: money.optional(),
 });
 const cartAdjustment = z.object({

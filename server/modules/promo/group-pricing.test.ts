@@ -5,6 +5,7 @@ import type { PromoTerms } from "../../../src/shared/contracts/promo";
 import { type Candidate, calculatePromo, promoLabel } from "./calculate";
 
 const line = (variantId: string, priceMinor: number, quantity: number, extra: Partial<CartLine> = {}): CartLine => ({
+  image: null,
   variantId,
   productId: variantId,
   name: variantId,

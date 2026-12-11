@@ -4,7 +4,8 @@ import { ApiError } from "../../../src/shared/errors";
 import { allocateMinor } from "../../../src/shared/money";
 
 /** Amounts allocated to the current sale. Refunds for a prior price reduction and excess payments stay in money operations. */
-export type RevenueSnapshot = Pick<OrderSnapshot, "currency" | "lines" | "itemsMinor" | "deliveryMinor"> & {
+export type RevenueSnapshot = Pick<OrderSnapshot, "currency" | "itemsMinor" | "deliveryMinor"> & {
+  lines: Omit<OrderSnapshot["lines"][number], "image">[];
   fulfillment?:
     | Pick<Extract<OrderSnapshot["fulfillment"], { mode: "delivery" }>, "mode" | "payee">
     | { mode: "pickup" };

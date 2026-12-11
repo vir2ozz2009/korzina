@@ -10,7 +10,6 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { Price } from "../../../ui/Price";
 import { ProductImage } from "../../../ui/ProductImage";
 import { ProductTile } from "../../../ui/ProductTile";
-import { imageSource } from "../../../ui/product-image";
 import { SearchField } from "../../../ui/SearchField";
 import { Sheet } from "../../../ui/Sheet";
 import { useCatalog, useCatalogSearch, useOffers } from "../../catalog";
@@ -55,7 +54,7 @@ export function BuyerPicker({
       variantId: variant.id,
       name: product.name,
       unit: variant.name,
-      image: product.image ?? undefined,
+      image: product.image,
       priceMinor: old?.priceMinor ?? offer?.oldPriceMinor ?? offer?.priceMinor ?? 0,
       quantity: current?.quantity ?? 0,
       totalMinor: current?.totalMinor ?? 0,
@@ -102,7 +101,7 @@ export function BuyerPicker({
             <ProductTile
               key={product.id}
               name={product.name}
-              image={product.image ?? undefined}
+              image={product.image}
               href="#product"
               onOpen={() => setSelected({ product, variants: false })}
               unit={variant.name}
@@ -177,7 +176,7 @@ export function BuyerPicker({
             {selected.variants ? (
               <h2 className="text-title-3">{chosen.name}</h2>
             ) : (
-              <ProductImage {...imageSource(chosen.image ?? undefined)} alt={chosen.name} className="mx-auto w-40" />
+              <ProductImage image={chosen.image} alt={chosen.name} className="mx-auto w-40" />
             )}
             {chosen.variants.map((variant) => {
               const line = lineFor(chosen, variant);

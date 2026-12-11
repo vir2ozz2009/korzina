@@ -30,7 +30,7 @@ export function Gallery({
     rail.current.scrollLeft = selectedIndex * rail.current.clientWidth;
     setIndex(selectedIndex);
   }, [selectedIndex]);
-  if (!images.length) return <ProductImage alt={name} radius="xl" className="w-full" />;
+  if (!images.length) return <ProductImage image={null} alt={name} radius="xl" className="w-full" />;
   return (
     <div className="relative w-full min-w-0">
       <div
@@ -54,7 +54,7 @@ export function Gallery({
             }}
           >
             <ProductImage
-              {...imageSource(image)}
+              image={image}
               alt={`${name}, фото ${i + 1}`}
               sizes={sizes}
               radius="xl"

@@ -7,6 +7,7 @@ afterEach(cleanup);
 
 it("PR 228 · 03а, §13.2: ответ «Не нужно» сменяет ожидание на отказ в строке продавца", () => {
   const before: OrderLine = {
+    image: null,
     variantId: "sku-01",
     productId: "product-01",
     name: "Сыр",

@@ -4,7 +4,12 @@ import { checkResponse } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
 import { sellerSessionHeaders } from "../seller";
 
-export type BroadcastProduct = { id: string; name: string; detail: string; photo: string | null };
+export type BroadcastProduct = {
+  id: string;
+  name: string;
+  detail: string;
+  image: import("../../shared/contracts/catalog").CatalogImage | null;
+};
 export async function broadcastRequest<T>(
   store: string,
   path = "",

@@ -4,7 +4,6 @@ import { favoriteLine } from "../../../shared/favorite-line";
 import { beforeRegularDiscount } from "../../../shared/regular-orders";
 import { ProductImage } from "../../../ui/ProductImage";
 import { ProductRow } from "../../../ui/ProductRow";
-import { imageSource } from "../../../ui/product-image";
 
 export function SellerCompositionLine({
   item,
@@ -27,7 +26,7 @@ export function SellerCompositionLine({
   if (!order.permissions.payments && order.composition?.by === "buyer")
     return (
       <div className="flex gap-3">
-        <ProductImage {...imageSource(item.image ?? undefined)} alt="" className="w-20" />
+        <ProductImage image={item.image} alt="" className="w-20" />
         <div className="space-y-1">
           <p className="text-label">{item.name}</p>
           <p className="text-meta text-muted-foreground">
@@ -42,7 +41,7 @@ export function SellerCompositionLine({
       note={note}
       name={item.name}
       unit={item.unit}
-      image={item.image ?? undefined}
+      image={item.image}
       quantity={item.quantity}
       {...favoriteLine(item, order.adjustments, order.currency)}
       amountMinor={beforeRegularDiscount(item.totalMinor, item.variantId, order.adjustments)}

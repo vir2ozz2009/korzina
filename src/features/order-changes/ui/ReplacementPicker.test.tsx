@@ -17,6 +17,7 @@ it("PR 228 · 05: повторное открытие фасовки сохра�
   );
   const choose = vi.fn();
   const line = {
+    image: null,
     variantId: "sku-01",
     productId: "product-01",
     name: "Томаты",

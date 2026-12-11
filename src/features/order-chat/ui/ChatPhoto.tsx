@@ -33,7 +33,7 @@ export function ChatPhoto({ number, mediaId, store }: { number: number; mediaId:
   return (
     <>
       <button type="button" className="block w-28" aria-label="Открыть фото" onClick={() => setOpen(true)}>
-        <ProductImage src={source} alt="Фото в переписке" />
+        <ProductImage image={source} alt="Фото в переписке" />
       </button>
       {open && (
         <Sheet open title="Фото" onOpenChange={setOpen}>

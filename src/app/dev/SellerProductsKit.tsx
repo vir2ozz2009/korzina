@@ -33,7 +33,7 @@ export function SellerProductsKit() {
           render={(item, index) => (
             <>
               <span className="position text-caption">{index + 1}</span>
-              <ProductImage src="/seed/tomato-photo-800.webp" alt="" className="order-photo" />
+              <ProductImage image="/seed/tomato-photo-800.webp" alt="" className="order-photo" />
               <ProductListText name={item.name} unit="500 г" price="45 000 ₫" />
             </>
           )}

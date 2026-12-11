@@ -30,7 +30,7 @@ export function ProductVariantEditor({
         promoHeading={
           promotion && (
             <div className="flex items-center gap-3">
-              <PromoPhoto src={photos.items[0]?.src} className="w-14 shrink-0" />
+              <PromoPhoto image={photos.items[0]?.src ?? null} className="w-14 shrink-0" />
               <div className="min-w-0 wrap-anywhere">
                 <p className="text-title-3">{text.name || "Товар"}</p>
                 {editing.value.name && <p className="text-body text-muted-foreground">{editing.value.name}</p>}

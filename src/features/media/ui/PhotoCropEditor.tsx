@@ -91,7 +91,7 @@ export function PhotoCropEditor({
       </div>
       <p className="text-small text-muted-foreground">Перетащите рамку, чтобы выбрать видимую часть фото.</p>
       <section className="flex flex-wrap items-start gap-3" aria-label="Предпросмотр кадра">
-        <ProductImage {...image} alt={name} className="w-28" />
+        <ProductImage image={image} alt={name} className="w-28" />
       </section>
       <Button variant="secondary" onClick={() => onChange(center)} disabled={disabled}>
         По центру

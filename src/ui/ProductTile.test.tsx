@@ -21,6 +21,7 @@ function Tile({ changes }: { changes: (value: number) => void }) {
 }
 
 const props: ProductTileProps = {
+  image: null,
   name: "Томаты",
   unit: "500 г",
   currency: "RUB",

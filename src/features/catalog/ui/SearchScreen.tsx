@@ -181,7 +181,7 @@ export function SearchScreen() {
                     </Button>
                   </div>
                 )}
-                {(data.count > 0 || hasFilters) && (
+                {data.count > 0 && (
                   <CatalogFilters
                     defaultSortLabel="По релевантности"
                     filters={filters}

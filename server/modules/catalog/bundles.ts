@@ -39,7 +39,7 @@ function bundleContext(storage: DurableObjectStorage, promotions: boolean, now: 
       const components = group.components.flatMap((part) => {
         const row = parts.get(part.variantId);
         return row && (row.stock === null || row.stock >= part.quantity)
-          ? [{ ...row, quantity: part.quantity, available: true }]
+          ? [{ ...row, image: null, quantity: part.quantity, available: true }]
           : [];
       });
       return components.length === group.components.length && !assess(candidate, components, buyer).reason

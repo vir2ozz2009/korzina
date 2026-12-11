@@ -61,7 +61,9 @@ export function MethodSheet({
         label="Картинка для оплаты (QR или реквизиты)"
         purpose="payment_qr"
         src={option.imageSrc}
-        change={(image) => setOption((value) => ({ ...value, imageSrc: image?.src, imageId: image?.id ?? null }))}
+        change={(uploaded) =>
+          setOption((value) => ({ ...value, imageSrc: uploaded?.src, imageId: uploaded?.id ?? null }))
+        }
       />
       <Switch
         label="Просить чек об оплате"

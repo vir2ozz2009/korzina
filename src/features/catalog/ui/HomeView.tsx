@@ -60,13 +60,13 @@ export function HomeView({
       {brands.length > 0 && (
         <section className="space-y-2">
           <SectionHeader title="Бренды" href="/brands" />
-          <div className="flex gap-2 overflow-x-auto">
+          <div className="is-brand flex gap-2 overflow-x-auto">
             {brands.map((brand) => (
               <BrandTile
                 key={brand.id}
                 name={brand.name}
                 href={`/b/${encodeURIComponent(brand.id)}`}
-                logo={typeof brand.image === "string" ? brand.image : brand.image?.src}
+                image={brand.image ?? null}
               />
             ))}
           </div>

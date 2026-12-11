@@ -54,7 +54,7 @@ it("BUG-004: private catalog and material photos use the selected shop media, pu
     (await read<{ groups: SellerGroup[] }>("catalog/groups/categories")).groups.find((g) => g.id === "home")?.image,
   );
   image((await read<SellerGroup>("catalog/groups/categories/home")).photo?.image);
-  image((await read<{ photo: CatalogImage | null }[]>("materials/products?ids=product-01"))[0].photo);
+  image((await read<{ image: CatalogImage | null }[]>("materials/products?ids=product-01"))[0].image);
   const draft = materialDraft.parse({ title: "Photo regression", products: ["product-01"] });
   const save = await postAuth("/api/seller/materials/collections?store=lavka", { ...draft, publish: true }, headers);
   expect(save.status).toBe(200);

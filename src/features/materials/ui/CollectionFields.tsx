@@ -6,6 +6,7 @@ import { Card } from "../../../ui/Card";
 import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
 import { photoThumb } from "../../../ui/material-classes";
+import { ProductImage } from "../../../ui/ProductImage";
 import { resolveDocumentImage } from "../../catalog";
 import { count } from "../model";
 import type { MaterialProduct } from "../seller-api";
@@ -54,10 +55,10 @@ export function CollectionFields({
           const p = products.find((p) => p.id === id);
           return (
             <div key={id} className="flex items-center gap-2">
-              {p?.photo && (
-                <img
+              {p?.image && (
+                <ProductImage
                   className={photoThumb}
-                  src={resolveDocumentImage(p.photo, bootstrap?.mediaOrigin ?? "")?.src}
+                  image={resolveDocumentImage(p.image, bootstrap?.mediaOrigin ?? "")}
                   alt=""
                 />
               )}

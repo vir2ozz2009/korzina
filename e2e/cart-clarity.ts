@@ -8,6 +8,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
   await page.clock.install();
   const lines: CartLine[] = [
     {
+      image: null,
       variantId: "berry",
       productId: "berry",
       name: "Голубика",
@@ -18,6 +19,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
       available: true,
     },
     {
+      image: null,
       variantId: "milk",
       productId: "milk",
       name: "Молоко",
@@ -28,6 +30,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
       available: true,
     },
     {
+      image: null,
       variantId: "extra",
       productId: "extra",
       name: "Посторонний товар",

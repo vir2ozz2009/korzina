@@ -80,6 +80,7 @@ export function groupHints(
       row
         ? [
             {
+              image: null,
               variantId,
               productId: row.productId,
               categoryId: row.categoryId,

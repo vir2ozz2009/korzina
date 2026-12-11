@@ -3,7 +3,6 @@ import { IconButton } from "./IconButton";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
 import type { ProductRowProps } from "./ProductRow";
-import { imageSource } from "./product-image";
 import { Stepper } from "./Stepper";
 export function ProductRowContent({
   name,
@@ -28,14 +27,14 @@ export function ProductRowContent({
   const editable = variant === "cart" || (variant === "change" && !!onChange);
   const photo = (
     <ProductImage
-      {...imageSource(image)}
+      image={image}
       alt={onOpen && variant !== "seller" && !unavailable ? "" : name}
       sizes="80px"
       className={`w-20 shrink-0 ${unavailable ? "opacity-50" : ""}`}
     />
   );
   return (
-    <div className={variant === "cart" ? "contents" : "relative flex gap-3"}>
+    <div data-product-name={name} className={variant === "cart" ? "contents" : "relative flex gap-3"}>
       {variant === "seller" && onOpen && (
         <button type="button" className="absolute inset-0 rounded-md" aria-label={name} onClick={onOpen} />
       )}

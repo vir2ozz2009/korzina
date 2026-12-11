@@ -100,7 +100,7 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
         <ProductTile
           {...demoProduct}
           name="Товар без фотографии"
-          image={undefined}
+          image={null}
           oldMinor={undefined}
           cart={{
             value: 0,
@@ -118,8 +118,8 @@ export function ProductsKit({ notify }: { notify: (message: string) => void }) {
         />
       </section>
       <div className="flex gap-2 overflow-x-auto">
-        <BrandTile name="Korzina" logo="/brand/korzina.svg" href="#product-example" />
-        <BrandTile name="Местная ферма" href="#product-example" />
+        <BrandTile name="Korzina" image="/brand/korzina.svg" href="#product-example" />
+        <BrandTile name="Местная ферма" image={null} href="#product-example" />
       </div>
     </div>
   );

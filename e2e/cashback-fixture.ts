@@ -40,6 +40,7 @@ export async function cashbackFixture(page: Page) {
     adjustments: spending ? [{ kind: "cashback", sourceId: "cashback", label: "Кэшбэк", amount: -selected }] : [],
     lines: [
       {
+        image: null,
         variantId: "bread",
         productId: "bread",
         name: "Хлеб на закваске",

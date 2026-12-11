@@ -9,6 +9,7 @@ import { Card } from "../../../../ui/Card";
 import { CategoryPlaceholder } from "../../../../ui/CategoryCard";
 import { IconButton } from "../../../../ui/IconButton";
 import { materialRow, photoThumb } from "../../../../ui/material-classes";
+import { ProductImage } from "../../../../ui/ProductImage";
 import { StatusPill } from "../../../../ui/StatusPill";
 import { useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import type { CatalogFrame } from "./CatalogEditorFrame";
@@ -90,7 +91,7 @@ export function ShowcaseCategories({ store, frame }: { store: string; frame: Cat
                   onClick={() => nav.open(`/seller/showcase/categories/${encodeURIComponent(c.id)}`)}
                 >
                   {c.image ? (
-                    <img className={photoThumb} src={c.image?.src} alt="" />
+                    <ProductImage className={photoThumb} image={c.image} alt="" />
                   ) : (
                     <span className={`${photoThumb} overflow-hidden`}>
                       <CategoryPlaceholder name={c.name} />

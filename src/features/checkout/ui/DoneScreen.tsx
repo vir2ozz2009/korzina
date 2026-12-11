@@ -10,7 +10,6 @@ import { Card } from "../../../ui/Card";
 import { Divider } from "../../../ui/Divider";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductImage } from "../../../ui/ProductImage";
-import { imageSource } from "../../../ui/product-image";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { BuyerCashbackSummary } from "../../cashback";
 import { useOrder } from "../api";
@@ -122,7 +121,7 @@ function DoneOrder({ number }: { number?: number }) {
                     aria-hidden
                   >
                     <ProductImage
-                      {...imageSource(line.image ?? undefined)}
+                      image={line.image}
                       alt=""
                       priority
                       sizes="48px"

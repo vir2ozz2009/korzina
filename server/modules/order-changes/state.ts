@@ -56,7 +56,15 @@ export function orderComposition(state: ChangeState, money = true) {
   const { row, snapshot, work } = state;
   if (!work.composition) return;
   const change = canChangeOrder(row, work) ? work.composition : closeComposition(work.composition);
-  return { ...change, totals: compositionTotals(state, change.originalMinor, snapshot.totalMinor, money) };
+  return {
+    ...change,
+    lines: change.lines.map((line) => ({
+      ...line,
+      before: line.before && { ...line.before, image: line.before.image ?? null },
+      after: line.after && { ...line.after, image: line.after.image ?? null },
+    })),
+    totals: compositionTotals(state, change.originalMinor, snapshot.totalMinor, money),
+  };
 }
 
 function closeComposition(change: CompositionChange): CompositionChange {

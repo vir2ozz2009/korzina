@@ -65,6 +65,7 @@ async function fixture(page: Page) {
     const spendMinor = spending ? Math.min(maximumMinor, input.selection.amountMinor ?? maximumMinor) : 0;
     const lines = [
       {
+        image: null,
         variantId: "bread",
         productId: "bread",
         name: "Хлеб",
@@ -77,6 +78,7 @@ async function fixture(page: Page) {
         totalMinor: 50000,
       },
       {
+        image: null,
         variantId: "goods",
         productId: "goods",
         name: "Обычные продукты",

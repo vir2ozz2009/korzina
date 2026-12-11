@@ -49,6 +49,9 @@ async function shopAndRestore(page: Page) {
   const api = captureApi(page);
   await openHome(page, api);
   await page.locator('a[href="/c/home"]').click();
+  const reviews = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/reviews/public/product-01",
+  );
   await page
     .getByRole("link", { name: /Томаты/ })
     .first()
@@ -56,6 +59,7 @@ async function shopAndRestore(page: Page) {
   const packs = page.getByRole("group", { name: "Фасовка" });
   await packs.getByRole("button", { name: "500 г", exact: true }).click();
   await cartClick(page, "Добавить в корзину");
+  await reviews;
   await openCart(page, api);
   await cartClick(page, "Увеличить количество");
   await expect(page.getByRole("status", { name: "Количество", exact: true })).toHaveText("2");
@@ -78,6 +82,10 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
   await command("restore");
   const api = captureApi(page);
   await openHome(page, api);
+  // Settle the product's lazy reviews before starting the cart-only API budget.
+  const reviews = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/reviews/public/product-01",
+  );
   await page
     .getByRole("link", { name: /Томаты/ })
     .first()
@@ -85,6 +93,7 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
   await page.getByRole("group", { name: "Фасовка" }).getByRole("button", { name: "250 г", exact: true }).click();
   await cartClick(page, "Добавить в корзину");
   await cartClick(page, "Добавить одну штуку");
+  await reviews;
   try {
     await command("change");
     await openCart(page, api, true);

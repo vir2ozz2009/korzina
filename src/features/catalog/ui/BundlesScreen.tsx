@@ -169,7 +169,7 @@ export function BundlesScreen() {
                         })
                       }
                     >
-                      <ProductImage {...c.image} alt={c.name} />
+                      <ProductImage image={c.image} alt={c.name} />
                       <span className="r2-offers-component-name">{c.name}</span>
                       <span className="r2-offers-component-unit">
                         {c.unit}

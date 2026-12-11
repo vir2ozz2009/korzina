@@ -21,6 +21,7 @@ test("13.1: buyer can select a smaller personal discount and restore automatic c
           adjustments: [],
           lines: [
             {
+              image: null,
               variantId: "sku",
               productId: "product",
               name: "Учебный товар",

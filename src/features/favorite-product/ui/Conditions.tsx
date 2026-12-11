@@ -8,7 +8,7 @@ import { formatOfferPeriod } from "../../../shared/datetime";
 import { formatMinor, fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { ProductImage } from "../../../ui/ProductImage";
-import { imageSource, type ProductImageValue } from "../../../ui/product-image";
+import type { ProductImageValue } from "../../../ui/product-image";
 export const shortStart = (terms: FavoriteProductTerms) =>
   terms.startMode === "immediate" ? "Сразу" : "Со следующего дня";
 export const shortDuration = (terms: FavoriteProductTerms) =>
@@ -28,7 +28,7 @@ export function zoneLabel(zone: string, at?: number) {
   return `${zone === "Europe/Moscow" ? "Москва" : zone.replaceAll("_", " ")}, ${offset}`;
 }
 export function Photo({ image, name }: { image: ProductImageValue | null; name: string }) {
-  return <ProductImage {...imageSource(image ?? undefined)} alt={name} className="h-19 w-17 shrink-0" />;
+  return <ProductImage image={image} alt={name} className="h-19 w-17 shrink-0" />;
 }
 export function Row({ name, value }: { name: string; value: ReactNode }) {
   return (

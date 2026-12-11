@@ -14,6 +14,7 @@ const choice = {
 };
 export function line(id: string, priceMinor: number, quantity = 1, props: Partial<CartLine> = {}): CartLine {
   return {
+    image: null,
     variantId: id,
     productId: id,
     name: id,

@@ -45,6 +45,7 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
         count: quantity,
         lines: [
           {
+            image: null,
             variantId: "fixture",
             productId: "fixture",
             name: "Учебный товар",

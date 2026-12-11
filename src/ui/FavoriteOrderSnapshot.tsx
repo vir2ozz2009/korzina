@@ -9,7 +9,6 @@ import { formatMinor } from "../shared/money";
 import { Card } from "./Card";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
-import { imageSource } from "./product-image";
 
 export function FavoriteOrderSnapshot({
   order,
@@ -41,11 +40,7 @@ export function FavoriteOrderSnapshot({
             <div key={orderLineKey(line)} className="space-y-3">
               {favorite ? (
                 <div key={orderLineKey(line)} className="favorite-product-row">
-                  <ProductImage
-                    {...imageSource(line.image ?? undefined)}
-                    alt={line.name}
-                    className="h-19 w-17 shrink-0"
-                  />
+                  <ProductImage image={line.image} alt={line.name} className="h-19 w-17 shrink-0" />
                   <div>
                     <h3>
                       {line.name} · {line.quantity} шт.
