@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, LayoutGrid } from "lucide-react";
+import { Header } from "../../../app/shell/Header";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { Button } from "../../../ui/Button";
@@ -35,43 +36,50 @@ export function NavigationScreen({ tab = "/categories" }: { tab?: "/categories" 
   return (
     <CatalogTemplate
       title="Каталог"
+      header={
+        <div className="r2-header">
+          <Header title="Каталог" titleClassName="r2-title" headingLevel={1} />
+        </div>
+      }
       layout="list"
-      toolbar={<CatalogTabs active={tab} />}
       onLoadMore={
         tab === "/collections" && collections.hasNextPage ? () => void collections.fetchNextPage() : undefined
       }
       loadingMore={collections.isFetchingNextPage}
     >
-      <QueryBoundary<unknown> query={query} template="catalog">
-        {() =>
-          items.length ? (
-            <section className="r2-directory">
-              <div
-                className={`r2-section-grid ${tab === "/categories" ? "is-category" : tab === "/brands" ? "is-brand" : "is-collection"}`}
-                data-scroll-restoration-id={`directory:${tab}`}
-              >
-                {items.map((c) => (
-                  <Link className="r2-section-tile" key={c.id} to={c.href} search={(p) => ({ shop: p.shop })}>
-                    <span className="r2-section-photo">
-                      <Img
-                        src={c.image?.src}
-                        srcSet={c.image?.srcSet}
-                        alt=""
-                        className="size-full"
-                        imageClassName={tab === "/brands" ? "object-contain size-full" : "object-cover size-full"}
-                        fallback={c.id === "all" ? <LayoutGrid size={40} /> : <ImageOff size={32} />}
-                      />
-                    </span>
-                    <span>{c.name}</span>
-                  </Link>
-                ))}
+      <section className="r2-directory">
+        <CatalogTabs active={tab} />
+        <QueryBoundary<unknown> query={query} template="catalog">
+          {() =>
+            items.length ? (
+              <div>
+                <div
+                  className={`r2-section-grid ${tab === "/categories" ? "is-category" : tab === "/brands" ? "is-brand" : "is-collection"}`}
+                  data-scroll-restoration-id={`directory:${tab}`}
+                >
+                  {items.map((c) => (
+                    <Link className="r2-section-tile" key={c.id} to={c.href} search={(p) => ({ shop: p.shop })}>
+                      <span className="r2-section-photo">
+                        <Img
+                          src={c.image?.src}
+                          srcSet={c.image?.srcSet}
+                          alt=""
+                          className="size-full"
+                          imageClassName={tab === "/brands" ? "object-contain size-full" : "object-cover size-full"}
+                          fallback={c.id === "all" ? <LayoutGrid size={40} /> : <ImageOff size={32} />}
+                        />
+                      </span>
+                      <span>{c.name}</span>
+                    </Link>
+                  ))}
+                </div>
               </div>
-            </section>
-          ) : (
-            <EmptyState title="Здесь пока пусто" />
-          )
-        }
-      </QueryBoundary>
+            ) : (
+              <EmptyState title="Здесь пока пусто" />
+            )
+          }
+        </QueryBoundary>
+      </section>
       {collections.isFetchNextPageError && tab === "/collections" && (
         <Button onClick={() => void collections.fetchNextPage()}>Повторить</Button>
       )}

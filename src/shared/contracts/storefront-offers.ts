@@ -12,7 +12,7 @@ export const salePageContract = catalogSearchContract.extend({
   version: z.string(),
   validUntil: z.number().nullable(),
 });
-export const bundleContract = z.object({
+const bundleContract = z.object({
   id: z.string(),
   revision: z.number(),
   name: z.string(),
@@ -20,6 +20,7 @@ export const bundleContract = z.object({
   priceMinor: z.number().int(),
   comparisonMinor: z.number().int(),
   limit: z.number().int().nullable(),
+  betterAutomatic: z.boolean().default(false),
   components: z.array(
     z.object({
       variantId: z.string(),

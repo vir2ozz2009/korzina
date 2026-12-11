@@ -143,5 +143,9 @@ it("А-34: конкурирующая автоматика исключает ф
   const automatic = await publish(combo());
   await publish({ ...base, name: "Выгоднее", discount: { type: "percent", value: 2000 } });
   const page = bundlePageContract.parse(await (await get("bundles")).json());
-  expect(page.items.find((i) => i.id === automatic.id)).toMatchObject({ priceMinor: 20000, comparisonMinor: 20000 });
+  expect(page.items.find((i) => i.id === automatic.id)).toMatchObject({
+    priceMinor: 20000,
+    comparisonMinor: 20000,
+    betterAutomatic: true,
+  });
 });

@@ -2,8 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { Header } from "../../../app/shell/Header";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
+import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { StorefrontBundle } from "../../../shared/contracts/storefront-offers";
 import { HttpError } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
@@ -48,6 +50,7 @@ export function BundlesScreen() {
     return () => window.removeEventListener("storage", update);
   }, []);
   async function send(value: BundleAttempt, expected?: StorefrontBundle) {
+    const epoch = buyerSessionEpoch();
     setAttempt(value);
     saveBundleAttempt(value);
     if (Date.now() - value.startedAt >= 86400000) {
@@ -56,6 +59,7 @@ export function BundlesScreen() {
     }
     try {
       await mutation.mutateAsync(value);
+      if (epoch !== buyerSessionEpoch()) return;
       saveBundleAttempt();
       setAttempt(undefined);
       const fresh = await query.refetch();
@@ -66,6 +70,7 @@ export function BundlesScreen() {
           : "Набор добавлен",
       );
     } catch (error) {
+      if (epoch !== buyerSessionEpoch()) return;
       if (error instanceof HttpError && error.status < 500 && error.status !== 429) {
         saveBundleAttempt();
         setAttempt(undefined);
@@ -112,7 +117,16 @@ export function BundlesScreen() {
     }
   }
   return (
-    <CatalogTemplate title="Наборы" layout="list" state={{ query, empty: false }}>
+    <CatalogTemplate
+      title="Наборы"
+      header={
+        <div className="r2-header">
+          <Header title="Наборы" titleClassName="r2-title" headingLevel={1} />
+        </div>
+      }
+      layout="list"
+      state={{ query, empty: false }}
+    >
       {attempt && (
         <div role="status" className="r2-offers-result">
           <p>Результат добавления пока неизвестен</p>
@@ -130,7 +144,10 @@ export function BundlesScreen() {
           />
         )}
         {items.map((bundle) => {
-          const saving = bundle.comparisonMinor - bundle.priceMinor;
+          const applied = cart.query.data?.adjustments.find((a) => a.sourceId === bundle.id)?.groups?.count ?? 0;
+          const limitReached = bundle.limit !== null && applied >= bundle.limit;
+          const amount = limitReached ? bundle.comparisonMinor : bundle.priceMinor;
+          const saving = limitReached ? 0 : bundle.comparisonMinor - bundle.priceMinor;
           return (
             <article key={bundle.id} className="r2-offers-bundle">
               <div className="r2-offers-bundle-heading">
@@ -162,25 +179,32 @@ export function BundlesScreen() {
                   </Fragment>
                 ))}
               </div>
-              <div className="r2-offers-buy-row">
-                <div className="r2-offers-buy-copy">
-                  <div className="r2-offers-price">
-                    <Price
-                      amountMinor={bundle.priceMinor}
-                      oldMinor={saving > 0 ? bundle.comparisonMinor : undefined}
-                      currency={bundle.currency}
-                    />
+              <div className="r2-offers-bundle-copy">
+                {limitReached ? (
+                  <p className="r2-offers-explanation">Лимит цены набора достигнут</p>
+                ) : bundle.betterAutomatic ? (
+                  <p className="r2-offers-explanation">Скидка магазина выгоднее</p>
+                ) : null}
+                <div className="r2-offers-buy-row">
+                  <div className="r2-offers-buy-copy">
+                    <div className="r2-offers-price">
+                      <Price
+                        amountMinor={amount}
+                        oldMinor={saving > 0 ? bundle.comparisonMinor : undefined}
+                        currency={bundle.currency}
+                        size="title-3"
+                      />
+                    </div>
+                    {bundle.limit !== null && <p className="r2-offers-limit">Не больше {bundle.limit} на заказ</p>}
                   </div>
-                  {saving <= 0 && <p className="r2-offers-explanation">Скидка магазина выгоднее</p>}
-                  {bundle.limit !== null && <p className="r2-offers-limit">Не больше {bundle.limit} на заказ</p>}
+                  <Button
+                    disabled={!!attempt || busyCart || query.isFetching || query.isError || !cart.query.data}
+                    loading={busy}
+                    onClick={() => void act(bundle)}
+                  >
+                    Добавить
+                  </Button>
                 </div>
-                <Button
-                  disabled={!!attempt || busyCart || query.isFetching || query.isError || !cart.query.data}
-                  loading={busy}
-                  onClick={() => void act(bundle)}
-                >
-                  Добавить
-                </Button>
               </div>
             </article>
           );

@@ -154,3 +154,29 @@ it("А-36/38: после потери ответа восстанавливаю�
   await waitFor(() => expect(sent).toEqual([{ body: stored.input, key: stored.key }]));
   await waitFor(() => expect(localStorage.getItem("korzina:korzina-demo-test2:bundle-attempt:v1")).toBeNull());
 });
+
+it("А-35: после лимита карточка показывает сравнимую серверную цену без обещания прежней выгоды", async () => {
+  await storefront("/bundles", (url) => {
+    if (url.pathname === "/api/catalog/bundles")
+      return Response.json({ items: [bundle], next: null, version: "one", validUntil: null });
+    if (url.pathname === "/api/cart")
+      return Response.json({
+        ...filledCart,
+        adjustments: [
+          {
+            kind: "promotion",
+            sourceId: bundle.id,
+            label: "Завтрак",
+            amount: -20000,
+            groups: { type: "bundle", count: 2, possible: 2, limit: 2 },
+          },
+        ],
+      });
+    return support(url);
+  });
+  await screen.findByText("Лимит цены набора достигнут");
+  expect(screen.queryByText(/60\s000/)).toBeNull();
+  expect(screen.getByText(/70\s000/)).toBeTruthy();
+  expect(document.querySelector(".r2-offers-bundle del")).toBeNull();
+  expect((screen.getByRole("button", { name: "Добавить" }) as HTMLButtonElement).disabled).toBe(false);
+});

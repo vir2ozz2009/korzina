@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { Header } from "../../../app/shell/Header";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
@@ -10,7 +11,7 @@ import { Button } from "../../../ui/Button";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart } from "../../cart";
-import { readFilterParams } from "../filter-params";
+import { readFilterParams, validFilterRange } from "../filter-params";
 import { useSales } from "../storefront-offers-api";
 import { CatalogFilters } from "./CatalogFilters";
 import { VariantsSheet } from "./DeferredVariantsSheet";
@@ -21,7 +22,7 @@ export function SaleScreen() {
   const filters = readFilterParams(params);
   const [draft, setDraft] = useState<Filters>();
   const query = useSales(filters);
-  const preview = useSales(draft, !!draft);
+  const preview = useSales(draft, !!draft && validFilterRange(draft));
   const cart = useCart();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -64,6 +65,11 @@ export function SaleScreen() {
     <>
       <CatalogTemplate
         title="Скидки"
+        header={
+          <div className="r2-header">
+            <Header title="Скидки" titleClassName="r2-title" headingLevel={1} />
+          </div>
+        }
         state={{ query, empty: false }}
         toolbar={
           data &&

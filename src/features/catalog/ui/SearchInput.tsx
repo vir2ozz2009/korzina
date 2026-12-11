@@ -38,9 +38,9 @@ export function SearchInput({
         onSubmit();
       }}
     >
-      <IconButton type="submit" aria-label="Искать товары">
+      <button type="submit" aria-label="Искать товары">
         <Search size={20} />
-      </IconButton>
+      </button>
       <textarea
         ref={field}
         data-search-input={keyboardOpen || undefined}
@@ -61,7 +61,7 @@ export function SearchInput({
       />
       {query && (
         <IconButton type="button" aria-label="Очистить запрос" onClick={onClear}>
-          <X size={19} />
+          <X size={18} />
         </IconButton>
       )}
     </form>

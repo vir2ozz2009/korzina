@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { Header } from "../../../app/shell/Header";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import type { CatalogScope, CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
@@ -11,7 +12,7 @@ import { Chip } from "../../../ui/Chip";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart } from "../../cart";
-import { readFilterParams } from "../filter-params";
+import { readFilterParams, validFilterRange } from "../filter-params";
 import { productListKey, useProductList } from "../list-api";
 import { CatalogFilters } from "./CatalogFilters";
 
@@ -42,11 +43,7 @@ export function ProductList({
   const client = useQueryClient();
   const reordered =
     list.isFetchNextPageError && list.error instanceof HttpError && list.error.code === "VERSION_CONFLICT";
-  const preview = useProductList(
-    scope,
-    draft,
-    !!draft && (draft.min === undefined || draft.max === undefined || draft.min <= draft.max),
-  );
+  const preview = useProductList(scope, draft, !!draft && validFilterRange(draft));
   const document = list.data?.pages[0];
   const navigate = useNavigate();
   const cart = useCart();
@@ -116,6 +113,15 @@ export function ProductList({
     <>
       <CatalogTemplate
         title={title ?? category?.name ?? brand?.name ?? "Все товары"}
+        header={
+          <div className="r2-header">
+            <Header
+              title={title ?? category?.name ?? brand?.name ?? "Все товары"}
+              titleClassName="r2-title"
+              headingLevel={brand ? 2 : 1}
+            />
+          </div>
+        }
         layout={unavailable ? "list" : "grid"}
         state={
           unavailable

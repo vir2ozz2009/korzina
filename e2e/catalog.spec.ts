@@ -41,7 +41,7 @@ test("Корзина: изменения количества и предлож�
   await test.step("П2, §3.1: от категории и фасовки до удаления и возврата @home-cart", () =>
     freshPage(browser, baseURL, shopAndRestore));
   if (baseURL && new URL(baseURL).hostname === "127.0.0.1")
-    await test.step("§3.1: изменение цены и остатка требует принятия @home-cart", () =>
+    await test.step("§3.1: изменение цены и остатка обновляет текущую корзину @home-cart", () =>
       freshPage(browser, baseURL, (page) => acceptChangedOffer(page, page.request)));
 });
 
@@ -89,9 +89,10 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
     await command("change");
     await openCart(page, api, true);
     const changes = page.getByRole("status").filter({ hasText: "В корзине изменились условия" });
-    await expect(changes).toContainText(/90\s000.*52\s000/);
+    await expect(changes).toHaveCount(0);
+    await expect(page.locator(".c34-products")).toContainText(/52\s000/);
     await expect(page.getByText("Осталось 1")).toBeVisible();
-    await cartClick(page, "Принять изменения");
+    await expect(page.getByRole("button", { name: "Принять изменения" })).toHaveCount(0);
     await expect(changes).toHaveCount(0);
     await expect(page.getByRole("status", { name: "Количество", exact: true })).toHaveText("1");
     expect(api.errors).toEqual([]);

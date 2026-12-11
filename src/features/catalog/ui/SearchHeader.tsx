@@ -6,13 +6,12 @@ import { SearchInput } from "./SearchInput";
 export function SearchHeader(props: ComponentProps<typeof SearchInput>) {
   const back = useBack();
   return (
-    <div className="r2-searchbar">
-      <h1 className="sr-only">Поиск</h1>
+    <section className="r2-searchbar" aria-label="Поиск">
       <IconButton aria-label="Назад" onClick={back}>
         <ArrowLeft size={22} />
       </IconButton>
       <SearchInput {...props} />
-    </div>
+    </section>
   );
 }
 

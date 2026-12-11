@@ -74,13 +74,16 @@ export function readBundles(storage: DurableObjectStorage, shopId: string, promo
     const cart = { revision: 0, currency, ...cartTotals(components) };
     const price = (all: typeof publicCandidates) =>
       calculatePromo(cart, all, buyer, (terms) => promoLabel(terms, String)).totalMinor;
+    const comparisonMinor = price(publicCandidates.filter((c) => c.id !== candidate.id));
+    const priceMinor = price(publicCandidates);
     return {
       id: candidate.id,
       revision: candidate.revision,
       name: candidate.terms.name,
       currency,
-      priceMinor: price(publicCandidates),
-      comparisonMinor: price(publicCandidates.filter((c) => c.id !== candidate.id)),
+      priceMinor,
+      comparisonMinor,
+      betterAutomatic: priceMinor === comparisonMinor && comparisonMinor < cart.totalMinor,
       limit: group.limit === null ? null : (group.limit ?? 1),
       components: components.map((p) => ({
         variantId: p.variantId,

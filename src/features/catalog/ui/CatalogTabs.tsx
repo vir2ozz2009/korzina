@@ -16,7 +16,7 @@ export function CatalogTabs({ active }: { active: (typeof tabs)[number][0] }) {
           replace
           resetScroll={false}
           aria-current={to === active ? "page" : undefined}
-          className={to === active ? "bg-primary-soft text-primary-text" : "bg-card"}
+          className={`min-h-11 shrink-0 rounded-pill px-4 text-label ${to === active ? "bg-foreground text-card" : "bg-card"}`}
         >
           {label}
         </Link>

@@ -10,6 +10,7 @@ import { buyerOrderSearch } from "../../../shared/shop-api";
 import { hasBuyerMarker } from "../../../shared/shop-session";
 import { Button } from "../../../ui/Button";
 import { QuickChip } from "../../../ui/QuickChip";
+import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useHomeRail } from "../../../ui/useHomeRail";
 import { useCashbackBalance } from "../../cashback";
 import { useContact } from "../../contact";
@@ -34,6 +35,7 @@ export function QuickHome() {
     signals.isError || (signals.data?.validUntil != null && Date.now() >= signals.data.validUntil)
       ? undefined
       : signals.data;
+  const pendingSignals = signals.isPending || (signals.isFetching && !freshSignals);
   const newQuick = !!(freshSignals && (freshSignals.sale || freshSignals.bundles));
   const navigate = useNavigate();
   const allowed = (q: { error: unknown }) => errorKind(q.error) !== "access";
@@ -113,9 +115,15 @@ export function QuickHome() {
     `quick:${buyerSessionEpoch()}`,
     choices.map((c) => c.id),
   );
-  if (!enabled || (choices.length < 2 && !newQuick && !failed.length && !favorites?.failed)) return null;
+  if (!enabled || (choices.length < 2 && !newQuick && !pendingSignals && !failed.length && !favorites?.failed))
+    return null;
   return (
     <section className="q145-quick" aria-label="Быстрые разделы">
+      {pendingSignals && (
+        <div aria-busy="true">
+          <SkeletonBlock className="h-11 w-24 rounded-pill" />
+        </div>
+      )}
       {(choices.length >= 2 || newQuick) && (
         <div {...rail} className="q145-rail">
           {choices.map((c) => (

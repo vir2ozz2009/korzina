@@ -44,11 +44,12 @@ export async function openHome(page: Page, api: ReturnType<typeof captureApi>) {
   await expect(page.getByRole("link", { name: /Томат/i }).first()).toBeVisible();
   const actual = api.expectBudget([
     // StrictMode in Vite dev can restart active mount requests once.
-    ...(localWorker(page) ? ["GET /api/cart", "GET /api/catalog/document"] : []),
+    ...(localWorker(page) ? ["GET /api/cart", "GET /api/catalog/document", "GET /api/catalog/offer-signals"] : []),
     "GET /api/cart",
     "GET /api/auth/contact",
     "GET /api/catalog/document",
     "GET /api/catalog/live",
+    "GET /api/catalog/offer-signals",
   ]);
   expect(actual).toEqual(
     expect.arrayContaining(["GET /api/cart", "GET /api/catalog/document", "GET /api/catalog/live"]),
@@ -62,9 +63,7 @@ export async function openCart(page: Page, api: ReturnType<typeof captureApi>, r
     (response) => new URL(response.url()).pathname === "/api/checkout/summary" && response.ok(),
   );
   await page.getByRole("button", { name: /^Корзина/ }).click();
-  const ready = review
-    ? page.getByRole("button", { name: "Принять изменения" })
-    : page.getByRole("button", { name: "Увеличить количество" });
+  const ready = page.getByRole("button", { name: "Увеличить количество" });
   await expect(ready).toBeEnabled();
   await summary;
   const actual = api.expectBudget([

@@ -65,11 +65,11 @@ export async function browseCatalog(page: Page) {
   await checkCatalogBack(page);
   await page.goto("/categories?shop=test2");
   await expect(category).toBeVisible();
-  await expect(page.getByRole("button", { name: "Все товары ›" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Все товары", exact: true })).toBeVisible();
   await expect(page.locator('a[href="/c/empty"],a[href^="/c/home-"]')).toHaveCount(0);
   for (const width of [360, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
-    const photos = page.locator("[data-category-photo]");
+    const photos = page.locator(".r2-section-photo img");
     for (const photo of await photos.all()) {
       await photo.scrollIntoViewIfNeeded();
       await photo.evaluate((image: HTMLImageElement) => image.decode());
@@ -78,7 +78,7 @@ export async function browseCatalog(page: Page) {
           const box = image.getBoundingClientRect();
           return { square: Math.abs(box.width - box.height) < 1, fit: getComputedStyle(image).objectFit };
         }),
-      ).toEqual({ square: true, fit: "contain" });
+      ).toEqual({ square: true, fit: "cover" });
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
@@ -92,8 +92,8 @@ export async function browseCatalog(page: Page) {
     await page.screenshot({ path: `test-results/categories-${width}.png`, fullPage: true, animations: "disabled" });
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Все бренды ›" }).click();
-  await page.locator('a[href="/b/brand-1"]').click();
+  await page.getByRole("link", { name: "Бренды", exact: true }).click();
+  await page.locator('a[href^="/b/brand-1"]').click();
   await expect(page.locator("article").first()).toBeVisible();
   await checkContent(page, "catalog");
   await page.screenshot({ path: "test-results/brand-390.png", animations: "disabled" });
@@ -102,7 +102,7 @@ export async function browseCatalog(page: Page) {
   await page.goto("/b/brand-1?shop=test2");
   await expect(page.locator("article").first()).toBeVisible();
   await page.goto("/categories?shop=test2");
-  await page.getByRole("button", { name: "Все товары ›" }).click();
+  await page.getByRole("link", { name: "Все товары", exact: true }).click();
   await expect(page).toHaveURL(/\/catalog/);
   await checkContent(page, "catalog");
   await page.screenshot({ path: "test-results/all-products-390.png", animations: "disabled" });
@@ -113,7 +113,7 @@ export async function browseCatalog(page: Page) {
   await page.screenshot({ path: "test-results/catalog-filters-390.png", animations: "disabled" });
   await apply.click();
   await expect(page).toHaveURL(/max=50000/);
-  await page.getByRole("button", { name: "По умолчанию" }).click();
+  await page.getByRole("button", { name: "Сортировка: По умолчанию" }).click();
   await page.getByRole("radio", { name: "Сначала дешевле" }).click();
   await expect(page).toHaveURL(/sort=price-asc/);
   await page.locator("article a").first().click();
@@ -125,12 +125,12 @@ export async function browseCatalog(page: Page) {
 
 export async function searchCatalog(page: Page) {
   await page.goto("/?shop=test2");
-  await page.getByText("Нейропоиск", { exact: true }).click();
+  await page.getByRole("button", { name: "Поиск", exact: true }).click();
   const input = page.getByLabel("Поиск товаров");
-  await expect(input).not.toBeFocused();
+  await expect(input).toBeFocused();
   const actions = page.locator("[data-shop-actions]");
   await expect(actions).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Попробуйте поискать" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Примеры поиска" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Товары магазина" })).toBeVisible();
   await page.screenshot({ path: "test-results/search-start-390.png", animations: "disabled" });
   await input.click();
@@ -168,16 +168,16 @@ export async function shopByList(page: Page) {
   const input = page.getByLabel("Поиск товаров");
   await input.fill("молоко, томаты\nнеизвестнаяпозиция");
   await page.getByRole("button", { name: "Искать товары" }).click();
-  await expect(page.getByRole("heading", { name: "молоко", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "томаты", exact: true })).toBeVisible();
-  await expect(page.getByText("неизвестнаяпозиция", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Молоко", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Томаты", exact: true })).toBeVisible();
+  await expect(page.getByText("Не нашли: Неизвестнаяпозиция", { exact: true })).toBeVisible();
   await expect(page.locator("[data-shop-actions]")).not.toContainText(/₫|₽/);
   const milk = page.locator("article").filter({ hasText: "Молоко" }).first();
   const tomatoes = page.locator("article").filter({ hasText: "Томаты" }).first();
   const milkBox = await milk.boundingBox();
   const tomatoBox = await tomatoes.boundingBox();
-  expect(milkBox?.y).toBeCloseTo(tomatoBox?.y ?? -1, 0);
-  expect(milkBox?.x).toBeLessThan(tomatoBox?.x ?? 0);
+  expect(milkBox?.y).toBeLessThan(tomatoBox?.y ?? 0);
+  expect(milkBox?.x).toBeCloseTo(tomatoBox?.x ?? -1, 0);
   await page
     .locator("article img")
     .evaluateAll((images) => Promise.all(images.map((img) => (img as HTMLImageElement).decode())));
@@ -201,7 +201,7 @@ export async function shopByList(page: Page) {
   await expect(input).toHaveValue("я".repeat(4001));
   await input.fill("греческий салат");
   await page.getByRole("button", { name: "Искать товары" }).click();
-  await expect(page.getByRole("heading", { name: "Для греческого салата" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Томаты", exact: true })).toBeVisible();
   await expect(page.locator("article").filter({ hasText: "Томаты" }).first()).toBeVisible();
   await expect(page.locator("article").filter({ hasText: "Огурцы" }).first()).toBeVisible();
   await page.screenshot({ path: "test-results/dish-search-390.png", animations: "disabled" });

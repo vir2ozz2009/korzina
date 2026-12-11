@@ -7,6 +7,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
 import { StorefrontState } from "../../../ui/StorefrontState";
 import type { useCart } from "../../cart";
+import { validFilterRange } from "../filter-params";
 import { useProductList } from "../list-api";
 import { useShoppingMatches } from "../search-api";
 import { CatalogFilters } from "./CatalogFilters";
@@ -34,7 +35,7 @@ export function ShoppingResults({
   const base = useShoppingMatches(query, true);
   const result = useShoppingMatches(query, true, filters);
   const [draft, setDraft] = useState<Filters>();
-  const preview = useShoppingMatches(query, !!draft, draft);
+  const preview = useShoppingMatches(query, !!draft && validFilterRange(draft), draft);
   const navigation = useProductList("all");
   if (result.isPending && !offline) return <StorefrontState state="loading" />;
   if (!result.data || !base.data || errorKind(result.error) === "access" || errorKind(base.error) === "access")

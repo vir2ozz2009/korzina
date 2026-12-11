@@ -4,6 +4,7 @@ import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import { errorKind } from "../../../shared/http-error";
+import { shopKey } from "../../../shared/shop-api";
 import { readShoppingSearch } from "../../../shared/shopping-search";
 import { useOnline } from "../../../shared/use-online";
 import { Button } from "../../../ui/Button";
@@ -11,7 +12,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ProductTile } from "../../../ui/ProductTile";
 import { StorefrontState } from "../../../ui/StorefrontState";
 import { useCart } from "../../cart";
-import { readFilterParams } from "../filter-params";
+import { readFilterParams, validFilterRange } from "../filter-params";
 import { useProductList } from "../list-api";
 import { useCatalogSearch } from "../search-api";
 import { useSearchHistory } from "../search-history";
@@ -29,7 +30,7 @@ export function SearchScreen() {
   const [draft, setDraft] = useState<Filters>();
   const [query, setQuery] = useState(params.q ?? "");
   const field = useRef<HTMLTextAreaElement>(null);
-  const { history, remember, clear: clearHistory } = useSearchHistory(params.shop ?? window.location.hostname);
+  const { history, remember, clear: clearHistory } = useSearchHistory(shopKey);
   const filters = readFilterParams(params);
   useEffect(() => setQuery(params.q ?? ""), [params.q]);
   useSearchFocus(field, params.q);
@@ -40,11 +41,7 @@ export function SearchScreen() {
   const groupSearch = q.length >= 2 && !single && parsed.kind !== "error";
   const queryActive = q.length >= 2;
   const result = useCatalogSearch(single, filters);
-  const preview = useCatalogSearch(
-    single,
-    draft,
-    !!draft && (draft.min === undefined || draft.max === undefined || draft.min <= draft.max),
-  );
+  const preview = useCatalogSearch(single, draft, !!draft && validFilterRange(draft));
   const supported = /[\p{L}\p{N}]/u.test(query);
   const waiting = supported && query.trim() !== q;
   const data = waiting || errorKind(result.error) === "access" ? undefined : result.data;
