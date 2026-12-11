@@ -47,6 +47,7 @@ function quote(lines: Line[], code: string | null, shown: boolean) {
     const product = products.find(({ id }) => id === variantId);
     if (!product) throw new Error("Неизвестный тестовый товар");
     return {
+      image: null,
       variantId,
       productId: variantId,
       name: product.productName,
