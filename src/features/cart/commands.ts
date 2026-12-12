@@ -54,7 +54,9 @@ export function cartMutationOptions(
     onError: (error) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
-        client.setQueryData<Cart>(key, details.cart as Cart);
+        client.setQueryData<Cart>(key, (previous) =>
+          previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
+        );
       notify(error.message);
     },
   });

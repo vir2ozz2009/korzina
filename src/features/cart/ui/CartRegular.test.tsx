@@ -14,9 +14,9 @@ it.each([
     let revision = 1;
     let saved = false;
     let refreshed = 0;
-    let finishOldRead!: (response: Response) => void;
-    const oldRead = new Promise<Response>((resolve) => {
-      finishOldRead = resolve;
+    let finishRead!: (response: Response) => void;
+    const heldRead = new Promise<Response>((resolve) => {
+      finishRead = resolve;
     });
     const commands: unknown[] = [];
     const keys: (string | null)[] = [];
@@ -40,8 +40,10 @@ it.each([
         case "/api/auth/guest":
           return Response.json({});
         case "/api/regular-orders":
-          // The cart's new revision mounts a second query before the invalidated old one finishes.
-          if (saved && ++refreshed === 1) return oldRead;
+          if (saved) {
+            refreshed++;
+            return heldRead;
+          }
           return Response.json(regular);
         case "/api/regular-orders/cart":
           commands.push(JSON.parse(String(init?.body)));
@@ -79,23 +81,20 @@ it.each([
       expect(screen.getByRole<HTMLInputElement>("radio", { name: `${after} дней` }).checked).toBe(true);
       fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
     }
-    await waitFor(() => expect(refreshed).toBeGreaterThanOrEqual(2));
-    await waitFor(() =>
-      expect(
-        router.options.context.qc
-          .getQueriesData<RegularState>({ queryKey: ["shop", "korzina-demo-test2", "regular-orders"] })
-          .some(([key, data]) => key.at(-1) === revision && data?.cartRevision === revision),
-      ).toBe(true),
-    );
-    // The new revision has loaded while the old read is still pending: no close/reopen flash either.
+    await waitFor(() => expect(refreshed).toBe(1));
     expect(screen.queryByRole("dialog", { name: "Как часто?" })).toBeNull();
-    finishOldRead(Response.json(regular));
+    finishRead(Response.json(regular));
     await waitFor(() => expect(router.options.context.qc.isMutating()).toBe(0));
     await waitFor(() => expect(router.options.context.qc.isFetching()).toBe(0));
     expect(screen.queryByRole("dialog", { name: "Как часто?" })).toBeNull();
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Напоминания|Повторять|Сделать/i }).checked).toBe(
       after !== null,
     );
+    expect(
+      router.options.context.qc.getQueriesData<RegularState>({
+        queryKey: ["shop", "korzina-demo-test2", "regular-orders"],
+      })[0]?.[1]?.cartRevision,
+    ).toBe(revision);
     const input = { period: after, expectedVersion: 1, programVersion: 1, expectedRevision: 1 };
     expect(commands).toEqual(retry ? [input, input] : [input]);
     expect(keys[0]).toBeTruthy();

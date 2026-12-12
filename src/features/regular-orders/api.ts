@@ -12,9 +12,11 @@ async function read<T>(response: Pick<Response, "ok" | "status" | "json">): Prom
   return response.json();
 }
 const buyerKey = () => ["shop", shopKey, "regular-orders", buyerSessionEpoch()] as const;
-export function useRegular(enabled = true, cartRevision?: number) {
+export function useRegular(enabled = true) {
   return useQuery({
-    queryKey: [...buyerKey(), cartRevision],
+    // Quantity changes do not change the period or the subscription. Commands invalidate this cache.
+    queryKey: buyerKey(),
+    refetchOnWindowFocus: "always",
     enabled,
     retry: false,
     queryFn: async ({ signal }) => {

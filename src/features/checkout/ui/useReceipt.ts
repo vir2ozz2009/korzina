@@ -4,8 +4,15 @@ import { shopKey } from "../../../shared/shop-api";
 import { changeMediaState, useUpload } from "../../media";
 import { associateReceipt } from "../api";
 
-type StoredReceipt = { proofId: string; name: string; expiresAt: number; quote?: QuoteResponse };
+type StoredReceipt = {
+  methodId?: string;
+  proofId: string;
+  name: string;
+  expiresAt: number;
+  quote?: QuoteResponse;
+};
 type Draft = {
+  methodId?: string;
   name: string;
   proofId?: string;
   preview?: string;
@@ -13,15 +20,18 @@ type Draft = {
   expiresAt: number;
   quote?: QuoteResponse;
 };
-type Upload = { file: File; key: string; proofId?: string; quote?: QuoteResponse };
+type Upload = { file: File; key: string; proofId?: string; quote?: QuoteResponse; methodId?: string };
 const receiptKey = `korzina:${shopKey}:receipt:v1`;
 
 function storeReceipt(draft?: Draft) {
   try {
     if (!draft?.bound || !draft.proofId) sessionStorage.removeItem(receiptKey);
     else {
-      const { proofId, name, expiresAt, quote } = draft;
-      sessionStorage.setItem(receiptKey, JSON.stringify({ proofId, name, expiresAt, quote } satisfies StoredReceipt));
+      const { proofId, name, expiresAt, quote, methodId } = draft;
+      sessionStorage.setItem(
+        receiptKey,
+        JSON.stringify({ proofId, name, expiresAt, quote, methodId } satisfies StoredReceipt),
+      );
     }
   } catch {
     // File upload remains usable in the current view.
@@ -69,9 +79,9 @@ export function useReceipt() {
     setError("");
   }
 
-  async function attach(quoteRevision: string, file?: File, quote?: QuoteResponse) {
+  async function attach(quoteRevision: string, file?: File, quote?: QuoteResponse, methodId?: string) {
     if (pending) return;
-    const next = file ? { file, key: crypto.randomUUID(), quote } : retry.current;
+    const next = file ? { file, key: crypto.randomUUID(), quote, methodId } : retry.current;
     if (!next) return;
     retry.current = next;
     setError("");
@@ -101,6 +111,7 @@ export function useReceipt() {
       preview.current = prepared?.type.startsWith("image/") ? URL.createObjectURL(prepared) : undefined;
       const saved = {
         name: next.file.name,
+        methodId: next.methodId,
         quote: next.quote,
         proofId: id,
         preview: preview.current,

@@ -94,9 +94,13 @@ export function PaymentMethods({
               {changedDetails ? "Реквизиты изменились" : "Сумма к оплате изменилась"}
             </p>
           )}
-          {quoteRevision && (
-            <ReceiptField quote={quote} quoteRevision={quoteRevision} receipt={receipt} locked={locked} />
-          )}
+          <ReceiptField
+            methodId={selected.id}
+            quote={quote}
+            quoteRevision={quoteRevision}
+            receipt={receipt}
+            locked={locked || !quoteRevision}
+          />
         </div>
       )}
     </Card>
