@@ -30,19 +30,22 @@ export function ReceiptField({
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          if (file) void receipt.attach(quoteRevision, file, quote, methodId);
+          if (file && quoteRevision && !locked && !receipt.pending)
+            void receipt.attach(quoteRevision, file, quote, methodId);
         }}
       />
       {receipt.draft ? (
         <>
-          <div className="flex items-center gap-2 rounded-lg bg-input p-2">
-            {receipt.draft.preview ? (
-              <img src={receipt.draft.preview} alt="Чек" className="size-12 rounded-md object-cover" />
-            ) : (
-              <FileText size={26} aria-hidden />
-            )}
-            <span className="min-w-0 break-all text-meta">{receipt.draft.name}</span>
-          </div>
+          {quoteRevision && (
+            <div className="flex items-center gap-2 rounded-lg bg-input p-2">
+              {receipt.draft.preview ? (
+                <img src={receipt.draft.preview} alt="Чек" className="size-12 rounded-md object-cover" />
+              ) : (
+                <FileText size={26} aria-hidden />
+              )}
+              <span className="min-w-0 break-all text-meta">{receipt.draft.name}</span>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" disabled={locked || receipt.pending} onClick={() => input.current?.click()}>
               Заменить чек

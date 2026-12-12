@@ -142,3 +142,39 @@ it("§9.4, §9.5 сохраняет ровно 10 адресов, одиннад
   expect(await order.json()).toMatchObject({ receiving: address(11) });
   expect(await read()).toMatchObject({ revision: current.revision, addresses: current.addresses });
 });
+
+it("BUG-040: editing or deleting the last address updates legacy checkout restoration without changing order snapshots", async () => {
+  const Cookie = await login();
+  const { subject } = await (await getAuth("/api/auth/session?shop=lavka", { Cookie })).json<{ subject: string }>();
+  const path = "/api/profile/addresses?shop=lavka";
+  const first = { mode: "delivery", address: "Учебный последний адрес", apartment: "40" };
+  expect(
+    (await postAuth(path, { action: "save", revision: 0, title: "Дом", receiving: first }, { Cookie })).status,
+  ).toBe(200);
+  const list = await (await getAuth(path, { Cookie })).json<{ revision: number; addresses: SavedAddress[] }>();
+  await catalogSql(
+    "UPDATE carts SET receiving=json_set(receiving,'$.lastUsedAddress',json(?),'$.receiving',NULL) WHERE customer=?",
+    JSON.stringify(first),
+    subject,
+  );
+  const next = { ...first, apartment: "41" };
+  const edit = await postAuth(
+    path,
+    { action: "save", revision: list.revision, id: list.addresses[0].id, title: "Дом", receiving: next },
+    { Cookie },
+  );
+  expect(edit.status).toBe(200);
+  expect(await (await getAuth("/api/receiving?shop=lavka", { Cookie })).json()).toMatchObject({
+    receiving: next,
+    lastUsedAddress: next,
+  });
+  const changed = await edit.json<{ revision: number }>();
+  expect(
+    (await postAuth(path, { action: "remove", revision: changed.revision, id: list.addresses[0].id }, { Cookie }))
+      .status,
+  ).toBe(200);
+  expect(await (await getAuth("/api/receiving?shop=lavka", { Cookie })).json()).toMatchObject({
+    receiving: null,
+    savedAddresses: [],
+  });
+});
