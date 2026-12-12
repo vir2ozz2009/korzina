@@ -1,0 +1,35 @@
+--- a/e2e/purchase.spec.ts
++++ b/e2e/purchase.spec.ts
+@@ -111,6 +111,10 @@
+   await page.reload();
+   await chooseTime();
+   await expect(page.getByRole("heading", { name: "Телефон", exact: true })).toBeVisible();
++  // Renew the existing window before support/upload, where Demo reached 429.
++  // Keep the production 120-request protection and every purchase assertion.
++  if (host === "demo.korzina.app" && rateWindowEnds !== undefined)
++    await delay(Math.max(0, rateWindowEnds - Date.now()));
+   await verifyPaymentHelp(page, local);
+   await expect(page.getByRole("heading", { name: "Ваш заказ", exact: true })).toHaveCount(0);
+   await page.getByRole("button", { name: "Перевод", exact: true }).click();
+@@ -118,6 +122,7 @@
+   const qr = page.getByRole("dialog", { name: "QR для перевода" });
+   await expect(qr.getByRole("img", { name: "QR для перевода" })).toBeVisible();
+   await qr.getByRole("button", { name: "Закрыть", exact: true }).click();
++  await expect(page.getByRole("button", { name: "Прикрепить чек", exact: true })).toBeEnabled();
+   await page.locator('input[type="file"][aria-label="Чек"]').setInputFiles({
+     name: "demo-receipt.pdf",
+     mimeType: "application/pdf",
+@@ -126,12 +131,9 @@
+   await expect(page.getByText("demo-receipt.pdf")).toBeVisible();
+   await expect(page.getByRole("button", { name: /^Оформить заказ/ })).toBeEnabled();
+   await page.screenshot({ path: "test-results/payment-receipt-390.png", animations: "disabled" });
+-  // Contact/time checks now consume the demo window before the receipt reload.
+-  // Keep the same 120-request limit and renew before continuing persistence checks.
+-  if (host === "demo.korzina.app" && rateWindowEnds !== undefined)
+-    await delay(Math.max(0, rateWindowEnds - Date.now()));
+   await page.reload();
+   await expect(page.getByText("demo-receipt.pdf")).toBeVisible();
++  await expect(page.getByRole("button", { name: "Заменить чек", exact: true })).toBeEnabled();
+   await page.locator('input[type="file"][aria-label="Чек"]').setInputFiles({
+     name: "demo-replacement.pdf",
+     mimeType: "application/pdf",
