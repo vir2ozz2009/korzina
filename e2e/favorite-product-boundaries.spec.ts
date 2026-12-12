@@ -120,7 +120,7 @@ test("выход из кабинета и обычный визит в друг�
   await page.getByRole("dialog").getByRole("button", { name: "Выйти", exact: true }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("korzina:favorite:seller"))).toBeNull();
 });
-test("пример сохраняет явное предложение при выборе, отмене и принятии сравнения", async ({ page }) => {
+test("B1-CB-01: пример сохраняет любимый товар и личное предложение в обоих режимах кэшбэка", async ({ page }) => {
   const f = await setup(page);
   await page.goto("/seller/favorite-product?store=test2");
   await page.getByRole("button", { name: "Проверить на примере" }).click();
@@ -133,21 +133,28 @@ test("пример сохраняет явное предложение при �
   await page.getByRole("button", { name: "Готово", exact: true }).click();
   await page.getByText("Данные примера", { exact: true }).click();
   await page.getByLabel("Условный баланс").fill("350");
-  const compare = page.getByRole("button", { name: /Посмотреть вариант с кэшбэком/u });
-  await compare.click();
-  await expect(page.getByRole("dialog").getByText(/Без товарных скидок, с кэшбэком/u)).toBeVisible();
-  await page.getByRole("button", { name: "Оставить обычный вариант" }).click();
+  const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
+  await expect(cashback.getByRole("switch")).toBeEnabled();
+  await cashback.getByRole("switch").check();
+  await expect(
+    page.getByRole("button", { name: /Посмотреть вариант с кэшбэком|Вернуть обычный вариант/u }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Доступные предложения · Моё личное предложение/u })).toBeVisible();
-  await compare.click();
-  await page.getByRole("button", { name: "Выбрать без скидок" }).click();
-  await expect(page.getByRole("button", { name: /Вернуть обычный вариант/u })).toBeVisible();
   await expect(page.getByRole("button", { name: "Выберите любимый товар" })).toHaveCount(0);
-  expect(f.calls.filter((c) => c.path.endsWith("/example")).at(-1)?.body).toMatchObject({
-    selected: true,
-    productId: "granola",
-    personalRateBps: 300,
-    cashback: { withoutDiscounts: true, spend: true },
-  });
+  await expect
+    .poll(() => f.calls.filter((c) => c.path.endsWith("/example")).at(-1)?.body)
+    .toMatchObject({
+      selected: true,
+      productId: "granola",
+      personalRateBps: 300,
+      cashback: { withoutDiscounts: false, spend: true },
+    });
+  await expect(cashback.getByRole("switch")).toBeChecked();
+  await cashback.getByRole("switch").uncheck();
+  // The earn quote can be restored from the query cache without a new request.
+  await expect(cashback.getByRole("switch")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: /Доступные предложения · Моё личное предложение/u })).toBeVisible();
+  await expect(page.getByText("Любимый товар −20%", { exact: true })).toBeVisible();
 });
 test("обе сводки различают замену одного товара другим, срок и окно покупок", async ({ page }) => {
   const f = await setup(page);

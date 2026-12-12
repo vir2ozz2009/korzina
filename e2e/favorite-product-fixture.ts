@@ -155,13 +155,9 @@ export function favoriteFixture(scene = "first") {
       const i = body as ExampleInput,
         item = products.find((p) => p.productId === i.productId) ?? null;
       const a = i.selected && i.productId && i.participates ? assignment(i.productId, i.terms) : null;
-      const cart = sampleCart(
-        !i.cashback?.withoutDiscounts && a && a.startAt === now ? a.productId : null,
-        i.lines,
-        i.terms.rateBps,
-      );
+      const cart = sampleCart(a && a.startAt === now ? a.productId : null, i.lines, i.terms.rateBps);
       const quote = cart.cashback!;
-      quote.withoutDiscounts = !!i.cashback?.withoutDiscounts;
+      quote.withoutDiscounts = false;
       quote.availableMinor = i.cashback?.balanceMinor ?? 0;
       quote.maximumMinor = Math.min(quote.availableMinor, quote.eligibleMinor * 0.2);
       quote.spendMinor = i.cashback?.spend
