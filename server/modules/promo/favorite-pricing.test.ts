@@ -20,7 +20,7 @@ it("ЛТ-02/08/17 применяет процент к каждой фасовк
     adjustments: [{ allocations: [{ units: [{ quantity: 2, paidMinor: 7950 }] }] }],
   });
 });
-it("ЛТ-09/11/12 рассчитывает конкурирующую автоматику, код и кэшбэк на незанятые единицы", () => {
+it("ЛТ-09/11/12 рассчитывает конкурирующую автоматику, код и кэшбэк после скидок", () => {
   for (const [rate, expected] of [
     [1000, 80000],
     [3000, 70000],
@@ -38,7 +38,7 @@ it("ЛТ-09/11/12 рассчитывает конкурирующую автом
     withoutDiscounts: false,
   });
   expect(spend).toMatchObject({ maximumMinor: 20000, spendMinor: 20000, earnMinor: 0 });
-  expect(spend.units.map((u) => u.moneyMinor)).toEqual([80000, 80000]);
+  expect(spend.units.map((u) => u.moneyMinor)).toEqual([71111, 88889]);
 });
 it("ЛТ-10/17 оставляет полные платные и подарочные единицы группе, учитывает доставку и минимум после позиций", () => {
   const gift = offer("gift", { group: { type: "gift", buy: 2, gift: 1 } });
@@ -67,9 +67,9 @@ it("unit allocations distinguish the regular base, actual savings, and spendable
   expect(
     calculateCashback(shared, { rateBps: 500, limitBps: 2000 }, 20000).units.map((u) => [u.goodsMinor, u.eligible]),
   ).toEqual([
-    [8000, false],
-    [8000, false],
-    [7000, false],
+    [8000, true],
+    [8000, true],
+    [7000, true],
   ]);
 });
 
@@ -117,7 +117,7 @@ it("после удаления сохраняет фактические ден
   expect(retained.map((p) => p.units)).toEqual([[{ quantity: 2, paidMinor: 10000 }], []]);
   const units = calculateCashback(mixed, { rateBps: 500, limitBps: 2000 }, 0).units;
   const packed = decodeCashbackJson<{ units: typeof units }>(encodeCashbackJson({ units }));
-  expect(packed.units[3]).toMatchObject({ favoriteProduct: true, goodsMinor: 8000, eligible: false });
+  expect(packed.units[3]).toMatchObject({ favoriteProduct: true, goodsMinor: 8000, eligible: true });
   const stronger = calc(
     [line("a", 10000, 4)],
     [offer("bundle", { group: { type: "bundle", priceMinor: 1000, components: [{ variantId: "a", quantity: 2 }] } })],

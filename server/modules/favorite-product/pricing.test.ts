@@ -94,7 +94,7 @@ it("не подтверждает повышение после публикац
   expect(await read()).toMatchObject({ lines: [{ quantity: 2 }], totalMinor: 18000 });
 });
 
-it("ЛТ-12 списывает только с обычных товаров, просмотр/закрытие сравнения сохраняет выбор и подтверждение снимает скидку", async () => {
+it("B1-CB-01/ЛТ-12: списывает после любимой скидки, старый запрос сохраняет её и выбор", async () => {
   const { actor, read, subject } = await fixture();
   await catalogSql(
     "INSERT OR REPLACE INTO settings(key,value) VALUES('cashback_program',?)",
@@ -124,7 +124,7 @@ it("ЛТ-12 списывает только с обычных товаров, п
   cart = await (
     await buy("cart", { variantId: String(id), quantity: 1, expectedRevision: cart.revision }, actor.Cookie)
   ).json<Cart>();
-  expect(cart).toMatchObject({ totalMinor: 180000, cashback: { maximumMinor: 20000 } });
+  expect(cart).toMatchObject({ totalMinor: 180000, cashback: { maximumMinor: 36000 } });
   const spend = (withoutDiscounts: boolean, amountMinor: number, confirmCashback = false) =>
     buy(
       "cart",
@@ -137,15 +137,16 @@ it("ЛТ-12 списывает только с обычных товаров, п
     await buy("cart", { cashbackCompare: true, expectedRevision: cart.revision }, actor.Cookie)
   ).json<Cart>();
   expect(comparison.cashbackAlternative).toMatchObject({
-    removedDiscounts: ["Любимый товар −20%"],
-    cart: { adjustments: [{ kind: "cashback" }], cashback: { spendMinor: 40000 } },
+    removedDiscounts: [],
+    cart: { adjustments: [{ kind: "favorite_product" }, { kind: "cashback" }], cashback: { spendMinor: 36000 } },
   });
   expect(await read()).toMatchObject({ totalMinor: 160000, cashback: { withoutDiscounts: false } });
   expect((await spend(true, 40000)).status).toBe(400);
-  cart = await (await spend(true, 40000, true)).json<Cart>();
+  cart = await (await spend(true, 30000)).json<Cart>();
   expect(cart).toMatchObject({
-    cashback: { withoutDiscounts: true },
-    adjustments: [{ kind: "cashback" }],
+    totalMinor: 150000,
+    cashback: { withoutDiscounts: false, spendMinor: 30000 },
+    adjustments: [{ kind: "favorite_product" }, { kind: "cashback" }],
     favoriteProduct: { choiceRevision: 1 },
   });
   const restored = await (

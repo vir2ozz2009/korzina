@@ -141,7 +141,7 @@ export function SellerCashbackEditor({
           />
           <Input
             label="Можно списать до, %"
-            hint="От суммы товаров без применённых скидок"
+            hint="От суммы товаров после скидок"
             inputMode="decimal"
             value={fields.limit}
             onChange={(e) => setFields({ ...fields, limit: e.target.value })}

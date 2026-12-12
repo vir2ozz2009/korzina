@@ -1,13 +1,11 @@
 import { cashbackFixture } from "./cashback-fixture";
 import { expect, test } from "./test";
 
-test("13.2 buyer spends, edits and restores the amount; comparison requires explicit selection", async ({
-  page,
-}, testInfo) => {
+test("B1-CB-01 buyer spends and edits after discounts without removing them", async ({ page }, testInfo) => {
   const fixture = await cashbackFixture(page);
   await page.goto("/cart?shop=test2");
   const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
-  await expect(cashback.getByRole("switch", { name: /Списать 200/u })).not.toBeChecked();
+  await expect(cashback.getByRole("switch", { name: /Списать 300/u })).not.toBeChecked();
   const accrual = page.getByRole("region", { name: "Кэшбэк заказа" });
   await expect(accrual.getByText(/Кэшбэк за заказ \+75/u)).toBeVisible();
   await cashback.scrollIntoViewIfNeeded();
@@ -15,7 +13,7 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   await page.screenshot({ path: ".artifacts/cashback-buyer/cart-off-390.png", animations: "disabled" });
   await cashback.getByRole("switch").click();
   await expect(accrual).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /К оформлению · 1\s?300/u })).toBeVisible();
+  await expect(page.getByRole("button", { name: /К оформлению · 1\s?200/u })).toBeVisible();
   await cashback.getByRole("button", { name: "Изменить сумму" }).click();
   await page.getByRole("textbox", { name: "Списать кэшбэк" }).fill("125,50");
   await page.screenshot({ path: ".artifacts/cashback-buyer/amount-sheet-390.png", animations: "disabled" });
@@ -28,28 +26,21 @@ test("13.2 buyer spends, edits and restores the amount; comparison requires expl
   const onPath = ".artifacts/cashback-buyer/cart-on-390.png";
   await page.screenshot({ path: onPath, animations: "disabled" });
   await testInfo.attach("cashback-cart-on-390", { path: onPath, contentType: "image/png" });
-  fixture.exclude();
+  fixture.discount();
   await page.reload();
-  await expect(cashback.getByRole("switch")).toBeDisabled();
-  await cashback.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }).click();
-  const compare = page.getByRole("dialog", { name: "Сравнить варианты" });
-  await expect(compare.getByText("Скидка на все товары")).toBeVisible();
-  await expect(compare.getByText(/Списание 200/u)).toBeVisible();
-  await page.screenshot({ path: ".artifacts/cashback-buyer/comparison-390.png", animations: "disabled" });
-  const count = fixture.commands.length;
-  await compare.getByRole("button", { name: "Оставить обычный вариант" }).click();
-  expect(fixture.commands).toHaveLength(count);
-  await expect(cashback.getByRole("switch")).not.toBeChecked();
-  await cashback.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }).click();
-  await compare.getByRole("button", { name: "Выбрать этот вариант" }).click();
-  await expect(cashback.getByRole("switch")).toBeChecked();
+  await expect(cashback.getByRole("switch")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Посмотреть вариант с кэшбэком" })).toHaveCount(0);
+  await cashback.getByRole("switch").click();
+  await expect(cashback.getByRole("switch", { name: /Списать 270/u })).toBeChecked();
   expect(fixture.commands.at(-1)).toMatchObject({
-    cashback: { mode: "spend", amountMinor: 20000, withoutDiscounts: true },
+    cashback: { mode: "spend", amountMinor: null, withoutDiscounts: false },
   });
+  await expect(page.getByText("Скидка на все товары", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /К оформлению · 1\s?080/u })).toBeVisible();
   await cashback.getByRole("switch").click();
   await expect(cashback.getByRole("switch")).not.toBeChecked();
   expect(fixture.commands.at(-1)).toMatchObject({ cashback: { mode: "earn", withoutDiscounts: false } });
-  await expect(page.getByRole("button", { name: /К оформлению · 1\s?500/u })).toBeVisible();
+  await expect(page.getByRole("button", { name: /К оформлению · 1\s?350/u })).toBeVisible();
   fixture.pause();
   await page.reload();
   await expect(page.getByRole("button", { name: /К оформлению/u })).toBeEnabled();

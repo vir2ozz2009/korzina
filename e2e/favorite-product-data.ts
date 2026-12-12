@@ -98,7 +98,7 @@ export function sampleCart(active: string | null, lines = defaultLines, rate = 2
     }));
   const itemsMinor = entries.reduce((s, l) => s + l.quantity * l.priceMinor, 0),
     totalMinor = entries.reduce((s, l) => s + l.totalMinor, 0);
-  const eligibleMinor = entries.reduce((s, l) => s + (l.productId === active ? 0 : l.totalMinor), 0);
+  const eligibleMinor = totalMinor;
   return {
     revision: active ? 2 : 1,
     currency,

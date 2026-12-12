@@ -9,9 +9,6 @@ export function CashbackSection({
   currency,
   onToggle,
   onEdit,
-  onCompare,
-  favoriteApplied = false,
-  onRestore,
   onConfirm,
   pending = false,
   sellerExample = false,
@@ -21,9 +18,6 @@ export function CashbackSection({
   currency: string;
   onToggle: (checked: boolean) => void;
   onEdit: () => void;
-  favoriteApplied?: boolean;
-  onCompare?: () => void;
-  onRestore?: () => void;
   onConfirm?: () => void;
   pending?: boolean;
   sellerExample?: boolean;
@@ -37,7 +31,7 @@ export function CashbackSection({
   const spending = hasBalance && (quote.spendMinor > 0 || quote.requestedMinor !== null);
   const limited = quote.maximumMinor > 0 && quote.maximumMinor < Math.min(quote.availableMinor, quote.eligibleMinor);
   if (zero && !sellerExample && !quote.needsConfirmation) return null;
-  if (compact && quote.status === "active" && quote.maximumMinor > 0 && !quote.needsConfirmation && !favoriteApplied)
+  if (compact && quote.status === "active" && quote.maximumMinor > 0 && !quote.needsConfirmation)
     return (
       <section aria-label="Кэшбэк">
         <Switch
@@ -110,7 +104,7 @@ export function CashbackSection({
           <div className="mt-2.5 grid gap-0.75 border-t border-border pt-2.5 text-label font-normal leading-5">
             {spending && (
               <>
-                <p className="font-semibold">На товары без скидки</p>
+                <p className="font-semibold">На товары после скидок</p>
                 {!sellerExample && <p className={caption}>Спишем {money(quote.spendMinor)}</p>}
                 <p className={caption}>
                   {sellerExample ? "При списании кэшбэк не начисляется" : "За этот заказ кэшбэк не начислим"}
@@ -123,26 +117,11 @@ export function CashbackSection({
                 <p className={caption}>После получения и полной оплаты заказа</p>
               </>
             )}
-            {hasBalance && quote.eligibleMinor === 0 && (
-              <p className={caption}>Кэшбэк можно списать только на товары без применённых скидок</p>
-            )}
+            {hasBalance && quote.eligibleMinor === 0 && <p className={caption}>Нет суммы товаров для списания</p>}
             {limited && (
-              <p className={caption}>Лимит программы: {fromBasisPoints(quote.limitBps)}% от подходящих товаров.</p>
+              <p className={caption}>Лимит программы: {fromBasisPoints(quote.limitBps)}% от товаров после скидок.</p>
             )}
           </div>
-          {onCompare &&
-            !quote.withoutDiscounts &&
-            (quote.eligibleMinor === 0 || favoriteApplied) &&
-            quote.availableMinor > 0 && (
-              <Button full variant="secondary" disabled={pending} onClick={onCompare}>
-                Посмотреть вариант с кэшбэком
-              </Button>
-            )}
-          {hasBalance && quote.withoutDiscounts && onRestore && (
-            <Button full variant="secondary" disabled={pending} onClick={onRestore}>
-              Вернуть обычный вариант
-            </Button>
-          )}
         </>
       )}
       {quote.needsConfirmation && (

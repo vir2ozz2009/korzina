@@ -74,12 +74,11 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
     .one();
   const minimumMinor = config.minimum ?? 0;
   const program = env.features.cashback && config.cashback ? cashbackProgram.parse(JSON.parse(config.cashback)) : null;
-  const without = !!input.cashback?.withoutDiscounts && program?.status === "active" && !!program.published;
   const priced = priceExample(env.storage, cart, currency, now, {
     promotions: env.features.promotions,
     code: env.features.promotions ? input.code : undefined,
     personalRateBps: input.personalRateBps,
-    without,
+    without: false,
     delivery: deliveryContext,
     minimum: minimumMinor,
   });
@@ -92,7 +91,7 @@ export function favoriteExample(env: Env, input: z.infer<typeof favoriteExampleI
           {
             mode: input.cashback?.spend ? "spend" : "earn",
             amountMinor: input.cashback?.amountMinor ?? null,
-            withoutDiscounts: without,
+            withoutDiscounts: false,
           },
           true,
         )

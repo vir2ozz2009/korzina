@@ -9,8 +9,7 @@ export async function cashbackFixture(page: Page) {
   let revision = 1;
   let spending = false;
   let selected = 20000;
-  let excluded = false;
-  let without = false;
+  let discounted = false;
   let paused = false;
   const commands: Record<string, unknown>[] = [];
   const quote = (): CashbackQuote => ({
@@ -21,12 +20,12 @@ export async function cashbackFixture(page: Page) {
     limitBps: 2000,
     availableMinor: 35000,
     reservedMinor: 0,
-    eligibleMinor: excluded && !without ? 0 : 100000,
-    maximumMinor: paused || (excluded && !without) ? 0 : 20000,
+    eligibleMinor: discounted ? 135000 : 150000,
+    maximumMinor: paused ? 0 : discounted ? 27000 : 30000,
     spendMinor: spending ? selected : 0,
-    earnMinor: spending || paused ? 0 : 7500,
+    earnMinor: spending || paused ? 0 : discounted ? 6800 : 7500,
     requestedMinor: spending ? selected : null,
-    withoutDiscounts: without,
+    withoutDiscounts: false,
     needsConfirmation: false,
     units: [],
   });
@@ -34,10 +33,15 @@ export async function cashbackFixture(page: Page) {
     revision,
     currency: "RUB",
     count: 2,
-    itemsMinor: without ? 170000 : 150000,
-    totalMinor: (without ? 170000 : 150000) - (spending ? selected : 0),
+    itemsMinor: 150000,
+    totalMinor: (discounted ? 135000 : 150000) - (spending ? selected : 0),
     cashback: quote(),
-    adjustments: spending ? [{ kind: "cashback", sourceId: "cashback", label: "Кэшбэк", amount: -selected }] : [],
+    adjustments: [
+      ...(discounted
+        ? [{ kind: "promotion" as const, sourceId: "discount", label: "Скидка на все товары", amount: -15000 }]
+        : []),
+      ...(spending ? [{ kind: "cashback" as const, sourceId: "cashback", label: "Кэшбэк", amount: -selected }] : []),
+    ],
     lines: [
       {
         image: null,
@@ -107,30 +111,9 @@ export async function cashbackFixture(page: Page) {
       if (route.request().method() === "POST") {
         const input = route.request().postDataJSON();
         commands.push(input);
-        if (input.cashbackCompare) {
-          const before = cart();
-          without = true;
-          spending = true;
-          selected = 20000;
-          const candidate = cart();
-          without = false;
-          spending = false;
-          return route.fulfill({
-            json: {
-              ...before,
-              cashbackAlternative: {
-                cart: candidate,
-                beforeMinor: before.totalMinor,
-                afterMinor: candidate.totalMinor,
-                removedDiscounts: ["Скидка на все товары"],
-              },
-            },
-          });
-        }
         if (input.cashback) {
           spending = input.cashback.mode === "spend";
-          selected = input.cashback.amountMinor ?? 20000;
-          without = input.cashback.withoutDiscounts;
+          selected = input.cashback.amountMinor ?? (discounted ? 27000 : 30000);
           revision++;
         }
       }
@@ -201,13 +184,11 @@ export async function cashbackFixture(page: Page) {
     pause: () => {
       paused = true;
       spending = false;
-      without = false;
       revision++;
     },
-    exclude: () => {
-      excluded = true;
+    discount: () => {
+      discounted = true;
       spending = false;
-      without = false;
       revision++;
     },
   };

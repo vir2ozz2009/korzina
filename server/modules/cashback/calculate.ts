@@ -22,7 +22,7 @@ function cashbackUnits(cart: Cart): CashbackUnit[] {
         goodsMinor: line.priceMinor,
         spendMinor: 0,
         moneyMinor: line.priceMinor,
-        eligible: !line.oldPriceMinor,
+        eligible: true,
       })),
     );
   const grouped = new Set<string>();
@@ -35,7 +35,6 @@ function cashbackUnits(cart: Cart): CashbackUnit[] {
           const unit = remaining[index++];
           if (!unit) throw new ApiError("VALIDATION", "Некорректные доли скидки");
           unit.goodsMinor = part.paidMinor;
-          unit.eligible = false;
           if (adjustment.groups) unit.promotionGroup = true;
           else unit.favoriteProduct = true;
           grouped.add(unit.id);
@@ -54,11 +53,13 @@ function cashbackUnits(cart: Cart): CashbackUnit[] {
       );
       for (const [index, unit] of scoped.entries()) {
         unit.goodsMinor -= shares[index];
-        unit.eligible = false;
       }
     }
   }
-  for (const unit of units) unit.moneyMinor = unit.goodsMinor;
+  for (const unit of units) {
+    unit.moneyMinor = unit.goodsMinor;
+    unit.eligible = unit.goodsMinor > 0;
+  }
   return units;
 }
 
@@ -103,7 +104,7 @@ export function calculateCashback(
       ? 0
       : percentageMinor(addMinor(...units.map((unit) => unit.goodsMinor)), terms.rateBps, step, "ceil"),
     requestedMinor: selection.amountMinor,
-    withoutDiscounts: selection.withoutDiscounts,
+    withoutDiscounts: false,
     needsConfirmation: false,
     units,
   };

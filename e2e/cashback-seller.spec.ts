@@ -61,7 +61,7 @@ async function fixture(page: Page) {
   await page.route(/\/api\/seller\/cashback\/example(?:\?|$)/u, (route) => {
     const input = route.request().postDataJSON();
     const spending = input.selection.mode === "spend";
-    const maximumMinor = Math.min(20000, input.availableMinor);
+    const maximumMinor = Math.min(30000, input.availableMinor);
     const spendMinor = spending ? Math.min(maximumMinor, input.selection.amountMinor ?? maximumMinor) : 0;
     const lines = [
       {
@@ -101,7 +101,7 @@ async function fixture(page: Page) {
           limitBps: input.terms.limitBps,
           availableMinor: input.availableMinor,
           reservedMinor: 0,
-          eligibleMinor: 100000,
+          eligibleMinor: 150000,
           maximumMinor,
           spendMinor,
           earnMinor: spending ? 0 : 7500,
@@ -140,7 +140,9 @@ test("13.2 seller: promotion entry, draft, independent example, direct publicati
   await page.getByText("Данные примера · вне интерфейса покупателя").click();
   await page.getByLabel("Условный баланс").fill("350");
   await page.getByText("Данные примера · вне интерфейса покупателя").click();
-  await page.getByRole("switch", { name: /Списать/u }).check();
+  await page.getByRole("switch", { name: /Списать 300/u }).check();
+  await expect(page.getByText("На товары после скидок", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /вариант с кэшбэком/u })).toHaveCount(0);
   await expect(page.getByText("При списании кэшбэк не начисляется")).toBeVisible();
   await capture(page, "example-spend");
   await page.getByRole("button", { name: "Изменить сумму" }).click();

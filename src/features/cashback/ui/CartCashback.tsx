@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Cart } from "../../../shared/contracts/cart";
 import type { CashbackSelection } from "../../../shared/contracts/cashback";
 import { errorKind } from "../../../shared/http-error";
-import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { Sheet } from "../../../ui/Sheet";
 import { useCashbackCart } from "../api";
 import { type CashbackAttempt, readCashbackAttempt, storeCashbackAttempt } from "../session";
 import { CashbackAmountSheet } from "./CashbackAmountSheet";
@@ -21,7 +19,7 @@ export function CartCashback({
   onUnresolvedChange?: (unresolved: boolean) => void;
 }) {
   const mutation = useCashbackCart();
-  const [sheet, setSheet] = useState<"amount" | "compare">();
+  const [sheet, setSheet] = useState<"amount">();
   const trigger = useRef<HTMLElement | null>(null);
   const [attempt, setAttempt] = useState(readCashbackAttempt);
   useEffect(() => {
@@ -50,7 +48,7 @@ export function CartCashback({
       },
     });
   }
-  const open = (next: "amount" | "compare") => {
+  const open = (next: "amount") => {
     trigger.current = document.activeElement as HTMLElement;
     mutation.reset();
     setSheet(next);
@@ -82,34 +80,24 @@ export function CartCashback({
   const selection = (amountMinor = quote.spendMinor): CashbackSelection => ({
     mode: "spend",
     amountMinor,
-    withoutDiscounts: quote.withoutDiscounts,
+    withoutDiscounts: false,
   });
-  const comparison = mutation.data?.cashbackAlternative;
   const error = mutation.error?.message;
   return (
     <div className="space-y-3">
       <CashbackSection
         compact
         quote={quote}
-        favoriteApplied={cart.adjustments.some((part) => part.kind === "favorite_product")}
         currency={currency}
         pending={disabled || mutation.isPending || !!attempt}
         onToggle={(checked) =>
           send(
             checked
-              ? { mode: "spend", amountMinor: null, withoutDiscounts: quote.withoutDiscounts }
+              ? { mode: "spend", amountMinor: null, withoutDiscounts: false }
               : { mode: "earn", amountMinor: null, withoutDiscounts: false },
           )
         }
         onEdit={() => open("amount")}
-        onCompare={() => {
-          open("compare");
-          mutation.mutate({
-            input: { cashbackCompare: true, expectedRevision: cart.revision },
-            key: crypto.randomUUID(),
-          });
-        }}
-        onRestore={() => send({ mode: "earn", amountMinor: null, withoutDiscounts: false })}
         onConfirm={() =>
           send(
             quote.spendMinor > 0
@@ -117,7 +105,7 @@ export function CartCashback({
               : {
                   mode: "earn",
                   amountMinor: null,
-                  withoutDiscounts: quote.status === "active" && quote.withoutDiscounts,
+                  withoutDiscounts: false,
                 },
             true,
           )
@@ -145,59 +133,6 @@ export function CartCashback({
           onCheck={attempt ? () => check(attempt) : undefined}
           onSave={(amount) => send(selection(amount))}
         />
-      )}
-      {sheet === "compare" && (
-        <Sheet
-          open
-          title="Сравнить варианты"
-          returnFocus={trigger}
-          onOpenChange={(next) => {
-            if (!next) close();
-          }}
-        >
-          <div className="space-y-3">
-            {mutation.isPending && <p role="status">Проверяем расчёт…</p>}
-            {comparison && (
-              <>
-                <p>Обычный вариант · {formatMinor(comparison.beforeMinor, currency)}</p>
-                <p>Без товарных скидок, с кэшбэком · {formatMinor(comparison.afterMinor, currency)}</p>
-                {comparison.deliveryUnknown && <p>Доставка уточняется</p>}
-                {comparison.cart.cashback && (
-                  <>
-                    <p>Списание {formatMinor(comparison.cart.cashback.spendMinor, currency)}</p>
-                    <p>Начисление {formatMinor(comparison.cart.cashback.earnMinor, currency)}</p>
-                  </>
-                )}
-                <p className="text-label">Будут сняты скидки</p>
-                <ul className="list-inside list-disc">
-                  {[...new Set(comparison.removedDiscounts)].map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                </ul>
-                <Button
-                  full
-                  loading={mutation.isPending}
-                  onClick={() =>
-                    send(
-                      {
-                        mode: "spend",
-                        amountMinor: comparison.cart.cashback?.spendMinor ?? null,
-                        withoutDiscounts: true,
-                      },
-                      true,
-                    )
-                  }
-                >
-                  Выбрать этот вариант
-                </Button>
-              </>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <Button full variant="secondary" disabled={mutation.isPending} onClick={close}>
-              Оставить обычный вариант
-            </Button>
-          </div>
-        </Sheet>
       )}
     </div>
   );

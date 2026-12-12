@@ -66,18 +66,7 @@ export function cashbackExample(env: ShopEnv["Bindings"], input: z.infer<typeof 
         bundleComponents(env.storage, context.candidates, now),
       )
     : cart;
-  const quotedCart = input.selection.withoutDiscounts
-    ? {
-        ...cart,
-        ...cartTotals(
-          cart.lines.map((line) => ({
-            ...line,
-            priceMinor: line.oldPriceMinor ?? line.priceMinor,
-            oldPriceMinor: null,
-          })),
-        ),
-      }
-    : priced;
+  const quotedCart = priced;
   const quote = calculateCashback(quotedCart, input.terms, input.availableMinor, input.selection);
   return { cart: quotedCart, quote, catalog, totalMinor: subtractMinor(quotedCart.totalMinor, quote.spendMinor) };
 }

@@ -84,8 +84,7 @@ it("explains the program limit only when it reduces the available spending amoun
   }
 });
 
-it("offers comparison without enabling unavailable spending and requires explicit changed quote acceptance", () => {
-  const compare = vi.fn();
+it("keeps zero-base spending unavailable and offers changed quote acceptance", () => {
   const confirm = vi.fn();
   render(
     <CashbackSection
@@ -93,13 +92,11 @@ it("offers comparison without enabling unavailable spending and requires explici
       currency="RUB"
       onToggle={vi.fn()}
       onEdit={vi.fn()}
-      onCompare={compare}
       onConfirm={confirm}
     />,
   );
   expect((screen.getByRole("switch") as HTMLInputElement).disabled).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }));
-  expect(compare).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "Посмотреть вариант с кэшбэком" })).toBeNull();
   expect(confirm).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Принять расчёт" }));
   expect(confirm).toHaveBeenCalledOnce();
@@ -128,22 +125,8 @@ it("lets the buyer accept a paused program's changed quote without being trapped
   expect(confirm).toHaveBeenCalledOnce();
 });
 
-it("ЛТ-12 предлагает явное сравнение смешанной корзины при фактической любимой скидке", () => {
-  const compare = vi.fn();
-  const view = render(
-    <CashbackSection
-      quote={quote}
-      currency="RUB"
-      onToggle={vi.fn()}
-      onEdit={vi.fn()}
-      onCompare={compare}
-      favoriteApplied
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Посмотреть вариант с кэшбэком" }));
-  expect(compare).toHaveBeenCalledOnce();
-  view.rerender(
-    <CashbackSection quote={quote} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} onCompare={compare} />,
-  );
-  expect(screen.queryByRole("button", { name: "Посмотреть вариант с кэшбэком" })).toBeNull();
+it("B1-CB-01: discounted goods use the same spending control without comparison", () => {
+  render(<CashbackSection compact quote={quote} currency="RUB" onToggle={vi.fn()} onEdit={vi.fn()} />);
+  expect((screen.getByRole("switch") as HTMLInputElement).disabled).toBe(false);
+  expect(screen.queryByRole("button", { name: /вариант/ })).toBeNull();
 });

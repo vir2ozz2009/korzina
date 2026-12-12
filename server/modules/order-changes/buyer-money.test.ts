@@ -57,6 +57,15 @@ async function bonusOrder(spend = false) {
       amountMinor: spend ? 10000 : null,
       withoutDiscounts: false,
     });
+    // Historical snapshot: only milk was eligible before B1-CB-01. Keep its original
+    // G/S/C shares so edits and refunds prove history is never repriced by today's calculator.
+    if (spend)
+      calculated.units = calculated.units.map((unit) => ({
+        ...unit,
+        eligible: unit.variantId === milk.variantId,
+        spendMinor: unit.variantId === milk.variantId ? 10000 : 0,
+        moneyMinor: unit.variantId === milk.variantId ? 40000 : 50000,
+      }));
     const cashback = { ...calculated, mode: spend ? ("spend" as const) : ("earn" as const) };
     if (spend) {
       lines[0].totalMinor = 40000;
