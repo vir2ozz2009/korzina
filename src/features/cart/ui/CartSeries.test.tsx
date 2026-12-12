@@ -63,12 +63,12 @@ it("BUG-038/037: twenty quantity commands agree with the server, return the goal
   const next = await screen.findByRole<HTMLButtonElement>("button", { name: /^К оформлению/ });
   let count = 0;
   for (const name of [...Array(12).fill("Увеличить количество"), ...Array(8).fill("Уменьшить количество")]) {
-    await waitFor(() => expect(next.disabled || plus.disabled).toBe(false));
+    await waitFor(() => expect(next.disabled || plus.disabled).toBe(false), { interval: 5 });
     count++;
     fireEvent.click(screen.getByRole("button", { name }));
-    await waitFor(() => expect(commands).toHaveLength(count));
-    await waitFor(() => expect(router.options.context.qc.isMutating()).toBe(0));
-    await waitFor(() => expect(next.disabled || plus.disabled).toBe(false));
+    await waitFor(() => expect(commands).toHaveLength(count), { interval: 5 });
+    await waitFor(() => expect(router.options.context.qc.isMutating()).toBe(0), { interval: 5 });
+    await waitFor(() => expect(next.disabled || plus.disabled).toBe(false), { interval: 5 });
   }
   expect(commands).toHaveLength(20);
   expect(cart.count).toBe(5);
