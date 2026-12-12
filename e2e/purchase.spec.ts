@@ -84,7 +84,13 @@ test("B10: товар, доставка и заказ наличными", async
   const chooseTime = async () => {
     const slots = page.locator(".c34-time .c34-choices button:enabled");
     await expect(slots.first()).toBeVisible();
+    const written = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/receiving/time" && response.request().method() === "POST",
+    );
     await slots.first().click();
+    const response = await written;
+    expect(response.ok(), await response.text()).toBe(true);
     await expect(slots.first()).toHaveAttribute("aria-pressed", "true");
   };
   await chooseTime();
@@ -99,6 +105,8 @@ test("B10: товар, доставка и заказ наличными", async
   await expect(page.getByRole("checkbox", { name: "Это мой номер телефона" })).toHaveCount(0);
   await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(phone).toHaveCount(0);
+  // Saving contact refreshes receiving; establish the saved-slot precondition afterwards.
+  await chooseTime();
   await checkChangedReceivingTime(page);
   await page.reload();
   await chooseTime();
