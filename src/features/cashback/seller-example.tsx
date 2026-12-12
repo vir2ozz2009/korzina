@@ -125,15 +125,13 @@ export function SellerCashbackExample({ store, terms, publish, label, busy, back
                     setSelection({
                       ...selection,
                       mode: checked ? "spend" : "earn",
-                      withoutDiscounts: checked && selection.withoutDiscounts,
+                      withoutDiscounts: false,
                     })
                   }
                   onEdit={() => {
                     editTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
                     setAmountOpen(true);
                   }}
-                  onCompare={() => setSelection({ ...selection, withoutDiscounts: true })}
-                  onRestore={() => setSelection({ ...selection, withoutDiscounts: false })}
                 />
               </div>
             </Card>

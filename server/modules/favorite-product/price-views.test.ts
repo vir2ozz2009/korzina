@@ -53,7 +53,7 @@ it("ЛТ-18/20 персональные цены одной проекцией, 
   expect(sample.status).toBe(200);
   expect(await sample.json()).toMatchObject({
     cart: { totalMinor: 24000 },
-    quote: { eligibleMinor: 10000, spendMinor: 2000, earnMinor: 0 },
+    quote: { eligibleMinor: 24000, spendMinor: 2000, earnMinor: 0 },
     totalMinor: 22000,
     deliveryMinor: 0,
     assignment: { productId: "product-01" },
@@ -89,8 +89,8 @@ it("ЛТ-18/20 персональные цены одной проекцией, 
   expect(alternative.status).toBe(200);
   expect(await alternative.json()).toMatchObject({
     deliveryMinor: 3000,
-    totalMinor: 27000,
-    quote: { spendMinor: 6000, withoutDiscounts: true },
+    totalMinor: 23000,
+    quote: { spendMinor: 5000, withoutDiscounts: false },
     assignment: { productId: "product-01" },
   });
   expect(await read()).toMatchObject({ totalMinor: 16000, favoriteProduct: { programRevision: 1, choiceRevision: 1 } });

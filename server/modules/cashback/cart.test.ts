@@ -66,7 +66,7 @@ it("КБ-04/16: выбор хранится, максимум не повыша�
   });
 });
 
-it("КБ-06: сравнение показывает полные итоги, не меняет корзину; явный выбор и off требуют принятия", async () => {
+it("B1-CB-01: старые команды сохраняют акционную цену; старая корзина нормализуется, off сохраняется", async () => {
   const subject = "telegram:112233";
   await catalogSql("UPDATE catalog_state SET currency='RUB'");
   await catalogSql("UPDATE variants SET price_minor=100000,old_price_minor=120000,stock=20 WHERE id='sku-02'");
@@ -101,17 +101,17 @@ it("КБ-06: сравнение показывает полные итоги, н
     const comparison = send({ cashbackCompare: true, expectedRevision: added.revision });
     expect(comparison.cashbackAlternative).toMatchObject({
       beforeMinor: 110000,
-      afterMinor: 106000,
-      cart: { cashback: { spendMinor: 24000, earnMinor: 0 } },
+      afterMinor: 90000,
+      cart: { cashback: { spendMinor: 20000, earnMinor: 0 } },
     });
     expect(
       ctx.storage.sql.exec("SELECT revision,lines,cashback_selection FROM carts WHERE customer=?", subject).one(),
     ).toEqual(saved);
     let chosen = send({
-      cashback: { mode: "spend", amountMinor: 24000, withoutDiscounts: true },
+      cashback: { mode: "spend", amountMinor: 20000, withoutDiscounts: true },
       expectedRevision: added.revision,
     });
-    expect(chosen).toMatchObject({ totalMinor: 96000, cashback: { withoutDiscounts: true, spendMinor: 24000 } });
+    expect(chosen).toMatchObject({ totalMinor: 80000, cashback: { withoutDiscounts: false, spendMinor: 20000 } });
     const accrual = send({
       cashback: { mode: "earn", amountMinor: null, withoutDiscounts: true },
       expectedRevision: chosen.revision,
@@ -121,20 +121,34 @@ it("КБ-06: сравнение показывает полные итоги, н
       cashback: { withoutDiscounts: false, spendMinor: 0, earnMinor: 5000 },
     });
     chosen = send({
-      cashback: { mode: "spend", amountMinor: 24000, withoutDiscounts: true },
+      cashback: { mode: "spend", amountMinor: 20000, withoutDiscounts: true },
       expectedRevision: accrual.revision,
     });
     const off = { ...source, cashback: false };
-    expect(readCart(ctx.storage, subject, off).cashbackUnavailable).toBe(true);
+    const unavailable = readCart(ctx.storage, subject, off);
+    expect(unavailable.cashbackUnavailable).toBe(true);
     const reset = changeCart(
       ctx.storage,
       subject,
       off,
-      { cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false }, expectedRevision: chosen.revision },
+      {
+        cashback: { mode: "earn", amountMinor: null, withoutDiscounts: false },
+        expectedRevision: unavailable.revision,
+      },
       { key: crypto.randomUUID(), fingerprint: "reset" },
     );
     expect(reset).toMatchObject({ totalMinor: 100000 });
     expect(reset.review).toBeUndefined();
     expect(readCart(ctx.storage, subject, off).review).toBeUndefined();
+    // A pre-release selection must retain its requested amount and restore ordinary discounts.
+    ctx.storage.sql.exec(
+      "UPDATE carts SET cashback_selection=? WHERE customer=?",
+      JSON.stringify({ selection: { mode: "spend", amountMinor: 10000, withoutDiscounts: true }, accepted: "old" }),
+      subject,
+    );
+    expect(readCart(ctx.storage, subject, source)).toMatchObject({
+      totalMinor: 90000,
+      cashback: { withoutDiscounts: false, spendMinor: 10000, requestedMinor: 10000 },
+    });
   });
 });

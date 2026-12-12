@@ -1,4 +1,3 @@
-import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart } from "../../../src/shared/contracts/cart";
 import type { CashbackAccount, CashbackProgram, CashbackSelection } from "../../../src/shared/contracts/cashback";
 import { addMinor } from "../../../src/shared/money";
@@ -41,7 +40,6 @@ export function priceCart(
   state: CartCashbackState,
 ): Cart {
   const selection = state.saved?.selection ?? { mode: "earn", amountMinor: null, withoutDiscounts: false };
-  const without = !!source.cashback && state.program?.status === "active" && selection.withoutDiscounts;
   const settings =
     (state.program?.published || state.favoriteDelivery) && state.fulfillment
       ? resolveFulfillment(state.fulfillment, source.maps ?? true)
@@ -50,35 +48,19 @@ export function priceCart(
   const deliveryContext =
     source.deliveryContext ??
     (settings && receiving ? deliveryContextFor(checkFulfillment(settings, receiving)) : undefined);
-  const input = without
-    ? {
-        ...cart,
-        ...cartTotals(
-          cart.lines.map(({ oldPriceMinor, ...line }) => ({
-            ...line,
-            ...(oldPriceMinor && { catalogPriceMinor: line.priceMinor }),
-            priceMinor: oldPriceMinor ?? line.priceMinor,
-          })),
-        ),
-      }
-    : cart;
   const priced =
-    source.promotions || (input.favoriteProduct && !without) || (state.favoriteDelivery && deliveryContext?.applicable)
+    source.promotions || cart.favoriteProduct || (state.favoriteDelivery && deliveryContext?.applicable)
       ? pricePromoCart(
           storage,
           subject,
           subject.startsWith("telegram:"),
-          input,
+          cart,
           source.promotions ? codes : { code: null, alternative: null },
           source.now,
           hasAutomatic,
-          {
-            ...source,
-            deliveryContext,
-            withoutGoodsDiscounts: without,
-          },
+          { ...source, deliveryContext },
         )
-      : input;
+      : cart;
   if (!source.cashback && state.saved && (selection.mode === "spend" || selection.withoutDiscounts))
     return {
       ...priced,
@@ -104,7 +86,7 @@ export function priceCart(
   cashback.accountRevision = state.account?.revision ?? 0;
   cashback.reservedMinor = state.account?.reservedMinor ?? 0;
   cashback.requestedMinor = spend ? (selection.amountMinor ?? cashback.maximumMinor) : null;
-  cashback.withoutDiscounts = without;
+  cashback.withoutDiscounts = false;
   if (!active || spend) cashback.earnMinor = 0;
   const savings = new Map<string, number>();
   for (const unit of cashback.units)

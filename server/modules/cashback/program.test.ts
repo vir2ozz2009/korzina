@@ -97,7 +97,7 @@ it("rejects guests, payments-only staff, out-of-range and fractional percentages
 it("calculates an isolated example from current prices without touching carts, stock, orders or balances", async () => {
   const owner = await setup();
   await shopCatalogSql(
-    "UPDATE variants SET price_minor=100000,old_price_minor=NULL,stock=10,visible=1 WHERE id='sku-01'",
+    "UPDATE variants SET price_minor=100000,old_price_minor=120000,stock=10,visible=1 WHERE id='sku-01'",
     [],
     shop,
   );
@@ -113,7 +113,7 @@ it("calculates an isolated example from current prices without touching carts, s
     {
       terms,
       availableMinor: 35000,
-      selection: { mode: "spend", amountMinor: null, withoutDiscounts: false },
+      selection: { mode: "spend", amountMinor: null, withoutDiscounts: true },
       lines: [{ variantId: "sku-01", quantity: 1 }],
     },
     owner.headers,

@@ -38,11 +38,6 @@ export function changeCashbackCart(
     const candidate = price(cart);
     if (candidate.cashback) candidate.cashback.needsConfirmation = false;
     state.saved = saved;
-    const favoriteQuantities = new Map(
-      normal.adjustments
-        .find((a) => a.kind === "favorite_product")
-        ?.allocations?.map((part) => [part.variantId, part.units?.reduce((sum, u) => sum + u.quantity, 0) ?? 0]),
-    );
     return {
       ...normal,
       cashbackAlternative: {
@@ -51,30 +46,17 @@ export function changeCashbackCart(
         afterMinor: addMinor(candidate.totalMinor, candidate.delivery?.feeMinor ?? 0),
         deliveryUnknown:
           normal.delivery?.feeMinor === null || candidate.delivery?.feeMinor === null || !state.receiving,
-        removedDiscounts: [
-          ...normal.adjustments
-            .filter((part) => part.kind === "promotion" || part.kind === "favorite_product")
-            .map((part) => part.label),
-          ...normal.lines
-            .filter((line) => line.oldPriceMinor && line.quantity > (favoriteQuantities.get(line.variantId) ?? 0))
-            .map((line) => `Акционная цена · ${line.name}`),
-        ],
+        removedDiscounts: [],
       },
     };
   }
   if (input.cashback.mode === "spend" && state.program.status !== "active")
     throw new ApiError("VALIDATION", "Программа на паузе");
-  if (
-    input.cashback.withoutDiscounts &&
-    !state.saved?.selection.withoutDiscounts &&
-    !input.confirmCashback &&
-    cart.favoriteProduct?.activeProductId &&
-    price(cart).adjustments.some((item) => item.kind === "favorite_product")
-  )
-    throw new ApiError("VALIDATION", "Сравните варианты и подтвердите снятие любимой скидки");
   state.saved = {
     selection:
-      input.cashback.mode === "earn" ? { mode: "earn", amountMinor: null, withoutDiscounts: false } : input.cashback,
+      input.cashback.mode === "earn"
+        ? { mode: "earn", amountMinor: null, withoutDiscounts: false }
+        : { ...input.cashback, withoutDiscounts: false },
     accepted: "",
   };
   const next = { ...cart, revision: cart.revision + 1 };
@@ -89,7 +71,11 @@ export function changeCashbackCart(
       q.availableMinor,
       { ...input.cashback, amountMinor: input.cashback.amountMinor ?? q.maximumMinor },
     );
-    state.saved.selection = { ...input.cashback, amountMinor: input.cashback.amountMinor ?? q.maximumMinor };
+    state.saved.selection = {
+      ...input.cashback,
+      amountMinor: input.cashback.amountMinor ?? q.maximumMinor,
+      withoutDiscounts: false,
+    };
   }
   state.saved.accepted = cashbackFingerprint(priced);
   q.needsConfirmation = false;

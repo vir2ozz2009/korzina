@@ -7,7 +7,7 @@ import { CashbackAmountSheet, CashbackSection } from "../../cashback";
 import { type ExampleInput, useExample } from "../seller-api";
 import { Prompt } from "./BuyerEntry";
 import { dateAt, Row } from "./Conditions";
-import { CompareExample, ExampleCode, ExampleOffers } from "./ExampleBenefits";
+import { ExampleCode, ExampleOffers } from "./ExampleBenefits";
 import { ExampleLines } from "./ExampleLines";
 import { Feedback } from "./Feedback";
 import type { ExampleProps } from "./SellerExample";
@@ -28,14 +28,13 @@ export function ExampleCart({
     [id, setId] = useState<string | null>(null),
     [selected, setSelected] = useState(false),
     [participates, setParticipates] = useState(true),
-    [sheet, setSheet] = useState<"lines" | "choose" | "code" | "amount" | "offers" | "compare">();
+    [sheet, setSheet] = useState<"lines" | "choose" | "code" | "amount" | "offers">();
   const [code, setCode] = useState(""),
     [receiving, setReceiving] = useState<"delivery" | "pickup">("delivery"),
     [balance, setBalance] = useState(""),
     [spend, setSpend] = useState(false),
     [amount, setAmount] = useState<number | null>(null);
   const [personalRateBps, setRate] = useState<number>();
-  const [without, setWithout] = useState(false);
   const balanceMinor = parseMinorInput(balance || "0", program.currency);
   const input: ExampleInput = {
     terms,
@@ -46,7 +45,7 @@ export function ExampleCart({
     code,
     receiving,
     personalRateBps,
-    cashback: { balanceMinor: balanceMinor ?? 0, spend, amountMinor: amount, withoutDiscounts: without },
+    cashback: { balanceMinor: balanceMinor ?? 0, spend, amountMinor: amount, withoutDiscounts: false },
   };
   const query = useExample(store, account, input);
   const data = query.data,
@@ -101,16 +100,8 @@ export function ExampleCart({
             <CashbackSection
               currency={program.currency}
               quote={data.quote}
-              favoriteApplied={data.cart.adjustments.some((a) => a.kind === "favorite_product")}
-              onCompare={() => setSheet("compare")}
-              onRestore={() => {
-                setWithout(false);
-                setSpend(false);
-                setAmount(null);
-              }}
               onToggle={(v) => {
                 setSpend(v);
-                if (!v) setWithout(false);
                 setAmount(null);
               }}
               onEdit={() => setSheet("amount")}
@@ -186,18 +177,6 @@ export function ExampleCart({
           close={close}
           save={(n) => {
             setRate(n);
-            close();
-          }}
-        />
-      )}
-      {sheet === "compare" && data && (
-        <CompareExample
-          {...{ store, account, input, close }}
-          base={data}
-          apply={() => {
-            setWithout(true);
-            setAmount(null);
-            setSpend(true);
             close();
           }}
         />
