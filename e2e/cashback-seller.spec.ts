@@ -105,7 +105,7 @@ async function fixture(page: Page) {
           maximumMinor,
           spendMinor,
           earnMinor: spending ? 0 : 7500,
-          requestedMinor: spending ? input.selection.amountMinor : null,
+          requestedMinor: input.selection.amountMinor,
           withoutDiscounts: false,
           needsConfirmation: false,
           units: [],
@@ -153,6 +153,23 @@ test("13.2 seller: promotion entry, draft, independent example, direct publicati
     .getByRole("button", { name: "Применить", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeHidden();
+  const cashback = page.getByRole("region", { name: "Кэшбэк", exact: true });
+  const spending = cashback.getByRole("switch");
+  await expect(spending).toHaveAccessibleName("Списать 100 ₽");
+  await expect(spending).toBeChecked();
+  await expect(page.getByText("1 400 ₽", { exact: true })).toBeVisible();
+  await spending.uncheck();
+  await expect(spending).not.toBeChecked();
+  await expect(cashback.getByText("Начислим 75 ₽", { exact: true })).toBeVisible();
+  await expect(cashback.getByText("При списании кэшбэк не начисляется")).toHaveCount(0);
+  await expect(cashback.getByRole("button", { name: "Изменить сумму" })).toHaveCount(0);
+  await expect(page.getByText("1 400 ₽", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("1 500 ₽", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Хлеб · 1 шт.", { exact: true })).toBeVisible();
+  await expect(page.getByText("По акции · было 700 ₽", { exact: true })).toBeVisible();
+  await spending.check();
+  await expect(spending).toHaveAccessibleName("Списать 300 ₽");
+  await expect(cashback.getByText("При списании кэшбэк не начисляется")).toBeVisible();
   await page.getByRole("button", { name: "Вернуться к условиям" }).click();
   await expect(page.getByLabel("Начислять, %")).toHaveValue("5");
   await page.getByRole("button", { name: "Проверить на примере" }).click();

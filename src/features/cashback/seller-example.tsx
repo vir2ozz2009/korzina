@@ -125,6 +125,7 @@ export function SellerCashbackExample({ store, terms, publish, label, busy, back
                     setSelection({
                       ...selection,
                       mode: checked ? "spend" : "earn",
+                      amountMinor: null,
                       withoutDiscounts: false,
                     })
                   }
