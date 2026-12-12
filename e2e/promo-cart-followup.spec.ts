@@ -77,7 +77,7 @@ const signIn = (page: Page) =>
   page
     .getByRole("region", { name: "Вход в магазин", exact: true })
     .getByRole("button", { name: "Войти через Telegram", exact: true });
-const publicRow = (page: Page) => page.getByRole("button", { name: "Доступные акции", exact: true });
+const publicRow = (page: Page) => page.getByRole("button", { name: /Доступные акции|Ваши промокоды:/ });
 const promoSheet = (page: Page) => page.getByRole("dialog", { name: "Промокод" });
 
 for (const width of [360, 390]) {
@@ -104,8 +104,10 @@ for (const width of [360, 390]) {
             );
           for (const page of [buyer, example]) {
             await expect(signIn(page)).toHaveCount(confirmed ? 0 : 1);
-            await expect(page.getByRole("button", { name: "У меня нет Telegram" })).toHaveCount(0);
-            await expect(publicRow(page)).toHaveCount(1);
+            await expect(page.getByRole("button", { name: "У меня нет Telegram" })).toHaveCount(
+              page === buyer && !confirmed ? 1 : 0,
+            );
+            await expect(publicRow(page)).toHaveCount(page === buyer && !shown ? 0 : 1);
             await expect(totals(page)).toContainText(money(1200));
             const button = page.getByRole("button", { name: /^К оформлению/ });
             await expect(button).toBeVisible();
@@ -119,8 +121,8 @@ for (const width of [360, 390]) {
               await publicRow(page).click();
               const dialog = page.getByRole("dialog");
               await dialog
-                .locator(".c34-offer-card")
-                .filter({ hasText: "Скидка к выходным" })
+                .locator(".c34-offer-card,.b1-offer")
+                .filter({ hasText: /Скидка к выходным|PROBA10/ })
                 .getByRole("button", { name: "Условия", exact: true })
                 .click();
               await expect(dialog.getByText("Промокод PROBA10")).toBeVisible();
@@ -128,23 +130,26 @@ for (const width of [360, 390]) {
             }
           } else {
             for (const page of [buyer, example]) {
-              await page.getByRole("button", { name: "Промокод", exact: true }).click();
-              await promoSheet(page).getByRole("textbox").fill("WRONG");
-              await promoSheet(page).getByRole("button", { name: "Применить" }).click();
-              await expect(promoSheet(page).getByText("Код не найден")).toBeVisible();
+              if (page === example) await page.getByRole("button", { name: "Промокод", exact: true }).click();
+              await page.getByRole("textbox", { name: "Промокод" }).fill("WRONG");
+              await page.getByRole("button", { name: "Применить", exact: true }).click();
+              await expect(page.getByText("Код не найден")).toBeVisible();
               await expect(totals(page)).toContainText(money(1200));
             }
           }
           await capture(shown ? "terms" : "error");
           for (const page of [buyer, example]) {
-            if (!shown) await promoSheet(page).getByRole("textbox").fill("PROBA10");
-            await page.getByRole("dialog").getByRole("button", { name: "Применить" }).click();
+            if (!shown) await page.getByRole("textbox", { name: "Промокод" }).fill("PROBA10");
+            await page.getByRole("button", { name: "Применить", exact: true }).click();
             await expect(totals(page)).toContainText(money(1080));
           }
           await capture("applied");
           for (const page of [buyer, example]) {
-            await page.getByRole("button", { name: /^PROBA10/ }).click();
-            await promoSheet(page).getByRole("button", { name: "Убрать" }).click();
+            if (page === buyer) await page.getByRole("button", { name: "Снять промокод" }).click();
+            else {
+              await page.getByRole("button", { name: /^PROBA10/ }).click();
+              await promoSheet(page).getByRole("button", { name: "Убрать" }).click();
+            }
             await expect(totals(page)).toContainText(money(1200));
           }
           await capture("removed");

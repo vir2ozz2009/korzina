@@ -16,7 +16,7 @@ import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
 import { ListItem } from "../../../ui/ListItem";
 import { ProductRow } from "../../../ui/ProductRow";
 import { PurchaseTotals } from "../../checkout";
-import { ContactSheet } from "../../contact";
+import { LoginRequired } from "../../contact";
 import { BuyerEditEntry, TimeControls } from "../../order-changes";
 import { OrderReview } from "../../reviews";
 import { useBuyerOrder } from "../api";
@@ -25,7 +25,6 @@ import { OrderPayment, savedCompositionSheet } from "./OrderPayment";
 import { OrderSheets } from "./OrderSheets";
 import { useOrderNotifications } from "./useOrderNotifications";
 import { WatchOrder } from "./WatchOrder";
-
 export function OrderScreen() {
   const { number: raw } = useParams({ from: "/orders/$number" });
   const number = Number(raw);
@@ -71,14 +70,7 @@ export function OrderScreen() {
   if (query.isError && errorKind(query.error) === "access")
     return (
       <Screen template="order" header={header}>
-        <EmptyState title="Войдите в магазин" action="Войти" onAction={() => setSheet("login")} />
-        <ContactSheet
-          mode={sheet === "login" ? "telegram" : undefined}
-          close={() => {
-            close();
-            void query.refetch();
-          }}
-        />
+        <LoginRequired retry={() => void query.refetch()} />
       </Screen>
     );
   const disabled = query.isError;

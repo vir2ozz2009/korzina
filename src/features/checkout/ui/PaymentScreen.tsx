@@ -10,7 +10,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useCartRecalculating } from "../../cart";
 import { BuyerCashbackSummary } from "../../cashback";
-import { useContact } from "../../contact";
+import { startContactLogin, useContact } from "../../contact";
 import {
   activeReceiving,
   InlineReceivingTime,
@@ -157,7 +157,10 @@ export function PaymentScreen() {
             disabled={busy || receiving.isPending || contact.isPending || summary.isFetching}
             address={() => setAddressOpen(true)}
             time={() => void timeSelection.retry()}
-            login={() => setContactOpen(true)}
+            login={() => {
+              startContactLogin();
+              setContactOpen(true);
+            }}
             submit={submit}
           />
         )

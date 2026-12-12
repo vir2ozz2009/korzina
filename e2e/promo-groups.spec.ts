@@ -214,16 +214,14 @@ for (const width of [360, 390]) {
       await page.getByRole("button", { name: "Доставка" }).click();
       await expect(total(page)).toContainText(money(group ? 140_000 : 200_000));
       await screenshot(page, `delivery-${width}`);
-      await page.getByRole("button", { name: "Промокод", exact: true }).click();
-      const sheet = page.getByRole("dialog", { name: "Промокод" });
+      const sheet = page;
       await sheet.getByRole("textbox", { name: "Промокод" }).fill("BERRY10");
       await sheet.getByRole("button", { name: "Применить", exact: true }).click();
       if (group) {
         await expect(page.getByText("Скидка магазина выгоднее", { exact: true })).toBeVisible();
         await expect(total(page)).toContainText(money(140_000));
       } else await expect(total(page)).toContainText(money(182_000));
-      await page.getByRole("button", { name: /^BERRY10/ }).click();
-      await sheet.getByRole("button", { name: "Убрать" }).click();
+      await page.getByRole("button", { name: "Снять промокод" }).click();
       await page.getByRole("button", { name: "Самовывоз" }).click();
       await expect(page.getByRole("button", { name: "Самовывоз" })).toHaveAttribute("aria-pressed", "true");
       await expect(total(page)).toContainText(money(group ? 120_000 : 180_000));

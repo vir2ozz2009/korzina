@@ -6,9 +6,11 @@ import type { usePurchaseSummary } from "../api";
 
 export function CartContinue({
   summary,
+  hint,
   disabled,
   receivingUnavailable = false,
 }: {
+  hint?: NonNullable<import("../../../shared/contracts/cart").Cart["promo"]>["hint"];
   revision: number;
   summary: ReturnType<typeof usePurchaseSummary>;
   disabled: boolean;
@@ -30,38 +32,42 @@ export function CartContinue({
   const paused = !data.acceptingOrders || !!(data.method && data.unavailable?.[data.method]);
   return (
     <StickyFooter floating>
-      <Button
-        full
-        size="lg"
-        className="shadow-float"
-        disabled={disabled || summary.isFetching}
-        subtitle={
-          short && !paused && !receivingUnavailable
-            ? `Минимальная сумма заказа — ${formatMinor(data.minimumMinor, data.currency)}`
-            : undefined
-        }
-        onClick={
-          receivingUnavailable
-            ? home
+      <div className="b1-cart-footer">
+        {!short && !paused && !disabled && !summary.isFetching && hint && (
+          <p className="b1-goal">
+            {hint.type === "delivery"
+              ? `Ещё ${formatMinor(hint.missingMinor, data.currency)} до бесплатной доставки`
+              : `Ещё ${formatMinor(hint.missingMinor, data.currency)} — скидка ${hint.label}`}
+          </p>
+        )}
+        <Button
+          full
+          size="xl"
+          className="b1-main-button shadow-float"
+          disabled={disabled || summary.isFetching || short}
+          onClick={
+            receivingUnavailable
+              ? home
+              : paused
+                ? () => {
+                    const choice = document.querySelector<HTMLButtonElement>(".c34-cart-receiving button:enabled");
+                    choice?.scrollIntoView({ block: "center" });
+                    choice?.focus();
+                  }
+                : short
+                  ? home
+                  : () => void navigate({ to: "/checkout/payment", search: (previous) => ({ shop: previous.shop }) })
+          }
+        >
+          {receivingUnavailable
+            ? "К покупкам"
             : paused
-              ? () => {
-                  const choice = document.querySelector<HTMLButtonElement>(".c34-cart-receiving button:enabled");
-                  choice?.scrollIntoView({ block: "center" });
-                  choice?.focus();
-                }
+              ? "Выберите получение"
               : short
-                ? home
-                : () => void navigate({ to: "/checkout/payment", search: (previous) => ({ shop: previous.shop }) })
-        }
-      >
-        {receivingUnavailable
-          ? "К покупкам"
-          : paused
-            ? "Выберите получение"
-            : short
-              ? `Добавьте ещё ${formatMinor(data.shortMinor, data.currency)}`
-              : `К оформлению · ${formatMinor(data.totalMinor, data.currency)}`}
-      </Button>
+                ? `Минимальная сумма заказа — ${formatMinor(data.minimumMinor, data.currency)}`
+                : `К оформлению · ${formatMinor(data.totalMinor, data.currency)}`}
+        </Button>
+      </div>
     </StickyFooter>
   );
 }

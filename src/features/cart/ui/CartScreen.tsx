@@ -4,15 +4,14 @@ import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
 import { telegramLaunch } from "../../../app/telegram/launch";
-import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { BuyerCashbackSummary, CartCashback } from "../../cashback";
 import { CartContinue, usePurchaseSummary } from "../../checkout";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import { CartFavorite } from "../../favorite-product";
 import { activeReceiving, CartShipping, useReceiving } from "../../receiving";
 import { RegularCart } from "../../regular-orders";
-import { useAddPromoItems, useCartRecalculating, usePromoCart, usePublicCartPromos } from "../api";
+import { useAddPromoItems, useCartRecalculating, usePromoCart } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
 import { CartSignIn } from "./CartSignIn";
@@ -56,10 +55,6 @@ export function CartScreen() {
   const shipping = total?.availability ?? receiving.data?.availability ?? null;
   const method = receiving.data ? activeReceiving(receiving.data) : undefined;
   const promotion = usePromoCart();
-  const publicQuery = usePublicCartPromos(
-    !opening && query.data?.promo && available.length ? query.data.revision : undefined,
-    !!contact.data?.telegramLinked,
-  );
   return (
     <CartView
       personalOffersEnabled={!!contact.data?.telegramLinked}
@@ -108,7 +103,12 @@ export function CartScreen() {
       }
       cashback={
         contact.data && !contact.data.telegramLinked ? (
-          <CartSignIn onTelegram={() => setContactMode("telegram")} />
+          <CartSignIn
+            onTelegram={() => {
+              startContactLogin();
+              setContactMode("telegram");
+            }}
+          />
         ) : (bootstrap?.features.cashback || cart?.cashbackUnavailable) && cart ? (
           query.isError ? (
             <p role="alert">
@@ -123,11 +123,6 @@ export function CartScreen() {
           ) : undefined
         ) : undefined
       }
-      publicOffers={{
-        offers: publicQuery.isError ? [] : (publicQuery.data ?? []),
-        failed: publicQuery.isError,
-        refresh: () => void publicQuery.refetch(),
-      }}
       openLine={(line) =>
         void navigate({ to: "/p/$id", params: { id: line.productId }, search: { variant: line.variantId } })
       }
@@ -138,13 +133,7 @@ export function CartScreen() {
         currency && (
           <CartShipping
             currency={currency}
-            deliveryCondition={
-              cart.delivery?.feeMinor === 0
-                ? "Бесплатно"
-                : cart.delivery?.freeFromMinor
-                  ? `Бесплатно от ${formatMinor(cart.delivery.freeFromMinor, currency)}`
-                  : undefined
-            }
+            deliveryCondition={cart.delivery?.feeMinor === 0 ? "Бесплатно" : undefined}
             revision={cart.revision}
             disabled={checking || query.isError || pendingProducts.size > 0}
             open={addressOpen}
@@ -156,6 +145,7 @@ export function CartScreen() {
       footer={
         cart && (
           <CartContinue
+            hint={cart.promo?.hint}
             actionLabel="К оформлению"
             revision={cart.revision}
             summary={summary}

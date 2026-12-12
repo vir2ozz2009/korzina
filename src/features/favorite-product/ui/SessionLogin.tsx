@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "../../../ui/Button";
-import { ContactSheet } from "../../contact";
+import { ContactSheet, startContactLogin } from "../../contact";
 import { CabinetLogin, useCabinet } from "../../seller";
 import { clearFavoriteAttempt } from "../attempt";
 export function SessionLogin({ ready }: { ready: () => void }) {
@@ -9,7 +9,14 @@ export function SessionLogin({ ready }: { ready: () => void }) {
   if (location.pathname.startsWith("/seller/")) return <SellerLogin ready={ready} />;
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Войти через Telegram</Button>
+      <Button
+        onClick={() => {
+          startContactLogin("link");
+          setOpen(true);
+        }}
+      >
+        Войти через Telegram
+      </Button>
       {open && <ContactSheet mode="link" close={() => setOpen(false)} />}
     </>
   );

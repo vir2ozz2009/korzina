@@ -40,6 +40,7 @@ test("13.1: buyer can select a smaller personal discount and restore automatic c
       return route.fulfill({
         json: [500, 1000].map((value) => ({
           id: String(value),
+          source: "referral",
           discount: { type: "percent", value },
           scope: { type: "all" },
           minimumMinor: 0,
@@ -69,7 +70,7 @@ test("13.1: buyer can select a smaller personal discount and restore automatic c
     return route.continue();
   });
   await page.goto("/cart?shop=test2");
-  await page.getByRole("button", { name: "Доступные акции" }).click();
+  await page.getByRole("button", { name: "Выбрать предложение" }).click();
   await expect(page.getByRole("radio", { name: "Выгоднее автоматически" })).toBeChecked();
   await expect(page.getByText("Пока нет доступных акций", { exact: true })).toHaveCount(0);
   for (const width of [360, 390]) {

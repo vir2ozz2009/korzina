@@ -14,7 +14,7 @@ import { ListItem } from "../../../ui/ListItem";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart } from "../../cart";
 import { resolveDocumentImage, toTiles, VariantsSheet } from "../../catalog";
-import { ContactSheet } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin } from "../../contact";
 import { useFavorites } from "../FavoritesProvider";
 
 export function FavoritesScreen() {
@@ -66,9 +66,19 @@ export function FavoritesScreen() {
   return (
     <CatalogTemplate title="Избранное" layout="list">
       {!favorites?.signedIn && (
-        <Button full variant="secondary" onClick={() => setLogin(true)}>
-          Войти
-        </Button>
+        <>
+          <Button
+            full
+            variant="secondary"
+            onClick={() => {
+              startContactLogin();
+              setLogin(true);
+            }}
+          >
+            Войти
+          </Button>
+          <PhoneExit />
+        </>
       )}
       {favorites?.loading && <p role="status">Загружаем избранное…</p>}
       {(favorites?.failed || favorites?.mergeFailed) && (

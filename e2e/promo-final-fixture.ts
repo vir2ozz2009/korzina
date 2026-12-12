@@ -1,9 +1,15 @@
+import type { Cart } from "../src/shared/contracts/cart";
 import type { Page } from "./test";
 
 const cartApi = /\/api\/cart(?:\?|$)/;
 const pickup = { address: "Учебный самовывоз", hours: "09:00–20:00" };
 const availability = { available: true, mode: "pickup", pickup };
-export async function promoFinalBuyer(page: Page, initial: string) {
+export async function promoFinalBuyer(
+  page: Page,
+  initial: string,
+  initialReason = "applied",
+  listed: () => NonNullable<NonNullable<Cart["promo"]>["codes"]>["items"] = () => [],
+) {
   let code = initial;
   let revision = 1;
   const totals = { WELL15: 85_000, SECOND: 80_000 } as Record<string, number>;
@@ -65,10 +71,24 @@ export async function promoFinalBuyer(page: Page, initial: string) {
             available: true,
           },
         ],
-        itemsMinor: totalMinor(),
+        itemsMinor: 100000,
         totalMinor: totalMinor(),
-        adjustments: [],
-        promo: { ...(code && { code, reason: "applied" }), alternative },
+        adjustments: code
+          ? [
+              {
+                kind: "promotion",
+                sourceId: "discount",
+                label: "Скидка",
+                amount: totalMinor() - 100000,
+                code: initialReason === "applied" || code !== initial ? code : undefined,
+              },
+            ]
+          : [],
+        promo: {
+          ...(code && { code, reason: code === initial ? initialReason : "applied" }),
+          alternative,
+          codes: { items: listed(), applicableCount: listed().filter((item) => item.applicableNow).length },
+        },
       },
     });
   });

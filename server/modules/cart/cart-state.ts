@@ -63,7 +63,7 @@ export function readCartState(
       (SELECT json_object('availableMinor',available_minor,'reservedMinor',reserved_minor,'correctionMinor',correction_minor,'revision',revision,'currency',currency) FROM cashback_accounts WHERE customer=?) AS cashback_account,`
           : `NULL AS cashback_program,${customer.startsWith("telegram:") ? "c.cashback_selection" : "NULL"} AS cashback_selection,NULL AS cashback_account,`
       }
-      ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))})` : "0"} AS has_automatic,
+      ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))} OR (p.kind='code' AND p.state='published' AND EXISTS(SELECT 1 FROM personal_offer_links pl WHERE pl.offer_id=p.id AND pl.customer=c.customer)))` : "0"} AS has_automatic,
       (SELECT json_group_array(json_object(
         'variantId',w.variant_id,'productId',p.id,'name',p.name,'unit',v.name,'quantity',w.quantity,
         'priceMinor',${effective.price},'oldPriceMinor',${effective.old},${source.promotions ? "'categoryId',p.category_id," : ""}${priceWindow}'stock',v.stock,

@@ -11,7 +11,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ListItem } from "../../../ui/ListItem";
 import { StatusPill } from "../../../ui/StatusPill";
 import { StickyFooter } from "../../../ui/StickyFooter";
-import { ContactSheet } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin } from "../../contact";
 import { useChatHistory, useChatList, useReadChat } from "../api";
 import { ChatComposer } from "./ChatComposer";
 import { BalanceCard, eventLabel } from "./ChatEvent";
@@ -20,7 +20,6 @@ import { useInboxDate } from "./useInboxDate";
 
 const needsLogin = (error: unknown) => error instanceof HttpError && error.code === "AUTH_REQUIRED";
 const messageIcon = <MessageCircle size={48} aria-hidden />;
-
 function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -29,8 +28,12 @@ function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
         title={seller ? "Войдите, чтобы открыть переписку" : "Войдите, чтобы читать сообщения"}
         icon={seller ? undefined : messageIcon}
         action="Войти"
-        onAction={() => setOpen(true)}
+        onAction={() => {
+          startContactLogin();
+          setOpen(true);
+        }}
       />
+      <PhoneExit />
       <ContactSheet
         mode={open ? "telegram" : undefined}
         close={() => {
@@ -41,7 +44,6 @@ function ChatLogin({ retry, seller }: { retry: () => void; seller: boolean }) {
     </>
   );
 }
-
 export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; timeZone?: string }) {
   const navigate = useNavigate();
   const query = useChatList(store);
@@ -121,7 +123,6 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
     </QueryBoundary>
   );
 }
-
 export function ChatThread({
   number,
   store,

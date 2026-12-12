@@ -67,7 +67,13 @@ it("§5.2 выдаёт только публичные акции своего �
   expect(await (await list()).json()).toEqual([]);
   const stale = await buy("cart", { ...request, promoAction: "apply", comparedTotal: 90_500 }, Cookie);
   expect(stale.status).toBe(400);
-  expect(await readCart(Cookie)).toEqual(prior);
+  const refreshed = await readCart(Cookie);
+  // Revoking list visibility changes presentation, not the selected code or money.
+  expect(refreshed.promo?.codes).toEqual({ applicableCount: 0, items: [] });
+  expect({ ...refreshed, promo: { ...refreshed.promo, codes: undefined } }).toEqual({
+    ...prior,
+    promo: { ...prior.promo, codes: undefined },
+  });
 });
 it("§5.2 публичный добор меняется на скидку и обратно, а аккаунт и магазин меняют выдачу", async () => {
   const { headers } = await sellerFixture(shop);

@@ -11,7 +11,7 @@ import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ListItem } from "../../../ui/ListItem";
-import { ContactSheet } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin } from "../../contact";
 import { useBuyerOrders } from "../api";
 import { buyerStageLabel } from "./active-orders";
 
@@ -34,7 +34,17 @@ export function OrderListScreen() {
         </Chip>
       </div>
       {query.isError && errorKind(query.error) === "access" ? (
-        <EmptyState title="Войдите в магазин" action="Войти" onAction={() => setLogin(true)} />
+        <>
+          <EmptyState
+            title="Войдите в магазин"
+            action="Войти"
+            onAction={() => {
+              startContactLogin();
+              setLogin(true);
+            }}
+          />
+          <PhoneExit />
+        </>
       ) : (
         <QueryBoundary query={query} template="list">
           {() => (

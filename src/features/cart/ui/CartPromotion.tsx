@@ -1,25 +1,25 @@
-import { Ticket } from "lucide-react";
+import { Ticket, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Cart } from "../../../shared/contracts/cart";
 import { HttpError } from "../../../shared/http-error";
+import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { Divider } from "../../../ui/Divider";
+import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
-import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
 import { CartReferral } from "../../referrals";
-import { type PromoCartInput, usePersonalCartOffers } from "../api";
+import type { PromoCartInput } from "../api";
+import { CartCodes } from "./CartCodes";
 import { ComparePromoCodes } from "./ComparePromoCodes";
 import { PersonalCartOffers } from "./PersonalCartOffers";
-import { PublicCartPromos, type PublicOffers, PublicPromoTriggers } from "./PublicCartPromos";
-import { promoMessage, promoSheetTitle } from "./promo-message";
+import type { PublicOffers } from "./PublicCartPromos";
+import { promoMessage } from "./promo-message";
 export function CartPromotion({
   cart,
   currency,
   disabled,
   deliveryMinor = 0,
   mutation,
-  publicOffers,
   personalOffersEnabled = true,
 }: {
   cart: Cart;
@@ -30,10 +30,10 @@ export function CartPromotion({
   publicOffers?: PublicOffers;
   personalOffersEnabled?: boolean;
 }) {
-  const [mode, setMode] = useState<"actions" | "edit" | "compare" | "public">();
+  const [mode, setMode] = useState<"compare" | "public" | "personal">();
   const [selected, setSelected] = useState<string>();
   const [comparedOffer, setComparedOffer] = useState<string>();
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(cart.promo?.reason !== "applied" ? (cart.promo?.code ?? "") : "");
   const [candidate, setCandidate] = useState<NonNullable<Cart["promo"]>["alternative"]>();
   const [error, setError] = useState("");
   const [rejectedCode, setRejectedCode] = useState("");
@@ -41,7 +41,12 @@ export function CartPromotion({
   const trigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLFormElement>(null);
   const { promo } = cart;
-  const personalOffers = usePersonalCartOffers(personalOffersEnabled ? cart.revision : undefined);
+  const count = disabled ? 0 : (promo?.codes?.applicableCount ?? 0);
+  const applied = promo?.reason === "applied";
+  const savings = cart.adjustments
+    .filter((item) => item.code === promo?.code)
+    .reduce((sum, item) => sum - item.amount, 0);
+  const deliverySavings = cart.delivery?.benefit?.code === promo?.code ? cart.delivery?.benefit : undefined;
   const alternative = candidate ?? promo?.alternative;
   const canSubmit = !!input.trim() && input.trim().toUpperCase() !== rejectedCode && !mutation.isPending;
   const close = () => {
@@ -56,7 +61,6 @@ export function CartPromotion({
     setSelected(id);
     setError("");
     setMode("public");
-    publicOffers?.refresh();
   }
   const submit = async (
     action: "remove" | "keep" | "compare" | "apply",
@@ -89,18 +93,17 @@ export function CartPromotion({
         setComparedOffer(publicOfferId);
         setMode("compare");
       } else {
-        setInput("");
+        setInput(result.promo?.reason === "applied" || action === "remove" ? "" : code);
         close();
       }
     } catch (failure) {
-      if (publicOfferId) publicOffers?.refresh();
       const details = failure instanceof HttpError ? failure.details : null;
       const promo =
         details && typeof details === "object" && "promo" in details ? (details.promo as Cart["promo"]) : undefined;
       if (promo?.reason) {
         setRejectedCode(code.trim().toUpperCase());
         setCandidate(undefined);
-        setMode("edit");
+        setMode(undefined);
         setInput(code);
       }
       setError(
@@ -112,34 +115,80 @@ export function CartPromotion({
   };
   return (
     <>
-      <CartReferral cart={cart} currency={currency} enabled={personalOffersEnabled} choose={() => openOffers()} />
-      <PublicPromoTriggers
-        {...{ publicOffers, currency }}
-        hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
-        hint={promo?.hint}
-        currentCode={promo?.code}
-        open={openOffers}
+      <CartReferral
+        cart={cart}
+        currency={currency}
+        enabled={personalOffersEnabled}
+        choose={() => setMode("personal")}
       />
-      <ListItem
-        ref={trigger}
-        variant="plain"
-        title={promo?.code ?? "Промокод"}
-        ariaLabel={promo?.code}
-        subtitle={
-          promo?.reason === "applied"
-            ? promo.offerType === "discount"
-              ? "Применён к товарам без скидки"
-              : "Промокод применён"
-            : undefined
-        }
-        icon={<Ticket size={22} />}
-        disabled={disabled}
-        onClick={() => {
-          setError("");
-          setCandidate(undefined);
-          setMode(promo?.alternative ? "compare" : promo?.code ? "actions" : "edit");
-        }}
-      />
+      <section className="b1-promo" aria-label="Промокод">
+        {applied ? (
+          <div className="b1-applied" role="status">
+            <Ticket size={20} />
+            <strong>
+              {promo.code} ·{" "}
+              {deliverySavings?.baseMinor === null
+                ? "Бесплатная доставка"
+                : `−${formatMinor(deliverySavings?.amountMinor ?? savings, currency)}`}
+            </strong>
+            <IconButton
+              ref={trigger}
+              aria-label="Снять промокод"
+              disabled={disabled || mutation.isPending}
+              onClick={() => void submit("remove")}
+            >
+              <X size={19} />
+            </IconButton>
+          </div>
+        ) : (
+          <form
+            ref={field}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canSubmit && !disabled)
+                void submit(promo?.code && promo.code !== input.trim().toUpperCase() ? "compare" : "apply");
+            }}
+          >
+            <div className="b1-promo-row">
+              <div className="b1-promo-field">
+                <Input
+                  label="Промокод"
+                  placeholder="Промокод"
+                  autoComplete="off"
+                  maxLength={40}
+                  value={input}
+                  disabled={disabled || mutation.isPending}
+                  className={count > 0 ? "b1-code-with-ticket" : ""}
+                  onChange={(event) => {
+                    setInput(event.target.value);
+                    setError("");
+                  }}
+                />
+                {count > 0 && (
+                  <button
+                    type="button"
+                    ref={trigger}
+                    className="b1-ticket"
+                    aria-label={`Ваши промокоды: ${count} подходят сейчас`}
+                    onClick={() => openOffers()}
+                  >
+                    <Ticket size={26} />
+                    <span>{count}</span>
+                  </button>
+                )}
+              </div>
+              <Button type="submit" variant="soft" disabled={!canSubmit || disabled} loading={mutation.isPending}>
+                Применить
+              </Button>
+            </div>
+            {error && (
+              <p className="b1-error" role="alert">
+                {error}
+              </p>
+            )}
+          </form>
+        )}
+      </section>
       {promo?.alternative && <p className="text-caption">Выберите код для объединённой корзины</p>}
       {promo?.personalSelectionUnavailable && (
         <p role="status">Выбранная скидка недоступна. Выбрана наиболее выгодная.</p>
@@ -147,10 +196,6 @@ export function CartPromotion({
       {promoMessage(promo, currency) && (
         <p className="text-caption text-muted-foreground">{promoMessage(promo, currency)}</p>
       )}
-      {personalOffersEnabled && promo?.telegramHint && (
-        <p className="text-caption text-muted-foreground">Войдите через Telegram для скидки на первый заказ</p>
-      )}
-      <Divider />
       <Sheet
         open={!!mode}
         unmountOnClose
@@ -158,74 +203,29 @@ export function CartPromotion({
           if (!open && !mutation.isPending) close();
         }}
         returnFocus={trigger}
-        title={promoSheetTitle(mode, !!selected)}
+        title={mode === "personal" ? "Личная скидка" : mode === "compare" ? "Сравнить промокоды" : "Ваши промокоды"}
         onBack={mode === "public" && selected ? () => openOffers() : undefined}
         form
       >
         <div className="space-y-3">
-          {personalOffersEnabled && mode === "public" && !selected && (
-            <PersonalCartOffers cart={cart} currency={currency} />
-          )}
-          {mode === "public" && publicOffers && (
-            <PublicCartPromos
-              {...{ cart, currency }}
-              {...publicOffers}
-              hasPersonal={personalOffersEnabled && !!personalOffers.data?.length}
+          {mode === "public" && (
+            <CartCodes
+              cart={cart}
+              currency={currency}
+              disabled={disabled || mutation.isPending}
               selected={selected}
-              open={(id) => {
-                setSelected(id);
-                publicOffers.refresh();
-              }}
-              apply={(offer) => {
-                if (offer.code)
-                  void submit(
-                    promo?.code && promo.code !== offer.code ? "compare" : "apply",
-                    offer.code,
-                    undefined,
-                    offer.id,
-                  );
-              }}
-              retry={publicOffers.failed ? publicOffers.refresh : undefined}
-              manual={() => setMode("edit")}
-              pending={mutation.isPending}
+              select={setSelected}
+              apply={(item) =>
+                void submit(
+                  promo?.code && promo.code !== item.terms.code ? "compare" : "apply",
+                  item.terms.code,
+                  undefined,
+                  undefined,
+                )
+              }
             />
           )}
-          {mode === "actions" && (
-            <>
-              <Button full onClick={() => setMode("edit")}>
-                Заменить
-              </Button>
-              <Button full variant="secondary" loading={mutation.isPending} onClick={() => void submit("remove")}>
-                Убрать
-              </Button>
-            </>
-          )}
-          {mode === "edit" && (
-            <form
-              ref={field}
-              className="space-y-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (canSubmit) void submit(promo?.code ? "compare" : "apply");
-              }}
-            >
-              <Input
-                label="Промокод"
-                autoComplete="off"
-                placeholder="Введите промокод"
-                maxLength={40}
-                value={input}
-                error={error}
-                onChange={(event) => {
-                  setInput(event.target.value);
-                  setError("");
-                }}
-              />
-              <Button full type="submit" disabled={!canSubmit} loading={mutation.isPending}>
-                Применить
-              </Button>
-            </form>
-          )}
+          {mode === "personal" && <PersonalCartOffers cart={cart} currency={currency} />}
           {mode === "compare" && alternative && (
             <ComparePromoCodes
               code={promo?.code}
@@ -242,7 +242,7 @@ export function CartPromotion({
               }}
             />
           )}
-          {error && mode !== "edit" && <p role="alert">{error}</p>}
+          {error && mode && <p role="alert">{error}</p>}
         </div>
       </Sheet>
     </>

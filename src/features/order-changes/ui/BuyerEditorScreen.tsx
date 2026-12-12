@@ -5,7 +5,7 @@ import { Screen } from "../../../app/shell/Screen";
 import { errorKind, HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch } from "../../../shared/shop-api";
 import { EmptyState } from "../../../ui/EmptyState";
-import { ContactSheet } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin } from "../../contact";
 import { useBuyerOrder } from "../../orders";
 import { BuyerEditor } from "./BuyerEditorContent";
 
@@ -18,7 +18,15 @@ export function BuyerEditorScreen() {
   if (query.isError && errorKind(query.error) === "access")
     return (
       <Screen template="order" header={header}>
-        <EmptyState title="Войдите в магазин" action="Войти" onAction={() => setLogin(true)} />
+        <EmptyState
+          title="Войдите в магазин"
+          action="Войти"
+          onAction={() => {
+            startContactLogin();
+            setLogin(true);
+          }}
+        />
+        <PhoneExit />
         <ContactSheet
           mode={login ? "telegram" : undefined}
           close={() => {

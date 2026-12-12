@@ -68,12 +68,11 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
     content:
       '[data-vaul-drawer][data-state="closed"],[data-vaul-overlay][data-state="closed"]{animation-play-state:paused!important}',
   });
-  const open = page.getByRole("button", { name: "Промокод", exact: true });
-  const applied = page.getByRole("button", { name: "M4TEST" });
+  const open = page.getByRole("textbox", { name: "Промокод", exact: true });
+  const applied = page.locator(".b1-applied");
   const dialog = page.getByRole("dialog");
-  await open.click();
-  await dialog.getByRole("textbox", { name: "Промокод" }).fill("M4TEST");
-  await dialog.getByRole("button", { name: "Применить" }).click();
+  await open.fill("M4TEST");
+  await page.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(page.locator("[data-vaul-overlay]")).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
   await expect(applied).toBeFocused();
@@ -87,8 +86,7 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
   await expect(total).toContainText(/99\D000/);
   await minus.click();
   await expect(total).toContainText(/44\D000/);
-  await applied.click();
-  await dialog.getByRole("button", { name: "Убрать" }).click();
+  await page.getByRole("button", { name: "Снять промокод" }).click();
   await expect(page.locator("[data-vaul-overlay]")).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();

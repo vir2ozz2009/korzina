@@ -12,7 +12,6 @@ import { queryPolicy } from "../../app/query-defaults";
 import type { useToast } from "../../app/shell/ToastProvider";
 import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import type { Cart, CartCommandInput } from "../../shared/contracts/cart";
-import type { PublicPromo } from "../../shared/contracts/promo";
 import { checkResponse, errorKind, HttpError } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 import { ensureShopSession } from "../../shared/shop-session";
@@ -154,21 +153,6 @@ export function usePromoCart() {
         client.setQueryData<Cart>(cartKey, (previous) =>
           previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
         );
-    },
-  });
-}
-
-export function usePublicCartPromos(revision: number | undefined, confirmed: boolean) {
-  return useQuery<PublicPromo[]>({
-    queryKey: [...cartKey, "public-promotions", confirmed, revision],
-    enabled: revision !== undefined,
-    retry: false,
-    refetchOnWindowFocus: "always",
-    refetchInterval: ({ state }) => (state.data?.length ? 15_000 : false),
-    queryFn: async ({ signal }) => {
-      const response = await shopApi.api.cart.promotions.$get({}, { init: { signal } });
-      await checkResponse(response);
-      return response.json();
     },
   });
 }

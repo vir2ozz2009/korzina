@@ -19,6 +19,7 @@ type LiveLine = Omit<CartLine, "image" | "productId" | "available"> & {
   photo: { id: string; edgeColor: string | null; cropPosition: CropPosition | null } | null;
 };
 export type CartSource = {
+  codesCursor?: string;
   id: string;
   mediaOrigin: string;
   promotions?: boolean;

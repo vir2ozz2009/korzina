@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Point } from "../../../shared/contracts/receiving";
 
-type LocationRequest = { select: boolean };
+type LocationRequest = { select: boolean; timer: ReturnType<typeof setTimeout> };
 
-function locationMessage(error: GeolocationPositionError) {
-  if (error.code === error.PERMISSION_DENIED)
-    return "Разрешите геопозицию для этого сайта или отметьте точку на карте.";
-  if (error.code === error.TIMEOUT)
-    return "Не успели определить геопозицию. Попробуйте ещё раз или отметьте точку на карте.";
-  return "Сейчас геопозиция недоступна. Попробуйте ещё раз или отметьте точку на карте.";
+function locationMessage(code: number) {
+  if (code === 1) return "Разрешите геопозицию для этого сайта или отметьте точку на карте.";
+  if (code === 3) return "Не успели определить геопозицию.";
+  return "Геопозиция недоступна. Отметьте точку на карте или введите адрес.";
 }
 
 export function useMapLocation(initialPoint: Point | undefined, select: (point: Point) => void, locateOnOpen: boolean) {
@@ -19,52 +17,49 @@ export function useMapLocation(initialPoint: Point | undefined, select: (point: 
   const interacted = useRef(!!initialPoint);
   const onSelect = useRef(select);
   onSelect.current = select;
-
+  const cancel = useCallback(() => {
+    if (request.current) clearTimeout(request.current.timer);
+    request.current = undefined;
+  }, []);
   const start = useCallback((selectPoint: boolean) => {
+    if (request.current) return;
     if (selectPoint) {
       interacted.current = true;
       setLocationError("");
     }
     if (!navigator.geolocation) {
-      if (selectPoint) setLocationError("Геопозиция недоступна в этом браузере. Отметьте точку на карте.");
+      if (selectPoint) setLocationError(locationMessage(2));
       return;
     }
     if (selectPoint) setLocating(true);
-    if (request.current) {
-      if (selectPoint) request.current.select = true;
-      return;
-    }
-
-    const current: LocationRequest = { select: selectPoint };
-    request.current = current;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (request.current !== current) return;
-        request.current = undefined;
-        if (interacted.current && !current.select) return;
-        const point = { lat: coords.latitude, lon: coords.longitude };
+    const finish = (code?: number, point?: Point) => {
+      if (request.current !== current) return;
+      clearTimeout(current.timer);
+      request.current = undefined;
+      if (selectPoint) setLocating(false);
+      if (point) {
+        if (interacted.current && !selectPoint) return;
         setCenter(point);
-        if (current.select) {
-          setLocating(false);
-          onSelect.current(point);
-        }
-      },
-      (error) => {
-        if (request.current !== current) return;
-        request.current = undefined;
-        if (current.select) {
-          setLocating(false);
-          setLocationError(locationMessage(error));
-        }
-      },
-      { timeout: 15_000 },
-    );
+        if (selectPoint) onSelect.current(point);
+      } else if (selectPoint) setLocationError(locationMessage(code ?? 2));
+    };
+    // Some clients never invoke the native timeout callback while permission is pending.
+    const current: LocationRequest = { select: selectPoint, timer: setTimeout(() => finish(3), 15_000) };
+    request.current = current;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => finish(undefined, { lat: coords.latitude, lon: coords.longitude }),
+        (error) => finish(error.code),
+        { timeout: 15_000 },
+      );
+    } catch {
+      finish(2);
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
     if (locateOnOpen) start(true);
-    // Only a button press should ask for a new permission.
     void navigator.permissions?.query({ name: "geolocation" }).then(
       ({ state }) => {
         if (active && state === "granted" && !interacted.current) start(false);
@@ -73,12 +68,14 @@ export function useMapLocation(initialPoint: Point | undefined, select: (point: 
     );
     return () => {
       active = false;
-      request.current = undefined;
+      cancel();
     };
-  }, [locateOnOpen, start]);
+  }, [locateOnOpen, start, cancel]);
 
   function pick(point: Point) {
     interacted.current = true;
+    cancel();
+    setLocating(false);
     setLocationError("");
     select(point);
   }

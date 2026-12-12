@@ -236,10 +236,9 @@ export async function checkDelivery(page: Page, store = "test2") {
   await page.goto(`/cart?shop=${store}`);
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Удалить Огурцы", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Доставка/ })).toContainText(/Бесплатно от 600/);
+  await expect(page.locator(".b1-goal")).toContainText(/до бесплатной доставки/);
   await expect(page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..")).toContainText(/670/);
-  await page.getByRole("button", { name: "Промокод", exact: true }).click();
-  const codeDialog = page.getByRole("dialog");
+  const codeDialog = page;
   await codeDialog.getByLabel("Промокод", { exact: true }).fill("SHIP");
   await codeDialog.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();

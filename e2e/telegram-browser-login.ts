@@ -74,31 +74,22 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
   }
 
   await page.goto(routePath);
-  if (!seller) await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await page.getByRole("button", { name: "Войти через Telegram" }).click();
+  const originalUrl = page.url();
+  const opened = context.waitForEvent("page");
+  await page.getByRole("button", { name: seller ? "Войти через Telegram" : "Войти", exact: true }).click();
+  const telegramTab = await opened;
+  await expect(telegramTab).toHaveURL(telegram);
+  await expect(page).toHaveURL(originalUrl);
   const open = page.getByRole(seller ? "button" : "link", { name: "Открыть Telegram" });
   await expect(open).toBeVisible();
-  await page.screenshot({ path: `test-results/telegram-login-${role}-390.png`, animations: "disabled" });
-  const originalUrl = page.url();
   if (seller) {
-    await open.click();
-    await expect(page).toHaveURL(telegram);
-    await page.goBack();
-    await expect(page).toHaveURL(originalUrl);
-    // Let the reloaded document observe the pending exchange before Telegram confirms it.
     await page.reload();
     await expect(page).toHaveURL(originalUrl);
     await expect(open).toBeVisible();
     await pendingAfterReturn();
     returned = page;
-  } else {
-    const opened = context.waitForEvent("page");
-    await open.click();
-    await expect(await opened).toHaveURL(telegram);
-    await expect(page).toHaveURL(originalUrl);
-    await expect(open).toBeVisible();
-    returned = await context.newPage();
-  }
+  } else returned = await context.newPage();
+  await telegramTab.close();
 
   try {
     if (!seller) {

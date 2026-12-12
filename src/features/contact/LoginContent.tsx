@@ -14,14 +14,16 @@ import { SkeletonBlock } from "../../ui/SkeletonBlock";
 import { storeCashbackAttempt } from "../cashback";
 import { clearFavoriteAttempt } from "../favorite-product";
 import { useContact } from "./api";
+import { createContactOpening, takeContactOpening } from "./direct-login";
 import { PhoneForm } from "./PhoneForm";
-import { confirmBrowserMerge, finishBrowserLogin, startBrowserLogin } from "./telegram-login";
+import { confirmBrowserMerge, finishBrowserLogin } from "./telegram-login";
 
 export function LoginContent({
   initial,
   resume,
   close,
   setMergeTitle,
+  setPhoneTitle,
   watchOrder,
   autoStart,
 }: {
@@ -31,6 +33,7 @@ export function LoginContent({
   resume?: TelegramBrowserAttempt;
   close: () => void;
   setMergeTitle: (value: boolean) => void;
+  setPhoneTitle: (value: boolean) => void;
 }) {
   const [phone, setPhone] = useState(initial === "phone" || (initial !== "link" && telegramLaunch));
   const [opening, setOpening] = useState(false);
@@ -38,24 +41,37 @@ export function LoginContent({
   const [merge, setMerge] = useState<string>();
   const [merging, setMerging] = useState(false);
   const [message, setMessage] = useState("");
-  const startRequest = useRef<AbortController>(null);
+  const startRequest = useRef<ReturnType<typeof createContactOpening> | undefined>(undefined);
+  const [direct] = useState(takeContactOpening);
   const finishRequest = useRef<AbortController>(null);
   const contact = useContact(phone);
   const client = useQueryClient();
   const notify = useToast();
-  useEffect(() => () => startRequest.current?.abort(), []);
+  const mountGeneration = useRef(0);
+  useEffect(() => {
+    const generation = ++mountGeneration.current;
+    return () => {
+      queueMicrotask(() => {
+        if (mountGeneration.current !== generation) return;
+        startRequest.current?.cancel();
+        startRequest.current = undefined;
+      });
+    };
+  }, []);
 
   async function begin() {
     setOpening(true);
     setMessage("");
-    const controller = new AbortController();
-    startRequest.current = controller;
+    const current = direct && !started.current ? direct : createContactOpening(initial, watchOrder);
+    started.current = true;
+    startRequest.current = current;
     try {
-      setAttempt(await startBrowserLogin(controller.signal, watchOrder));
+      const value = await current.result;
+      if (startRequest.current === current) setAttempt(value);
     } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Попробуйте ещё раз");
+      if (startRequest.current === current) setMessage(error instanceof Error ? error.message : "Попробуйте ещё раз");
     } finally {
-      if (!controller.signal.aborted) setOpening(false);
+      if (startRequest.current === current) setOpening(false);
     }
   }
 
@@ -100,11 +116,10 @@ export function LoginContent({
   const beginLogin = useEffectEvent(begin);
   const started = useRef(false);
   useEffect(() => {
-    if (autoStart && !resume && !started.current && !phone) {
-      started.current = true;
+    if ((direct || autoStart) && !resume && !started.current && !phone) {
       void beginLogin();
     }
-  }, [autoStart, resume, phone]);
+  }, [autoStart, resume, phone, direct]);
 
   useEffect(() => {
     if (!attempt || phone) return;
@@ -134,6 +149,7 @@ export function LoginContent({
     return (
       <div className="space-y-2">
         <p>Перенесём заказы, адреса и избранное в профиль Telegram.</p>
+        {opening && <p role="status">Открываем Telegram…</p>}
         {message && <p role="alert">{message}</p>}
         <Button
           full
@@ -172,6 +188,7 @@ export function LoginContent({
   }
   return (
     <div className="space-y-2 text-center">
+      {opening && <p role="status">Открываем Telegram…</p>}
       {message && <p role="alert">Не удалось войти. {message}</p>}
       {attempt ? (
         <>
@@ -194,10 +211,13 @@ export function LoginContent({
       {initial !== "link" && (
         <button
           type="button"
-          className="mx-auto block min-h-8 text-caption text-muted-foreground underline"
+          className="b1-phone-exit"
           onClick={() => {
-            startRequest.current?.abort();
+            startRequest.current?.cancel();
+            startRequest.current = undefined;
+            finishRequest.current?.abort();
             saveTelegramAttempt("contact");
+            setPhoneTitle(true);
             setPhone(true);
           }}
         >
