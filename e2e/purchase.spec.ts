@@ -78,16 +78,6 @@ test("B10: товар, доставка и заказ наличными", async
   await chooseDeliveryAddress(page);
   const onMap = false;
   await test.step("BL-14: после самовывоза возвращается введённый адрес", () => checkDeliveryDraft(page));
-  await page.getByRole("button", { name: "У меня нет Telegram" }).click();
-  const phone = page.getByRole("textbox", { name: /Номер телефона/ });
-  await expect(phone).toHaveValue(/^\+84\s*$/);
-  await phone.fill("+84912345678");
-  await keyboardViewport(page, true);
-  await expect(phone).toBeVisible();
-  await keyboardViewport(page, false);
-  await expect(page.getByRole("checkbox", { name: "Это мой номер телефона" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
-  await expect(phone).toHaveCount(0);
   await checkClosedReceivingDay(page, async () => {
     await expect(page.getByRole("button", { name: /Куда привезти.*28 Lê Lợi/ })).toBeVisible();
   });
@@ -98,6 +88,17 @@ test("B10: товар, доставка и заказ наличными", async
     await expect(slots.first()).toHaveAttribute("aria-pressed", "true");
   };
   await chooseTime();
+  await page.getByRole("button", { name: /^Наличные(?: при получении)?$/u }).click();
+  await page.getByRole("button", { name: "У меня нет Telegram" }).click();
+  const phone = page.getByRole("textbox", { name: /Номер телефона/ });
+  await expect(phone).toHaveValue(/^\+84\s*$/);
+  await phone.fill("+84912345678");
+  await keyboardViewport(page, true);
+  await expect(phone).toBeVisible();
+  await keyboardViewport(page, false);
+  await expect(page.getByRole("checkbox", { name: "Это мой номер телефона" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(phone).toHaveCount(0);
   await checkChangedReceivingTime(page);
   await page.reload();
   await chooseTime();

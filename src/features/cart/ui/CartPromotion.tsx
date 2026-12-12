@@ -1,21 +1,23 @@
 import { Ticket, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { bootstrap } from "../../../app/bootstrap";
 import type { Cart } from "../../../shared/contracts/cart";
 import { HttpError } from "../../../shared/http-error";
 import { formatMinor } from "../../../shared/money";
-import { Button } from "../../../ui/Button";
 import { IconButton } from "../../../ui/IconButton";
-import { Input } from "../../../ui/Input";
 import { Sheet } from "../../../ui/Sheet";
 import { CartReferral } from "../../referrals";
 import type { PromoCartInput } from "../api";
 import { CartCodes } from "./CartCodes";
+import { CartPromoInput } from "./CartPromoInput";
 import { ComparePromoCodes } from "./ComparePromoCodes";
 import { PersonalCartOffers } from "./PersonalCartOffers";
 import type { PublicOffers } from "./PublicCartPromos";
 import { promoMessage } from "./promo-message";
 export function CartPromotion({
   cart,
+  listError,
+  retryList,
   currency,
   disabled,
   deliveryMinor = 0,
@@ -23,6 +25,8 @@ export function CartPromotion({
   personalOffersEnabled = true,
 }: {
   cart: Cart;
+  listError?: boolean;
+  retryList?: () => void;
   currency: string;
   disabled: boolean;
   deliveryMinor?: number;
@@ -43,6 +47,14 @@ export function CartPromotion({
   const { promo } = cart;
   const count = disabled ? 0 : (promo?.codes?.applicableCount ?? 0);
   const applied = promo?.reason === "applied";
+  const previouslyApplied = useRef(applied);
+  useEffect(() => {
+    if (previouslyApplied.current !== applied) {
+      if (applied) trigger.current?.focus();
+      else field.current?.querySelector("input")?.focus();
+    }
+    previouslyApplied.current = applied;
+  }, [applied]);
   const savings = cart.adjustments
     .filter((item) => item.code === promo?.code)
     .reduce((sum, item) => sum - item.amount, 0);
@@ -113,6 +125,7 @@ export function CartPromotion({
       field.current?.querySelector("input")?.focus();
     }
   };
+  if (bootstrap?.features.promotions === false) return null;
   return (
     <>
       <CartReferral
@@ -141,52 +154,22 @@ export function CartPromotion({
             </IconButton>
           </div>
         ) : (
-          <form
-            ref={field}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (canSubmit && !disabled)
-                void submit(promo?.code && promo.code !== input.trim().toUpperCase() ? "compare" : "apply");
+          <CartPromoInput
+            input={input}
+            error={error}
+            count={count}
+            disabled={disabled}
+            pending={mutation.isPending}
+            canSubmit={canSubmit}
+            field={field}
+            trigger={trigger}
+            onChange={(value) => {
+              setInput(value);
+              setError("");
             }}
-          >
-            <div className="b1-promo-row">
-              <div className="b1-promo-field">
-                <Input
-                  label="Промокод"
-                  placeholder="Промокод"
-                  autoComplete="off"
-                  maxLength={40}
-                  value={input}
-                  disabled={disabled || mutation.isPending}
-                  className={count > 0 ? "b1-code-with-ticket" : ""}
-                  onChange={(event) => {
-                    setInput(event.target.value);
-                    setError("");
-                  }}
-                />
-                {count > 0 && (
-                  <button
-                    type="button"
-                    ref={trigger}
-                    className="b1-ticket"
-                    aria-label={`Ваши промокоды: ${count} подходят сейчас`}
-                    onClick={() => openOffers()}
-                  >
-                    <Ticket size={26} />
-                    <span>{count}</span>
-                  </button>
-                )}
-              </div>
-              <Button type="submit" variant="soft" disabled={!canSubmit || disabled} loading={mutation.isPending}>
-                Применить
-              </Button>
-            </div>
-            {error && (
-              <p className="b1-error" role="alert">
-                {error}
-              </p>
-            )}
-          </form>
+            open={() => openOffers()}
+            apply={() => void submit(promo?.code && promo.code !== input.trim().toUpperCase() ? "compare" : "apply")}
+          />
         )}
       </section>
       {promo?.alternative && <p className="text-caption">Выберите код для объединённой корзины</p>}
@@ -211,6 +194,8 @@ export function CartPromotion({
           {mode === "public" && (
             <CartCodes
               cart={cart}
+              listError={listError}
+              retryList={retryList}
               currency={currency}
               disabled={disabled || mutation.isPending}
               selected={selected}

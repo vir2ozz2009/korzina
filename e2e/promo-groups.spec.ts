@@ -221,7 +221,10 @@ for (const width of [360, 390]) {
         await expect(page.getByText("Скидка магазина выгоднее", { exact: true })).toBeVisible();
         await expect(total(page)).toContainText(money(140_000));
       } else await expect(total(page)).toContainText(money(182_000));
-      await page.getByRole("button", { name: "Снять промокод" }).click();
+      if (group) {
+        await expect(page.locator(".b1-applied")).toHaveCount(0);
+        await expect(page.getByRole("textbox", { name: "Промокод" })).toHaveValue("BERRY10");
+      } else await page.getByRole("button", { name: "Снять промокод" }).click();
       await page.getByRole("button", { name: "Самовывоз" }).click();
       await expect(page.getByRole("button", { name: "Самовывоз" })).toHaveAttribute("aria-pressed", "true");
       await expect(total(page)).toContainText(money(group ? 120_000 : 180_000));

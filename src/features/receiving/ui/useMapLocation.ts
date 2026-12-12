@@ -22,7 +22,15 @@ export function useMapLocation(initialPoint: Point | undefined, select: (point: 
     request.current = undefined;
   }, []);
   const start = useCallback((selectPoint: boolean) => {
-    if (request.current) return;
+    if (request.current) {
+      if (selectPoint) {
+        request.current.select = true;
+        interacted.current = true;
+        setLocating(true);
+        setLocationError("");
+      }
+      return;
+    }
     if (selectPoint) {
       interacted.current = true;
       setLocationError("");
@@ -36,12 +44,12 @@ export function useMapLocation(initialPoint: Point | undefined, select: (point: 
       if (request.current !== current) return;
       clearTimeout(current.timer);
       request.current = undefined;
-      if (selectPoint) setLocating(false);
+      if (current.select) setLocating(false);
       if (point) {
-        if (interacted.current && !selectPoint) return;
+        if (interacted.current && !current.select) return;
         setCenter(point);
-        if (selectPoint) onSelect.current(point);
-      } else if (selectPoint) setLocationError(locationMessage(code ?? 2));
+        if (current.select) onSelect.current(point);
+      } else if (current.select) setLocationError(locationMessage(code ?? 2));
     };
     // Some clients never invoke the native timeout callback while permission is pending.
     const current: LocationRequest = { select: selectPoint, timer: setTimeout(() => finish(3), 15_000) };

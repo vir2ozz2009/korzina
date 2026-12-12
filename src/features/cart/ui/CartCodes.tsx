@@ -1,16 +1,19 @@
 import { Ticket } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { Cart } from "../../../shared/contracts/cart";
 import { formatOfferPeriod } from "../../../shared/datetime";
 import { checkResponse } from "../../../shared/http-error";
-import { formatMinor } from "../../../shared/money";
-import { shopApi } from "../../../shared/shop-api";
+import { formatMinor, fromBasisPoints } from "../../../shared/money";
+import { shopApi, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { PublicCartPromos } from "./PublicCartPromos";
 
 type Code = NonNullable<NonNullable<Cart["promo"]>["codes"]>["items"][number];
 export function CartCodes({
   cart,
+  listError,
+  retryList,
   currency,
   disabled,
   selected,
@@ -18,17 +21,28 @@ export function CartCodes({
   apply,
 }: {
   cart: Cart;
+  listError?: boolean;
+  retryList?: () => void;
   currency: string;
   disabled: boolean;
   selected?: string;
   select: (id: string) => void;
   apply: (item: Code) => void;
 }) {
-  const [more, setMore] = useState<{ revision: number; items: Code[]; nextCursor?: string }>();
+  const epoch = buyerSessionEpoch();
+  const request = useRef<AbortController>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new cart or buyer invalidates pending pages, even when the revision is unchanged.
+  useEffect(() => {
+    setLoading(false);
+    return () => {
+      request.current?.abort();
+    };
+  }, [cart, epoch]);
+  const [more, setMore] = useState<{ cart: Cart; epoch: number; items: Code[]; nextCursor?: string }>();
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const page = cart.promo?.codes;
-  const extra = more?.revision === cart.revision ? more : undefined;
+  const extra = more?.cart === cart && more.epoch === epoch ? more : undefined;
   const items = [...(page?.items ?? []), ...(extra?.items ?? [])];
   const nextCursor = extra ? extra.nextCursor : page?.nextCursor;
   const current = items.find((item) => item.id === selected);
@@ -36,22 +50,38 @@ export function CartCodes({
     if (loading || !nextCursor) return;
     setLoading(true);
     setFailed(false);
+    const controller = new AbortController();
+    request.current = controller;
     try {
-      const response = await shopApi.api.cart.$get({ query: { codesCursor: nextCursor } });
+      const response = await shopApi.api.cart.$get(
+        { query: { codesCursor: nextCursor } },
+        { init: { signal: controller.signal } },
+      );
       await checkResponse(response);
       const result = await response.json();
+      if (controller.signal.aborted || epoch !== buyerSessionEpoch()) return;
       if (result.revision !== cart.revision) throw new Error("Корзина изменилась");
       setMore({
-        revision: cart.revision,
+        cart,
+        epoch,
         items: [...(extra?.items ?? []), ...(result.promo?.codes?.items ?? [])],
         nextCursor: result.promo?.codes?.nextCursor,
       });
     } catch {
-      setFailed(true);
+      if (!controller.signal.aborted) setFailed(true);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }
+  if (listError)
+    return (
+      <>
+        <p role="status">Не удалось загрузить промокоды</p>
+        <Button full variant="secondary" onClick={retryList}>
+          Повторить
+        </Button>
+      </>
+    );
   if (current)
     return (
       <PublicCartPromos
@@ -88,11 +118,15 @@ export function CartCodes({
             <span>
               <strong>
                 {item.terms.code} ·{" "}
-                {item.terms.delivery ? "Бесплатная доставка" : `−${formatMinor(item.savingsMinor ?? 0, currency)}`}
+                {item.terms.delivery
+                  ? "Бесплатная доставка"
+                  : item.terms.discount.type === "percent"
+                    ? `Скидка ${fromBasisPoints(item.terms.discount.value)}%`
+                    : `−${formatMinor(item.savingsMinor ?? 0, currency)}`}
               </strong>
               <small>
                 {item.terms.minimumMinor ? `На товары от ${formatMinor(item.terms.minimumMinor, currency)} · ` : ""}
-                {formatOfferPeriod(item.terms.fromDate, item.terms.throughDate, "UTC")}
+                {formatOfferPeriod(item.terms.fromDate, item.terms.throughDate, shopTimeZone)}
               </small>
               {item.missingMinor > 0 && <small>ещё {formatMinor(item.missingMinor, currency)}</small>}
             </span>

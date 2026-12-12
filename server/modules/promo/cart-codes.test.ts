@@ -66,6 +66,13 @@ it("A18/24: ranks money, unknown delivery, and missing sums; excludes hidden/una
   expect(unknown.applicableCount).toBe(3);
   expect(unknown.items.map((item) => item.id)).toEqual(["FIX", "TEN", "SHIP", "M50", "M80"]);
   expect(unknown.items[2].savingsMinor).toBeNull();
+  const unknownDelivery = cartCodeOffers(
+    cart,
+    [offer("SHIP1", 0, { delivery: true }), offer("SHIP2", 0, { delivery: true })],
+    buyer,
+    { applicable: true, feeMinor: null },
+  );
+  expect(unknownDelivery.items.map((item) => item.id)).toEqual(["SHIP1", "SHIP2"]);
   expect(cartCodeOffers(cart, candidates, buyer, { applicable: false, feeMinor: 0 }).applicableCount).toBe(2);
 });
 it("A23: total count covers all pages, stable order continues without duplicate codes; obsolete revision starts a fresh list", () => {
@@ -104,6 +111,11 @@ it("A20–22: entered code is a goal; competing percentage is not promised; deli
     "LIVE",
   );
   expect(better.promo?.hint).toBeUndefined();
+  const ship = offer("WAITSHIP", 0, { delivery: true, minimumMinor: 170000 });
+  const delivery = { applicable: true, feeMinor: 20000 };
+  const awaiting = calculatePromo(cart, [ship], buyer, () => "", "WAITSHIP", undefined, delivery);
+  cartPromoPresentation(awaiting, cart, [ship], buyer, delivery);
+  expect(awaiting.promo?.hint).toMatchObject({ type: "delivery", missingMinor: 70000 });
 });
 it("A12/14/15: same cart response carries authorized codes without applying them; commands and removal preserve actual totals", async () => {
   const { headers } = await sellerFixture(shop);

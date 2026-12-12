@@ -185,6 +185,8 @@ export function CartView({
             {cart.promo && (
               <Promotion
                 cart={cart}
+                listError={query.isError}
+                retryList={retry}
                 currency={currency}
                 disabled={checking || query.isError || !!pendingProducts?.size}
                 mutation={promotion}
@@ -215,7 +217,7 @@ export function CartView({
                       ? "Промокод"
                       : item.label}
                 </span>
-                <strong className="text-status-success-foreground">−{formatMinor(-item.amount, currency)}</strong>
+                <strong className="text-status-success-foreground">{`−${formatMinor(-item.amount, currency)}`}</strong>
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />

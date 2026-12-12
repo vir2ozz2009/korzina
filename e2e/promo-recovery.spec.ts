@@ -58,7 +58,9 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
         ],
         itemsMinor: quantity * 55_000,
         totalMinor: totalMinor(),
-        adjustments: code ? [{ kind: "code", sourceId: "fixture", label: "Учебная скидка", amount: -11_000 }] : [],
+        adjustments: code
+          ? [{ kind: "code", sourceId: "fixture", code: "M4TEST", label: "Учебная скидка", amount: -11_000 }]
+          : [],
         promo: code ? { code: "M4TEST", reason: "applied" } : {},
       },
     });
@@ -69,14 +71,13 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
       '[data-vaul-drawer][data-state="closed"],[data-vaul-overlay][data-state="closed"]{animation-play-state:paused!important}',
   });
   const open = page.getByRole("textbox", { name: "Промокод", exact: true });
-  const applied = page.locator(".b1-applied");
   const dialog = page.getByRole("dialog");
   await open.fill("M4TEST");
   await page.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(page.locator("[data-vaul-overlay]")).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
-  await expect(applied).toBeFocused();
-  await expect(page.getByText("Учебная скидка")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Снять промокод" })).toBeFocused();
+  await expect(page.locator(".r1-totals").getByText("Промокод", { exact: true })).toBeVisible();
   const total = page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
   await expect(total).toContainText(/44\D000/);
   await page.screenshot({ path: "test-results/promo-M4-mini-app-390.png", animations: "disabled" });
@@ -90,7 +91,7 @@ test("12.1 §1 · M4: промокод закрывает шторку Mini App 
   await expect(page.locator("[data-vaul-overlay]")).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();
-  await expect(page.getByText("Учебная скидка")).toHaveCount(0);
+  await expect(page.locator(".r1-totals").getByText("Промокод", { exact: true })).toHaveCount(0);
   await expect(total).toContainText(/55\D000/);
   await plus.click();
   await expect(total).toContainText(/110\D000/);

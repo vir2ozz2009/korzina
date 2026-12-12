@@ -100,14 +100,7 @@ export function AddressMapStep({
           )}
         </div>
       )}
-      <Button
-        full
-        variant="secondary"
-        disabled={pending}
-        loading={locating}
-        icon={<LocateFixed size={18} />}
-        onClick={locate}
-      >
+      <Button full variant="secondary" disabled={pending || locating} icon={<LocateFixed size={18} />} onClick={locate}>
         {locating
           ? "Определяем позицию…"
           : locationError && navigator.geolocation

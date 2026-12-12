@@ -59,8 +59,7 @@ export function priceDelivery(
     if (offer.terms.kind === "code") manualReason = result;
     if ("base" in result) {
       if (delivery.feeMinor !== 0) applicable.push(offer);
-    } else if (offer.terms.kind === "automatic" && result.reason === "minimum" && result.missingMinor)
-      missing.push(result.missingMinor);
+    } else if (result.reason === "minimum" && result.missingMinor) missing.push(result.missingMinor);
   }
   const winner = applicable.sort(
     (a, b) => Number(a.terms.kind === "code") - Number(b.terms.kind === "code") || a.id.localeCompare(b.id),

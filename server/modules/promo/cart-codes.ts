@@ -51,7 +51,9 @@ export function cartCodeOffers(
         Number(b.applicableNow) - Number(a.applicableNow) ||
         (a.applicableNow
           ? a.savingsMinor === null
-            ? 1
+            ? b.savingsMinor === null
+              ? 0
+              : 1
             : b.savingsMinor === null
               ? -1
               : b.savingsMinor - a.savingsMinor

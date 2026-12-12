@@ -1,5 +1,5 @@
 import { Ticket } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import type { Cart } from "../../../shared/contracts/cart";
 import { HttpError } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
@@ -8,10 +8,11 @@ import { Input } from "../../../ui/Input";
 import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
 import { CartReferral } from "../../referrals";
-import { type PromoCartInput, usePersonalCartOffers } from "../api";
+import { usePersonalCartOffers } from "../api";
+import type { CartPromotion } from "./CartPromotion";
 import { ComparePromoCodes } from "./ComparePromoCodes";
 import { PersonalCartOffers } from "./PersonalCartOffers";
-import { PublicCartPromos, type PublicOffers, PublicPromoTriggers } from "./PublicCartPromos";
+import { PublicCartPromos, PublicPromoTriggers } from "./PublicCartPromos";
 import { promoMessage, promoSheetTitle } from "./promo-message";
 export function PreviewCartPromotion({
   cart,
@@ -21,15 +22,7 @@ export function PreviewCartPromotion({
   mutation,
   publicOffers,
   personalOffersEnabled = true,
-}: {
-  cart: Cart;
-  currency: string;
-  disabled: boolean;
-  deliveryMinor?: number;
-  mutation: { isPending: boolean; mutateAsync: (value: { input: PromoCartInput; key: string }) => Promise<Cart> };
-  publicOffers?: PublicOffers;
-  personalOffersEnabled?: boolean;
-}) {
+}: ComponentProps<typeof CartPromotion>) {
   const [mode, setMode] = useState<"actions" | "edit" | "compare" | "public">();
   const [selected, setSelected] = useState<string>();
   const [comparedOffer, setComparedOffer] = useState<string>();
