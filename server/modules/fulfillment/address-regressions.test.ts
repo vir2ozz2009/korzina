@@ -129,3 +129,40 @@ it("CART-CLARITY П5–П8/Q1–Q4: явный выбор текущего за�
     expect(currentSelection(legacy, { ...settings, delivery: undefined, pickup: undefined }).effectiveMode).toBeNull();
   });
 });
+
+it("BUG-040: legacy checkout restores its last admissible address without choosing a different record or saving a draft", async () => {
+  await runInDurableObject(catalogStub(), (_shop, { storage }) => {
+    const settings = readFulfillment(storage);
+    const subject = "guest:bug040-legacy";
+    const last = { ...address, apartment: "40", comment: "Последний заказ" };
+    const legacy = {
+      receiving: null,
+      savedAddresses: [{ ...last, id: "last", title: "Дом" }],
+      lastUsedAddress: last,
+      addressesRevision: 1,
+      receivingUpdatedAt: 0,
+      time: null,
+    };
+    storage.sql.exec(
+      "INSERT INTO carts(customer,revision,receiving,updated_at) VALUES(?,7,?,0)",
+      subject,
+      JSON.stringify(legacy),
+    );
+    expect(currentSelection(readReceiving(storage, subject), settings)).toMatchObject({
+      revision: 7,
+      receiving: last,
+      time: null,
+    });
+    expect(readReceiving(storage, subject).receiving).toBeNull();
+    expect(
+      currentSelection({ ...readReceiving(storage, subject), lastUsedAddress: undefined }, settings).receiving,
+    ).toBeNull();
+    expect(currentSelection(readReceiving(storage, "guest:other"), settings).receiving).toBeNull();
+    expect(
+      currentSelection(readReceiving(storage, subject), { ...settings, requiredDetails: ["floor"] }).receiving,
+    ).toBeNull();
+    saveReceiving(storage, subject, { expectedRevision: 7, mode: "pickup" });
+    expect(currentSelection(readReceiving(storage, subject), settings).effectiveMode).toBe("pickup");
+    expect(saveReceiving(storage, subject, { expectedRevision: 8, mode: "delivery" }).receiving).toEqual(last);
+  });
+});

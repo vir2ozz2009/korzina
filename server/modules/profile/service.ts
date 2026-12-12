@@ -87,13 +87,13 @@ export function updateProfileAddress(
       ? current.savedAddresses.map((item) => (item.id === original.id ? update : item))
       : [update, ...savedAddresses];
   }
-  const lastUsedAddress =
-    input.action === "remove" &&
-    original &&
-    current.lastUsedAddress &&
-    addressKey(original) === addressKey(current.lastUsedAddress)
+  const changesLastAddress =
+    original && current.lastUsedAddress && addressKey(original) === addressKey(current.lastUsedAddress);
+  const lastUsedAddress = changesLastAddress
+    ? input.action === "remove"
       ? undefined
-      : current.lastUsedAddress;
+      : input.receiving
+    : current.lastUsedAddress;
   const nextRevision = revision + 1;
   writeReceiving(storage, actor.subject, nextRevision, {
     ...current,

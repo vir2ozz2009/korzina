@@ -87,4 +87,4 @@ it("BUG-038/037: twenty quantity commands agree with the server, return the goal
   expect(commands).toHaveLength(22);
   expect(reads.filter((path) => path === "/api/checkout/summary")).toHaveLength(22);
   expect(reads.filter((path) => path === "/api/receiving")).toHaveLength(1);
-});
+}, 5000);

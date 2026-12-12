@@ -38,7 +38,8 @@ export function saveReceiving(
           ? (current.pickupDraft ?? { mode: "pickup" as const })
           : current.receiving?.mode === "delivery"
             ? current.receiving
-            : (current.deliveryDraft ?? null);
+            : (current.deliveryDraft ??
+              currentSelection({ ...storedSelection, receiving: null, explicitMode: "delivery" }, settings).receiving);
       const selection = {
         ...storedSelection,
         explicitMode: input.mode,

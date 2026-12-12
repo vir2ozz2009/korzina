@@ -15,12 +15,20 @@ export function currentSelection<T extends Selection>(selection: T, settings: Fu
         : available("pickup")
           ? "pickup"
           : null;
+  const last = selection.lastUsedAddress;
+  const remembered =
+    effectiveMode === "delivery" &&
+    available("delivery") &&
+    last?.address.trim() &&
+    settings.requiredDetails.every((field) => last[field]?.trim())
+      ? last
+      : null;
   const receiving =
     selection.receiving?.mode === effectiveMode
       ? selection.receiving
       : effectiveMode === "pickup"
         ? { mode: "pickup" as const }
-        : null;
+        : remembered;
   return {
     ...selection,
     receiving,
