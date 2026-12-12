@@ -126,6 +126,10 @@ test("B10: товар, доставка и заказ наличными", async
   await expect(page.getByText("demo-receipt.pdf")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Оформить заказ/ })).toBeEnabled();
   await page.screenshot({ path: "test-results/payment-receipt-390.png", animations: "disabled" });
+  // Contact/time checks now consume the demo window before the receipt reload.
+  // Keep the same 120-request limit and renew before continuing persistence checks.
+  if (host === "demo.korzina.app" && rateWindowEnds !== undefined)
+    await delay(Math.max(0, rateWindowEnds - Date.now()));
   await page.reload();
   await expect(page.getByText("demo-receipt.pdf")).toBeVisible();
   await page.locator('input[type="file"][aria-label="Чек"]').setInputFiles({
@@ -147,9 +151,6 @@ test("B10: товар, доставка и заказ наличными", async
   const order: { number: number } = await response.json();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await expect(page.getByText("Оплата наличными при получении")).toBeVisible();
-  // The purchase is complete. Renew the demo rate window before reload/order-list
-  // regression checks: these requests already exceed the first 120-request window.
-  if (rateWindowEnds !== undefined) await delay(Math.max(0, rateWindowEnds - Date.now()));
   await page.reload();
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await page.screenshot({ path: "test-results/purchase-done-390.png", animations: "disabled" });
