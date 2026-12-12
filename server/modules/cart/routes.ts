@@ -16,6 +16,7 @@ export const cartRoutes = new Hono<ShopEnv>()
     const session = await readPricingCustomer(c.env, c.req.raw);
     return c.json(
       readCart(c.env.storage, session?.subject ?? "", {
+        codesCursor: c.req.query("codesCursor"),
         id: c.env.shop.id,
         mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
         promotions: c.env.features.promotions,

@@ -25,7 +25,7 @@ import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
 import { useOpenAdmin } from "../../admin";
 import { CashbackProfileLink } from "../../cashback";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin, useContact } from "../../contact";
 import { FavoriteProfileLink } from "../../favorite-product";
 import { ReferralProfileLink } from "../../referrals";
 import { RegularProfile } from "../../regular-orders";
@@ -103,7 +103,14 @@ export function ProfileScreen() {
                     onClick={() => void navigate({ to: "/profile/addresses" })}
                   />
                   {!person.telegramLinked && (
-                    <ListItem title="Подключить Telegram" icon={<Send size={22} />} onClick={() => setSheet("link")} />
+                    <ListItem
+                      title="Подключить Telegram"
+                      icon={<Send size={22} />}
+                      onClick={() => {
+                        startContactLogin("link");
+                        setSheet("link");
+                      }}
+                    />
                   )}
                   {person.sellerCabinet && (
                     <ListItem
@@ -154,9 +161,16 @@ export function ProfileScreen() {
             <>
               <ReferralProfileLink />
               <FavoriteProfileLink />
-              <Button full onClick={() => setSheet("telegram")}>
+              <Button
+                full
+                onClick={() => {
+                  startContactLogin();
+                  setSheet("telegram");
+                }}
+              >
                 Войти
               </Button>
+              <PhoneExit />
               <ListItem
                 title="Сообщения"
                 icon={<MessageCircle size={22} aria-hidden />}

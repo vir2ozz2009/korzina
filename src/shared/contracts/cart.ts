@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cashbackQuote, cashbackSelection } from "./cashback";
 import { catalogImageContract } from "./catalog";
-import { deliveryBenefitContract, promoCode, promoReasons } from "./promo";
+import { deliveryBenefitContract, promoCode, promoReasons, promoTerms } from "./promo";
 
 const expectedRevision = z.number().int().nonnegative();
 const cartChangeInput = z.object({
@@ -104,7 +104,23 @@ const cartAdjustment = z.object({
     )
     .optional(),
 });
+export const cartCodePage = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string(),
+        terms: promoTerms,
+        applicableNow: z.boolean(),
+        missingMinor: money,
+        savingsMinor: money.nullable(),
+      }),
+    )
+    .max(50),
+  applicableCount: z.number().int().nonnegative(),
+  nextCursor: z.string().optional(),
+});
 const promoResult = z.object({
+  codes: cartCodePage.optional(),
   personalSelectionUnavailable: z.boolean().optional(),
   selectedPersonalId: z.string().nullable().optional(),
   offerType: z.enum(["discount", "gift", "bundle", "delivery"]).optional(),
@@ -112,7 +128,15 @@ const promoResult = z.object({
   reason: z.enum(promoReasons).optional(),
   missingMinor: money.optional(),
   missingQuantity: z.number().optional(),
-  hint: z.object({ missingMinor: money, label: z.string(), publicOfferId: z.string().optional() }).optional(),
+  hint: z
+    .object({
+      missingMinor: money,
+      label: z.string(),
+      type: z.enum(["discount", "delivery", "code"]).optional(),
+      savingsMinor: money.nullable().optional(),
+      publicOfferId: z.string().optional(),
+    })
+    .optional(),
   groupHints: z
     .array(
       z.object({

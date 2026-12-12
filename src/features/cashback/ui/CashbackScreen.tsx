@@ -10,7 +10,7 @@ import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { ListItem } from "../../../ui/ListItem";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, PhoneExit, startContactLogin, useContact } from "../../contact";
 import { useCashbackBalance } from "../api";
 import { cashbackHistoryAmount, cashbackHistoryLabel } from "../history";
 import { CashbackMark } from "./CashbackMark";
@@ -36,9 +36,16 @@ export function CashbackScreen() {
       {contact.data && !contact.data.telegramLinked && (
         <Card>
           <p>Войдите, чтобы копить и списывать кэшбэк</p>
-          <Button full onClick={() => setLogin(true)}>
+          <Button
+            full
+            onClick={() => {
+              startContactLogin();
+              setLogin(true);
+            }}
+          >
             Войти через Telegram
           </Button>
+          <PhoneExit />
         </Card>
       )}
       {contact.data?.telegramLinked && query.isPending && <Card role="status">Загрузка кэшбэка…</Card>}

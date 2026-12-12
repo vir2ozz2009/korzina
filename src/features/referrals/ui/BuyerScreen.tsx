@@ -12,7 +12,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ListItem } from "../../../ui/ListItem";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import { useReferrals } from "../api";
 import { FriendRows } from "./FriendRows";
 export function BuyerScreen() {
@@ -57,7 +57,10 @@ export function BuyerScreen() {
                   title="Войдите через Telegram"
                   icon={<User size={48} />}
                   action="Войти через Telegram"
-                  onAction={() => setLogin(true)}
+                  onAction={() => {
+                    startContactLogin("link");
+                    setLogin(true);
+                  }}
                 />
               </Card>
             )}

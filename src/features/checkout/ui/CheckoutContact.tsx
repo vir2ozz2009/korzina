@@ -38,14 +38,6 @@ export function CheckoutContact({
         ) : (
           <>
             <p className="text-meta">Войдите, чтобы магазин мог связаться с вами</p>
-            <button
-              type="button"
-              className="text-small text-muted-foreground underline"
-              disabled={busy}
-              onClick={() => setPhoneOpen(true)}
-            >
-              У меня нет Telegram
-            </button>
           </>
         )}
       </Card>

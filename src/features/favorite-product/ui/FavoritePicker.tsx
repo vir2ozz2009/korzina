@@ -13,7 +13,7 @@ import { Card } from "../../../ui/Card";
 import { SearchField } from "../../../ui/SearchField";
 import { Sheet } from "../../../ui/Sheet";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import {
   buyerRequest,
   favoriteKey,
@@ -34,7 +34,7 @@ export function FavoritePicker() {
   const contact = useContact(),
     terms = usePublicTerms(),
     actor = useFavoriteActor(!!contact.data?.telegramLinked);
-  const [login, setLogin] = useState(true);
+  const [login, setLogin] = useState(false);
   if (
     terms.data?.program &&
     !terms.error &&
@@ -55,7 +55,14 @@ export function FavoritePicker() {
         <>
           <Card>
             <p>Войдите через Telegram, чтобы выбрать любимый товар</p>
-            <Button onClick={() => setLogin(true)}>Войти через Telegram</Button>
+            <Button
+              onClick={() => {
+                startContactLogin("link");
+                setLogin(true);
+              }}
+            >
+              Войти через Telegram
+            </Button>
           </Card>
           <ContactSheet mode={login ? "link" : undefined} close={() => setLogin(false)} />
         </>

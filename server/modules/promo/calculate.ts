@@ -13,7 +13,6 @@ import { scopedPositionSubtotal } from "./order-minimum";
 export { assess } from "./assess";
 
 import { tieBreak } from "./personal-tie";
-
 export type Candidate = {
   id: string;
   revision: number;
@@ -136,9 +135,7 @@ function calculateGoods(
     return finish ? finish(cart, cart.lines, []) : calculateStandard(cart, candidates, buyer, label, code);
   return priceGroups(cart, candidates, buyer, label, code, calculateStandard, assess, components, score, finish);
 }
-
 export type StandardPricing = typeof calculateStandard;
-
 function calculateStandard(
   cart: Cart,
   candidates: Candidate[],
@@ -173,7 +170,7 @@ function calculateStandard(
     if (manual && (promo.reason === "unknown" || offer.status === "active"))
       Object.assign(promo, { reason, missingMinor: result.missingMinor, missingQuantity: result.missingQuantity });
     if (!manual && reason === "telegram" && offer.terms.purchase) promo.telegramHint = true;
-    if (!manual && reason === "minimum" && result.missingMinor) {
+    if (reason === "minimum" && result.missingMinor) {
       const amount = discountAmount(offer.terms, offer.terms.minimumMinor ?? 0, currency);
       if (amount)
         hints.push({
@@ -209,6 +206,8 @@ function calculateStandard(
     promo.hint = {
       missingMinor: hint.missingMinor,
       label: hint.label,
+      type: entered?.id === hint.id ? "code" : "discount",
+      savingsMinor: hint.amount,
       publicOfferId: hint.publicInCart ? hint.id : undefined,
     };
   const adjustments: CartAdjustment[] = [];

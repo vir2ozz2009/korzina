@@ -13,6 +13,7 @@ import { CartGiftHints, CartGroupDetails, CartGroupPromos } from "./CartGroupPro
 import { CartNotice } from "./CartNotice";
 import { CartPromotion } from "./CartPromotion";
 import type { CartViewProps } from "./cart-view-types";
+import { PreviewCartPromotion } from "./PreviewCartPromotion";
 import { useCartDetails } from "./useCartDetails";
 
 export function CartView({
@@ -43,6 +44,7 @@ export function CartView({
   after,
   footer,
 }: CartViewProps) {
+  const Promotion = personalOffersEnabled === false && !onMessages ? PreviewCartPromotion : CartPromotion;
   const sellerPreview = personalOffersEnabled === false && !onMessages;
   const details = useCartDetails(cart);
   const currency = cart?.currency;
@@ -172,7 +174,7 @@ export function CartView({
               <ul className="ro-preview space-y-3">{available.map((line) => row(line, currency))}</ul>
             )}
           </Card>
-          <Card className="c34-benefits">
+          <Card className="c34-benefits b1-benefits">
             <CartGroupPromos
               cart={cart}
               currency={currency}
@@ -181,8 +183,10 @@ export function CartView({
               open={(item, trigger) => details.open(item.sourceId, trigger)}
             />
             {cart.promo && (
-              <CartPromotion
+              <Promotion
                 cart={cart}
+                listError={query.isError}
+                retryList={retry}
                 currency={currency}
                 disabled={checking || query.isError || !!pendingProducts?.size}
                 mutation={promotion}
@@ -196,17 +200,24 @@ export function CartView({
             </div>
             {cashback}
           </Card>
-          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals">
+          <Card role="region" aria-label="Итог заказа" className="r1-cart-summary r1-totals b1-totals">
             <div className="c34-money text-meta">
               <span>Товары</span>
               <strong>{formatMinor(cart.itemsMinor ?? cart.totalMinor, currency)}</strong>
             </div>
             {cart.adjustments.map((item) => (
-              <div key={item.sourceId} className="c34-money text-meta">
+              <div
+                key={item.sourceId}
+                className={`c34-money text-meta ${item.code && !item.groups ? "b1-promo-saving" : ""}`}
+              >
                 <span className="min-w-0 wrap-anywhere">
-                  {item.groups?.type === "gift" ? "Количество в подарок" : item.label}
+                  {item.groups?.type === "gift"
+                    ? "Количество в подарок"
+                    : item.code && !item.groups
+                      ? "Промокод"
+                      : item.label}
                 </span>
-                <strong className="text-status-success-foreground">−{formatMinor(-item.amount, currency)}</strong>
+                <strong className="text-status-success-foreground">{`−${formatMinor(-item.amount, currency)}`}</strong>
               </div>
             ))}
             <CartDeliveryTotals {...{ cart, currency, method, shipping, total, sellerPreview }} />

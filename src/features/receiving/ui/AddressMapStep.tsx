@@ -40,7 +40,8 @@ export function AddressMapStep({
   pickup?: () => void;
 }) {
   const [typedAddress, setTypedAddress] = useState(address);
-  const [tileError, setTileError] = useState(false);
+  const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "partial" | "failed">("loading");
+  const [mapAttempt, setMapAttempt] = useState(0);
   const { center, locating, locationError, locate, pick } = useMapLocation(
     point ?? initialCenter,
     setPoint,
@@ -60,38 +61,51 @@ export function AddressMapStep({
   const waitingForName = !useTypedAddress && name.isPending;
   const needsText = useTypedAddress || !mapAddress;
   const finalAddress = needsText ? typedAddress.trim() : mapAddress;
-  useEffect(() => {
-    if (locateOnOpen && accepted && point && mapAddress && !locating && !check.isFetching && !pending)
-      save(mapAddress, point);
-  }, [locateOnOpen, accepted, point, mapAddress, locating, check.isFetching, pending, save]);
   return (
-    <>
+    <section className="b1-map space-y-3">
       <p className="text-meta text-muted-foreground">Коснитесь нужного места или переместите метку.</p>
       {center ? (
         <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
           <AddressMapPreview
+            key={mapAttempt}
             full
             center={center}
             point={point}
             select={(next) => {
-              if (!pending && !locating) pick(next);
+              if (!pending) pick(next);
             }}
-            onUnavailable={() => setTileError(true)}
+            onStatus={setMapStatus}
           />
         </Suspense>
       ) : (
         <p className="text-meta">Укажите адрес или определите свою позицию</p>
       )}
-      {tileError && <p className="text-meta">Карта загрузилась не полностью.</p>}
-      <Button
-        full
-        variant="secondary"
-        disabled={pending}
-        loading={locating}
-        icon={<LocateFixed size={18} />}
-        onClick={locate}
-      >
-        Определить мою позицию
+      {center && mapStatus !== "ready" && (
+        <div role="status" className="text-meta">
+          {mapStatus === "loading"
+            ? "Загружаем карту…"
+            : mapStatus === "partial"
+              ? "Часть карты не загрузилась."
+              : "Не удалось загрузить карту."}
+          {mapStatus !== "loading" && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setMapStatus("loading");
+                setMapAttempt((value) => value + 1);
+              }}
+            >
+              Повторить
+            </Button>
+          )}
+        </div>
+      )}
+      <Button full variant="secondary" disabled={pending || locating} icon={<LocateFixed size={18} />} onClick={locate}>
+        {locating
+          ? "Определяем позицию…"
+          : locationError && navigator.geolocation
+            ? "Повторить"
+            : "Определить мою позицию"}
       </Button>
       {locationError && (
         <p role="status" className="text-meta">
@@ -133,7 +147,7 @@ export function AddressMapStep({
           )}
         </>
       )}
-      {!rejected && (!point || locationError || check.isError) && (
+      {!rejected && (
         <Button full variant="secondary" disabled={pending} onClick={enterAddress}>
           Ввести адрес вручную
         </Button>
@@ -150,6 +164,6 @@ export function AddressMapStep({
           )}
         </>
       )}
-    </>
+    </section>
   );
 }

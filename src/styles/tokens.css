@@ -205,6 +205,8 @@
   --text-small: 12px;
   --text-small--line-height: 16px;
   --text-small--font-weight: 400; /* подписи плиток */
+  --text-phone-exit: 9px;
+  --text-phone-exit--line-height: 15px;
   --text-micro: 11px;
   --text-micro--line-height: 15px;
   --text-micro--font-weight: 600; /* пилюли статусов, подписи шапки */

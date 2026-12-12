@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({ error: undefined as Error | undefined }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn(), useParams: () => ({ number: "24" }) }));
 vi.mock("../../../app/shell/Header", () => ({ Header: () => null }));
 vi.mock("../../../app/shell/Screen", () => ({ Screen: ({ children }: { children: ReactNode }) => children }));
-vi.mock("../../contact", () => ({ ContactSheet: () => null }));
+vi.mock("../../contact", () => ({ ContactSheet: () => null, PhoneExit: () => null, startContactLogin: vi.fn() }));
 vi.mock("../../orders", () => ({
   useBuyerOrder: () => ({ data: { number: 24 }, isError: !!state.error, error: state.error }),
 }));

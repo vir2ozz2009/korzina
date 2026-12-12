@@ -11,6 +11,7 @@ export function AddressMap({
   moveVertex,
   select,
   onUnavailable,
+  onStatus,
 }: {
   center?: Point;
   full?: boolean;
@@ -19,13 +20,14 @@ export function AddressMap({
   moveVertex?: (index: number, point: Point) => void;
   select?: (point: Point) => void;
   onUnavailable?: () => void;
+  onStatus?: (status: "loading" | "ready" | "partial" | "failed") => void;
 }) {
   const container = useRef<HTMLElement>(null);
   const initialCenter = useRef(center);
   const mapRef = useRef<LeafletMap>(null);
   const pin = useRef<Marker>(null);
-  const callbacks = useRef({ select, onUnavailable, moveVertex });
-  callbacks.current = { select, onUnavailable, moveVertex };
+  const callbacks = useRef({ select, onUnavailable, onStatus, moveVertex });
+  callbacks.current = { select, onUnavailable, onStatus, moveVertex };
   useEffect(() => {
     if (!container.current) return;
     const start = initialCenter.current;
@@ -37,7 +39,24 @@ export function AddressMap({
     const tiles = tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     });
-    tiles.once("tileerror", () => callbacks.current.onUnavailable?.());
+    let loaded = 0;
+    let failed = 0;
+    callbacks.current.onStatus?.("loading");
+    const report = () => {
+      callbacks.current.onStatus?.(loaded ? (failed ? "partial" : "ready") : "failed");
+      if (!loaded) callbacks.current.onUnavailable?.();
+    };
+    const timeout = setTimeout(report, 15_000);
+    tiles.on("tileload", () => {
+      loaded++;
+    });
+    tiles.on("tileerror", () => {
+      failed++;
+    });
+    tiles.on("load", () => {
+      clearTimeout(timeout);
+      report();
+    });
     tiles.addTo(current);
     current.on("click", ({ latlng }) => {
       const { lat, lng } = latlng.wrap();
@@ -46,6 +65,7 @@ export function AddressMap({
     const resize = new ResizeObserver(() => current.invalidateSize());
     resize.observe(container.current);
     return () => {
+      clearTimeout(timeout);
       resize.disconnect();
       current.remove();
       mapRef.current = null;
@@ -111,7 +131,7 @@ export function AddressMap({
   return (
     <section
       ref={container}
-      className={`relative isolate z-0 overflow-hidden rounded-xl bg-input ${full ? "h-[55dvh]" : "h-44"}`}
+      className={`relative isolate z-0 overflow-hidden rounded-md bg-input ${full ? "h-[40dvh] min-h-60" : "h-44"}`}
       aria-label="Карта доставки"
     />
   );

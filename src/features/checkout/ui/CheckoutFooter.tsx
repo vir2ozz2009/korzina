@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
+import { PhoneExit } from "../../contact";
 
 export type CheckoutStep = "address" | "time" | "payment" | "receipt" | "login" | "submit" | "cart" | "help";
 export function CheckoutFooter({
@@ -53,16 +54,19 @@ export function CheckoutFooter({
   }
   return (
     <StickyFooter floating>
-      <Button
-        full
-        size="lg"
-        className="shadow-float"
-        disabled={disabled}
-        icon={step === "login" ? <Send size={16} /> : undefined}
-        onClick={next}
-      >
-        {labels[step]}
-      </Button>
+      <div className="b1-checkout-login">
+        <Button
+          full
+          size="xl"
+          className="shadow-float"
+          disabled={disabled}
+          icon={step === "login" ? <Send size={16} /> : undefined}
+          onClick={next}
+        >
+          {labels[step]}
+        </Button>
+        {step === "login" && <PhoneExit />}
+      </div>
     </StickyFooter>
   );
 }

@@ -9,7 +9,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { RatingStar } from "../../../ui/RatingStar";
-import { useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
 import { dateAt, Photo, Progress, shortDuration, shortStart } from "./Conditions";
@@ -19,6 +19,7 @@ export function FavoriteProfile() {
     contact = useContact(!!terms.data?.program),
     linked = !!contact.data?.telegramLinked;
   const query = useFavoriteStatus(!!terms.data?.program && linked);
+  const [login, setLogin] = useState(false);
   const [sheet, setSheet] = useState<"view" | "choose">();
   const start = useStartChoice(),
     nav = useNavigate();
@@ -101,7 +102,12 @@ export function FavoriteProfile() {
                 variant={blocked ? "secondary" : "soft"}
                 data-favorite-trigger="profile-choose"
                 disabled={!!blocked}
-                onClick={() => setSheet("choose")}
+                onClick={() => {
+                  if (!linked) {
+                    startContactLogin("link");
+                    setLogin(true);
+                  } else setSheet("choose");
+                }}
               >
                 {!linked
                   ? "Войти через Telegram"
@@ -148,6 +154,7 @@ export function FavoriteProfile() {
           )}
         </div>
       )}
+      <ContactSheet mode={login ? "link" : undefined} close={() => setLogin(false)} />
     </Screen>
   );
 }

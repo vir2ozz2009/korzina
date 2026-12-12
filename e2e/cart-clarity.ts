@@ -148,10 +148,9 @@ export async function checkCartClarity(page: Page, shop = "test2") {
     await expect(page.getByRole("button", { name: "Самовывоз", exact: true })).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await expect(page.getByRole("button", { name: "Самовывоз", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Промокод", exact: true }).click();
     await page.getByRole("textbox", { name: "Промокод" }).fill("SALE");
     await page.getByRole("button", { name: "Применить", exact: true }).click();
-    await expect(page.getByText("Применён к товарам без скидки", { exact: true })).toBeVisible();
+    await expect(page.locator(".b1-applied")).toContainText("SALE");
     await page.screenshot({ path: test.info().outputPath(`clarity-code-${width}.png`), fullPage: true });
     code = "COMBO";
     lines[0].quantity = lines[1].quantity = 3;

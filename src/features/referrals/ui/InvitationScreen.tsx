@@ -13,7 +13,7 @@ import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useCart } from "../../cart";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import { type AcceptInput, acceptInvitation, invitationResult, useInvitation } from "../api";
 import { type Attempt, readAttempt, storeAttempt, unknownResult } from "../session";
 export function InvitationScreen() {
@@ -78,7 +78,10 @@ export function InvitationScreen() {
     setAttempt(operation);
     started.current = false;
     setUnknown(false);
-    if (!confirmed) setLogin(true);
+    if (!confirmed) {
+      startContactLogin("link");
+      setLogin(true);
+    }
   }
   const data = query.data,
     discount = data?.accepted?.discountMinor ?? data?.program.terms?.discountMinor;
@@ -124,8 +127,10 @@ export function InvitationScreen() {
                       icon={<Send size={20} />}
                       loading={busy}
                       onClick={() => {
-                        if (attempt && !confirmed) setLogin(true);
-                        else begin();
+                        if (attempt && !confirmed) {
+                          startContactLogin("link");
+                          setLogin(true);
+                        } else begin();
                       }}
                     >
                       {confirmed ? "Продолжить" : "Войти через Telegram"}

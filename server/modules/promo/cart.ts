@@ -6,14 +6,12 @@ import { currentSelection, pricingReceiving } from "../fulfillment/current-selec
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfillment/service";
 import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
+import { automaticPromoWhere, cartPromoPresentation } from "./cart-codes";
 import { type DeliveryContext, deliveryContextFor } from "./delivery-calculation";
 import { bundleComponents } from "./group-catalog";
 import { type OfferRow, offerOf } from "./offers";
 export type PromoSelection = { code: string | null; alternative: string | null; selectedPersonalId?: string | null };
-export const automaticPromoWhere = (now: number | string) =>
-  `p.state='published' AND (p.kind='automatic' OR
-    (p.kind='code' AND json_extract(p.terms,'$.publicInCart')=1 AND json_extract(p.terms,'$.group.type')='bundle'))
-    AND (p.ends_at IS NULL OR p.ends_at>${now})`;
+export { automaticPromoWhere } from "./cart-codes";
 export function promoContext(
   storage: DurableObjectStorage,
   subject: string,
@@ -43,7 +41,7 @@ export function promoContext(
        AND (p.starts_at IS NULL OR p.starts_at<=?) AND (p.ends_at IS NULL OR p.ends_at>?)
        AND (? IS NULL OR p.id=?)`
          : `(( ${automaticPromoWhere("?")} )
-        OR (p.kind='code' AND p.code IN (?,?) AND p.state<>'draft'))`
+        OR (p.kind='code' AND (p.code IN (?,?) OR (pl.customer=? AND p.state='published')) AND p.state<>'draft'))`
      }
      GROUP BY p.id
      ORDER BY (p.state='published' AND COALESCE(p.starts_at,0)<=? AND COALESCE(p.ends_at,9007199254740991)>?) DESC,
@@ -52,7 +50,7 @@ export function promoContext(
       confirmed ? subject : null,
       subject,
       Number(confirmed),
-      ...(publicOnly ? [now, now, offerId, offerId] : [now, codes.code, codes.alternative]),
+      ...(publicOnly ? [now, now, offerId, offerId] : [now, codes.code, codes.alternative, confirmed ? subject : null]),
       now,
       now,
     )
@@ -104,6 +102,7 @@ export function pricePromoCart(
     deliveryContext?: DeliveryContext;
     withoutGoodsDiscounts?: boolean;
     minimumMinor?: number;
+    codesCursor?: string;
   },
 ) {
   if (!cart.currency) return cart;
@@ -178,6 +177,7 @@ export function pricePromoCart(
     codes.selectedPersonalId ?? undefined,
     source?.minimumMinor,
   );
+  cartPromoPresentation(priced, pricingCart, candidates, buyer, delivery, source);
   if (cart.favoriteProduct) priced.favoriteProduct = cart.favoriteProduct;
   if (priced.promo) {
     priced.promo.selectedPersonalId = codes.selectedPersonalId ?? null;

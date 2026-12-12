@@ -16,6 +16,7 @@ export function ContactSheet({
   close: () => void;
 }) {
   const [merge, setMerge] = useState(false);
+  const [phone, setPhone] = useState(mode === "phone");
   return (
     <Sheet
       form
@@ -24,7 +25,7 @@ export function ContactSheet({
           ? "Объединить профили?"
           : mode === "link"
             ? "Подключить Telegram"
-            : mode === "phone"
+            : phone
               ? "Телефон для заказа"
               : "Войти в магазин"
       }
@@ -42,6 +43,7 @@ export function ContactSheet({
         initial={mode}
         resume={resume}
         setMergeTitle={setMerge}
+        setPhoneTitle={setPhone}
         close={close}
       />
     </Sheet>

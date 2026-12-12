@@ -3,7 +3,7 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../ui/Button";
 import { EmptyState } from "../../../ui/EmptyState";
-import { ContactSheet, useContact } from "../../contact";
+import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import { useProfile } from "../../profile";
 import { useOpenAdmin } from "../api";
 
@@ -31,7 +31,10 @@ export function AdminAccessError({ returnToRegistry }: { returnToRegistry?: bool
           full
           icon={<Send size={20} />}
           loading={access.isPending}
-          onClick={() => access.mutate(undefined, { onError: () => setLogin(true) })}
+          onClick={() => {
+            startContactLogin("link");
+            setLogin(true);
+          }}
         >
           Войти через Telegram
         </Button>

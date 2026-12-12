@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { type Candidate, calculatePromo } from "../server/modules/promo/calculate";
+import { cartPromoPresentation } from "../server/modules/promo/cart-codes";
 import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 import type { PromoOffer, PromoTerms } from "../src/shared/contracts/promo";
@@ -71,16 +72,15 @@ export async function checkDelivery(page: Page, store = "test2") {
     used: 0,
     personalUsed: 0,
   });
-  const price = (terms: PromoTerms[], values = lines, entered = code) =>
-    calculatePromo(
-      { revision, currency: "RUB", ...cartTotals(values) },
-      terms.map((term, i) => candidate(term, offers[i]?.id)),
-      { confirmed: true, completed: 0, exactUsed: false },
-      ({ name }) => name,
-      entered,
-      undefined,
-      { applicable: true, feeMinor: 12000 },
-    );
+  const price = (terms: PromoTerms[], values = lines, entered = code) => {
+    const input = { revision, currency: "RUB", ...cartTotals(values) };
+    const candidates = terms.map((term, i) => candidate(term, offers[i]?.id));
+    const buyer = { confirmed: true, completed: 0, exactUsed: false };
+    const delivery = { applicable: true, feeMinor: 12000 };
+    const result = calculatePromo(input, candidates, buyer, ({ name }) => name, entered, undefined, delivery);
+    cartPromoPresentation(result, input, candidates, buyer, delivery);
+    return result;
+  };
   await page.route(/\/api\/seller\/cabinet(?:\?|$)/, (route) =>
     route.fulfill({ json: { telegramId: "fixture", current: shop, shops: [shop] } }),
   );
@@ -236,11 +236,10 @@ export async function checkDelivery(page: Page, store = "test2") {
   await page.goto(`/cart?shop=${store}`);
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Удалить Огурцы", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Доставка/ })).toContainText(/Бесплатно от 600/);
+  await expect(page.locator(".b1-goal")).toContainText(/до бесплатной доставки/);
   await expect(page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..")).toContainText(/670/);
-  await page.getByRole("button", { name: "Промокод", exact: true }).click();
-  const codeDialog = page.getByRole("dialog");
-  await codeDialog.getByLabel("Промокод", { exact: true }).fill("SHIP");
+  const codeDialog = page;
+  await codeDialog.getByRole("textbox", { name: "Промокод", exact: true }).fill("SHIP");
   await codeDialog.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Доставка/ })).not.toContainText("Бесплатно от");

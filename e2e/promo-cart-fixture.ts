@@ -93,7 +93,23 @@ function quote(lines: Line[], code: string | null, shown: boolean) {
       : [],
     revision: 0,
     currency: "RUB",
-    promo: code ? { code, reason: applied ? "applied" : code === "PROBA10" ? "minimum" : "unknown", missingMinor } : {},
+    promo: {
+      ...(code ? { code, reason: applied ? "applied" : code === "PROBA10" ? "minimum" : "unknown", missingMinor } : {}),
+      codes: {
+        items: shown
+          ? [
+              {
+                id: "example",
+                terms: { ...offer.terms, publicInCart: true },
+                applicableNow: !missingMinor,
+                missingMinor,
+                savingsMinor: itemsMinor / 10,
+              },
+            ]
+          : [],
+        applicableCount: shown && !missingMinor ? 1 : 0,
+      },
+    },
     publicOffers: shown && lines.length ? [publicOffer] : [],
     timeZone: "Europe/Moscow",
     fulfillment,

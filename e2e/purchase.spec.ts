@@ -78,6 +78,23 @@ test("B10: товар, доставка и заказ наличными", async
   await chooseDeliveryAddress(page);
   const onMap = false;
   await test.step("BL-14: после самовывоза возвращается введённый адрес", () => checkDeliveryDraft(page));
+  await checkClosedReceivingDay(page, async () => {
+    await expect(page.getByRole("button", { name: /Куда привезти.*28 Lê Lợi/ })).toBeVisible();
+  });
+  const chooseTime = async () => {
+    const slots = page.locator(".c34-time .c34-choices button:enabled");
+    await expect(slots.first()).toBeVisible();
+    const written = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/receiving/time" && response.request().method() === "POST",
+    );
+    await slots.first().click();
+    const response = await written;
+    expect(response.ok(), await response.text()).toBe(true);
+    await expect(slots.first()).toHaveAttribute("aria-pressed", "true");
+  };
+  await chooseTime();
+  await page.getByRole("button", { name: /^Наличные(?: при получении)?$/u }).click();
   await page.getByRole("button", { name: "У меня нет Telegram" }).click();
   const phone = page.getByRole("textbox", { name: /Номер телефона/ });
   await expect(phone).toHaveValue(/^\+84\s*$/);
@@ -88,15 +105,7 @@ test("B10: товар, доставка и заказ наличными", async
   await expect(page.getByRole("checkbox", { name: "Это мой номер телефона" })).toHaveCount(0);
   await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(phone).toHaveCount(0);
-  await checkClosedReceivingDay(page, async () => {
-    await expect(page.getByRole("button", { name: /Куда привезти.*28 Lê Lợi/ })).toBeVisible();
-  });
-  const chooseTime = async () => {
-    const slots = page.locator(".c34-time .c34-choices button:enabled");
-    await expect(slots.first()).toBeVisible();
-    await slots.first().click();
-    await expect(slots.first()).toHaveAttribute("aria-pressed", "true");
-  };
+  // Saving contact refreshes receiving; establish the saved-slot precondition afterwards.
   await chooseTime();
   await checkChangedReceivingTime(page);
   await page.reload();

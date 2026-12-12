@@ -54,7 +54,7 @@ it("opens personal offers from the referral card without treating the click as a
   await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
   fireEvent.click(trigger);
   const sheet = await screen.findByRole("dialog");
-  expect(sheet.textContent).toContain("Доступные акции");
+  expect(sheet.textContent).toContain("Личная скидка");
   const dialog = within(sheet);
   expect(dialog.getByRole("group", { name: "Личная скидка" })).toBeTruthy();
   expect(dialog.getByRole("radio", { name: "Выгоднее автоматически" })).toBeTruthy();
@@ -91,6 +91,7 @@ it("allows switching from the automatic personal discount to another and back", 
         return Response.json(
           [500, 1000].map((value) => ({
             id: String(value),
+            source: "referral",
             discount: { type: "percent", value },
             scope: { type: "all" },
             minimumMinor: 0,
@@ -123,7 +124,7 @@ it("allows switching from the automatic personal discount to another and back", 
         return new Response(null, { status: 404 });
     }
   });
-  fireEvent.click(await screen.findByRole("button", { name: "Доступные акции" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Выбрать предложение" }));
   fireEvent.click(await screen.findByRole("radio", { name: /5%/ }));
   await waitFor(() => expect(commands).toHaveLength(1));
   expect(commands[0]).toMatchObject({ personalOfferId: "500", expectedRevision: 1 });
