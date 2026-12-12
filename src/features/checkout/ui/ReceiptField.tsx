@@ -9,11 +9,13 @@ export function ReceiptField({
   quoteRevision,
   locked,
   quote,
+  methodId,
 }: {
   receipt: ReturnType<typeof useReceipt>;
   quoteRevision: string;
   locked: boolean;
   quote?: QuoteResponse;
+  methodId?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -28,7 +30,7 @@ export function ReceiptField({
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          if (file) void receipt.attach(quoteRevision, file, quote);
+          if (file) void receipt.attach(quoteRevision, file, quote, methodId);
         }}
       />
       {receipt.draft ? (
@@ -43,7 +45,7 @@ export function ReceiptField({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" disabled={locked || receipt.pending} onClick={() => input.current?.click()}>
-              Заменить
+              Заменить чек
             </Button>
           </div>
         </>

@@ -27,15 +27,15 @@ export function removeOrderedLines(
   const selection = parseSelection(storedReceiving);
   const next = { ...selection, time: null };
   if (next.receiving) {
-    const { comment: _comment, ...receiving } = next.receiving;
-    next.receiving = receiving;
+    const receiving = next.receiving;
     if (receiving.mode === "delivery") {
       next.lastUsedAddress = receiving;
       next.savedAddresses = rememberOrderedAddress(selection.savedAddresses, receiving);
       if (next.savedAddresses !== selection.savedAddresses) next.addressesRevision = cart.revision + 1;
     }
   }
-  next.receiving = null;
+  // Keep the delivery address selected for the next order; pickup remains a per-order choice.
+  next.receiving = next.receiving?.mode === "delivery" ? next.receiving : null;
   next.explicitMode = undefined;
   next.receivingUpdatedAt = 0;
   const extras = cartTotals(cart.lines.filter((line) => !line.available));

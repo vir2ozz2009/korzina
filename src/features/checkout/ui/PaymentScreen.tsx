@@ -37,7 +37,9 @@ export function PaymentScreen() {
   const receiving = useReceiving();
   const contact = useContact();
   const receipt = useReceipt();
-  const [method, setMethod] = useState<string | undefined>(() => (receipt.draft?.bound ? "transfer" : undefined));
+  const [method, setMethod] = useState<string | undefined>(() =>
+    receipt.draft?.bound ? (receipt.draft.methodId ?? "transfer") : undefined,
+  );
   const [addressOpen, setAddressOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [attempt, setAttempt] = useState(readAttempt);
@@ -70,13 +72,9 @@ export function PaymentScreen() {
   const selected = methods?.find((option) => option.id === method);
   const recalculating = useCartRecalculating();
   const busy = recalculating || !!attempt || place.isPending || receipt.pending;
+  const needsReceipt = quote?.totalMinor !== 0 && !!selected?.requiresReceipt;
   const disabled =
-    busy ||
-    !readyContact ||
-    !selected ||
-    query.isFetching ||
-    query.isError ||
-    (selected?.requiresReceipt && !receipt.draft?.bound);
+    busy || !readyContact || !selected || query.isFetching || query.isError || (needsReceipt && !receipt.draft?.bound);
   async function send(next: Attempt, fresh = false) {
     if (place.isPending) return;
     if (Date.now() - next.startedAt >= 86_400_000) {
@@ -139,7 +137,7 @@ export function PaymentScreen() {
     time: timeReady,
     noMethods: methods?.length === 0,
     payment: !!selected || quote?.totalMinor === 0,
-    receipt: !selected?.requiresReceipt || !!receipt.draft?.bound,
+    receipt: !needsReceipt || !!receipt.draft?.bound,
     contact: readyContact,
   });
   return (

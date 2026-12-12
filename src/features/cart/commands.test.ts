@@ -110,3 +110,18 @@ it("сетевой повтор сохраняет ключ и ревизию к
   expect(client.getQueryData(key)).toMatchObject({ revision: 7 });
   client.clear();
 });
+
+it("BUG-038: a late conflict cannot replace a newer cart or its promotion goal", async () => {
+  const client = new QueryClient();
+  const fresh = { ...empty, revision: 9, promo: { hint: { missingMinor: 100, label: "5%" } } };
+  client.setQueryData(key, fresh);
+  const send = vi.fn(async () => {
+    throw new HttpError(409, "Корзина изменилась", "VERSION_CONFLICT", { cart: { ...empty, revision: 3 } });
+  });
+  await new MutationObserver(client, cartMutationOptions(client, key, send, vi.fn()))
+    .mutate(command("a"))
+    .catch(() => {});
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(key)).toEqual(fresh);
+  client.clear();
+});

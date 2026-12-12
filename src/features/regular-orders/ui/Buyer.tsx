@@ -11,7 +11,7 @@ import { useRegular, useRegularCommand } from "../api";
 import { PeriodSheet } from "./PeriodSheet";
 
 export function RegularCart({ revision, disabled }: { revision: number; disabled: boolean }) {
-  const query = useRegular(true, revision),
+  const query = useRegular(),
     [open, setOpen] = useState(false),
     command = useRegularCommand(),
     [key] = useState(() => crypto.randomUUID());
