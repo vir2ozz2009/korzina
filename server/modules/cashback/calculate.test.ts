@@ -51,8 +51,9 @@ it("КБ-05: учитывает платные единицы группы и н
     },
   ];
   source.totalMinor = 30000;
-  const quote = calculateCashback(source, terms, 10000);
-  expect(quote).toMatchObject({ eligibleMinor: 30000, maximumMinor: 6000 });
+  const quote = calculateCashback(source, terms, 10000, { mode: "spend", amountMinor: null, withoutDiscounts: false });
+  expect(quote).toMatchObject({ eligibleMinor: 30000, maximumMinor: 6000, spendMinor: 6000, earnMinor: 0 });
+  expect(quote.units.map((unit) => unit.spendMinor)).toEqual([0, 2000, 2000, 2000]);
   expect(quote.units.map(({ eligible }) => eligible)).toEqual([false, true, true, true]);
   expect(quote.units.map(({ promotionGroup }) => promotionGroup)).toEqual([true, true, true, undefined]);
   const tiny = cart([line("a", 1), line("b", 100)]);
@@ -87,5 +88,28 @@ it("КБ-06/07: стабильные доли дают исходные G/S/C, �
   ).toThrow();
   expect(() =>
     calculateCashback(source, terms, 20000, { mode: "spend", amountMinor: 1.5, withoutDiscounts: false }),
+  ).toThrow();
+});
+
+it("B1-CB-01/КБ-07: нулевая база не списывает, дробный остаток и VND после скидки не теряются", () => {
+  const source = cart([line("a", 100000)]);
+  source.adjustments = [
+    {
+      kind: "promotion",
+      sourceId: "code",
+      label: "10%",
+      amount: -10000,
+      allocations: [{ variantId: "a", amount: 10000 }],
+    },
+  ];
+  source.totalMinor = 90000;
+  expect(
+    calculateCashback(source, terms, 17050, { mode: "spend", amountMinor: null, withoutDiscounts: false }),
+  ).toMatchObject({ eligibleMinor: 90000, maximumMinor: 17050, spendMinor: 17050, earnMinor: 0 });
+  expect(calculateCashback({ ...source, currency: "VND" }, terms, 99999).maximumMinor).toBe(18000);
+  const free = cart([line("free", 0)]);
+  expect(calculateCashback(free, terms, 35000)).toMatchObject({ eligibleMinor: 0, maximumMinor: 0, earnMinor: 0 });
+  expect(() =>
+    calculateCashback(free, terms, 35000, { mode: "spend", amountMinor: null, withoutDiscounts: false }),
   ).toThrow();
 });

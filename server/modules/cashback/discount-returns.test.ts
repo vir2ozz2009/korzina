@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { expect, it } from "vitest";
 import { cartTotals } from "../../../src/shared/cart-totals";
 import { catalogRequest, catalogStub } from "../catalog/testing";
+import type { OrderRow } from "../checkout/buyer-orders";
 import { openSellerRefund, returnSellerRefund } from "../seller-orders/refunds";
 import { calculateCashback } from "./calculate";
 import { readCashbackAccount } from "./ledger";
@@ -54,7 +55,7 @@ it("B1-CB-01/КБ-21: G900/S180/C720 после скидки; частичные
       );
       const snapshot = cashbackFixture(storage, 1, 90000, 18000, "sku", "RUB", quote.units);
       const original = readCashbackOrder(storage, 1)?.state.original;
-      const row = {
+      const row: OrderRow = {
         number: 1,
         customer,
         status: "completed",
