@@ -1,6 +1,7 @@
 import { Check, MessageCircle, Search, ShoppingBasket } from "lucide-react";
 import { useState } from "react";
 import { AddToCart } from "../../ui/AddToCart";
+import { AnchoredPopover } from "../../ui/AnchoredPopover";
 import { Button } from "../../ui/Button";
 import { FloatingActions } from "../../ui/FloatingActions";
 import { IconButton } from "../../ui/IconButton";
@@ -14,6 +15,7 @@ export function ActionsKit({
   notify: (message: string) => void;
   chooseVariant: () => void;
 }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [quantity, setQuantity] = useState(0);
   const [small, setSmall] = useState(1);
   return (
@@ -76,6 +78,23 @@ export function ActionsKit({
         <AddToCart value={0} max={0} onChange={setQuantity} />
         <Stepper value={small} max={3} onChange={setSmall} />
         <Stepper value={1} max={3} onChange={setSmall} disabled />
+      </KitSection>
+      <KitSection title="Окно у кнопки">
+        <Button onClick={(e) => setAnchor(e.currentTarget)}>Фасовки</Button>
+        {anchor && (
+          <AnchoredPopover anchor={anchor} title="Фасовки" onClose={() => setAnchor(null)}>
+            <div className="b2-variant-rows">
+              <div className="b2-variant-row">
+                <div className="b2-variant-label">
+                  <strong>500 г</strong>
+                  <small>Осталось 3</small>
+                </div>
+                <span>79 000 ₫</span>
+                <AddToCart value={quantity} max={3} onChange={setQuantity} limitReason={null} />
+              </div>
+            </div>
+          </AnchoredPopover>
+        )}
       </KitSection>
       <KitSection title="Плавающие действия">
         <FloatingActions

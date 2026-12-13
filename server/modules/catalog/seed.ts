@@ -5,6 +5,7 @@ import catalog from "../../demo-catalog.json";
 import { settings } from "../../shop/schema";
 import { seedFulfillment } from "../fulfillment/seed";
 import { media } from "../media/schema";
+import { updateDemoContent } from "./demo-content";
 import { brands, catalogState, categories, productPhotos, products, variants } from "./schema";
 import { seedNavigation } from "./seed-navigation";
 
@@ -19,6 +20,7 @@ export function seedCatalog(storage: DurableObjectStorage) {
     seedGallery(storage);
     seedShoppingItem(storage);
     seedVariantNames(storage);
+    updateDemoContent(storage);
     return;
   }
   const db = drizzle(storage);

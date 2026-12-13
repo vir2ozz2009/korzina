@@ -46,6 +46,8 @@ const groupPromo = z.discriminatedUnion("type", [
     id,
     name: z.string(),
     priceMinor: z.number().int(),
+    comparisonMinor: z.number().int().optional(),
+    betterAutomatic: z.boolean().optional(),
     limit: z.number().int().optional(),
     code: z.string().optional(),
     components: z.array(z.object({ variantId: id, name: z.string(), unit: z.string(), quantity: z.number().int() })),

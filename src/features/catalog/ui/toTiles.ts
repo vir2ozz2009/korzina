@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
-import { selectOffer } from "../../../shared/catalog/offer";
+import { packCount, selectOffer } from "../../../shared/catalog/offer";
+import { quantityState } from "../../../shared/catalog/quantity";
 import { ratingNumber } from "../../../shared/rating";
 import type { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
@@ -28,15 +29,17 @@ export function toTiles({
     const offer = selectOffer(product.variants, lines, product.id);
     const manual = product.variants.find((v) => v.id === preferred?.[product.id] && (publicPrice || v.available));
     const variant = manual ?? offer.variant;
-    const value = manual ? (lines.find((line) => line.variantId === manual.id)?.quantity ?? 0) : offer.quantity;
-    const multiple = !manual && offer.multiple;
-    const available = selectOffer(product.variants, [], product.id);
+    const multiple = product.variants.length > 1;
+    const value = multiple
+      ? lines.filter((line) => line.productId === product.id).reduce((n, line) => n + line.quantity, 0)
+      : offer.quantity;
     const groups = product.variants.flatMap((item) => (item.available ? (item.groupPromos ?? []) : []));
     const bundle = groups.find((group) => group.type === "bundle");
     const gift = groups.find((group) => group.type === "gift");
     // Native link previews/open-in-new-tab bypass ShopNavigation's click handler.
     const search = new URLSearchParams(manual ? { variant: manual.id } : undefined);
     if (bootstrap) search.set("shop", bootstrap.slug);
+    const inventory = lines.find((line) => line.variantId === variant.id) ?? variant;
     const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
     return {
       badges: bundle ? ["В наборе"] : [],
@@ -54,9 +57,10 @@ export function toTiles({
       quantityKey: variant.id,
       unknown: !cart.query.data,
       error: cart.mutation.isError && cart.mutation.variables?.line.productId === product.id,
-      variants: available.multiple ? { label: available.unit, open: () => choose(product.id) } : undefined,
+      variants: multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
       from: !manual && offer.from,
-      stock: multiple ? undefined : variant.stock,
+      stock: multiple || inventory.stock === null ? undefined : Math.max(0, inventory.stock - value),
+      quantityReason: !multiple ? quantityState(inventory, value, lines.length).reason : undefined,
       amountMinor: variant.priceMinor,
       oldMinor: variant.oldPriceMinor ?? undefined,
       ...(!publicPrice && favorite.price),
@@ -64,7 +68,9 @@ export function toTiles({
       currency,
       cart: {
         value,
-        max: variant.available ? (variant.stock ?? 999) : 0,
+        max: multiple
+          ? Math.max(1, value, ...product.variants.map((v) => (v.available ? (v.stock ?? 999) : 0)))
+          : quantityState(inventory, value, lines.length).max,
         loading: cart.pendingProducts.has(product.id),
         disabled: !cart.query.data,
         onChooseVariant: multiple ? () => choose(product.id) : undefined,

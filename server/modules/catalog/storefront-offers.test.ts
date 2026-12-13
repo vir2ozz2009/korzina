@@ -1,6 +1,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { catalogProductContract } from "../../../src/shared/contracts/catalog";
 import type { PromoOffer, PromoTerms } from "../../../src/shared/contracts/promo";
 import {
   bundlePageContract,
@@ -11,6 +12,7 @@ import { sellerFixture } from "../../testing/auth";
 import { buy, customer } from "../checkout/testing";
 import { readCart, seller, shop } from "../promo/cart-followup-fixture";
 import { saleSelection } from "./sale";
+import { readProduct } from "./service";
 import { catalogSql, catalogStub } from "./testing";
 
 const get = (path: string) =>
@@ -108,6 +110,31 @@ it("А-32–36: только автоматические доступные н�
   await publish(combo({ kind: "code", code: "SECRET", publicInCart: true, name: "По коду" }));
   const first = bundlePageContract.parse(await (await get("bundles")).json());
   expect(first.items).toHaveLength(1);
+  const product = catalogProductContract.parse(await (await get("products/product-01")).json());
+  const bundles = product.variants.flatMap((v) => v.groupPromos ?? []).filter((p) => p.type === "bundle");
+  expect(bundles.length).toBeGreaterThan(0);
+  expect(
+    bundles.every((b) => b.id === automatic.id && !b.code && b.priceMinor === 22000 && b.comparisonMinor === 25000),
+  ).toBe(true);
+  await runInDurableObject(catalogStub(), (_instance, ctx) => {
+    let count = 0;
+    const storage = new Proxy(ctx.storage, {
+      get(target, key) {
+        if (key !== "sql") return Reflect.get(target, key, target);
+        return new Proxy(target.sql, {
+          get(sql, method) {
+            if (method !== "exec") return Reflect.get(sql, method, sql);
+            return (query: string, ...bindings: SqlStorageValue[]) => {
+              count++;
+              return sql.exec(query, ...bindings);
+            };
+          },
+        });
+      },
+    });
+    readProduct(storage, "product-01", "korzina-demo-lavka", "", true);
+    expect(count).toBeLessThanOrEqual(3);
+  });
   expect(first.items[0]).toMatchObject({ id: automatic.id, priceMinor: 22000, comparisonMinor: 25000, limit: 2 });
   expect(first.items[0].components).toHaveLength(2);
   expect(first.items[0].components[0]).toHaveProperty("image");
@@ -142,6 +169,12 @@ it("А-34: конкурирующая автоматика исключает ф
   );
   const automatic = await publish(combo());
   await publish({ ...base, name: "Выгоднее", discount: { type: "percent", value: 2000 } });
+  const projected = catalogProductContract.parse(await (await get("products/product-01")).json());
+  expect(projected.variants[0].groupPromos?.find((p) => p.id === automatic.id)).toMatchObject({
+    priceMinor: 20000,
+    comparisonMinor: 20000,
+    betterAutomatic: true,
+  });
   const page = bundlePageContract.parse(await (await get("bundles")).json());
   expect(page.items.find((i) => i.id === automatic.id)).toMatchObject({
     priceMinor: 20000,

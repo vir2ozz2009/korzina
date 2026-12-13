@@ -80,6 +80,9 @@ const sales = createRoute({
 const bundles = createRoute({
   getParentRoute: () => rootRoute,
   path: "/bundles",
+  validateSearch: (search: Record<string, unknown>): { offer?: string } => ({
+    offer: typeof search.offer === "string" ? search.offer : undefined,
+  }),
   staticData: { template: "catalog", transition: "push", title: "Наборы" },
   component: lazyRouteComponent(() => import("../features/catalog/ui/BundlesScreen"), "BundlesScreen"),
 });

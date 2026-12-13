@@ -1,0 +1,120 @@
+import { X } from "lucide-react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+
+// Geometry and measured partial row copied from MagicPath 482816967678509056.
+export function AnchoredPopover({
+  anchor,
+  title,
+  children,
+  onClose,
+}: {
+  anchor: HTMLElement | null;
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const [position, setPosition] = useState({ x: 12, y: 80, width: 260, height: 48, ax: 12, ay: 132 });
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const origin = anchor ?? (document.activeElement as HTMLElement);
+    dialog.showModal();
+    const measure = () => {
+      const frameWidth = Math.min(480, window.innerWidth),
+        left = (window.innerWidth - frameWidth) / 2;
+      const top = window.visualViewport?.offsetTop ?? 0;
+      const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
+      const rect = anchor?.getBoundingClientRect();
+      const ax = rect?.left ?? left + frameWidth - 64,
+        ay = rect?.top ?? top + 160;
+      const width = Math.min(336, frameWidth * 0.7);
+      const belowSpace = Math.max(0, bottom - ay - 64),
+        aboveSpace = Math.max(0, ay - top - 12);
+      const heights = Array.from(dialog.querySelector(".b2-variant-rows")?.children ?? []).map(
+        (row) => row.getBoundingClientRect().height,
+      );
+      const total = heights.length ? heights.reduce((n, h) => n + h, 0) + 8 : 48;
+      const preferredHeight = Math.min(total, 5.5 * 48 + 8);
+      const below = belowSpace >= preferredHeight || belowSpace >= aboveSpace;
+      const limit = Math.max(24, Math.min(preferredHeight, below ? belowSpace : aboveSpace));
+      let height = Math.min(total, limit);
+      if (total > limit && heights.length) {
+        let prefix = 0;
+        for (const h of heights) {
+          const candidate = prefix + h / 2 + 8;
+          if (candidate <= limit) height = candidate;
+          else break;
+          prefix += h;
+        }
+      }
+      const next = {
+        x: Math.max(left + 12, Math.min(ax + 44 - width, left + frameWidth - width - 12)),
+        y: below ? ay + 52 : Math.max(top + 8, ay - height - 10),
+        width,
+        height,
+        ax,
+        ay,
+      };
+      setPosition((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    const content = dialog.querySelector(".b2-pop-content");
+    if (content) observer.observe(content);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+      dialog.close();
+      if (origin?.isConnected) origin.focus({ preventScroll: true });
+    };
+  }, [anchor]);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className="b2-popover"
+      style={
+        {
+          left: position.x,
+          top: position.y,
+          width: position.width,
+          "--b2-picker-max-height": `${position.height}px`,
+        } as CSSProperties
+      }
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          close.current();
+        }
+      }}
+      onCancel={(e) => {
+        e.preventDefault();
+        close.current();
+      }}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close.current();
+      }}
+    >
+      <div className="b2-pop-scroll">
+        <div className="b2-pop-content">{children}</div>
+      </div>
+      <button
+        type="button"
+        className="b2-trigger-close"
+        style={{ left: position.ax, top: position.ay }}
+        aria-label="Закрыть выбор фасовки"
+        onClick={onClose}
+      >
+        <X size={22} />
+      </button>
+    </dialog>
+  );
+}

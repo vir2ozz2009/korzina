@@ -96,6 +96,11 @@ export function ProductRowContent({
             <Price {...price} size="title-3" />
           )}
         </div>
+        {editable && quantity >= max && !note && (
+          <p className="text-small text-muted-foreground">
+            {unavailable ? "Нет в наличии" : max >= 999 ? "Не больше 999 шт." : "Больше нет"}
+          </p>
+        )}
         {rating && <div className="relative z-10">{rating}</div>}
         {priceReason && <p className="favorite-muted">{priceReason}</p>}
         {note && <p className="text-small text-status-warning-foreground">{note}</p>}

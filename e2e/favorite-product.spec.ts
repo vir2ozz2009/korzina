@@ -79,11 +79,11 @@ test("13.3 открытая витрина реагирует на первую 
   expect(f.calls.filter((c) => c.path.endsWith("/prices"))).toHaveLength(0);
   f.setPublished(true);
   await page.evaluate(() => window.dispatchEvent(new Event("korzina:pricing")));
-  await expect(page.getByRole("button", { name: "Выбрать любимым" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Выбрать", exact: true })).toBeVisible();
   await expect.poll(() => f.calls.filter((c) => c.path.endsWith("/prices")).length).toBeGreaterThan(0);
   f.setPublished(false);
   await page.evaluate(() => window.dispatchEvent(new Event("korzina:pricing")));
-  await expect(page.getByRole("button", { name: "Выбрать любимым" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Выбрать", exact: true })).toHaveCount(0);
   f.setSelected("granola");
   f.setPublished(true);
   await page.evaluate(() => window.dispatchEvent(new Event("korzina:pricing")));
@@ -94,6 +94,6 @@ test("13.3 открытая витрина реагирует на первую 
   await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
   const reads = f.calls.filter((c) => c.path.endsWith("/prices")).length;
   await page.goto("/p/granola?shop=test2");
-  await expect(page.getByRole("button", { name: "Выбрать любимым" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Выбрать", exact: true })).toBeVisible();
   expect(f.calls.filter((c) => c.path.endsWith("/prices"))).toHaveLength(reads);
 });
