@@ -47,6 +47,9 @@ export function CartPromotion({
   const { promo } = cart;
   const count = disabled ? 0 : (promo?.codes?.applicableCount ?? 0);
   const applied = promo?.reason === "applied";
+  useEffect(() => {
+    setInput(applied ? "" : (promo?.code ?? ""));
+  }, [applied, promo?.code]);
   const previouslyApplied = useRef(applied);
   useEffect(() => {
     if (previouslyApplied.current !== applied) {
@@ -168,6 +171,7 @@ export function CartPromotion({
               setError("");
             }}
             open={() => openOffers()}
+            remove={promo?.code ? () => void submit("remove") : undefined}
             apply={() => void submit(promo?.code && promo.code !== input.trim().toUpperCase() ? "compare" : "apply")}
           />
         )}
