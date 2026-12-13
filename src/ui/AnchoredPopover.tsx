@@ -109,9 +109,6 @@ export function AnchoredPopover({
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close.current();
       }}
     >
-      <div className="b2-pop-scroll">
-        <div className="b2-pop-content">{children}</div>
-      </div>
       <button
         ref={closeButton}
         type="button"
@@ -122,6 +119,9 @@ export function AnchoredPopover({
       >
         <X size={22} />
       </button>
+      <div className="b2-pop-scroll">
+        <div className="b2-pop-content">{children}</div>
+      </div>
     </dialog>
   );
 }
