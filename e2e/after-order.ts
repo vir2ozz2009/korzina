@@ -46,6 +46,8 @@ export async function verifyFavoriteCart(page: Page) {
   await addFavorite.click();
   await expect(removeFavorite).toBeVisible();
   await page.locator("header").getByRole("button", { name: "Профиль", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile(?:\?|$)/u);
+  await expect(page.getByRole("heading", { name: "Профиль", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Избранное", exact: true }).click();
   await expect(page).toHaveURL(/\/favorites(?:\?|$)/);
   await expect(removeFavorite).toBeVisible();

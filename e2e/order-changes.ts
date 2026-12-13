@@ -6,6 +6,7 @@ import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { formatReceivingTime } from "../src/shared/datetime";
 import { formatMinor } from "../src/shared/money";
 import { checkMoneyRefund, checkMoneyTopUp, checkUnpaidCancellation } from "./order-money";
+import { checkProfileInbox } from "./r5-inbox";
 import { placePickup } from "./seller-orders";
 
 export async function checkOrderChanges(browser: Browser, baseURL: string) {
@@ -148,7 +149,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     await storefront.screenshot({ path: "test-results/block10-buyer-time-390.png", animations: "disabled" });
     await storefront.getByRole("button", { name: "Принять", exact: true }).click();
     await expect.poll(async () => (await status()).time).toEqual(nextTime);
-    await storefront.getByRole("button", { name: "Сообщения", exact: true }).click();
+    await checkProfileInbox(storefront, seller.request, order.number);
     await cabinet.getByRole("button", { name: "Чат по заказу", exact: true }).click();
     await expect(cabinet.getByText(/^Получен ответ по замене/)).toBeVisible();
     const field = cabinet.getByRole("textbox", { name: "Сообщение" });

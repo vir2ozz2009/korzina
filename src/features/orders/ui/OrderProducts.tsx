@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import { orderLineKey } from "../../../shared/contracts/order-changes";
+import { favoriteLine } from "../../../shared/favorite-line";
 import { formatMinor } from "../../../shared/money";
 import { buyerOrderSearch } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
@@ -42,21 +43,33 @@ export function OrderProducts({ order }: { order: BuyerOrder }) {
           </button>
         )}
       </div>
-      {visible.map((line) => (
-        <div className="product-line" key={orderLineKey(line)}>
-          <span className="photo-box size-12">
-            <ProductImage image={line.image} alt="" sizes="48px" className="size-full" />
-          </span>
-          <div className="grow product-name">
-            {line.name}
-            {line.unit && line.unit !== "1 шт." && !line.name.includes(line.unit) ? `, ${line.unit}` : ""}
-            {line.quantity > 1 && ` × ${line.quantity}`}
-            {changed.has(orderLineKey(line)) && <small>Предложена замена</small>}
-            {order.stage === "completed" && <OrderReview number={order.number} line={line} />}
+      {visible.map((line) => {
+        const favorite = favoriteLine(line, order.adjustments, order.currency);
+        return (
+          <div className="product-line" key={orderLineKey(line)}>
+            <span className="photo-box size-12">
+              <ProductImage image={line.image} alt="" sizes="48px" className="size-full" />
+            </span>
+            <div className="grow product-name">
+              {line.name}
+              {line.unit && line.unit !== "1 шт." && !line.name.includes(line.unit) ? `, ${line.unit}` : ""}
+              {line.quantity > 1 && ` × ${line.quantity}`}
+              {changed.has(orderLineKey(line)) ? (
+                <small>Предложена замена</small>
+              ) : (
+                favorite && <small className="muted">{favorite.priceReason}</small>
+              )}
+              {order.stage === "completed" && <OrderReview number={order.number} line={line} />}
+            </div>
+            <span className="product-price">
+              <strong className="block">{formatMinor(line.totalMinor, order.currency)}</strong>
+              {favorite?.oldMinor && (
+                <del className="muted block">{formatMinor(favorite.oldMinor, order.currency)}</del>
+              )}
+            </span>
           </div>
-          <strong className="product-price">{formatMinor(line.totalMinor, order.currency)}</strong>
-        </div>
-      ))}
+        );
+      })}
       {removed.map((line) => (
         <div className="product-line removed-product" key={line.id}>
           <span className="photo-box size-12">

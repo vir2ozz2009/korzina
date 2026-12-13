@@ -43,7 +43,7 @@ async function checkBuyerMiniApp(page: Page) {
     route.fulfill({ json: { name: "Покупатель Mini App", telegramLinked: true, platformAdmin: false } }),
   );
   await page.goto("/profile?shop=test2");
-  await expect(page.getByRole("heading", { name: "Покупатель Mini App" })).toBeVisible();
+  await expect(page.locator(".profile-identity strong", { hasText: "Покупатель Mini App" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -82,7 +82,8 @@ async function checkEmbeddedBuyerChat(page: Page, baseURL: string | undefined) {
     return route.fulfill({ json: { entries: [], writable: true } });
   });
   const storefront = await openTelegramFrame(page, baseURL, "/orders/9/chat?shop=test2");
-  await expect(storefront.getByRole("button", { name: "Открыть заказ №9", exact: true })).toBeVisible();
+  await expect(storefront.locator(".header-copy").getByRole("button")).toBeVisible();
+  await expect(storefront.locator(".header-copy")).toContainText("Заказ №9");
   await expect(storefront.getByRole("textbox", { name: "Сообщение" })).toBeVisible();
   await page.locator("iframe").screenshot({ path: "test-results/telegram-embedded-buyer-chat-390.png" });
 }

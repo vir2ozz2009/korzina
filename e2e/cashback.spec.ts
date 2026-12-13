@@ -52,26 +52,26 @@ test("13.2 profile history paginates and returns from the buyer's order to the s
   await cashbackFixture(page);
   await page.goto("/profile?shop=test2");
   await page.getByRole("button", { name: /Кэшбэк/u }).click();
-  await expect(page.getByText("В заказах зарезервировано", { exact: true })).toBeVisible();
-  await expect(page.getByText("Кэшбэк не сгорает и действует только в этом магазине.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Начислено за заказ/u })).toHaveCount(10);
+  await expect(page.getByText(/^В заказах зарезервировано 100/u)).toBeVisible();
+  await expect(page.getByText("Начислим 5% после получения и полной оплаты.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Заказ №.*Начислено/u })).toHaveCount(10);
   await page.getByRole("button", { name: "Показать ещё" }).click();
-  await expect(page.getByRole("button", { name: /Начислено за заказ/u })).toHaveCount(12);
+  await expect(page.getByRole("button", { name: /^Заказ №.*Начислено/u })).toHaveCount(12);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: ".artifacts/cashback-buyer/history-390.png", animations: "disabled" });
   await page
-    .getByRole("button", { name: /Начислено за заказ/u })
+    .getByRole("button", { name: /^Заказ №.*Начислено/u })
     .last()
     .scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await page
-    .getByRole("button", { name: /Начислено за заказ/u })
+    .getByRole("button", { name: /^Заказ №.*Начислено/u })
     .last()
     .click();
   await expect(page.getByRole("heading", { name: /Заказ №/u })).toBeVisible();
   await expect(page.getByRole("region", { name: "Кэшбэк заказа" }).getByText(/Кэшбэк начислен 75/u)).toBeVisible();
   await page.screenshot({ path: ".artifacts/cashback-buyer/order-390.png", animations: "disabled", fullPage: true });
   await page.getByRole("button", { name: "Назад", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Начислено за заказ/u })).toHaveCount(12);
+  await expect(page.getByRole("button", { name: /^Заказ №.*Начислено/u })).toHaveCount(12);
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(20);
 });

@@ -62,7 +62,7 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   const rail = page.getByRole("region", { name: "Активные заказы" });
   expect(
     await rail.locator("article").evaluateAll((items) => items.map((item) => item.getAttribute("data-rail-item"))),
-  ).toEqual(["29", "28", "30", "31"]);
+  ).toEqual(["30", "29", "28", "31"]);
   await expect(rail.getByRole("button", { name: "Изменить заказ" })).toHaveCount(0);
   for (const width of [360, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
@@ -80,22 +80,22 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   await expect(page.getByRole("region", { name: "Регулярный заказ" })).toBeFocused();
   await page.goBack();
   await expect(quick.getByRole("button", { name: "Регулярный заказ", exact: true })).toBeFocused();
-  await rail.getByRole("button", { name: /Доплатите.*Заказ №29/u }).click();
+  await rail.getByRole("button", { name: /Магазин предлагает замену.*Заказ №29/u }).click();
   await expect(page).toHaveURL(/\/orders\/29/u);
   await page.goBack();
   const thirty = rail.locator('[data-rail-item="30"] button');
   await thirty.focus();
   await thirty.click();
-  await expect(page).toHaveURL(/\/orders\/30\/changes/u);
+  await expect(page).toHaveURL(/\/orders\/30\?[^#]*focus=composition/u);
   orders = [{ ...plain, number: 30, debtMinor: 500, currency: "VND" }, orders[2], orders[3], plain];
   await page.clock.fastForward(31_000);
   await page.goBack();
-  await expect(rail.locator("article").first()).toHaveAttribute("data-rail-item", "30");
+  await expect(rail.locator("article").first()).toHaveAttribute("data-rail-item", "29");
   await expect(rail.locator('[data-rail-item="30"] button')).toBeFocused();
   await quick.getByRole("button", { name: "Повторить заказ", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Повторить заказ", exact: true })).toBeVisible();
   await expect(page.getByText("Нет товаров, которые можно добавить")).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Назад", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Закрыть", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
   await expect(quick).toBeVisible();

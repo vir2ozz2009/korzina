@@ -1,14 +1,12 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ChevronRight, MapPin, MessageCircle, Store } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
 import { formatShopTimestamp, shopDateTime } from "../../../shared/datetime";
 import { errorKind, HttpError } from "../../../shared/http-error";
-import { formatMinor } from "../../../shared/money";
 import { buyerOrderSearch, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
 import { IconButton } from "../../../ui/IconButton";
 import { LoginRequired } from "../../contact";
@@ -17,9 +15,11 @@ import { useChatUnread } from "../../order-chat";
 import { useBuyerOrder } from "../api";
 import { OrderPayment, savedCompositionSheet } from "./OrderPayment";
 import { OrderProducts } from "./OrderProducts";
+import { OrderReceiving } from "./OrderReceiving";
 import { OrderReplacement } from "./OrderReplacement";
 import { OrderSheets } from "./OrderSheets";
 import { OrderStatus } from "./OrderStatus";
+import { OrderSummary } from "./OrderSummary";
 import { useOrderNotifications } from "./useOrderNotifications";
 import { WatchOrder } from "./WatchOrder";
 
@@ -122,14 +122,6 @@ export function OrderScreen() {
       void navigate({ to: "/orders/$number/edit", params: { number: raw }, search: buyerOrderSearch });
     else setSheet("repeat");
   };
-  const address =
-    order?.receiving.mode === "delivery"
-      ? [order.receiving.address, order.receiving.apartment && `кв. ${order.receiving.apartment}`]
-          .filter(Boolean)
-          .join(", ")
-      : order?.fulfillment.mode === "pickup"
-        ? order.fulfillment.pickup.address
-        : "";
   return (
     <Screen
       template="order"
@@ -174,30 +166,10 @@ export function OrderScreen() {
             compositionPending={pending}
             initialOpen={notificationAction === "time"}
             compact
-            receiving={
-              <>
-                <div className="receiving-row">
-                  {order.receiving.mode === "pickup" ? <Store size={22} /> : <MapPin size={22} />}
-                  <span>
-                    {order.receiving.mode === "pickup" ? "Самовывоз" : "Доставка"}
-                    {address && ` · ${address}`}
-                  </span>
-                </div>
-                {order.fulfillment.mode === "delivery" && order.fulfillment.payee === "courier" && (
-                  <p className="courier-payment">Оплата курьеру</p>
-                )}
-              </>
-            }
+            receiving={<OrderReceiving order={order} />}
           />
           <OrderProducts order={order} />
-          <Card className="r5-card order-summary">
-            <strong>Итого {formatMinor(order.totalMinor, order.currency)}</strong>
-            <span>
-              {order.totalMinor === 0
-                ? "Оплата не требуется"
-                : `${order.paymentOption?.name ?? (order.payment === "cash" ? "Наличными" : "Перевод")} · ${order.paymentStatus === "confirmed" && !order.debtMinor ? "оплачено" : "к оплате"}`}
-            </span>
-          </Card>
+          <OrderSummary order={order} />
           <button type="button" className="contact-row r5-card" onClick={() => setSheet("contacts")}>
             <MessageCircle size={22} />
             <span className="grow">Связаться с магазином</span>

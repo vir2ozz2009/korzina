@@ -110,8 +110,8 @@ test("B10: товар, доставка и заказ наличными", async
   await checkChangedReceivingTime(page);
   // Renew before the reload: its receiving/cart refresh can already reach 120.
   // Keep the existing single wait, rate limit and every purchase assertion.
-  if (host === "demo.korzina.app" && rateWindowEnds !== undefined)
-    await delay(Math.max(0, rateWindowEnds - Date.now()));
+  // R5 opens profile/orders after checkout; keep the existing auth window clear for that path in every environment.
+  if (rateWindowEnds !== undefined) await delay(Math.max(0, rateWindowEnds - Date.now()));
   await page.reload();
   await chooseTime();
   await expect(page.getByRole("heading", { name: "Телефон", exact: true })).toBeVisible();
@@ -162,7 +162,7 @@ test("B10: товар, доставка и заказ наличными", async
     await test.step("O5b · доплата на проверке и частичный возврат в сборке preview", () =>
       captureBuyerMoneyPreview(page, order.number));
   }
-  await page.getByRole("button", { name: "К покупкам" }).click();
+  await page.goto("/?shop=test2");
   await expect(page).toHaveURL(/\/\?shop=test2$/);
   await verifyOrderCancellation(page, order.number);
   await verifyFavoriteCart(page);

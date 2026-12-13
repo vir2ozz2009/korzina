@@ -27,7 +27,8 @@ test("13.1: buyer sees personal offers in profile", async ({ page }) => {
     route.fulfill({ json: { revision: 0, currency: "VND", lines: [], count: 0, totalMinor: 0, adjustments: [] } }),
   );
   await page.goto("/profile/offers?shop=test2");
-  await expect(page.getByText("Один раз · 10%")).toBeVisible();
+  await expect(page.getByText("−10% на продукты", { exact: true })).toBeVisible();
+  await expect(page.getByText("На следующий заказ", { exact: true })).toBeVisible();
   await expect(page.getByText("Применится автоматически")).toBeVisible();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });

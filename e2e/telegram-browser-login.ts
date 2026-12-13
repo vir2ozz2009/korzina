@@ -102,7 +102,10 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
     await signalReturn(returned);
 
     const name = seller ? "Магазин BL-3" : "Покупатель BL-3";
-    const signedInHeading = (tab: Page) => tab.locator("#screen-content").getByRole("heading", { level: 2, name });
+    const signedInHeading = (tab: Page) =>
+      seller
+        ? tab.locator("#screen-content").getByRole("heading", { level: 2, name })
+        : tab.locator(".profile-identity strong").filter({ hasText: name });
     const toast = (tab: Page) => tab.getByRole("status").filter({ hasText: "Вы вошли через Telegram" });
     await expect(signedInHeading(returned)).toBeVisible({ timeout: 12_000 });
     await expect(toast(returned)).toBeVisible();

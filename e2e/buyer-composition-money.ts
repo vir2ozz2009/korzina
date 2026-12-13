@@ -53,7 +53,7 @@ export async function checkBuyerCompositionMoney(browser: Browser, baseURL: stri
     await step({ action: "recordPayment", method: "transfer", amountMinor: original.totalMinor });
     const page = await buyer.newPage();
     await page.goto(`/orders/${number}?shop=test2`);
-    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
     for (const width of [360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -68,8 +68,10 @@ export async function checkBuyerCompositionMoney(browser: Browser, baseURL: stri
     await expect(topUp).toBeVisible();
     await expect(topUp.getByRole("button", { name: "Прикрепить чек", exact: true })).toBeVisible();
     await topUp.getByRole("button", { name: "К заказу", exact: true }).click();
-    await expect(page.getByText(`К доплате ${formatMinor(unit, original.currency)}`, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: `К оплате ${formatMinor(unit, original.currency)}`, exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
     await page.getByRole("button", { name: "Уменьшить количество", exact: true }).click();
     await page.getByRole("button", { name: "Уменьшить количество", exact: true }).click();
     await page

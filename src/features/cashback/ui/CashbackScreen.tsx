@@ -71,7 +71,12 @@ export function CashbackScreen() {
                 <>
                   <p>Начислим {fromBasisPoints(data.program.published.rateBps)}% после получения и полной оплаты.</p>
                   <p>Оплатить кэшбэком до {fromBasisPoints(data.program.published.limitBps)}% товаров.</p>
-                  <p>При списании начисления нет.</p>
+                  <p>
+                    {data.account.reservedMinor > 0
+                      ? `В заказах зарезервировано ${formatMinor(data.account.reservedMinor, data.account.currency)} · `
+                      : ""}
+                    При списании начисления нет.
+                  </p>
                 </>
               )}
             </Card>

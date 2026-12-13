@@ -27,6 +27,7 @@ export async function stubDeliveryRegular(page: Page) {
 export async function checkDeliveryOrders(page: Page, store: string) {
   await page.goto("about:blank");
   await page.unrouteAll({ behavior: "wait" });
+  await page.route(/\/api\/orders\/chat\/\d+\/unread(?:\?|$)/u, (route) => route.fulfill({ json: { count: 0 } }));
   await page.routeWebSocket(/\/api\/seller\/orders\/live(?:\?|$)/, () => {});
   const shop = {
     id: "fixture",
@@ -201,8 +202,11 @@ export async function checkDeliveryOrders(page: Page, store: string) {
     });
   });
   await page.goto(`/orders/41?shop=${store}`);
-  await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
-  await page.locator(".r1-totals").getByText("Бесплатно", { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.locator(".receiving").getByText(/Доставка.*бесплатн/iu)).toBeVisible();
+  await page
+    .locator(".receiving")
+    .getByText(/Доставка.*бесплатн/iu)
+    .scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path: "test-results/a6/buyer-late-reserved-390.png" });
   await page.goto(`/seller/orders/41?store=${store}`);
   await expect(page.getByText("Доставка будет бесплатной по промокоду", { exact: false })).toBeVisible();
@@ -216,9 +220,12 @@ export async function checkDeliveryOrders(page: Page, store: string) {
   await page.getByText(/К доплате за доставку 0 ₽/).scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path: "test-results/a6/seller-late-assigned-390.png" });
   await page.goto(`/orders/41?shop=${store}`);
-  await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
+  await expect(page.locator(".receiving").getByText(/Доставка.*бесплатн/iu)).toBeVisible();
   await expect(page.getByRole("button", { name: /Доплат/ })).toHaveCount(0);
-  await page.locator(".r1-totals").getByText("Бесплатно", { exact: true }).scrollIntoViewIfNeeded();
+  await page
+    .locator(".receiving")
+    .getByText(/Доставка.*бесплатн/iu)
+    .scrollIntoViewIfNeeded();
   await checkDeliveryLayout(page, "buyer-late-assigned-390");
   await page.goto(`/seller/receiving?store=${store}`);
   const entry = page.getByRole("button", { name: /Бесплатная доставка от суммы/ });

@@ -174,6 +174,7 @@ export async function cashbackFixture(page: Page) {
         },
       });
     if (/^\/api\/orders\/\d+$/u.test(path)) return route.fulfill({ json: order(Number(path.split("/").at(-1))) });
+    if (path === "/api/cashback/pending") return route.fulfill({ json: { items: [], cursor: null } });
     if (path === "/api/orders/active") return route.fulfill({ json: { rev: "1", data: { orders: [], count: 0 } } });
     if (path === "/api/favorites") return route.fulfill({ json: { ids: [], revision: 0 } });
     if (path === "/api/cart/promotions" || path === "/api/cart/personal-offers") return route.fulfill({ json: [] });
