@@ -37,7 +37,7 @@ export function ActiveOrders() {
   const orders =
     enabled && !access
       ? [...(query.data?.data.orders ?? [])].sort((a, b) => {
-          const priority = (o: typeof a) => (o.debtMinor ? 0 : o.changeId ? 1 : 2);
+          const priority = (o: typeof a) => (o.changeId ? 0 : o.debtMinor ? 1 : 2);
           return priority(a) - priority(b);
         })
       : [];
@@ -54,7 +54,7 @@ export function ActiveOrders() {
             <article
               key={o.number}
               data-rail-item={o.number}
-              className={`q145-order ${o.debtMinor ? "q145-order-debt" : o.changeId ? "q145-order-change" : ""}`}
+              className={`q145-order ${o.changeId ? "q145-order-change" : o.debtMinor ? "q145-order-debt" : ""}`}
             >
               <button
                 type="button"
@@ -62,20 +62,23 @@ export function ActiveOrders() {
                 onClick={() => {
                   beforeOpen(String(o.number));
                   void navigate({
-                    to: !o.debtMinor && o.changeId ? "/orders/$number/changes" : "/orders/$number",
+                    to: "/orders/$number",
                     params: { number: String(o.number) },
-                    search: buyerOrderSearch,
+                    search: (previous) => ({
+                      ...buyerOrderSearch(previous),
+                      focus: o.changeId ? "composition" : undefined,
+                    }),
                   });
                 }}
-                aria-label={`${o.debtMinor ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)}` : o.changeId ? "Магазин предлагает замену" : buyerStageLabel(o.stage, o.method)}. Заказ №${o.number}`}
+                aria-label={`${o.changeId ? "Магазин предлагает замену" : o.debtMinor ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)}` : buyerStageLabel(o.stage, o.method)}. Заказ №${o.number}`}
               >
                 {!o.debtMinor && !o.changeId && <Package size={20} strokeWidth={1.8} aria-hidden />}
                 <span>
                   <strong>
-                    {o.debtMinor
-                      ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)} ›`
-                      : o.changeId
-                        ? "Магазин предлагает замену ›"
+                    {o.changeId
+                      ? "Магазин предлагает замену ›"
+                      : o.debtMinor
+                        ? `Доплатите ${formatMinor(o.debtMinor, o.currency!)} ›`
                         : `Заказ №${o.number} · ${buyerStageLabel(o.stage, o.method)}`}
                   </strong>
                   <span>

@@ -23,23 +23,37 @@ export function FriendRows({
   openOrder?: (number: number) => void;
 }) {
   return (
-    <Card>
+    <Card className={openCustomer ? undefined : "r5-card friends-history"}>
       <h2 className="text-title-3">{openCustomer ? "Приглашения" : "Ваши друзья"}</h2>
       {items.map((f) => (
-        <div className="grid gap-1.25 border-t border-border py-3 first-of-type:border-0 first-of-type:pt-0" key={f.id}>
+        <div
+          className={
+            openCustomer
+              ? "grid gap-1.25 border-t border-border py-3 first-of-type:border-0 first-of-type:pt-0"
+              : "friend-row"
+          }
+          key={f.id}
+        >
           <div className="flex min-w-0 items-center justify-between gap-3">
-            <span className="text-label">{f.name}</span>
+            <strong className={openCustomer ? "text-label" : undefined}>{f.name}</strong>
             <StatusPill
               tone={
-                f.status === "Награда получена" ? "success" : f.status === "Друг оформил заказ" ? "warning" : "neutral"
+                f.status === "Награда получена"
+                  ? openCustomer
+                    ? "success"
+                    : "neutral"
+                  : f.status === "Друг оформил заказ"
+                    ? "warning"
+                    : "neutral"
               }
             >
               {f.status}
             </StatusPill>
           </div>
-          {f.rewardMinor !== reward && (
+          {(!openCustomer || f.rewardMinor !== reward) && (
             <p className="text-caption leading-4.5 font-normal text-muted-foreground">
-              Обещанная награда — {formatMinor(f.rewardMinor, currency)}
+              {f.rewardMinor !== reward ? "Обещанная награда — " : "Награда — "}
+              {formatMinor(f.rewardMinor, currency)}
             </p>
           )}
           {("recipientId" in f || "order" in f) && (

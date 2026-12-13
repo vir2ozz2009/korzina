@@ -34,9 +34,13 @@ async function choose(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: "Выбрать товар" }).click();
   const search = page.getByRole("searchbox");
   await search.fill("гранола");
-  await page.getByRole("button", { name: /Гранола с орехами.*пример цены/u }).click();
+  await page
+    .locator(".r5-card")
+    .filter({ hasText: "Гранола с орехами" })
+    .getByRole("button", { name: "Выбрать", exact: true })
+    .click();
   await page.getByRole("radio", { name: /600 г/u }).check();
-  await expect(page.getByText("По текущим ценам · 600 г")).toBeVisible();
+  await expect(page.getByText("Пример для фасовки 600 г")).toBeVisible();
   await page.getByRole("button", { name: "Подтвердить выбор", exact: true }).click();
 }
 test("13.3 выбор из корзины, фасовка примера и возврат в профиль после перезагрузки", async ({ page }) => {
@@ -49,9 +53,9 @@ test("13.3 выбор из корзины, фасовка примера и во
   ]);
   expect(f.calls.filter((c) => c.path === "/api/cart" && c.body)).toHaveLength(0);
   await page.goto("/profile?shop=test2");
-  await page.getByRole("button", { name: "Любимый товар", exact: true }).click();
+  await page.getByRole("button", { name: /^Любимый товар/u }).click();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Гранола с орехами" })).toBeVisible();
+  await expect(page.getByText("Гранола с орехами", { exact: true })).toBeVisible();
 });
 test("13.3 неизвестный исход переживает reload и сначала проверяется по исходному ключу", async ({ page }) => {
   const f = await setup(page);
@@ -62,7 +66,7 @@ test("13.3 неизвестный исход переживает reload и сн
     await route.abort("failed");
   });
   await choose(page);
-  await expect(page.getByRole("dialog", { name: "Результат не подтверждён" })).toBeVisible();
+  await expect(page.getByText("Не удалось подтвердить результат. Проверьте сохранённый выбор.")).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Проверить", exact: true }).click();
   await expect(page).toHaveURL(/\/cart\?/u);

@@ -4,6 +4,7 @@ import { ApiError } from "../../../src/shared/errors";
 import type { Seller } from "../../auth/roles";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { chatClosedAtSql, compositionPendingSql } from "./read-state";
 
 export type ChatActor = { side: ChangeSide; id: string; payments?: boolean };
 export type ChatOrder = {
@@ -14,11 +15,15 @@ export type ChatOrder = {
   telegram: number;
   compositionId: string | null;
   timeChangeId: string | null;
+  timeChangeBy: string | null;
   debt: number | null;
   refund: number | null;
   currency: string;
+  closesAt: number | null;
+  image: string | null;
+  name: string | null;
 };
-const writeWindow = 7 * 86_400_000;
+
 type Shop = ShopEnv["Bindings"];
 
 export async function chatBuyer(env: Shop, request: Request): Promise<ChatActor> {
@@ -45,20 +50,19 @@ export function chatOrder(
 ): ChatOrder {
   const row = storage.sql
     .exec<ChatOrder>(
-      `SELECT number,customer,status,json_extract(snapshot,'$.telegramLinked') AS telegram,
-      CASE WHEN json_extract(fulfillment_state,'$.composition.expiresAt') IS NOT NULL
-        AND status IN ('placed','accepted','ready') THEN json_extract(fulfillment_state,'$.composition.id') END AS compositionId,
-      CASE WHEN json_extract(fulfillment_state,'$.timeChange.status')='pending'
-        AND status IN ('placed','accepted','ready') THEN json_extract(fulfillment_state,'$.timeChange.id') END AS timeChangeId,
-      json_extract(fulfillment_state,'$.debtMinor') AS debt,json_extract(fulfillment_state,'$.refundMinor') AS refund,
-      json_extract(snapshot,'$.currency') AS currency,
-      CASE WHEN status NOT IN ('completed','cancelled') THEN 1 ELSE
-        COALESCE((SELECT created_at FROM buyer_order_events e WHERE e.order_number=orders.number
-          AND (e.event IN ('order.complete','order.markPickedUp','order.cancel','order.cancelled')
-            OR (e.event IN ('composition.expired','composition.answered') AND json_extract(e.details,'$.stage')='cancelled'))
-          ORDER BY id DESC LIMIT 1),created_at)>? END AS writable
-     FROM orders WHERE number=? AND (?='seller' OR customer=?)`,
-      now - writeWindow,
+      `SELECT o.number,o.customer,o.status,json_extract(o.snapshot,'$.telegramLinked') AS telegram,
+      CASE WHEN ${compositionPendingSql} THEN json_extract(o.fulfillment_state,'$.composition.id') END AS compositionId,
+      CASE WHEN json_extract(o.fulfillment_state,'$.timeChange.status')='pending'
+        AND o.status IN ('placed','accepted','ready') THEN json_extract(o.fulfillment_state,'$.timeChange.id') END AS timeChangeId,
+      json_extract(o.fulfillment_state,'$.timeChange.by') AS timeChangeBy,
+      json_extract(o.fulfillment_state,'$.debtMinor') AS debt,json_extract(o.fulfillment_state,'$.refundMinor') AS refund,
+      json_extract(o.snapshot,'$.currency') AS currency,json_extract(o.snapshot,'$.lines[0].image') AS image,
+      json_extract(o.snapshot,'$.customerName') AS name,${chatClosedAtSql} AS closesAt,
+      (${chatClosedAtSql} IS NULL OR ${chatClosedAtSql}>?) AS writable
+     FROM orders o LEFT JOIN order_chat c ON c.order_number=o.number
+     WHERE o.number=? AND (?='seller' OR o.customer=?)`,
+      now,
+      now,
       number,
       actor.side,
       actor.id,

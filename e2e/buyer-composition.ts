@@ -45,8 +45,8 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
       page.goto(`/orders/${number}?shop=test2`),
       cabinet.goto(`/seller/orders/${number}?store=test2&shop=test2`),
     ]);
-    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Сохранить изменения", exact: true })).toBeDisabled();
     await expect(page.getByText("Чтобы убрать всё, отмените заказ", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     const unit = original.lines[0].priceMinor;
@@ -54,7 +54,7 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
       page.getByRole("button", { name: `Сохранить · доплатить ${formatMinor(unit, original.currency)}`, exact: true }),
     ).toBeEnabled();
     await page.getByRole("button", { name: "Уменьшить количество", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Сохранить изменения", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Добавить товары", exact: true }).click();
     await page.evaluate(() => window.history.back());
     await expect(page.getByRole("heading", { name: "Изменить заказ", exact: true })).toBeVisible();
@@ -99,10 +99,10 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
     await page.goto(`/checkout/done?shop=test2&order=${number}`);
     await expect(page.getByRole("button", { name: "Изменить заказ", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Открыть заказ", exact: true }).click();
-    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await page.reload();
-    await expect(page.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Сохранить изменения", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Уйти без сохранения?", exact: true })).toBeVisible();
@@ -114,7 +114,7 @@ export async function checkBuyerComposition(browser: Browser, baseURL: string) {
     await expect(active.getByRole("button", { name: "Изменить заказ", exact: true })).toHaveCount(0);
     await active.getByRole("button", { name: new RegExp(`Заказ №${number}$`, "u") }).click();
     await expect(page).toHaveURL(new RegExp(`/orders/${number}\\?`));
-    await page.getByRole("button", { name: "Изменить заказ", exact: true }).click();
+    await page.getByRole("button", { name: "Изменить", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Изменить заказ", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await step({ action: "setAllPacked", packed: true });

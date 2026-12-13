@@ -66,10 +66,10 @@ export async function checkRegularOrders(page: Page) {
   await expect(repeat).toBeVisible();
   await expect(page).toHaveURL((url) => url.searchParams.has("repeat"));
   const oldLine = order.lines[0];
-  await expect(repeat.getByText(oldLine.name, { exact: true })).toBeVisible();
+  await expect(repeat.locator(".product-line", { hasText: oldLine.name })).toBeVisible();
   await expect(repeat.getByText(before.lines[0].name, { exact: true })).toHaveCount(0);
   expect(await (await page.request.get("/api/cart?shop=test2")).json()).toEqual(before);
-  await repeat.getByRole("button", { name: "Назад", exact: true }).click();
+  await repeat.getByRole("button", { name: "Закрыть", exact: true }).click();
   await expect(repeat).toHaveCount(0);
   await page.reload();
   await expect(repeat).toBeVisible();
@@ -90,11 +90,13 @@ export async function checkRegularOrders(page: Page) {
   await page.goto(`/orders/${order.number}?shop=test2`);
   await expect(page.getByRole("heading", { name: `Заказ №${order.number}` })).toBeVisible();
   await expect(repeat).toHaveCount(0);
-  await page.getByRole("button", { name: "Повторить заказ", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Повторить заказ", exact: true })).toHaveCount(0);
+  await page.goto(`/orders/${order.number}?shop=test2&repeat=1`);
   await expect(repeat).toBeVisible();
-  await repeat.getByRole("button", { name: "Назад", exact: true }).click();
+  await repeat.getByRole("button", { name: "Закрыть", exact: true }).click();
 
   await page.goto("/profile?shop=test2");
+  await page.getByRole("button", { name: /^Регулярный заказ/u }).click();
   await expect(page.getByText("Регулярный заказ · каждые 14 дней", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Изменить", exact: true }).click();
   await page.getByRole("radio", { name: "30 дней", exact: true }).check();

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { formatBuyerReceivingTime, formatChatDate, formatOfferPeriod } from "./datetime";
 
 const vn = "Asia/Ho_Chi_Minh";
@@ -17,4 +17,15 @@ it("shows inclusive calendar dates without erasing a non-midnight end or a futur
   expect(formatOfferPeriod("2026-12-11", undefined, vn, now)).toBe("С 11 декабря · Без срока");
   expect(formatOfferPeriod("2026-12-30", "2027-01-03", vn, now)).toBe("С 30 декабря 2026 по 3 января 2027");
   expect(formatBuyerReceivingTime({ date: "2026-12-11", slotId: "12:00-14:00" })).toBe("11 декабря · 12:00–14:00");
+});
+
+it("Р5: относительный день получения берётся по календарю магазина", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(now);
+  try {
+    expect(formatBuyerReceivingTime({ date: "2026-12-11", slotId: "12:00-14:00" }, vn)).toBe("Сегодня, 12:00–14:00");
+    expect(formatBuyerReceivingTime({ date: "2026-12-12" }, vn)).toBe("Завтра");
+  } finally {
+    vi.useRealTimers();
+  }
 });

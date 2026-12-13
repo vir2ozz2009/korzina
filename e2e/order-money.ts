@@ -47,7 +47,7 @@ export async function checkMoneyTopUp(buyer: Page, seller: Page, number: number,
   await test.step("Блок 11 · покупатель отправляет отдельный чек, продавец подтверждает его из задач", async () => {
     await buyer.goto(`/orders/${number}?shop=test2`, { waitUntil: "domcontentloaded" });
     const more = buyer.getByRole("button", { name: /^(Оплатить иначе|Доплатить)$/u });
-    await more.click();
+    await more.first().click();
     const method = buyer.getByRole("dialog");
     await method
       .getByRole("radio", { name: /перевод/iu })
@@ -111,7 +111,7 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
     };
     await record(20, "Учебный возврат, первая часть");
     await buyer.reload({ waitUntil: "domcontentloaded" });
-    await expect(buyer.getByText(`Осталось вернуть ${formatMinor(40, order.currency)}`)).toBeVisible();
+    await expect(buyer.getByRole("heading", { name: `К возврату ${formatMinor(40, order.currency)}` })).toBeVisible();
     await record(40, "Учебный возврат, остаток");
     await buyer.reload({ waitUntil: "domcontentloaded" });
     await expect(buyer.getByText("Деньги возвращены", { exact: true })).toBeVisible();
@@ -123,4 +123,12 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
     );
     await seller.screenshot({ path: "test-results/block11-seller-operations-390.png", animations: "disabled" });
   });
+}
+
+export async function checkUnpaidCancellation(buyer: Page) {
+  await buyer.getByRole("button", { name: "Отменить заказ", exact: true }).click();
+  const dialog = buyer.getByRole("dialog", { name: "Отменить заказ?", exact: true });
+  await expect(dialog).not.toContainText(/оплачено|верн|возврат/iu);
+  await dialog.getByRole("button", { name: "Не отменять", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
 }

@@ -1,7 +1,8 @@
-import { ChevronRight } from "lucide-react";
 import type { FavoriteProductItem } from "../../../shared/contracts/favorite-product";
+import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
 import { Price } from "../../../ui/Price";
-import { Photo } from "./Conditions";
+import { ProductImage } from "../../../ui/ProductImage";
 export function ChoiceRow({
   p,
   currency,
@@ -14,23 +15,22 @@ export function ChoiceRow({
   const v = p.variants.find((v) => v.available) ?? p.variants[0];
   if (!v) return null;
   return (
-    <button
-      type="button"
-      className="w-full rounded-xl bg-card p-3 text-left"
-      onClick={(e) => {
-        choose(v.id, e.currentTarget);
-      }}
-    >
-      <div className="favorite-product-row">
-        <Photo image={p.image} name={p.name} />
-        <div>
-          <h3>{p.name}</h3>
-          <p className="favorite-muted">{[v.name.trim(), "пример цены"].filter(Boolean).join(" · ")}</p>
-          <Price amountMinor={v.expectedMinor} oldMinor={v.baseMinor} currency={currency} size="title-3" />
-          <p className="favorite-muted">{v.available ? "В наличии" : "Временно нет в наличии · выбрать можно"}</p>
+    <Card className="r5-card">
+      <div className="product-line">
+        <span className="photo-box size-16">
+          <ProductImage image={p.image} alt={p.name} sizes="64px" className="size-full" />
+        </span>
+        <div className="grow">
+          <h2>{p.name}</h2>
+          <div className="prices">
+            <Price amountMinor={v.expectedMinor} oldMinor={v.baseMinor} currency={currency} size="label" />
+          </div>
+          {!v.available && <p className="muted">нет в наличии</p>}
         </div>
-        <ChevronRight size={18} />
+        <Button variant="soft" onClick={(e) => choose(v.id, e.currentTarget)}>
+          Выбрать
+        </Button>
       </div>
-    </button>
+    </Card>
   );
 }

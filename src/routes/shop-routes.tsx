@@ -75,10 +75,18 @@ const buyerOrder = createRoute({
   path: "/orders/$number",
   validateSearch: (
     input,
-  ): { repeat?: "1"; changed?: string; notificationAction?: "proof" | "pay" | "time" | "review" } => ({
+  ): {
+    repeat?: "1";
+    changed?: string;
+    focus?: "composition" | "time";
+    proposal?: string;
+    notificationAction?: "proof" | "pay" | "time" | "review";
+  } => ({
     notificationAction: (["proof", "pay", "time", "review"] as const).find(
       (key) => input[key] === "1" || input[key] === 1,
     ),
+    focus: input.focus === "composition" || input.focus === "time" ? input.focus : undefined,
+    proposal: typeof input.proposal === "string" && input.proposal.length < 100 ? input.proposal : undefined,
     changed: typeof input.changed === "string" ? input.changed : undefined,
     repeat: input.repeat === "1" || input.repeat === 1 ? "1" : undefined,
   }),
@@ -127,7 +135,7 @@ const profileOffers = createRoute({
   validateSearch: (input): { offer?: string } => ({
     offer: typeof input.offer === "string" && input.offer.length <= 120 ? input.offer : undefined,
   }),
-  staticData: { template: "list", transition: "push", title: "Ваши доступные предложения" },
+  staticData: { template: "list", transition: "push", title: "Мои предложения" },
   component: lazyRouteComponent(() => import("../features/profile/ui/OffersScreen"), "OffersScreen"),
 });
 const personalData = createRoute({
@@ -193,6 +201,12 @@ export const shopRoutes = [
     path: "/invite/$token",
     staticData: { template: "form", transition: "push", title: "Бонусы за друзей" },
     component: lazyRouteComponent(() => import("../features/referrals/ui/InvitationScreen"), "InvitationScreen"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/profile/regular",
+    staticData: { template: "form", transition: "push", title: "Регулярный заказ" },
+    component: lazyRouteComponent(() => import("../features/regular-orders/ui/ProfileScreen"), "RegularProfileScreen"),
   }),
   personalData,
   addresses,

@@ -1,0 +1,18 @@
+export const labels: Record<string, string> = {
+  "order.accept": "Заказ принят",
+  "order.markReady": "Заказ готов",
+  "order.handOver": "Передан курьеру",
+  "order.markPickedUp": "Заказ выдан",
+  "order.complete": "Заказ завершён",
+  "order.cancel": "Заказ отменён",
+  "order.cancelled": "Заказ отменён",
+  "order.recordPayment": "Оплата получена",
+  "composition.proposed": "Магазин предлагает замену",
+  "composition.applied": "Изменения сохранены",
+  "composition.answered": "Получен ответ по замене",
+  "composition.expired": "Срок ответа истёк",
+  "time.pending": "Предложено другое время",
+  "time.accepted": "Время изменено",
+  "time.withdrawn": "Предложение отозвано",
+  "time.kept": "Время осталось прежним",
+};

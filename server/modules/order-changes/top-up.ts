@@ -6,12 +6,13 @@ import type { ShopEnv } from "../../shop/env";
 import { buyerOrder, buyerOrderRow } from "../checkout/buyer-orders";
 import { orderBalance, orderFinance } from "../checkout/order-workflow";
 import { checkoutPayments, paymentOptions } from "../checkout/payment-settings";
-import { type ChangeState, readChangeState } from "./state";
+import { type ChangeState, pendingComposition, readChangeState } from "./state";
 import { writeOrderChange } from "./write";
 
 type Shop = ShopEnv["Bindings"];
 function choices(env: Shop, state: ChangeState) {
   const { row, snapshot, work } = state;
+  if (pendingComposition(work.composition)) throw new ApiError("ANOTHER_CHANGE_PENDING", "Сначала ответьте на замену");
   const balance = orderBalance(orderFinance(work, snapshot, row.payment_status), snapshot.totalMinor, row.status);
   if (!balance.debtMinor || row.status === "cancelled") throw new ApiError("ORDER_CLOSED", "Доплата недоступна");
   const raw = env.storage.sql

@@ -8,7 +8,7 @@ import { sellerHistory } from "../../../../app/shell/tab-history";
 import { useBack } from "../../../../app/shell/useBack";
 import { HttpError } from "../../../../shared/http-error";
 import { EmptyState } from "../../../../ui/EmptyState";
-import { SellerChatButton } from "../../../order-chat";
+import { ChatHeader, SellerChatButton } from "../../../order-chat";
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 
@@ -18,6 +18,8 @@ export function SellerOrdersShell({
   footer,
   onBack,
   tabs = true,
+  chatNumber,
+  className,
 }: {
   title: string;
   children: (
@@ -31,6 +33,8 @@ export function SellerOrdersShell({
   footer?: ReactNode;
   onBack?: () => void;
   tabs?: boolean;
+  chatNumber?: number;
+  className?: string;
 }) {
   const search = useRouterState({ select: (state) => state.location.search });
   const href = useRouterState({ select: (state) => state.location.href });
@@ -48,17 +52,23 @@ export function SellerOrdersShell({
   const denied = cabinet.error instanceof HttpError && cabinet.error.status === 403;
   return (
     <Screen
+      className={className}
+      contentClassName={chatNumber ? "r5-chat-content" : undefined}
       header={
-        <Header
-          title={login ? "Вход" : title}
-          extraActions={
-            !cabinet.isError && cabinet.data?.current?.permissions?.includes("chat") ? (
-              <SellerChatButton store={cabinet.data.current.slug} />
-            ) : undefined
-          }
-          onBack={!login ? (onBack ?? (search.back ? back : undefined)) : undefined}
-          sellerShop={cabinet.isError ? null : (cabinet.data?.current ?? null)}
-        />
+        chatNumber && !cabinet.isError && cabinet.data?.current ? (
+          <ChatHeader number={chatNumber} store={cabinet.data.current.slug} />
+        ) : (
+          <Header
+            title={login ? "Вход" : title}
+            extraActions={
+              !cabinet.isError && cabinet.data?.current?.permissions?.includes("chat") ? (
+                <SellerChatButton store={cabinet.data.current.slug} />
+              ) : undefined
+            }
+            onBack={!login ? (onBack ?? (search.back ? back : undefined)) : undefined}
+            sellerShop={cabinet.isError ? null : (cabinet.data?.current ?? null)}
+          />
+        )
       }
       template="list"
       after={

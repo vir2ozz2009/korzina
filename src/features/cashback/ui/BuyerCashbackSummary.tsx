@@ -7,6 +7,8 @@ export function BuyerCashbackSummary({
   cashback,
   currency,
   stage,
+  compact = false,
+  prefix,
 }: {
   cashback: Pick<
     CashbackSnapshot,
@@ -14,6 +16,8 @@ export function BuyerCashbackSummary({
   >;
   currency: string;
   stage?: OrderStage;
+  compact?: boolean;
+  prefix?: string;
 }) {
   const money = (value: number) => formatMinor(value, currency);
   const descriptions: string[] = [];
@@ -33,7 +37,13 @@ export function BuyerCashbackSummary({
     descriptions.push(`Кэшбэк за заказ +${money(cashback.earnMinor)}`);
   }
   if (cashback.correctionMinor) descriptions.push(`Вычтем ${money(cashback.correctionMinor)} из следующих начислений`);
-  if (!descriptions.length) return null;
+  if (!descriptions.length) return prefix ? <span>{prefix}</span> : null;
+  if (compact)
+    return (
+      <section aria-label="Кэшбэк заказа" className="r5-cashback-summary">
+        <p>{[prefix, ...descriptions].filter(Boolean).join(" · ")}</p>
+      </section>
+    );
   return (
     <section
       aria-label="Кэшбэк заказа"

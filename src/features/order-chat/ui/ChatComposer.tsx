@@ -1,9 +1,10 @@
-import { Camera, Send } from "lucide-react";
+import { ArrowUp, Camera } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { readChatDraft, writeChatDraft } from "../../../shared/chat-drafts";
 import { errorKind } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
-import { TextArea } from "../../../ui/TextArea";
+import { IconButton } from "../../../ui/IconButton";
+import { Input } from "../../../ui/Input";
 import { useUpload } from "../../media";
 import { sellerSessionHeaders } from "../../seller";
 import { useSendChat } from "../api";
@@ -50,18 +51,45 @@ export function ChatComposer({ number, store, draftKey }: { number: number; stor
     });
   }
   return (
-    <div className="space-y-2">
-      <TextArea
-        label="Сообщение"
-        placeholder="Напишите сообщение"
-        disabled={pending}
-        error={length > 1000 ? "Сообщение слишком длинное" : undefined}
-        value={draft.text}
-        onChange={(event) => {
-          send.reset();
-          update({ ...draft, text: event.target.value, attempt: undefined });
+    <div className="composer-area">
+      <form
+        className="chat-composer"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!pending && length <= 1000 && (length || draft.mediaId)) submit();
         }}
-      />
+      >
+        <IconButton
+          type="button"
+          className="text-muted-foreground"
+          aria-label={draft.mediaId ? "Заменить фото" : "Прикрепить фото"}
+          disabled={pending}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Camera size={22} />
+        </IconButton>
+        <div className="grow [&_label]:sr-only">
+          <Input
+            label="Сообщение"
+            placeholder="Сообщение"
+            disabled={pending}
+            error={length > 1000 ? "Сообщение слишком длинное" : undefined}
+            value={draft.text}
+            onChange={(event) => {
+              send.reset();
+              update({ ...draft, text: event.target.value, attempt: undefined });
+            }}
+          />
+        </div>
+        <IconButton
+          type="submit"
+          className="send-button"
+          aria-label={draft.attempt ? "Проверить отправку" : "Отправить"}
+          disabled={pending || length > 1000 || (!length && !draft.mediaId)}
+        >
+          <ArrowUp size={21} />
+        </IconButton>
+      </form>
       <input
         type="file"
         hidden
@@ -80,44 +108,29 @@ export function ChatComposer({ number, store, draftKey }: { number: number; stor
       {send.error && (
         <p role="alert">{errorKind(send.error) === "retry" ? "Не удалось проверить отправку" : send.error.message}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          icon={<Camera size={18} aria-hidden />}
-          disabled={pending}
-          onClick={() => fileInput.current?.click()}
-        >
-          {draft.mediaId ? "Заменить фото" : "Фото"}
-        </Button>
-        {draft.mediaId && (
-          <Button
-            variant="ghost"
-            disabled={pending}
-            onClick={() => update({ ...draft, mediaId: undefined, attempt: undefined })}
-          >
-            Убрать фото
-          </Button>
-        )}
-        {upload.error && current.current && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              if (current.current) void attach(current.current);
-            }}
-          >
-            Повторить загрузку
-          </Button>
-        )}
-        <Button
-          className="ml-auto"
-          loading={send.isPending}
-          icon={<Send size={18} aria-hidden />}
-          disabled={upload.isPending || length > 1000 || (!length && !draft.mediaId)}
-          onClick={submit}
-        >
-          {draft.attempt ? "Проверить отправку" : "Отправить"}
-        </Button>
-      </div>
+      {(draft.mediaId || (upload.error && current.current)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {draft.mediaId && (
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => update({ ...draft, mediaId: undefined, attempt: undefined })}
+            >
+              Убрать фото
+            </Button>
+          )}
+          {upload.error && current.current && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (current.current) void attach(current.current);
+              }}
+            >
+              Повторить загрузку
+            </Button>
+          )}
+        </div>
+      )}
       {upload.isPending && <p role="status">Загружаем фото…</p>}
     </div>
   );

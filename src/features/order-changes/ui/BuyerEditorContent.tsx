@@ -104,7 +104,7 @@ export function BuyerEditor({ order, refresh }: { order: BuyerOrder; refresh: ()
     ? `Сохранить · доплатить ${formatMinor(total.topUpMinor, base.currency)}`
     : total?.refundMinor
       ? `Сохранить · вернём ${formatMinor(total.refundMinor, base.currency)}`
-      : "Сохранить";
+      : "Сохранить изменения";
   const newProducts = draft.some(
     (line) => line.quantity > 0 && !base.lines.some((item) => item.variantId === line.variantId),
   );
@@ -123,7 +123,7 @@ export function BuyerEditor({ order, refresh }: { order: BuyerOrder; refresh: ()
     />
   );
   return (
-    <Screen template="order" header={header}>
+    <Screen template="order" className="r5-region" contentClassName="r5-editor" header={header}>
       {(send.unknown && !send.isPending) || blocked ? (
         <BuyerEditorBlocked
           number={order.number}

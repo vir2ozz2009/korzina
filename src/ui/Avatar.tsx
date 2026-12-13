@@ -1,5 +1,5 @@
 import { useState } from "react";
-export function Avatar({ name, src }: { name: string; src?: string }) {
+export function Avatar({ name, src, initials }: { name: string; src?: string; initials?: string }) {
   const [failed, setFailed] = useState<string>();
   return (
     <span
@@ -10,7 +10,7 @@ export function Avatar({ name, src }: { name: string; src?: string }) {
       {src && failed !== src ? (
         <img src={src} alt="" className="size-full object-cover" onError={() => setFailed(src)} />
       ) : (
-        (Array.from(name.trim())[0]?.toUpperCase() ?? "?")
+        (initials ?? Array.from(name.trim())[0]?.toUpperCase() ?? "?")
       )}
     </span>
   );

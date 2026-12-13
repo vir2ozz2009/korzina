@@ -99,7 +99,7 @@ export function QuickHome() {
         id: "regular",
         label: "Регулярный заказ",
         icon: <CalendarDays size={18} />,
-        open: () => void navigate({ to: "/profile", hash: "regular-order" }),
+        open: () => void navigate({ to: "/profile/regular", hash: "regular-order" }),
       },
   ].filter((choice) => !!choice);
   const queries = [

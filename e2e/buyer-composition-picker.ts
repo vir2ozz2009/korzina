@@ -89,10 +89,18 @@ export async function checkBuyerCompositionPicker(browser: Browser, baseURL: str
     }
     await page.getByRole("button", { name: "К составу заказа · +2", exact: true }).click();
     await expect(page.getByText("Новые товары — по текущей цене, без скидок и баллов", { exact: true })).toHaveCount(1);
+    const originalRow = page.locator(".c34-product-wrap", { hasText: original.lines[0].name });
+    for (let quantity = original.lines[0].quantity; quantity > 1; quantity--) {
+      await originalRow.getByRole("button", { name: "Уменьшить количество", exact: true }).click();
+      await expect(originalRow.getByRole("status", { name: "Количество", exact: true })).toHaveText(
+        String(quantity - 1),
+      );
+    }
     const remove = page.getByRole("button", { name: `Удалить ${original.lines[0].name}`, exact: true });
     await expect(remove).toBeEnabled();
     await remove.click();
-    const save = page.getByRole("button", { name: "Сохранить", exact: true });
+    await expect(originalRow).toHaveCount(0);
+    const save = page.getByRole("button", { name: "Сохранить изменения", exact: true });
     await expect(save).toBeEnabled();
     await save.click();
     await expect(page).toHaveURL(new RegExp(`/orders/${number}\\?`));

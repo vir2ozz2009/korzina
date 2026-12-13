@@ -5,6 +5,7 @@ import type { ShopEnv } from "../../shop/env";
 import { encodeCashbackJson } from "../cashback/encoding";
 import { syncCashbackOrder } from "../cashback/lifecycle";
 import { syncFavoritePurchase } from "../favorite-product/purchases";
+import { pendingComposition } from "../order-changes/state";
 import { releasePromotion } from "../promo/cart";
 import { buyerOrder, buyerOrderRow, unpackOrder } from "./buyer-orders";
 import { releaseOrderReservation } from "./order-reservation";
@@ -99,6 +100,8 @@ export function replaceBuyerProof(
     if (!current.canReplaceProof) throw new ApiError("VERSION_CONFLICT", "Магазин уже проверил оплату", current);
     checkVersion(row.version, expected);
     const work = orderWorkflow(row);
+    if (obligationId && pendingComposition(work.composition))
+      throw new ApiError("ANOTHER_CHANGE_PENDING", "Сначала ответьте на замену");
     const topUp = obligationId ? current.topUp : undefined;
     const isTransfer = (current.topUpPayment?.id ?? current.paymentOption?.id ?? current.payment) !== "cash";
     if (obligationId && (topUp?.id !== obligationId || !isTransfer))

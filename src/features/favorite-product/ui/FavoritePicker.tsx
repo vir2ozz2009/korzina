@@ -6,12 +6,10 @@ import { Screen } from "../../../app/shell/Screen";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { FavoriteChoiceInput, FavoriteProductStatus } from "../../../shared/contracts/favorite-product";
-import { fromBasisPoints } from "../../../shared/money";
 import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { SearchField } from "../../../ui/SearchField";
-import { Sheet } from "../../../ui/Sheet";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import {
@@ -25,7 +23,6 @@ import {
 } from "../api";
 import { noteChoiceSuccess, useChoiceBack } from "../buyer-return";
 import { useFavoriteCommand } from "../command";
-import { FavoriteTermsSheet } from "./BuyerEntry";
 import { ChoiceRow } from "./ChoiceRow";
 import { Progress, shortDuration } from "./Conditions";
 import { Confirmation } from "./Confirmation";
@@ -43,10 +40,15 @@ export function FavoritePicker() {
     contact.data?.telegramLinked &&
     actor.data
   )
-    return <Picker key={actor.data + ":" + buyerSessionEpoch()} account={actor.data} />;
+    return <Picker key={`${actor.data}:${buyerSessionEpoch()}`} account={actor.data} />;
   const err = contact.error ? contact : actor.error ? actor : terms;
   return (
-    <Screen template="list" header={<Header title="Выберите любимый товар" />}>
+    <Screen
+      className="r5-region"
+      contentClassName="r5-profile-inner"
+      template="list"
+      header={<Header title="Выбрать товар" />}
+    >
       {err.error ? (
         <Feedback error={err.error} retry={() => void err.refetch()} />
       ) : terms.data && !terms.data.program ? (
@@ -85,7 +87,6 @@ function Picker({ account }: { account: string }) {
       resetScroll: false,
     });
   const [text, setText] = useState(""),
-    [termsOpen, setTermsOpen] = useState(false),
     [dismissed, setDismissed] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const terms = usePublicTerms(),
@@ -120,122 +121,101 @@ function Picker({ account }: { account: string }) {
       cmd.clear();
     }
   };
+  if (id || (cmd.pending && !dismissed))
+    return (
+      <Screen className="r5-region" template="form" header={<Header title="Подтверждение выбора" onBack={close} />}>
+        {" "}
+        {cmd.pending ? (
+          <div className="grid gap-3">
+            <p>Не удалось подтвердить результат. Проверьте сохранённый выбор.</p>
+            <Button full disabled={cmd.wait || cmd.denied} loading={cmd.busy} onClick={() => void cmd.perform()}>
+              Проверить
+            </Button>
+          </div>
+        ) : cmd.error ? (
+          <Feedback
+            error={cmd.error}
+            label={cmd.conflict ? "Проверить актуальные условия" : "Повторить"}
+            retry={() => {
+              cmd.clear();
+              void confirmation.refetch();
+              void self.refetch();
+            }}
+          />
+        ) : confirmation.error ? (
+          <Feedback error={confirmation.error} retry={() => void confirmation.refetch()} />
+        ) : confirmation.data ? (
+          <Confirmation
+            value={confirmation.data}
+            select={setId}
+            busy={cmd.busy || confirmation.isFetching}
+            back={close}
+            submit={() => void cmd.perform(confirmation.data?.input)}
+          />
+        ) : (
+          <div role="status" aria-busy="true" aria-label="Загружаем условия">
+            <SkeletonBlock className="h-24" />
+          </div>
+        )}
+      </Screen>
+    );
   return (
-    <Screen template="list" header={<Header title="Выберите любимый товар" onBack={back} />}>
-      {t && (
-        <Card>
-          <h2 className="text-title-3">Скидка {fromBasisPoints(t.rateBps)}% на один товар</h2>
-          <p className="favorite-muted">
-            {t.startMode === "immediate" ? "Сразу после подтверждения" : "Со следующего дня, 00:00"} ·{" "}
-            {shortDuration(t)} · менять раз в {t.changeDays} дн.
+    <Screen className="r5-region" template="list" header={<Header title="Выбрать товар" onBack={back} />}>
+      <div className="page r5-profile-inner">
+        {t && (
+          <p className="muted">
+            {t.startMode === "immediate" ? "Сразу после подтверждения" : "Со следующего дня"} · {shortDuration(t)} ·
+            менять раз в {t.changeDays} дн.
           </p>
-          {self.data?.participation && (
-            <Progress
-              value={self.data.participation}
-              currency={self.data.currency}
-              store={() => void nav({ to: "/catalog" })}
-            />
-          )}
-          <button type="button" className="favorite-text-link" onClick={() => setTermsOpen(true)}>
-            Все условия
-          </button>
-        </Card>
-      )}
-      <div className="favorite-picker-search">
-        <SearchField value={text} onChange={setText} />
-      </div>
-      {listError ? (
-        <Feedback error={listError} retry={() => void (list.error ? list : self).refetch()} />
-      ) : list.isPending ? (
-        <Card aria-busy="true">Загружаем товары…</Card>
-      ) : !items.length ? (
-        <Card>
-          <h2 className="text-title-3">{text ? "Ничего не найдено" : "Пока нет товаров для выбора"}</h2>
-          <Button variant="secondary" onClick={() => (text ? setText("") : void nav({ to: "/catalog" }))}>
-            {text ? "Очистить запрос" : "В магазин"}
-          </Button>
-        </Card>
-      ) : (
-        <div className="selection-list grid gap-2">
-          {list.data &&
-            items.map((p) => (
-              <ChoiceRow
-                key={p.productId}
-                p={p}
-                currency={list.data.pages[0].currency}
-                choose={(id, button) => {
-                  trigger.current = button;
-                  setId(id);
-                }}
-              />
-            ))}
+        )}
+        {self.data?.participation && (
+          <Progress
+            value={self.data.participation}
+            currency={self.data.currency}
+            store={() => void nav({ to: "/catalog" })}
+          />
+        )}
+        <div className="favorite-picker-search">
+          <SearchField value={text} onChange={setText} />
         </div>
-      )}
-      {list.hasNextPage && (
-        <Button full variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-          Показать ещё
-        </Button>
-      )}
-      <p className="favorite-muted">
-        Цена для примера. Выбор действует на все видимые фасовки товара и не добавляет его в корзину.
-      </p>
-      {termsOpen && terms.data && <FavoriteTermsSheet terms={terms.data} close={() => setTermsOpen(false)} />}
-      {cmd.pending && dismissed && (
-        <Button full onClick={() => setDismissed(false)}>
-          Проверить результат
-        </Button>
-      )}
-      {(!!id || (cmd.pending && !dismissed)) && (
-        <Sheet
-          open
-          returnFocus={trigger}
-          title={
-            cmd.pending
-              ? "Результат не подтверждён"
-              : cmd.conflict
-                ? "Условия изменились"
-                : renew
-                  ? "Продлить любимый товар"
-                  : "Подтвердите любимый товар"
-          }
-          onOpenChange={(o) => {
-            if (!o) close();
-          }}
-        >
-          {cmd.pending ? (
-            <div className="grid gap-3">
-              <p>Не удалось подтвердить результат. Проверьте сохранённый выбор.</p>
-              <Button full disabled={cmd.wait || cmd.denied} loading={cmd.busy} onClick={() => void cmd.perform()}>
-                Проверить
-              </Button>
-            </div>
-          ) : cmd.error ? (
-            <Feedback
-              error={cmd.error}
-              label={cmd.conflict ? "Проверить актуальные условия" : "Повторить"}
-              retry={() => {
-                cmd.clear();
-                void confirmation.refetch();
-                void self.refetch();
-              }}
-            />
-          ) : confirmation.error ? (
-            <Feedback error={confirmation.error} retry={() => void confirmation.refetch()} />
-          ) : confirmation.data ? (
-            <Confirmation
-              value={confirmation.data}
-              select={setId}
-              busy={cmd.busy || confirmation.isFetching}
-              back={close}
-              submit={() => void cmd.perform(confirmation.data?.input)}
-            />
-          ) : (
-            <div role="status" aria-busy="true" aria-label="Загружаем условия">
-              <SkeletonBlock className="h-24" />
-            </div>
-          )}
-        </Sheet>
-      )}
+        {listError ? (
+          <Feedback error={listError} retry={() => void (list.error ? list : self).refetch()} />
+        ) : list.isPending ? (
+          <Card aria-busy="true">Загружаем товары…</Card>
+        ) : !items.length ? (
+          <Card>
+            <h2 className="text-title-3">{text ? "Ничего не найдено" : "Пока нет товаров для выбора"}</h2>
+            <Button variant="secondary" onClick={() => (text ? setText("") : void nav({ to: "/catalog" }))}>
+              {text ? "Очистить запрос" : "В магазин"}
+            </Button>
+          </Card>
+        ) : (
+          <div className="selection-list grid gap-3">
+            {list.data &&
+              items.map((p) => (
+                <ChoiceRow
+                  key={p.productId}
+                  p={p}
+                  currency={list.data.pages[0].currency}
+                  choose={(id, button) => {
+                    trigger.current = button;
+                    setId(id);
+                  }}
+                />
+              ))}
+          </div>
+        )}
+        {list.hasNextPage && (
+          <Button full variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+            Показать ещё
+          </Button>
+        )}
+        {cmd.pending && dismissed && (
+          <Button full onClick={() => setDismissed(false)}>
+            Проверить результат
+          </Button>
+        )}
+      </div>
     </Screen>
   );
 }

@@ -4,7 +4,8 @@ import type { BuyerCompositionQuote, OrderLine } from "../../../shared/contracts
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { ProductRow } from "../../../ui/ProductRow";
+import { ProductImage } from "../../../ui/ProductImage";
+import { Stepper } from "../../../ui/Stepper";
 import { previewDraftLine } from "../buyer-draft";
 export function BuyerEditorLines({
   base,
@@ -13,7 +14,6 @@ export function BuyerEditorLines({
   locked,
   minimum,
   update,
-  canReduce,
   lastHint,
   onCancel,
   onPicker,
@@ -29,10 +29,8 @@ export function BuyerEditorLines({
   onCancel: () => void;
   onPicker: () => void;
 }) {
-  const floor = quote.data?.floor ?? base.compositionAccess?.floor;
   return (
-    <Card className="c153-editor-lines">
-      <h2 className="text-title-3">Состав заказа</h2>
+    <Card className="r5-card c34-products">
       {draft
         .filter((line) => line.quantity > 0)
         .map((line) => {
@@ -40,26 +38,27 @@ export function BuyerEditorLines({
             quote.data?.lines.find((item) => item.after?.variantId === line.variantId)?.after ??
             previewDraftLine(base, line);
           return (
-            <div key={line.variantId} className="space-y-2">
-              <ProductRow
-                name={line.name}
-                unit={`${line.unit} · ${formatMinor(actual.priceMinor, base.currency)} / шт.`}
-                image={line.image}
-                quantity={line.quantity}
-                max={999}
-                minQuantity={
-                  draft.filter((item) => item.quantity > 0).length === 1 && !floor?.amountMinor
-                    ? 0
-                    : Math.max(1, minimum(line))
-                }
-                amountMinor={actual.totalMinor}
-                currency={base.currency}
-                variant="change"
-                disabled={locked}
-                onChange={(quantity) => update(line, quantity)}
-                onRemove={() => update(line, 0)}
-                removeDisabled={locked || (!!floor?.amountMinor && !canReduce(line, 0))}
-              />
+            <div key={line.variantId} className="c34-product-wrap">
+              <div className="c34-product-row">
+                <span className="photo-box size-20">
+                  <ProductImage image={line.image} alt="" sizes="80px" className="size-full" />
+                </span>
+                <div className="c34-product-copy">
+                  <strong className="text-label">{line.name}</strong>
+                  <p className="text-meta text-muted-foreground">{line.unit}</p>
+                  <div className="c34-product-bottom">
+                    <Stepper
+                      value={line.quantity}
+                      max={999}
+                      min={Math.max(0, minimum(line))}
+                      removeLabel={`Удалить ${line.name}`}
+                      disabled={locked}
+                      onChange={(quantity) => update(line, quantity)}
+                    />
+                    <strong className="text-label">{formatMinor(actual.totalMinor, base.currency)}</strong>
+                  </div>
+                </div>
+              </div>
               {!!line.promoSavingsMinor &&
                 line.quantity > (base.lines.find((item) => item.variantId === line.variantId)?.quantity ?? 0) && (
                   <p className="text-caption text-muted-foreground">Скидка — только на первую штуку</p>

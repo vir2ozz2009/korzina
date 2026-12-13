@@ -17,6 +17,7 @@ import { readCartState } from "../cart/cart-state";
 import { buyerPersonalOffers } from "../personal-offers/buyer";
 import { profilePublicOffers } from "../personal-offers/public";
 import { editableProfile, editProfile, profileAddresses, updateProfileAddress } from "./service";
+import { profileSummary } from "./summary";
 
 async function actor(env: ShopEnv["Bindings"], request: Request) {
   const session = await readCustomer(env.db, request, env.shop.id);
@@ -35,7 +36,13 @@ export const profileRoutes = new Hono<ShopEnv>()
     const telegramId = customerTelegramId(session);
     const sellerCabinet = await canEnterCabinet(c.env.platform, telegramId, c.env.shop.id);
     const platformAdmin = isPlatformAdmin(telegramId, c.env.secrets.PLATFORM_ADMIN_TELEGRAM_IDS);
-    return c.json({ ...profile, region: contactRegion(c.env.storage), sellerCabinet, platformAdmin });
+    return c.json({
+      ...profile,
+      summary: profileSummary(c.env.storage, session.subject, profile.telegramLinked, c.env.features.promotions),
+      region: contactRegion(c.env.storage),
+      sellerCabinet,
+      platformAdmin,
+    });
   })
   .get("/offers", async (c) => {
     const session = await actor(c.env, c.req.raw);

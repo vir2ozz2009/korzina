@@ -85,6 +85,12 @@ const cashbackHistoryItem = z.object({
 export const cashbackBalance = z.object({
   account: cashbackAccount,
   program: cashbackProgram,
+  pending: z
+    .object({
+      items: z.array(z.object({ number: z.number().int(), currency: z.string(), earnMinor: minor })),
+      cursor: z.string().optional(),
+    })
+    .optional(),
   history: z.array(cashbackHistoryItem),
   cursor: z.string().nullable(),
 });

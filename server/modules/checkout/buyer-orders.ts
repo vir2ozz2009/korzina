@@ -27,6 +27,7 @@ export type OrderRow = {
   customer: string;
   number: number;
   created_at: number;
+  completed_at?: number | null;
   status: OrderStage;
   payment_status: PaymentState;
   version: number;
@@ -42,7 +43,7 @@ function isActiveOrder(stage: OrderStage) {
 export function buyerOrderRow(storage: DurableObjectStorage, customer: string, number: number) {
   const [row] = storage.sql
     .exec<OrderRow>(
-      "SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state FROM orders WHERE customer=? AND number=?",
+      "SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state,(SELECT completed_at FROM order_chat c WHERE c.order_number=orders.number) AS completed_at FROM orders WHERE customer=? AND number=?",
       customer,
       number,
     )
@@ -69,6 +70,7 @@ export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): Buyer
     payment,
     number: row.number,
     createdAt: row.created_at,
+    completedAt: row.completed_at ?? undefined,
     stage: row.status,
     version: row.version,
     paymentStatus: row.payment_status,
@@ -106,6 +108,7 @@ type SummaryRow = {
   method: "delivery" | "pickup" | null;
   changeId: string | null;
   canEdit: number;
+  lines: string | null;
 };
 const toTime = (value: string | null) => (value ? (JSON.parse(value) as TimeChoice) : null);
 const scope = {
@@ -189,21 +192,27 @@ export function buyerOrdersPage(
     .exec<SummaryRow>(
       `SELECT number,created_at,status,json_extract(snapshot,'$.time') AS time,
      json_extract(snapshot,'$.totalMinor') AS total,json_extract(snapshot,'$.currency') AS currency,
-     json_extract(snapshot,'$.receiving.mode') AS method FROM orders WHERE customer=? AND ${scope[tab]} ${before === null ? "" : "AND number < ?"}
+     json_extract(snapshot,'$.lines') AS lines,json_extract(snapshot,'$.receiving.mode') AS method FROM orders WHERE customer=? AND ${scope[tab]} ${before === null ? "" : "AND number < ?"}
      ORDER BY number DESC LIMIT 21`,
       customer,
       ...(before === null ? [] : [before]),
     )
     .toArray();
-  const orders: OrderSummary[] = rows.slice(0, 20).map((row) => ({
-    number: row.number,
-    createdAt: row.created_at,
-    stage: row.status,
-    time: toTime(row.time),
-    totalMinor: row.total,
-    currency: row.currency,
-    ...(row.method && { method: row.method }),
-  }));
+  const orders: OrderSummary[] = rows.slice(0, 20).map((row) => {
+    const lines = row.lines
+      ? (JSON.parse(row.lines) as import("../../../src/shared/contracts/checkout").OrderSnapshot["lines"])
+      : undefined;
+    return {
+      number: row.number,
+      createdAt: row.created_at,
+      stage: row.status,
+      time: toTime(row.time),
+      totalMinor: row.total,
+      currency: row.currency,
+      ...(lines && { images: lines.slice(0, 3).map((line) => line.image ?? null), lineCount: lines.length }),
+      ...(row.method && { method: row.method }),
+    };
+  });
   return { orders, ...(rows.length > 20 ? { cursor: `${tab}.${orders[19].number}` } : {}) };
 }
 

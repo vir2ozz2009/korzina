@@ -89,3 +89,35 @@ test("Блок 2: фасовки карточки прокручиваются �
   await expect(rail.getByRole("button").last()).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("Р5-V1: фасовки и крестик остаются у товара при жесте прокрутки фона, закрытие восстанавливает страницу", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalogData().offers }));
+  await page.goto("/?shop=test2");
+  await page.addStyleTag({ content: "body{min-height:2200px}" });
+  const trigger = page.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" });
+  await trigger.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const close = page.getByRole("button", { name: "Закрыть выбор фасовки" });
+  await expect(dialog).toBeVisible();
+  const origin = await trigger.boundingBox();
+  await page.mouse.move(388, 600);
+  await page.mouse.wheel(0, 300);
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  const current = await trigger.boundingBox(),
+    cross = await close.boundingBox();
+  expect(Math.abs((current?.y ?? -999) - (origin?.y ?? 999))).toBeLessThanOrEqual(2);
+  expect(Math.abs((cross?.y ?? -999) - (current?.y ?? 999))).toBeLessThanOrEqual(2);
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});

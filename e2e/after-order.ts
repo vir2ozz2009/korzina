@@ -8,11 +8,12 @@ export async function verifyBuyerOrderReload(page: Page, number: number) {
   await expect(page).toHaveURL(new RegExp(`/orders/${number}\\?shop=test2$`));
   await page.reload();
   await expect(heading).toBeVisible();
-  await expect(page.getByText("Магазин скоро возьмёт заказ в работу")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Оформлен", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/b11-shop-reload-390.png", animations: "disabled" });
-  await page.getByRole("button", { name: "Мои заказы", exact: true }).click();
+  await page.goto("/profile?shop=test2");
+  await page.getByRole("button", { name: "Заказы", exact: true }).click();
   await expect(page).toHaveURL(/\/orders\?shop=test2$/);
-  await page.getByRole("button", { name: new RegExp(`^Заказ №${number}\\b`) }).click();
+  await page.getByRole("button", { name: new RegExp(`^(?:Открыть заказ №|Заказ №)${number}\\b`) }).click();
   await expect(page).toHaveURL(new RegExp(`/orders/${number}\\?shop=test2$`));
   await expect(heading).toBeVisible();
 }
@@ -24,12 +25,12 @@ export async function verifyOrderCancellation(page: Page, number: number) {
   await expect(activeOrder).toBeVisible();
   await page.screenshot({ path: "test-results/b11-active-order-390.png", animations: "disabled" });
   await activeOrder.click();
-  await expect(page.getByText("Магазин скоро возьмёт заказ в работу")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Оформлен", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/b11-order-390.png", animations: "disabled", fullPage: true });
   await page.getByRole("button", { name: "Отменить заказ", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Отменить заказ", exact: true }).click();
   await expect(page.getByText("Заказ отменён", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "К покупкам", exact: true }).click();
+  await page.getByRole("button", { name: "Назад", exact: true }).click();
   await expect(activeOrder).toHaveCount(0);
 }
 
@@ -45,6 +46,8 @@ export async function verifyFavoriteCart(page: Page) {
   await addFavorite.click();
   await expect(removeFavorite).toBeVisible();
   await page.locator("header").getByRole("button", { name: "Профиль", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile(?:\?|$)/u);
+  await expect(page.getByRole("heading", { name: "Профиль", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Избранное", exact: true }).click();
   await expect(page).toHaveURL(/\/favorites(?:\?|$)/);
   await expect(removeFavorite).toBeVisible();
@@ -76,10 +79,10 @@ export async function verifySavedAddress(page: Page, _onMap: boolean) {
   await page.goBack();
   await expect(page).toHaveURL(/\/favorites/);
   await page.goBack();
-  await expect(page.getByText("Вошли по номеру на этом устройстве")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Заказы", exact: true })).toBeVisible();
   await expect(page.getByText("Заказ отменён", { exact: true })).toBeHidden({ timeout: 8_000 });
   await page.screenshot({ path: "test-results/b13-profile-390.png", animations: "disabled" });
-  await page.getByRole("button", { name: "Мои адреса" }).click();
+  await page.getByRole("button", { name: "Адреса" }).click();
   await expect(page.getByRole("button", { name: /28 Lê Lợi/ })).toBeVisible();
   await page.getByRole("button", { name: "Добавить адрес", exact: true }).click();
   await page.getByRole("textbox", { name: "Название", exact: true }).fill("Работа");

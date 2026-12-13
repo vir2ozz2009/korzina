@@ -30,10 +30,13 @@ export type OrderSummary = {
   method?: "delivery" | "pickup";
   totalMinor: number;
   currency: string;
+  images?: (import("./catalog").CatalogImage | null)[];
+  lineCount?: number;
 };
 export type BuyerOrder = Omit<OrderResult, "paymentStatus"> &
   OrderSummary & {
     version: number;
+    completedAt?: number;
     compositionAccess?: {
       allowed: boolean;
       reason?: string;

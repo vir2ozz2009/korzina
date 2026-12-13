@@ -59,7 +59,7 @@ async function openOrder(buyer: Page, seller: Page, number: number) {
   ]);
 }
 
-for (const answer of ["Согласен", "Не нужно"] as const) {
+for (const answer of ["Принять", "Убрать"] as const) {
   test(
     `§17.1 блок 10 отсутствие товара и ответ «${answer}» одинаково видны покупателю и продавцу`,
     tag,
@@ -102,19 +102,18 @@ for (const answer of ["Согласен", "Не нужно"] as const) {
         .click();
       await seller.getByRole("button", { name: "Выбрать", exact: true }).click();
       await seller.getByRole("button", { name: "Сообщить покупателю (2)", exact: true }).click();
-      await page.getByRole("button", { name: /Магазин предлагает/ }).click();
+      await expect(page.getByRole("heading", { name: /Магазин предлагает/ })).toBeVisible();
       await expect(page.getByText(/Нет в наличии/).first()).toBeVisible();
       await page.getByRole("button", { name: answer, exact: true }).click();
       const withoutRemoved = order.totalMinor - removed.priceMinor * removed.quantity;
       await expect
         .poll(async () => (await orderDetail(seller.request, order.number)).totalMinor)
-        .toBe(answer === "Согласен" ? withoutRemoved + (replacement.priceMinor - kept.priceMinor) * kept.quantity : 0);
+        .toBe(answer === "Принять" ? withoutRemoved + (replacement.priceMinor - kept.priceMinor) * kept.quantity : 0);
       const current = await orderDetail(seller.request, order.number);
       const buyer = await json<BuyerOrder>(await page.request.get(`/api/orders/${order.number}?${storefront}`));
       expect(buyer.composition?.totals).toEqual(current.composition?.totals);
       expect(buyer.totalMinor).toBe(current.totalMinor);
-      if (answer === "Не нужно")
-        await expect(seller.getByRole("status").filter({ hasText: "Отказался" })).toBeVisible();
+      if (answer === "Убрать") await expect(seller.getByRole("status").filter({ hasText: "Отказался" })).toBeVisible();
       else await expect(seller.getByText(/Нет в наличии — убрали/)).toBeVisible();
     },
   );
@@ -145,9 +144,10 @@ test("§17.2 блок 10 Доплатить открывает выбор спо
   const { quote } = await json<{ quote: string }>(await seller.request.post(`${path}/quote?${cabinet}`, { data }));
   await json(await seller.request.post(`${path}?${cabinet}`, { data: { ...data, quote }, headers: command() }));
   await page.goto(`/orders/${order.number}/changes?${storefront}`);
-  await page.getByRole("button", { name: "Согласен", exact: true }).click();
+  await page.getByRole("button", { name: "Принять", exact: true }).click();
   const difference = (replacement.priceMinor - line.priceMinor) * line.quantity;
-  await page.getByRole("button", { name: `Доплатить ${formatMinor(difference, order.currency)}`, exact: true }).click();
+  await expect(page.getByText(`К оплате ${formatMinor(difference, order.currency)}`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Доплатить", exact: true }).click();
   await expect(page.getByRole("dialog", { name: /способ оплаты|доплат/i })).toBeVisible();
   await expect(page.getByText(/Наличными|Наличные/).first()).toBeVisible();
   await expect(page.getByText("Перевод", { exact: true }).first()).toBeVisible();
@@ -191,7 +191,7 @@ test(
     const composer = seller.getByRole("textbox", { name: "Сообщение", exact: true });
     const historyMessage = seller
       .getByRole("list", { name: "История переписки", exact: true })
-      .getByText(message, { exact: true });
+      .locator(".bubble", { hasText: message });
     await composer.fill(message);
     await seller.getByRole("button", { name: "Отправить", exact: true }).click();
     await expect(historyMessage).toBeVisible();

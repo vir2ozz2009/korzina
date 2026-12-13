@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Heart } from "lucide-react";
+import { ChevronRight, Heart, Star } from "lucide-react";
 import { useState } from "react";
 import type { FavoriteProductStatus } from "../../../shared/contracts/favorite-product";
 import { fromBasisPoints } from "../../../shared/money";
@@ -9,7 +9,7 @@ import { ListItem } from "../../../ui/ListItem";
 import { Sheet } from "../../../ui/Sheet";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useContact } from "../../contact";
-import { type PublicTerms, useFavoriteStatus, usePublicTerms } from "../api";
+import { type PublicTerms, useFavoritePrices, useFavoriteStatus, usePublicTerms } from "../api";
 import { saveChoiceOrigin, useChoiceReturn } from "../buyer-return";
 import { Conditions, Progress } from "./Conditions";
 import { Feedback } from "./Feedback";
@@ -77,11 +77,24 @@ export function FavoriteTermsSheet({
 export function FavoriteProfileLink() {
   const q = usePublicTerms(),
     navigate = useNavigate();
+  const contact = useContact();
+  const prices = useFavoritePrices(!!contact.data?.telegramLinked);
   if (q.error) return <Feedback error={q.error} retry={() => void q.refetch()} />;
   return q.data?.program ? (
     <ListItem
+      size="lg"
+      variant="plain"
       title="Любимый товар"
-      icon={<FavoriteMark />}
+      icon={<Star size={22} />}
+      value={
+        prices.data?.product
+          ? `−${fromBasisPoints(q.data.program.rateBps)}% на ${prices.data.product.name.toLocaleLowerCase("ru")}`
+          : contact.data?.telegramLinked && prices.isPending
+            ? "Загрузка…"
+            : prices.isError
+              ? "Не удалось загрузить"
+              : "Выбрать товар"
+      }
       onClick={() => void navigate({ to: "/profile/favorite-product" })}
     />
   ) : null;

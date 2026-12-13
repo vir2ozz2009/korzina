@@ -3,8 +3,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { orderNumberInput } from "../../../src/shared/contracts/buyer-order";
 import {
+  chatFilterInput,
   chatHistoryInput,
-  chatListInput,
   chatReadInput,
   chatSendInput,
 } from "../../../src/shared/contracts/order-chat";
@@ -27,8 +27,8 @@ function routes(authenticate: (env: ShopEnv["Bindings"], request: Request) => Pr
       c.set("actor", await authenticate(c.env, c.req.raw));
       await next();
     })
-    .get("/", zValidator("query", chatListInput, validationFailure), (c) =>
-      c.json(orderChatList(c.env.storage, c.get("actor"), c.req.valid("query").cursor)),
+    .get("/", zValidator("query", chatFilterInput, validationFailure), (c) =>
+      c.json(orderChatList(c.env.storage, c.get("actor"), c.req.valid("query").cursor, c.req.valid("query").filter)),
     )
     .get("/badge", (c) => {
       const actor = c.get("actor");
@@ -37,6 +37,18 @@ function routes(authenticate: (env: ShopEnv["Bindings"], request: Request) => Pr
         .exec<{ count: number }>("SELECT CAST(value AS INTEGER) AS count FROM settings WHERE key='seller_chat_unread'")
         .one();
       return c.json(row);
+    })
+    .get("/:number/unread", params, (c) => {
+      const number = c.req.valid("param").number;
+      const actor = c.get("actor");
+      chatOrder(c.env.storage, number, actor);
+      const unread = actor.side === "buyer" ? "buyer_unread" : "seller_unread";
+      return c.json({
+        count:
+          c.env.storage.sql
+            .exec<{ count: number }>(`SELECT ${unread} AS count FROM order_chat WHERE order_number=?`, number)
+            .toArray()[0]?.count ?? 0,
+      });
     })
     .get("/:number", params, zValidator("query", chatHistoryInput, validationFailure), (c) =>
       c.json(orderChatHistory(c.env.storage, c.get("actor"), c.req.valid("param").number, c.req.valid("query"))),

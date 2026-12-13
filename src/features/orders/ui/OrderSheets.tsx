@@ -40,7 +40,7 @@ export function OrderSheets({
           }}
         />
       )}
-      {sheet === "contacts" && <OrderContactsSheet close={close} />}
+      {sheet === "contacts" && <OrderContactsSheet number={number} close={close} />}
     </>
   );
 }

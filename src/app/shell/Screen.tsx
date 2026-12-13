@@ -12,6 +12,7 @@ export function Screen({
   state,
   template = "home",
   contentClassName = "",
+  className = "",
 }: {
   header: ReactNode;
   footer?: ReactNode;
@@ -20,6 +21,7 @@ export function Screen({
   state?: TemplateState;
   template?: TemplateName;
   contentClassName?: string;
+  className?: string;
 }) {
   const ready =
     !state ||
@@ -27,7 +29,9 @@ export function Screen({
       !(state.query.isError && (state.query.data === undefined || errorKind(state.query.error) === "access")) &&
       !state.empty);
   return (
-    <section className="flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--tab-height)_-_var(--safe-bottom))] flex-col">
+    <section
+      className={`flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--tab-height)_-_var(--safe-bottom))] flex-col ${className}`}
+    >
       <div className={template === "home" ? "relative z-20" : "sticky top-(--safe-top) z-20"}>{header}</div>
       <main
         id="screen-content"

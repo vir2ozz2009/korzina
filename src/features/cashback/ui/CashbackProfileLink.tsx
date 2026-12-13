@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
+import { CirclePlus } from "lucide-react";
 import { bootstrap } from "../../../app/bootstrap";
 import { formatMinor } from "../../../shared/money";
 import { ListItem } from "../../../ui/ListItem";
 import { useCashbackBalance } from "../api";
-import { CashbackMark } from "./CashbackMark";
 
 export function CashbackProfileLink({ confirmed }: { confirmed: boolean }) {
   const balance = useCashbackBalance(confirmed);
@@ -12,8 +12,10 @@ export function CashbackProfileLink({ confirmed }: { confirmed: boolean }) {
   const first = balance.isError ? undefined : balance.data?.pages[0];
   return (
     <ListItem
+      size="lg"
+      variant="plain"
       title="Кэшбэк"
-      icon={<CashbackMark />}
+      icon={<CirclePlus size={22} />}
       subtitle={balance.isError ? "Не удалось загрузить" : first?.program.status === "paused" ? "На паузе" : undefined}
       value={
         first

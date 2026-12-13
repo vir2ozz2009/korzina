@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
 export function Header({
   title,
+  subtitle,
+  leading,
+  onTitleClick,
   onBack,
   telegram = false,
   actions,
@@ -11,6 +14,9 @@ export function Header({
   titleClassName,
 }: {
   title: string;
+  subtitle?: string;
+  leading?: ReactNode;
+  onTitleClick?: () => void;
   titleClassName?: string;
   onBack?: () => void;
   telegram?: boolean;
@@ -26,11 +32,36 @@ export function Header({
           <ArrowLeft size={22} />
         </IconButton>
       )}
-      <Title
-        className={`min-w-0 flex-1 truncate ${titleClassName ?? (headingLevel === 1 ? "text-title-1" : "text-title-3")}`}
-      >
-        {title}
-      </Title>
+      {leading}
+      {subtitle ? (
+        <div className="header-copy min-w-0 flex-1">
+          {" "}
+          <Title
+            className={`min-w-0 flex-1 truncate ${titleClassName ?? (headingLevel === 1 ? "text-title-1" : "text-title-3")}`}
+          >
+            {onTitleClick ? (
+              <button type="button" className="min-h-6 w-full text-left" onClick={onTitleClick}>
+                {title}
+              </button>
+            ) : (
+              title
+            )}
+          </Title>
+          <p className="text-small text-muted-foreground">{subtitle}</p>
+        </div>
+      ) : (
+        <Title
+          className={`min-w-0 flex-1 truncate ${titleClassName ?? (headingLevel === 1 ? "text-title-1" : "text-title-3")}`}
+        >
+          {onTitleClick ? (
+            <button type="button" className="min-h-6 w-full text-left" onClick={onTitleClick}>
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </Title>
+      )}
       {actions}
     </header>
   );
