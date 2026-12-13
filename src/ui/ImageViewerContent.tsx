@@ -54,7 +54,8 @@ export function ImageViewerContent({
     >
       <div className="flex items-center justify-between gap-3 px-3">
         <h3 id={titleId} className="text-label">
-          {name} · {index + 1}/{images.length}
+          {name}
+          {images.length > 1 ? ` · ${index + 1}/${images.length}` : ""}
         </h3>
         <IconButton aria-label="Закрыть фото" onClick={onClose}>
           <X />
@@ -85,7 +86,7 @@ export function ImageViewerContent({
                   className="size-full object-contain object-center"
                 />
               </TransformComponent>
-              <div className="absolute inset-x-0 bottom-16 flex justify-center gap-2">
+              <div className="b2-desktop-zoom absolute inset-x-0 bottom-16 justify-center gap-2">
                 <IconButton aria-label="Уменьшить фото" onClick={() => zoomOut()}>
                   <Minus />
                 </IconButton>
@@ -100,18 +101,20 @@ export function ImageViewerContent({
           )}
         </TransformWrapper>
       </div>
-      <div className="flex justify-center gap-4">
-        <IconButton aria-label="Предыдущее фото" disabled={index === 0} onClick={() => onIndexChange(index - 1)}>
-          <ChevronLeft />
-        </IconButton>
-        <IconButton
-          aria-label="Следующее фото"
-          disabled={index === images.length - 1}
-          onClick={() => onIndexChange(index + 1)}
-        >
-          <ChevronRight />
-        </IconButton>
-      </div>
+      {images.length > 1 && (
+        <div className="flex justify-center gap-4">
+          <IconButton aria-label="Предыдущее фото" disabled={index === 0} onClick={() => onIndexChange(index - 1)}>
+            <ChevronLeft />
+          </IconButton>
+          <IconButton
+            aria-label="Следующее фото"
+            disabled={index === images.length - 1}
+            onClick={() => onIndexChange(index + 1)}
+          >
+            <ChevronRight />
+          </IconButton>
+        </div>
+      )}
     </dialog>
   );
 }

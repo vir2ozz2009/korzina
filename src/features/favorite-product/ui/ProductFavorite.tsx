@@ -2,7 +2,6 @@ import { Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { errorKind } from "../../../shared/http-error";
 import { fromBasisPoints } from "../../../shared/money";
-import { Button } from "../../../ui/Button";
 import { useContact } from "../../contact";
 import { useFavoriteStatus, usePublicTerms } from "../api";
 import { FavoriteTermsSheet, useStartChoice } from "./BuyerEntry";
@@ -71,7 +70,7 @@ export function ProductFavorite({
     );
   return (
     <section
-      className="favorite-product-entry grid gap-3"
+      className="favorite-product-entry b2-offer b2-favorite"
       onFocusCapture={() => {
         focused.current = true;
       }}
@@ -79,23 +78,24 @@ export function ProductFavorite({
         focused.current = false;
       }}
     >
-      <div className="favorite-badge">
-        <Star className="text-primary-text" size={22} />
-        <div>
-          <strong>{confirmed ?? `Скидка ${fromBasisPoints(t.rateBps)}% на любимый товар`}</strong>
-          <p className="favorite-muted">
-            {confirmed && reason === "Цена по акции"
-              ? "Применена более выгодная акция. Выбор сохранён."
-              : "Условия и даты покажем до подтверждения."}
-          </p>
-        </div>
+      <Star />
+      <div className="b2-offer-copy">
+        {confirmed ? (
+          <button type="button" aria-label="Условия любимого товара" onClick={() => setOpen(true)}>
+            {reason === "Цена по акции" ? "Применена более выгодная акция" : (reason ?? confirmed)}
+          </button>
+        ) : (
+          `−${fromBasisPoints(t.rateBps)}% на любимый товар`
+        )}
       </div>
-      <Button data-favorite-trigger="product-choose" full variant="soft" onClick={() => setOpen(true)}>
-        {confirmed ? "Условия любимого товара" : "Выбрать любимым"}
-      </Button>
-      {open && (
+      {!confirmed && (
+        <button type="button" data-favorite-trigger="product-choose" onClick={() => setOpen(true)}>
+          Выбрать
+        </button>
+      )}
+      {open && terms.data && (
         <FavoriteTermsSheet
-          terms={terms.data!}
+          terms={terms.data}
           close={() => setOpen(false)}
           begin={confirmed ? undefined : () => start(variant)}
           label={confirmed ? undefined : "Выбрать товар"}

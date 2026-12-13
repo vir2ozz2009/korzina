@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Header } from "../../../app/shell/Header";
@@ -17,9 +17,10 @@ import { ProductImage } from "../../../ui/ProductImage";
 import { useAddPromoItems, useCart, useCartRecalculating } from "../../cart";
 import { type BundleAttempt, readBundleAttempt, saveBundleAttempt } from "../bundle-attempt";
 import { useBundles } from "../storefront-offers-api";
-
 export function BundlesScreen() {
   const query = useBundles();
+  const { offer: target } = useSearch({ from: "/bundles" });
+  const positioned = useRef<string | undefined>(undefined);
   const cart = useCart();
   const busyCart = useCartRecalculating();
   const notify = useToast();
@@ -33,11 +34,32 @@ export function BundlesScreen() {
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   const conflict = query.error instanceof HttpError && query.error.code === "VERSION_CONFLICT";
   useEffect(() => {
+    if (!target || positioned.current === target || !query.data || query.isFetching) return;
+    if (items.some((item) => item.id === target)) {
+      document.getElementById(`bundle:${target}`)?.scrollIntoView({ block: "start" });
+      positioned.current = target;
+    } else if (query.hasNextPage && !query.isFetchNextPageError) void query.fetchNextPage({ cancelRefetch: false });
+    else if (!query.hasNextPage && !query.isError) {
+      positioned.current = target;
+      notify("Акция больше недоступна");
+    }
+  }, [
+    target,
+    items,
+    query.data,
+    query.isFetching,
+    query.hasNextPage,
+    query.isFetchNextPageError,
+    query.isError,
+    query.fetchNextPage,
+    notify,
+  ]);
+  useEffect(() => {
     const node = sentinel.current;
     if (!node || !query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) void query.fetchNextPage();
+        if (entries.some((e) => e.isIntersecting)) void query.fetchNextPage({ cancelRefetch: false });
       },
       { rootMargin: "200px" },
     );
@@ -149,7 +171,7 @@ export function BundlesScreen() {
           const amount = limitReached ? bundle.comparisonMinor : bundle.priceMinor;
           const saving = limitReached ? 0 : bundle.comparisonMinor - bundle.priceMinor;
           return (
-            <article key={bundle.id} className="r2-offers-bundle">
+            <article key={bundle.id} id={`bundle:${bundle.id}`} className="r2-offers-bundle scroll-mt-24">
               <div className="r2-offers-bundle-heading">
                 <h2>{bundle.name}</h2>
                 {saving > 0 && <span className="r2-offers-saving">−{formatMinor(saving, bundle.currency)}</span>}
@@ -215,7 +237,7 @@ export function BundlesScreen() {
           onClick={() =>
             conflict
               ? void client.resetQueries({ queryKey: ["shop", shopKey, "storefront-offers", "bundles"], exact: true })
-              : void query.fetchNextPage()
+              : void query.fetchNextPage({ cancelRefetch: false })
           }
         >
           {conflict ? "Обновить список" : "Повторить"}

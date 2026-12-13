@@ -9,15 +9,14 @@ test("14.5t: код фасовок — ошибка, закрытие и пов�
   await page.route(chunk, (route) => route.abort());
   await page.goto("/?shop=test2");
   const tile = page.locator("article").filter({ hasText: "Гранола с орехами" });
-  await tile.getByRole("button", { name: /изменить количество/ }).click();
-  await tile.getByRole("button", { name: /2 фасовки/ }).click();
+  await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
   const sheet = page.getByRole("dialog", { name: "Выберите фасовку" });
   await expect(sheet.getByText("Не удалось загрузить фасовки")).toBeVisible();
   await page.unroute(chunk);
   await sheet.getByRole("button", { name: "Повторить", exact: true }).click();
   await expect(sheet.getByRole("button", { name: "Добавить одну штуку" })).toBeVisible();
   expect(fixture.calls.filter((call) => call.path === "/api/cart" && call.body)).toEqual([]);
-  await sheet.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await sheet.getByRole("button", { name: "Закрыть выбор фасовки", exact: true }).click();
   await expect(tile).toBeVisible();
 });
 
@@ -44,11 +43,11 @@ test("14.5t: плитка → фасовки без записи; количес
   await page.goto("/?shop=test2");
   const tile = page.locator("article").filter({ hasText: "Кефир фермерский" });
   const granola = page.locator("article").filter({ hasText: "Гранола с орехами" });
-  await granola.getByRole("button", { name: /^Добавить:/ }).click();
+  await granola.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
   const sheet = page.getByRole("dialog", { name: "Выберите фасовку" });
   await expect(sheet).toBeVisible();
   expect(commands).toEqual([]);
-  await sheet.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await sheet.getByRole("button", { name: "Закрыть выбор фасовки", exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await tile.getByRole("button", { name: /^Добавить:/ }).click();
   await expect.poll(() => commands.length).toBe(1);
@@ -131,4 +130,91 @@ test("14.5t: фиксированная геометрия, полный тек�
     );
     await expect(grid.locator(".t145-badges > span").first()).toHaveCSS("background-color", expected);
   }
+});
+
+test("Блок 2: 6 фасовок, длинный вес, смешанное количество и закрытие на 360/390/412", async ({ page }) => {
+  test.setTimeout(60_000);
+  const fixture = await setup(page);
+  const { products } = await import("./favorite-product-data");
+  const catalog = catalogData();
+  const variants = Array.from({ length: 6 }, (_, i) => ({
+    ...products[0].variants[i === 1 ? 1 : 0],
+    id: i === 0 ? "g300" : i === 1 ? "g600" : `extra-${i}`,
+    name: i === 0 ? "Гранола с орехами для полезного завтрака · 300 г" : i === 1 ? "600 г" : `${i + 1} кг`,
+    stock: i === 5 ? 0 : 3,
+    available: i !== 5,
+    photoId: null,
+    oldPriceMinor: i === 0 ? 120000 : null,
+  }));
+  await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalog.offers }));
+  await page.route(/\/api\/catalog\/products\/granola(?:\?|$)/u, (route) =>
+    route.fulfill({
+      json: {
+        ...catalog.items[0],
+        variants,
+        currency: "RUB",
+        catalogVersion: 1,
+        brandName: null,
+        description: "Полное описание.",
+        images: [],
+        recommendations: { items: [], offers: [] },
+      },
+    }),
+  );
+  let lines: { variantId: string; quantity: number }[] = [],
+    revision = 1;
+  await page.route(/\/api\/cart(?:\?|$)/u, async (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      lines = lines.filter((line) => line.variantId !== body.variantId);
+      if (body.quantity) lines.push({ variantId: body.variantId, quantity: body.quantity });
+      revision++;
+    }
+    await route.fulfill({ json: { ...sampleCart(null, lines), revision } });
+  });
+  await page.goto("/?shop=test2");
+  const tile = page.locator("article").filter({ hasText: "Гранола с орехами" });
+  for (const width of [360, 390, 412]) {
+    await page.setViewportSize({ width, height: 844 });
+    await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
+    const popup = page.getByRole("dialog", { name: "Выберите фасовку" });
+    await expect(popup.locator(".b2-variant-row")).toHaveCount(6);
+    await expect.poll(async () => (await popup.boundingBox())?.height ?? 0).toBeGreaterThan(100);
+    const bounds = await popup.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds?.width).toBeGreaterThan(width * 0.65);
+    expect(bounds?.width).toBeLessThan(width * 0.76);
+    expect(bounds?.x).toBeGreaterThanOrEqual(0);
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(width);
+    const geometry = await popup
+      .locator(".b2-variant-rows")
+      .evaluate((root) => [...root.children].map((row) => row.getBoundingClientRect().height));
+    expect(geometry.slice(1)).toEqual([48, 48, 48, 48, 48]);
+    const name = popup.locator("strong").first().locator("[aria-hidden=true]");
+    await expect(name).toContainText("300 г");
+    expect(
+      await popup
+        .locator("strong")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height),
+    ).toBeLessThanOrEqual(32);
+    await expect(popup.getByText("Нет", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+  }
+  await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
+  const popup = page.getByRole("dialog", { name: "Выберите фасовку" });
+  await popup.getByRole("button", { name: /Добавить Гранола/ }).click();
+  await expect(popup.locator("output")).toHaveText("1");
+  await popup.getByRole("button", { name: "Добавить одну штуку" }).click();
+  await expect(popup.locator("output")).toHaveText("2");
+  await popup.getByRole("button", { name: "Добавить 600 г" }).click();
+  await expect(popup.locator("output")).toHaveText(["2", "1"]);
+  await popup.getByRole("button", { name: "Закрыть выбор фасовки" }).click();
+  await expect(tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" })).toHaveText("3");
+  expect(lines).toEqual([
+    { variantId: "g300", quantity: 2 },
+    { variantId: "g600", quantity: 1 },
+  ]);
+  expect(fixture.calls.filter((call) => call.path === "/api/cart" && call.body)).toEqual([]);
 });

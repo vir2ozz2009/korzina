@@ -106,7 +106,7 @@ it("Т-04/05/06/12/15/17: фасовки не пишут, недоступное
       cart={{ ...props.cart, value: 0, onChooseVariant: choose }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /^Добавить:/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Выбрать фасовку: Томаты" }));
   fireEvent.click(screen.getByRole("button", { name: "500 г · 2 фасовки ›" }));
   expect(choose).toHaveBeenCalledTimes(2);
   expect(open).not.toHaveBeenCalled();
@@ -120,7 +120,22 @@ it("Т-04/05/06/12/15/17: фасовки не пишут, недоступное
   expect(screen.getByRole("status", { name: "Количество ещё загружается" })).toBeTruthy();
   view.rerender(<ProductTile {...props} cart={{ ...props.cart, max: 0 }} />);
   expect(screen.getByText("Нет в наличии")).toBeTruthy();
-  expect(screen.queryByRole("button")).toBeNull();
+  fireEvent.click(circle());
+  expect((screen.getByRole("button", { name: /^Уменьшить:/ }) as HTMLButtonElement).disabled).toBe(false);
   view.rerender(<ProductTile {...props} readOnly />);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("П-04: лимит строк не превращает доступный товар в отсутствие", () => {
+  render(
+    <ProductTile
+      {...props}
+      available
+      quantityReason="Не больше 50 товаров"
+      cart={{ ...props.cart, value: 0, max: 0 }}
+    />,
+  );
+  expect(screen.queryByText("Нет в наличии")).toBeNull();
+  expect(screen.getByText("Не больше 50 товаров")).toBeTruthy();
+  expect((screen.getByRole("button", { name: /^Добавить:/ }) as HTMLButtonElement).disabled).toBe(true);
 });

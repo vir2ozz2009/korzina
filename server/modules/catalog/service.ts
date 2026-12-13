@@ -119,7 +119,9 @@ export function readLive(storage: DurableObjectStorage, ids: string[], includeSo
     )
     .one();
   const groupPromos =
-    state.groupOffers && state.groupOffers !== "[]" ? catalogGroupPromos(storage, state.groupOffers, now) : undefined;
+    state.groupOffers && state.groupOffers !== "[]"
+      ? catalogGroupPromos(storage, state.groupOffers, now, state.currency)
+      : undefined;
   const query = liveQuery(ids, promotions, now, state.groupOffers?.includes('"type":"categories"'));
   const rows = ids.length ? storage.sql.exec<LiveRow>(query.sql, ...query.params).toArray() : [];
   const offers = new Map(rows.map((row) => [row.id, row]));
@@ -188,12 +190,15 @@ export function readProduct(
         hideOutOfStock: number;
         variants: string;
         groupOffers?: string;
+        bundleParts?: string;
       }
     >(productQuery(promotions, now), id)
     .toArray()[0];
   if (!row) throw new ApiError("NOT_FOUND", "Товар больше недоступен");
   const groupPromos =
-    row.groupOffers && row.groupOffers !== "[]" ? catalogGroupPromos(storage, row.groupOffers, now) : undefined;
+    row.groupOffers && row.groupOffers !== "[]"
+      ? catalogGroupPromos(storage, row.groupOffers, now, row.currency, JSON.parse(row.bundleParts ?? "[]"))
+      : undefined;
   const variants = (JSON.parse(row.variants) as (Variant & { paused: number })[]).map(({ paused, ...v }) => {
     const available = row.salePause === null && !paused && (v.stock === null || v.stock > 0);
     return {

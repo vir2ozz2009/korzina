@@ -1,7 +1,7 @@
 import type { CatalogPageInput } from "../../../src/shared/contracts/catalog";
 
 import { effectivePrice } from "../promo/cart";
-import { groupOfferJson } from "../promo/group-catalog";
+import { bundlePartsJson, groupOfferJson } from "../promo/group-catalog";
 
 // IS uses indexed OR seeks without the temporary IN btree (which adds N billed reads).
 export function liveQuery(ids: string[], promotions = false, now = Date.now(), categoryScope = false) {
@@ -87,7 +87,7 @@ export const productQuery = (promotions = false, now = Date.now()) => {
     'oldPriceMinor',${price.old},'stock',stock,'photoId',photo_id,'paused',sale_pause IS NOT NULL))
     FROM (SELECT id,name,price_minor,old_price_minor,promo_starts_at,promo_ends_at,stock,photo_id,sale_pause FROM variants
       WHERE product_id=p.id AND visible=1 ORDER BY position,id)) AS variants
-  ${promotions ? `, ${groupOfferJson(now)}` : ""}
+  ${promotions ? `, ${groupOfferJson(now)}, ${bundlePartsJson(now)}` : ""}
   FROM products p CROSS JOIN catalog_state s
   WHERE p.id=? AND p.published=1 AND p.visible=1 AND s.id=1`;
 };

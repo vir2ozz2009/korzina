@@ -15,6 +15,8 @@ export function Gallery({
   sizes?: string;
 }) {
   const [index, setIndex] = useState(0);
+  const initialPhoto = useRef(selectedIndex);
+  if (initialPhoto.current === undefined && selectedIndex !== undefined) initialPhoto.current = selectedIndex;
   const [expanded, setExpanded] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
   function move(next: number) {
@@ -26,10 +28,10 @@ export function Gallery({
     });
   }
   useLayoutEffect(() => {
-    if (selectedIndex === undefined || selectedIndex < 0 || !rail.current) return;
-    rail.current.scrollLeft = selectedIndex * rail.current.clientWidth;
-    setIndex(selectedIndex);
-  }, [selectedIndex]);
+    if (!images.length || initialPhoto.current === undefined || initialPhoto.current < 0 || !rail.current) return;
+    rail.current.scrollLeft = initialPhoto.current * rail.current.clientWidth;
+    setIndex(initialPhoto.current);
+  }, [images.length]);
   if (!images.length) return <ProductImage image={null} alt={name} radius="xl" className="w-full" />;
   return (
     <div className="relative w-full min-w-0">

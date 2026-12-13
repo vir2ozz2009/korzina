@@ -28,5 +28,8 @@ export function saveBundleAttempt(value?: BundleAttempt) {
   try {
     if (value) localStorage.setItem(key, JSON.stringify(value));
     else localStorage.removeItem(key);
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }

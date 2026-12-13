@@ -6,6 +6,7 @@ export function TileCounter({
   min = 0,
   onChange,
   onChooseVariant,
+  chooseVariantLabel,
   disabled,
   pending,
   error,
@@ -17,6 +18,7 @@ export function TileCounter({
   min?: number;
   onChange: (n: number) => void;
   onChooseVariant?: () => void;
+  chooseVariantLabel?: string;
   disabled?: boolean;
   pending?: boolean;
   error?: boolean;
@@ -54,7 +56,7 @@ export function TileCounter({
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false);
       }}
     >
-      {value > 0 && expanded ? (
+      {value > 0 && expanded && !onChooseVariant ? (
         <div className="t145-stepper">
           <button
             type="button"
@@ -80,9 +82,22 @@ export function TileCounter({
         <button
           type="button"
           className={`t145-circle ${value > 0 ? "t145-filled" : ""}`}
-          aria-label={value > 0 ? label : `Добавить: ${name}`}
-          disabled={disabled || pending || max <= 0}
-          onClick={() => (value > 0 ? expand() : onChooseVariant ? onChooseVariant() : change(1))}
+          aria-label={
+            onChooseVariant
+              ? (chooseVariantLabel ?? `Выбрать фасовку: ${name}`)
+              : value > 0
+                ? label
+                : `Добавить: ${name}`
+          }
+          aria-haspopup={onChooseVariant ? "dialog" : undefined}
+          disabled={disabled || pending || (max <= 0 && value <= 0)}
+          onClick={(e) => {
+            if (onChooseVariant) {
+              e.currentTarget.focus({ preventScroll: true });
+              onChooseVariant();
+            } else if (value > 0) expand();
+            else change(1);
+          }}
         >
           {pending ? (
             <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" />

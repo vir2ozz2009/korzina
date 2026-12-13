@@ -19,7 +19,7 @@ export function ProductTemplate({
 }) {
   return (
     <Screen state={state} template="product" header={header ?? <Header title={title} />} footer={buyBar}>
-      <div className="relative">{gallery}</div>
+      <div className="b2-gallery relative">{gallery}</div>
       {info}
       {related}
     </Screen>

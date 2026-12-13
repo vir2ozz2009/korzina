@@ -23,23 +23,15 @@ export function Price({ amountMinor, oldMinor, from, currency, size = "price", c
       if (value.scrollWidth > frame.clientWidth) value.classList.replace("text-price", "text-title-3");
       if (compact && value.scrollWidth > frame.clientWidth)
         value.style.fontSize = `${(18 * frame.clientWidth) / value.scrollWidth}px`;
-      if (compact && oldMinor !== undefined) {
-        const old = frame.querySelector("del");
-        if (old) {
-          old.style.display = "";
-          if (value.getBoundingClientRect().width + old.getBoundingClientRect().width + 8 > frame.clientWidth)
-            old.style.display = "none";
-        }
-      }
     };
     const observer = new ResizeObserver(resizePrice);
     observer.observe(frame);
     resizePrice();
     return () => observer.disconnect();
-  }, [label, size, compact, oldMinor]);
+  }, [label, size, compact]);
   const discount = oldMinor !== undefined && oldMinor > amountMinor;
   return (
-    <span className="inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0">
+    <span className="b2-price-pair inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0">
       <span
         ref={valueRef}
         className={`shrink-0 whitespace-nowrap ${sizes[size]} ${discount ? "text-primary-text" : ""}`}

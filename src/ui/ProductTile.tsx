@@ -27,6 +27,8 @@ export interface ProductTileProps extends PriceProps {
   unknown?: boolean;
   error?: boolean;
   context?: string;
+  quantityReason?: string;
+  available?: boolean;
 }
 export function ProductTile({
   name,
@@ -47,18 +49,25 @@ export function ProductTile({
   error,
   context = "В корзине",
   quantityKey,
+  quantityReason,
+  available,
   ...price
 }: ProductTileProps) {
-  const unavailable = cart.max <= 0;
+  const unavailable = available === false || (available === undefined && cart.max <= 0);
+  const remaining = stock != null && stock > 0 && stock <= 5 ? `Осталось ${stock}` : "";
+  const stockReason = readOnly
+    ? remaining
+    : quantityReason ||
+      (cart.value > 0 && cart.value >= cart.max ? (cart.max >= 999 ? "Не больше 999 шт." : "Больше нет") : remaining);
   const discounted = price.oldMinor !== undefined && price.oldMinor > price.amountMinor;
   const labels = [
     discounted ? `−${Math.round((1 - price.amountMinor / (price.oldMinor ?? price.amountMinor)) * 100)}%` : null,
-    ...badges,
     promotion,
+    ...badges,
     favoriteLabel,
   ]
     .filter((v, i, a) => v && a.indexOf(v) === i)
-    .slice(0, 2) as string[];
+    .slice(0, 1) as string[];
   const open = (e: React.MouseEvent) => {
     if (onOpen) {
       e.preventDefault();
@@ -93,7 +102,7 @@ export function ProductTile({
           </span>
         )}
         {!readOnly &&
-          !unavailable &&
+          (!unavailable || cart.value > 0 || !!cart.onChooseVariant) &&
           (unknown ? (
             <span className="t145-unknown" role="status" aria-label="Количество ещё загружается">
               …
@@ -106,6 +115,7 @@ export function ProductTile({
               min={cart.min ?? 0}
               onChange={cart.onChange}
               onChooseVariant={cart.onChooseVariant}
+              chooseVariantLabel={`Выбрать фасовку: ${name}`}
               disabled={cart.disabled}
               pending={cart.loading}
               error={error}
@@ -129,7 +139,10 @@ export function ProductTile({
           {variants ? (
             <button
               type="button"
-              onClick={variants.open}
+              onClick={(e) => {
+                e.currentTarget.focus({ preventScroll: true });
+                variants.open();
+              }}
               title={`${unit} · ${variants.label} ›`}
               aria-label={`${unit} · ${variants.label} ›`}
             >
@@ -143,9 +156,7 @@ export function ProductTile({
           ) : (
             <span title={unit}>{unit || "\u00a0"}</span>
           )}
-          {!variants && stock != null && stock > 0 && stock <= 5 && (
-            <span className="t145-stock">Осталось {stock}</span>
-          )}
+          {!variants && stockReason && <span className="t145-stock">{stockReason}</span>}
         </div>
       </div>
     </article>

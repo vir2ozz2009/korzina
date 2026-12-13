@@ -1,5 +1,6 @@
 import { ChevronRight, MessageCircle, X } from "lucide-react";
 import { Screen } from "../../../app/shell/Screen";
+import { quantityState } from "../../../shared/catalog/quantity";
 import type { CartLine } from "../../../shared/contracts/cart";
 import { favoriteLine } from "../../../shared/favorite-line";
 import { formatMinor, multiplyMinor } from "../../../shared/money";
@@ -78,7 +79,7 @@ export function CartView({
           unit={line.unit}
           image={line.image}
           quantity={line.quantity}
-          max={line.stock ?? 999}
+          max={Math.min(999, line.stock ?? 999)}
           currency={currency}
           amountMinor={
             line.available
@@ -96,13 +97,7 @@ export function CartView({
               : undefined
           }
           {...favoriteLine(line, cart?.adjustments, currency)}
-          note={
-            !line.available
-              ? "Нет в наличии"
-              : line.stock === null || line.stock > line.quantity
-                ? undefined
-                : `Осталось ${line.stock}`
-          }
+          note={quantityState(line, line.quantity).reason || undefined}
           unavailable={!line.available}
           disabled={checking || pending || query.isError}
           removeDisabled={checking || pending}

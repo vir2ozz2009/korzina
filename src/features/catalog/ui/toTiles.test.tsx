@@ -7,7 +7,7 @@ vi.mock("../../../app/bootstrap", () => ({ bootstrap: { slug: "one" } }));
 vi.mock("../../favorites", () => ({ FavoriteButton: () => null }));
 vi.mock("../../favorite-product", () => ({ favoriteOffer: () => ({ selected: "Ваш любимый товар" }) }));
 
-it("Т-04/06/11: показанная фасовка даёт собственное N/цену/команду; доступные акции и короткий любимый сохраняются", () => {
+it("Т-04/06/11: плитка суммирует упаковки и открывает выбор; отдельный SKU сохраняет цену/команду; доступные акции и короткий любимый сохраняются", () => {
   const first = {
     id: "small",
     name: "500 г",
@@ -63,12 +63,22 @@ it("Т-04/06/11: показанная фасовка даёт собственн
     favoriteLabel: "Любимый",
     promotion: "3 по цене 2",
     quantityKey: "large",
-    cart: { value: 2, max: 2, loading: true },
+    cart: { value: 2, max: 3, loading: true },
   });
   tile.variants?.open();
   expect(choose).toHaveBeenCalledWith("tomato");
   expect(change).not.toHaveBeenCalled();
-  tile.cart.onChange(1);
+  tile.cart.onChooseVariant?.();
+  expect(choose).toHaveBeenCalledTimes(2);
+  expect(change).not.toHaveBeenCalled();
+  const single = toTiles({
+    products: [{ ...product, variants: [product.variants[1]] }],
+    cart,
+    choose,
+    currency: "RUB",
+  })[0];
+  expect(single.cart).toMatchObject({ value: 2, max: 2 });
+  single.cart.onChange(1);
   expect(change).toHaveBeenCalledWith(line, 1, "RUB");
   cart.query.data = undefined;
   expect(toTiles({ products: [product], cart, choose, currency: "RUB" })[0]).toMatchObject({

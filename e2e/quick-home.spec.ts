@@ -152,7 +152,7 @@ test("14.5q: будущий/истёкший любимый и обновлен�
     });
   });
   await page.goto("/p/granola?shop=test2");
-  const choose = page.getByRole("button", { name: "Выбрать любимым", exact: true });
+  const choose = page.getByRole("button", { name: "Выбрать", exact: true });
   await expect(choose).toBeVisible();
   await choose.click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Выбрать товар", exact: true })).toBeVisible();

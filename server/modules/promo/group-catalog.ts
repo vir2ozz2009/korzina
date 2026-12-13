@@ -1,17 +1,20 @@
+import { cartTotals } from "../../../src/shared/cart-totals";
 import type { CatalogGroupPromo } from "../../../src/shared/contracts/catalog";
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
-import { addMinor, multiplyMinor } from "../../../src/shared/money";
+import { assess, type Candidate, calculatePromo, promoLabel } from "./calculate";
 
 const liveGroupOffer = (now: number) => `p.state='published'
   AND (p.starts_at IS NULL OR p.starts_at<=${Math.trunc(now)})
   AND (p.ends_at IS NULL OR p.ends_at>${Math.trunc(now)})
-  AND json_type(p.terms,'$.group')='object'
-  AND (p.kind='automatic' OR json_extract(p.terms,'$.publicInCart')=1)`;
+  AND p.kind='automatic'
+  AND NOT EXISTS (SELECT 1 FROM personal_offer_links pl WHERE pl.offer_id=p.id)`;
 
-export const groupOfferJson = (now: number) => `(SELECT json_group_array(json_object('id',p.id,'terms',json(p.terms)))
+export const groupOfferJson = (
+  now: number,
+) => `(SELECT json_group_array(json_object('id',p.id,'terms',json(p.terms),'used',(SELECT COUNT(*) FROM promo_uses u WHERE u.offer_id=p.id AND u.released_at IS NULL)))
   FROM promo_offers p WHERE ${liveGroupOffer(now)}) AS groupOffers`;
 
-type GroupOffer = { id: string; terms: PromoTerms };
+type GroupOffer = { id: string; terms: PromoTerms; used?: number };
 export type BundleComponent = {
   variantId: string;
   productId: string;
@@ -47,30 +50,68 @@ export function bundleComponents(storage: DurableObjectStorage, offers: GroupOff
   );
 }
 
-export function catalogGroupPromos(storage: DurableObjectStorage, data: string, now: number) {
+// The product query embeds the same batch of components to retain its three-SQL budget.
+export const bundlePartsJson = (now: number) => `(SELECT json_group_array(json_object(
+  'variantId',v.id,'productId',v.product_id,'categoryId',p.category_id,'name',p.name,'unit',v.name,
+  'stock',v.stock,'priceMinor',CASE WHEN (v.promo_starts_at IS NULL OR v.promo_starts_at<=${Math.trunc(now)})
+    AND (v.promo_ends_at IS NULL OR v.promo_ends_at>${Math.trunc(now)}) THEN v.price_minor
+    ELSE COALESCE(v.old_price_minor,v.price_minor) END))
+  FROM variants v JOIN products p ON p.id=v.product_id
+  WHERE v.id IN (SELECT json_extract(c.value,'$.variantId') FROM promo_offers po,
+    json_each(po.terms,'$.group.components') c WHERE po.kind='automatic' AND po.state='published')
+  AND v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL
+  AND (v.stock IS NULL OR v.stock>0)) AS bundleParts`;
+
+export function catalogGroupPromos(
+  storage: DurableObjectStorage,
+  data: string,
+  now: number,
+  currency: string,
+  embeddedParts?: BundleComponent[],
+) {
   const rows = JSON.parse(data) as GroupOffer[];
-  const eligible = rows.filter(({ terms }) => !terms.confirmed && !terms.purchase && !terms.personalLimit);
-  const components = bundleComponents(storage, eligible, now);
+  const eligible = rows.filter(
+    ({ terms, used }) =>
+      !terms.confirmed &&
+      !terms.purchase &&
+      !terms.personalLimit &&
+      (!terms.totalLimit || (used ?? 0) < terms.totalLimit),
+  );
+  const candidates: Candidate[] = eligible.map(({ id, terms, used }) => ({
+    id,
+    terms,
+    used: used ?? 0,
+    revision: 0,
+    personalUsed: 0,
+    status: "active",
+  }));
+  const buyer = { confirmed: false, completed: 0, exactUsed: false };
+  const components = embeddedParts
+    ? new Map(embeddedParts.map((p) => [p.variantId, p]))
+    : bundleComponents(storage, eligible, now);
   const bundles = new Map<string, CatalogGroupPromo>();
-  for (const { id, terms } of eligible) {
+  for (const candidate of candidates) {
+    const { id, terms } = candidate;
     const group = terms.group;
     if (group?.type !== "bundle" || !group.components.length) continue;
     const parts = group.components.flatMap(({ variantId, quantity }) => {
       const row = components.get(variantId);
-      return row && (row.stock ?? 999) >= quantity ? [{ ...row, quantity }] : [];
+      return row && (row.stock ?? 999) >= quantity ? [{ ...row, image: null, available: true, quantity }] : [];
     });
-    if (
-      parts.length !== group.components.length ||
-      addMinor(...parts.map(({ priceMinor, quantity }) => multiplyMinor(priceMinor, quantity))) <= group.priceMinor
-    )
-      continue;
+    if (parts.length !== group.components.length || assess(candidate, parts, buyer).reason) continue;
+    const cart = { revision: 0, currency, ...cartTotals(parts) };
+    const price = (all: Candidate[]) =>
+      calculatePromo(cart, all, buyer, (terms) => promoLabel(terms, String)).totalMinor;
+    const comparisonMinor = price(candidates.filter((c) => c.id !== id));
+    const priceMinor = price(candidates);
     bundles.set(id, {
       type: "bundle",
       id,
       name: terms.name,
-      priceMinor: group.priceMinor,
+      priceMinor,
+      comparisonMinor,
+      betterAutomatic: priceMinor === comparisonMinor && comparisonMinor < cart.totalMinor,
       limit: group.limit === null ? undefined : (group.limit ?? 1),
-      code: terms.code,
       components: parts.map(({ variantId, name, unit, quantity }) => ({ variantId, name, unit, quantity })),
     });
   }
