@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { type Cart, cartContract } from "../../../shared/contracts/cart";
-import { filledCart, storefront } from "../../../testing/storefront";
+import { cartLine, filledCart, storefront } from "../../../testing/storefront";
 
 const terms = {
   name: "Общий код",
@@ -98,4 +98,78 @@ it("A19: open list reports a read failure with retry, preserving the manual inpu
   await waitFor(() => expect(dialog.queryByText("Не удалось загрузить промокоды")).toBeNull());
   fireEvent.click(dialog.getByRole("button", { name: "Закрыть" }));
   expect(input.value).toBe("KEEP");
+});
+
+it("D-B1-Q2-01: a saved code stays editable and removable below threshold; removal clears its goal and survives a cart read", async () => {
+  let quantity = 5;
+  let code: string | undefined;
+  let revision = 1;
+  const commands: unknown[] = [];
+  const cart = (): Cart => {
+    const applied = !!code && quantity >= 5;
+    const itemsMinor = quantity * 45000;
+    return {
+      ...filledCart,
+      revision,
+      count: quantity,
+      itemsMinor,
+      totalMinor: itemsMinor - (applied ? 22500 : 0),
+      lines: [{ ...cartLine, quantity, stock: null }],
+      adjustments: applied ? [{ kind: "promotion", sourceId: "next", label: "Промокод", code, amount: -22500 }] : [],
+      promo: code
+        ? {
+            code,
+            reason: applied ? "applied" : "minimum",
+            ...(!applied && {
+              missingMinor: 20000,
+              hint: { type: "code", missingMinor: 20000, label: "10%" },
+            }),
+          }
+        : {},
+    };
+  };
+  const router = await storefront("/cart", (url, init) => {
+    if (url.pathname === "/api/checkout/summary")
+      return Response.json({ ...cart(), acceptingOrders: true, minimumMinor: 0, shortMinor: 0 });
+    if (url.pathname !== "/api/cart") return support(url);
+    if (init?.method === "POST") {
+      const input = JSON.parse(String(init.body));
+      commands.push(input);
+      expect(input.expectedRevision).toBe(revision);
+      if (input.promoAction === "apply") code = input.code;
+      else if (input.promoAction === "remove") code = undefined;
+      else quantity = input.quantity;
+      revision++;
+    }
+    return Response.json(cart());
+  });
+  const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Промокод" });
+  fireEvent.change(field, { target: { value: "B1NEXT" } });
+  fireEvent.click(screen.getByRole("button", { name: "Применить" }));
+  await screen.findByRole("button", { name: "Снять промокод" });
+  const changeQuantity = async (name: string) => {
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(router.options.context.qc.isMutating()).toBe(0));
+  };
+  await changeQuantity("Уменьшить количество");
+  expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Промокод" })).value).toBe("B1NEXT");
+  expect(screen.getAllByText(/Ещё.*скидка 10%/)).toHaveLength(1);
+  await changeQuantity("Увеличить количество");
+  await screen.findByRole("button", { name: "Снять промокод" });
+  expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull();
+  await changeQuantity("Уменьшить количество");
+  const remove = await screen.findByRole<HTMLButtonElement>("button", { name: "Снять промокод" });
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  fireEvent.click(remove);
+  await waitFor(() => expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull());
+  expect(commands.at(-1)).toEqual({ promoAction: "remove", expectedRevision: 5 });
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Промокод" }).value).toBe("");
+  await changeQuantity("Увеличить количество");
+  await router.options.context.qc.refetchQueries({ queryKey: ["shop", "korzina-demo-test2", "cart"], exact: true });
+  expect(screen.queryByRole("button", { name: "Снять промокод" })).toBeNull();
+  expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Промокод" }).value).toBe("");
+  expect(cart().adjustments).toEqual([]);
 });

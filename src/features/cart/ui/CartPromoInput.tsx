@@ -1,5 +1,7 @@
+import { X } from "lucide-react";
 import { type RefObject, useId } from "react";
 import { Button } from "../../../ui/Button";
+import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
 
 export function CartPromoInput({
@@ -14,6 +16,7 @@ export function CartPromoInput({
   onChange,
   open,
   apply,
+  remove,
 }: {
   input: string;
   error: string;
@@ -26,6 +29,7 @@ export function CartPromoInput({
   onChange: (value: string) => void;
   open: () => void;
   apply: () => void;
+  remove?: () => void;
 }) {
   const errorId = useId();
   return (
@@ -71,6 +75,11 @@ export function CartPromoInput({
             </button>
           )}
         </div>
+        {remove && (
+          <IconButton aria-label="Снять промокод" disabled={disabled || pending} onClick={remove}>
+            <X size={19} />
+          </IconButton>
+        )}
         <Button type="submit" variant="soft" disabled={!canSubmit || disabled} loading={pending}>
           Применить
         </Button>
