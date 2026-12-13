@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р5 · Профиль</title>
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;cursor:pointer;text-align:left}
+.r{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;background:#fff;width:100%;font-size:15px;color:#292929}
+.v{font-size:14px;color:#6b6b73}
+.tile{flex:1;background:#fff;border-radius:20px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;color:#292929;position:relative;text-align:center}
+.g{border-radius:20px;overflow:hidden;display:flex;flex-direction:column;gap:1px;background:#e7e7e9}
+.h{font-size:13px;font-weight:600;color:#6b6b73;padding:4px 4px 0}
+</style>
+</head>
+<body>
+<div style="width:390px;height:980px;box-sizing:border-box;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;padding:0 16px">
+    <div style="font-size:17px;font-weight:600">Профиль</div>
+  </header>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px">
+    <button style="background:#fff;border-radius:20px;padding:16px;display:flex;align-items:center;gap:12px;color:#292929">
+      <span style="width:52px;height:52px;border-radius:26px;background:#fff0f4;color:#d8245b;display:grid;place-items:center;font-size:18px;font-weight:700;flex:none">АК</span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:600">Анна Ковалёва</span><span style="display:block;font-size:13px;color:#6b6b73;margin-top:2px">Telegram подключён</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+
+    <div style="display:flex;gap:8px">
+      <button class="tile" aria-label="Заказы, ждёт ответа">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>Заказы
+        <span style="position:absolute;top:12px;right:calc(50% - 22px);width:10px;height:10px;border-radius:5px;background:#ff335f;border:2px solid #fff"></span>
+      </button>
+      <button class="tile">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Сообщения
+        <span style="position:absolute;top:8px;right:calc(50% - 28px);min-width:18px;height:18px;border-radius:9px;background:#ff335f;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center">2</span>
+      </button>
+      <button class="tile">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Избранное
+      </button>
+    </div>
+
+    <div class="h">Выгода</div>
+    <div class="g">
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 12h6M12 9v6"/></svg><span style="flex:1">Кэшбэк</span><span class="v">340 ₽</span></button>
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/></svg><span style="flex:1">Мои предложения</span><span class="v">2</span></button>
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></svg><span style="flex:1">Любимый товар</span><span class="v">−20% на сыр</span></button>
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3 19a6 6 0 0 1 12 0M16 7a3 3 0 0 1 0 6M21 19a6 6 0 0 0-4-5.6"/></svg><span style="flex:1">Бонусы за друзей</span></button>
+    </div>
+
+    <div class="g" style="margin-top:8px">
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span style="flex:1">Регулярный заказ</span><span class="v">по пятницам</span></button>
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span style="flex:1">Адреса</span><span class="v">2</span></button>
+    </div>
+
+    <div class="h" style="margin-top:4px">Работа</div>
+    <div class="g">
+      <button class="r"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg><span style="flex:1">Кабинет продавца</span></button>
+    </div>
+
+    <button style="background:none;height:44px;font-size:15px;color:#6b6b73;text-align:center;margin-top:8px">Выйти</button>
+  </div>
+</div>
+</body>
+</html>

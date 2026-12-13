@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р5 · Сообщения</title>
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;cursor:pointer;text-align:left}
+.ph{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:14px;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;background:#fff;width:100%;color:#292929}
+.pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;gap:4px;padding:0 4px">
+    <button aria-label="Назад" style="width:44px;height:44px;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="font-size:17px;font-weight:600">Сообщения</div>
+  </header>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px">
+    <section style="border-radius:20px;overflow:hidden;display:flex;flex-direction:column;gap:1px;background:#e7e7e9">
+      <button class="row">
+        <span class="ph" style="background:#eef3ff;color:#3559b5">М</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-size:15px;font-weight:600">Заказ №1042</span><span class="pill" style="background:#fff1d6;color:#784a0a">Нужен ответ</span></span>
+          <span style="font-size:13px;color:#6b6b73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Магазин предлагает замену</span>
+        </span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="font-size:12px;color:#6b6b73">14:05</span><span style="min-width:20px;height:20px;border-radius:10px;background:#ff335f;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center">2</span></span>
+      </button>
+      <button class="row">
+        <span class="ph" style="background:#fdf0e6;color:#9a5418">С</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-size:15px;font-weight:600">Заказ №1045</span><span class="pill" style="background:#fff0f4;color:#d8245b">Оформлен</span></span>
+          <span style="font-size:13px;color:#6b6b73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Вы: Можно без пакета?</span>
+        </span>
+        <span style="font-size:12px;color:#6b6b73;align-self:flex-start;margin-top:4px">12:40</span>
+      </button>
+      <button class="row">
+        <span class="ph" style="background:#f0f7e8;color:#4a7a1f">О</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-size:15px;font-weight:600">Заказ №1031</span><span class="pill" style="background:#f3f3f3;color:#4d4d55">Доставлен</span></span>
+          <span style="font-size:13px;color:#6b6b73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Спасибо, разберёмся с яблоками</span>
+        </span>
+        <span style="font-size:12px;color:#6b6b73;align-self:flex-start;margin-top:4px">9 дек.</span>
+      </button>
+    </section>
+
+    <button style="background:#fff;border-radius:20px;min-height:56px;padding:0 16px;display:flex;align-items:center;gap:10px;font-size:15px;color:#292929">
+      <span style="flex:1">Завершённые · 6</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р5 · Мои заказы</title>
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;cursor:pointer}
+.th{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;gap:4px;padding:0 4px">
+    <button aria-label="Назад" style="width:44px;height:44px;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="font-size:17px;font-weight:600">Мои заказы</div>
+  </header>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-size:13px;font-weight:600;color:#6b6b73;padding:4px 4px 0">Активные</div>
+
+    <section style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;font-size:16px;font-weight:600">Заказ №1042</div>
+      </div>
+      <div style="font-size:14px;color:#6b6b73">2 340 ₽ · сегодня, 18:00–19:00</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="th" style="background:#fdf0e6;color:#9a5418">Х</span><span class="th" style="background:#fff0f4;color:#d8245b">Я</span><span class="th" style="background:#eef3ff;color:#3559b5">М</span>
+        <span style="font-size:13px;color:#6b6b73;margin-left:4px">+5</span>
+        <span style="flex:1"></span>
+        <span style="padding:4px 10px;border-radius:999px;background:#fff0f4;color:#d8245b;font-size:12px;font-weight:600">Собираем</span>
+      </div>
+    </section>
+
+    <div style="font-size:13px;font-weight:600;color:#6b6b73;padding:8px 4px 0">Завершённые</div>
+
+    <section style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;font-size:16px;font-weight:600">Заказ №1031</div>
+        <span style="padding:4px 10px;border-radius:999px;background:#f3f3f3;color:#4d4d55;font-size:12px;font-weight:600">Доставлен</span>
+      </div>
+      <div style="font-size:14px;color:#6b6b73">1 870 ₽ · 8 декабря</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="th" style="background:#f0f7e8;color:#4a7a1f">О</span><span class="th" style="background:#fdf0e6;color:#9a5418">С</span><span class="th" style="background:#eef3ff;color:#3559b5">К</span>
+        <span style="font-size:13px;color:#6b6b73;margin-left:4px">+2</span>
+        <span style="flex:1"></span>
+        <button style="height:36px;padding:0 14px;border-radius:999px;background:#fff0f4;color:#d8245b;font-size:13px;font-weight:600">Повторить</button>
+      </div>
+    </section>
+
+    <section style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;font-size:16px;font-weight:600">Заказ №1018</div>
+        <span style="padding:4px 10px;border-radius:999px;background:#f3f3f3;color:#4d4d55;font-size:12px;font-weight:600">Отменён</span>
+      </div>
+      <div style="font-size:14px;color:#6b6b73">960 ₽ · 2 декабря</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="th" style="background:#fff0f4;color:#d8245b">Я</span><span class="th" style="background:#f0f7e8;color:#4a7a1f">Т</span>
+        <span style="flex:1"></span>
+        <button style="height:36px;padding:0 14px;border-radius:999px;background:#fff0f4;color:#d8245b;font-size:13px;font-weight:600">Повторить</button>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

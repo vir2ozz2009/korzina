@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р5 · Мои данные</title>
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;cursor:pointer}
+input{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;gap:4px;padding:0 4px">
+    <button aria-label="Назад" style="width:44px;height:44px;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="font-size:17px;font-weight:600">Мои данные</div>
+  </header>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px;flex:1">
+    <section style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:16px">
+      <label style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:13px;color:#6b6b73">Имя</span>
+        <input value="Анна Ковалёва" style="height:48px;border:0;border-radius:16px;background:#f3f3f3;padding:0 14px;font-size:16px;color:#292929;outline:none">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:13px;color:#6b6b73">Номер телефона</span>
+        <input type="tel" value="+7 912 345-67-89" style="height:48px;border:0;border-radius:16px;background:#f3f3f3;padding:0 14px;font-size:16px;color:#292929;outline:none">
+      </label>
+    </section>
+    <span style="flex:1"></span>
+    <button disabled style="height:52px;border-radius:999px;background:#ffc2cf;color:#fff;font-size:16px;font-weight:600;cursor:default">Сохранить</button>
+  </div>
+</div>
+</body>
+</html>
