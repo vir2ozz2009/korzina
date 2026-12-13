@@ -60,6 +60,7 @@ export function toTiles({
       unit: variant.name,
       quantityKey: variant.id,
       unknown: !cart.query.data,
+      available: multiple ? product.variants.some((v) => v.available) : inventory.available,
       error: cart.mutation.isError && cart.mutation.variables?.line.productId === product.id,
       variants: multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
       from: !manual && offer.from,

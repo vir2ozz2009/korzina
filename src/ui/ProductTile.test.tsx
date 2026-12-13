@@ -125,3 +125,17 @@ it("Т-04/05/06/12/15/17: фасовки не пишут, недоступное
   view.rerender(<ProductTile {...props} readOnly />);
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+it("П-04: лимит строк не превращает доступный товар в отсутствие", () => {
+  render(
+    <ProductTile
+      {...props}
+      available
+      quantityReason="Не больше 50 товаров"
+      cart={{ ...props.cart, value: 0, max: 0 }}
+    />,
+  );
+  expect(screen.queryByText("Нет в наличии")).toBeNull();
+  expect(screen.getByText("Не больше 50 товаров")).toBeTruthy();
+  expect((screen.getByRole("button", { name: /^Добавить:/ }) as HTMLButtonElement).disabled).toBe(true);
+});

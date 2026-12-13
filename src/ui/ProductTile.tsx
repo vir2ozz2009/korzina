@@ -28,6 +28,7 @@ export interface ProductTileProps extends PriceProps {
   error?: boolean;
   context?: string;
   quantityReason?: string;
+  available?: boolean;
 }
 export function ProductTile({
   name,
@@ -49,9 +50,10 @@ export function ProductTile({
   context = "В корзине",
   quantityKey,
   quantityReason,
+  available,
   ...price
 }: ProductTileProps) {
-  const unavailable = cart.max <= 0;
+  const unavailable = available === false || (available === undefined && cart.max <= 0);
   const remaining = stock != null && stock > 0 && stock <= 5 ? `Осталось ${stock}` : "";
   const stockReason = readOnly
     ? remaining

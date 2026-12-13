@@ -90,7 +90,10 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
     .getByRole("link", { name: /Томаты/ })
     .first()
     .click();
-  await page.getByRole("group", { name: "Фасовки" }).getByRole("button", { name: "250 г", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Фасовки" })
+    .getByRole("button", { name: /^250 г ·/ })
+    .click();
   await cartClick(page, "Добавить в корзину");
   await cartClick(page, "Добавить одну штуку");
   await reviews;
@@ -100,7 +103,7 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
     const changes = page.getByRole("status").filter({ hasText: "В корзине изменились условия" });
     await expect(changes).toHaveCount(0);
     await expect(page.locator(".c34-products")).toContainText(/52\s000/);
-    await expect(page.getByText("Осталось 1")).toBeVisible();
+    await expect(page.getByText("Больше нет")).toBeVisible();
     await expect(page.getByRole("button", { name: "Принять изменения" })).toHaveCount(0);
     await expect(changes).toHaveCount(0);
     await expect(page.getByRole("status", { name: "Количество", exact: true })).toHaveText("1");
