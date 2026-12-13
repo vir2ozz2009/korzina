@@ -103,7 +103,7 @@ it("П1: плавающая корзина видна в каталоге, ск�
   }
 });
 
-it("§9.3: счётчик фасовок открывает шторку, закончившуюся фасовку можно уменьшить", async () => {
+it("§9.3: счётчик фасовок открывает окно, закончившуюся фасовку можно уменьшить", async () => {
   const commands: unknown[] = [];
   await storefront("/", (url, init) => {
     if (url.pathname === "/api/auth/guest") return Response.json({ kind: "guest" });

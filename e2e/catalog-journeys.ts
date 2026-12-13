@@ -50,11 +50,12 @@ export async function browseCatalog(page: Page) {
   const scroll = await page.evaluate(() => scrollY);
   await page.locator("article a").last().click();
   await expect(page).toHaveURL(/\/p\/product-01/);
-  const sizes = page.getByRole("group", { name: "Фасовка" });
-  await sizes.getByRole("button", { name: "Набор 2 × 500 г", exact: true }).click();
+  const sizes = page.getByRole("group", { name: "Фасовки" });
+  await page.getByRole("button", { name: "Фото 2", exact: true }).click();
+  await sizes.getByRole("button", { name: /^2 × 500 г ·/ }).click();
   await expect(page.getByRole("group", { name: "Фото 2 из 2" })).toBeAttached();
-  await sizes.getByRole("button", { name: "500 г", exact: true }).click();
-  await expect(page.getByRole("group", { name: "Фото 1 из 2" })).toBeAttached();
+  await sizes.getByRole("button", { name: /^500 г ·/ }).click();
+  await expect(page.getByRole("group", { name: "Фото 2 из 2" })).toBeAttached();
   await page.goBack();
   await expect(page.getByRole("button", { name: "Томаты", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(scroll, 0);
@@ -151,7 +152,11 @@ export async function searchCatalog(page: Page) {
   await page.screenshot({ path: "test-results/search-390.png", animations: "disabled" });
   await input.fill("молоко 500 мл");
   await page.getByRole("button", { name: "Искать товары" }).click();
-  await milk.getByRole("button", { name: /^Добавить:/ }).click();
+  await milk.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
+  const choices = page.getByRole("dialog", { name: "Выберите фасовку" });
+  await choices.getByRole("button", { name: "Добавить 500 мл", exact: true }).click();
+  await expect(choices.getByLabel("В корзине", { exact: true })).toHaveText("1");
+  await page.keyboard.press("Escape");
   await expect(milk.getByText("1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Очистить запрос" }).click();
   await expect(actions).toBeVisible();
@@ -182,13 +187,13 @@ export async function shopByList(page: Page) {
     .locator("article img")
     .evaluateAll((images) => Promise.all(images.map((img) => (img as HTMLImageElement).decode())));
   await page.screenshot({ path: "test-results/shopping-list-390.png", animations: "disabled" });
-  await milk.getByRole("button", { name: /^Добавить:/ }).click();
-  await expect(page.getByRole("heading", { name: "Выберите фасовку" })).toBeVisible();
-  const pack = page.getByRole("dialog").locator("div.rounded-lg").filter({ hasText: "500 мл" }).first();
+  await milk.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
+  await expect(page.getByRole("dialog", { name: "Выберите фасовку" })).toBeVisible();
+  const pack = page.getByRole("dialog").locator(".b2-variant-row").filter({ hasText: "500 мл" }).first();
   const change = page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/cart" && response.request().method() === "POST",
   );
-  await pack.getByRole("button", { name: "Добавить в корзину" }).click();
+  await pack.getByRole("button", { name: "Добавить 500 мл", exact: true }).click();
   expect((await change).ok()).toBe(true);
   await page.keyboard.press("Escape");
   await expect(milk.getByText("1", { exact: true })).toBeVisible();

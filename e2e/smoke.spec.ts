@@ -26,7 +26,7 @@ async function checkWidths(page: Page, screen?: "home" | "product") {
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
-test("витрина своего магазина → фасовка/корзина → товар → шторка → назад", async ({ page, request, baseURL }) => {
+test("витрина своего магазина → фасовка/корзина → товар → сведения → назад", async ({ page, request, baseURL }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -65,7 +65,7 @@ test("витрина своего магазина → фасовка/корзи
     .toBeLessThan(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   const first = page.locator("article").first();
-  await first.getByRole("button", { name: /^Добавить:/ }).click();
+  await first.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
   const variants = page.getByRole("dialog", { name: "Выберите фасовку" });
   // Remote preview can spend several seconds on the first deferred chunks.
   await expect(variants).toBeVisible({ timeout: 10_000 });
@@ -82,15 +82,18 @@ test("витрина своего магазина → фасовка/корзи
     await route.continue();
   });
   // This variant has room for the later quantity changes even when demo stock is low on the first pack.
-  const tomatoPack = variants.locator("div.rounded-lg").filter({ has: page.getByText("500 г", { exact: true }) });
-  await tomatoPack.getByRole("button", { name: "Добавить в корзину", exact: true }).click();
+  const tomatoPack = variants.locator(".b2-variant-row").filter({ has: page.getByText("500 г", { exact: true }) });
+  await tomatoPack.getByRole("button", { name: "Добавить 500 г", exact: true }).click();
   await expect.poll(() => revisions.length).toBe(1);
   await page.goBack();
   await expect(variants).toHaveCount(0);
   const second = page.locator("article").nth(1);
   // A slow change of the first product must not disable another tile.
-  await second.getByRole("button", { name: /^Добавить:/ }).click();
-  await variants.getByRole("button", { name: "Добавить в корзину" }).first().click();
+  await second.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
+  await variants
+    .getByRole("button", { name: /^Добавить (?!одну штуку)/ })
+    .first()
+    .click();
   await expect(variants.locator('[aria-busy="true"]')).toHaveCount(1);
   expect(revisions).toEqual([0]);
   releaseFirst();
@@ -98,9 +101,9 @@ test("витрина своего магазина → фасовка/корзи
   expect(revisions).toEqual([0, 1]);
   await page.goBack();
   await expect(variants).toHaveCount(0);
-  await expect(second.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
+  await expect(second.getByRole("button", { name: /^Выбрать фасовку:/ })).toHaveText("1");
   await expect(page.getByRole("button", { name: /^Корзина/ })).toBeVisible();
-  await expect(first.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
+  await expect(first.getByRole("button", { name: /^Выбрать фасовку:/ })).toHaveText("1");
   const link = page.locator('a[href^="/p/"]').nth(6);
   await link.scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => window.scrollY);
@@ -124,14 +127,13 @@ test("витрина своего магазина → фасовка/корзи
   await expect(page.getByRole("dialog").locator("img")).toHaveCSS("object-fit", "contain");
   await page.getByRole("button", { name: "Увеличить фото" }).click();
   await page.getByRole("button", { name: "Закрыть фото" }).click();
-  await page.getByRole("link", { name: "Подробнее о товаре" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.goBack();
+  await expect(page.getByRole("link", { name: /Подробнее о товаре/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Описание", exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/?\?shop=test2$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scroll, 0);
-  await expect(first.getByRole("button", { name: /^В корзине 1, изменить количество:/ })).toHaveText("1");
+  await expect(first.getByRole("button", { name: /^Выбрать фасовку:/ })).toHaveText("1");
   await page.getByRole("button", { name: /^Корзина/ }).click();
   const tomato = page.getByRole("listitem").filter({ hasText: "Томаты на ветке" });
   await expectSquarePhotos(tomato.locator("[data-product-photo]"));

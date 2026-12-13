@@ -49,20 +49,20 @@ export async function verifyFavoriteCart(page: Page) {
   await expect(page).toHaveURL(/\/favorites(?:\?|$)/);
   await expect(removeFavorite).toBeVisible();
   await page.screenshot({ path: "test-results/b12-favorites-390.png", animations: "disabled" });
-  await tile.getByRole("button", { name: /^Добавить:/ }).click();
+  await tile.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
   const variants = page.getByRole("dialog", { name: "Выберите фасовку" });
-  const pack = variants.locator("div.rounded-lg").filter({ has: page.getByText("350 г", { exact: true }) });
+  const pack = variants.locator(".b2-variant-row").filter({ has: page.getByText("350 г", { exact: true }) });
   const added = page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/cart" && response.request().method() === "POST",
   );
-  await pack.getByRole("button", { name: "Добавить в корзину", exact: true }).click();
+  await pack.getByRole("button", { name: "Добавить 350 г", exact: true }).click();
   const response = await added;
   expect(response.ok()).toBe(true);
   expect(cartContract.parse(await response.json()).lines).toContainEqual(
     expect.objectContaining({ productId: "product-17", variantId: "sku-20", quantity: 1 }),
   );
   await expect(pack.getByLabel("В корзине", { exact: true })).toHaveText("1");
-  await variants.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await variants.getByRole("button", { name: "Закрыть выбор фасовки", exact: true }).click();
   if (!wasFavorite) {
     await removeFavorite.click();
     await expect(tile).toHaveCount(0);

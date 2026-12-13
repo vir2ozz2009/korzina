@@ -7,6 +7,7 @@ import { ratingNumber } from "../../../shared/rating";
 import type { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
+import { currentInventory } from "../inventory";
 import type { HomeViewProps } from "./HomeView";
 
 export function toTiles({
@@ -39,7 +40,10 @@ export function toTiles({
     // Native link previews/open-in-new-tab bypass ShopNavigation's click handler.
     const search = new URLSearchParams(manual ? { variant: manual.id } : undefined);
     if (bootstrap) search.set("shop", bootstrap.slug);
-    const inventory = lines.find((line) => line.variantId === variant.id) ?? variant;
+    const inventory = currentInventory(
+      product.variants.find((v) => v.id === variant.id) ?? variant,
+      lines.find((line) => line.variantId === variant.id),
+    );
     const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
     return {
       badges: bundle ? ["В наборе"] : [],

@@ -56,8 +56,8 @@ async function shopAndRestore(page: Page) {
     .getByRole("link", { name: /Томаты/ })
     .first()
     .click();
-  const packs = page.getByRole("group", { name: "Фасовка" });
-  await packs.getByRole("button", { name: "500 г", exact: true }).click();
+  const packs = page.getByRole("group", { name: "Фасовки" });
+  await packs.getByRole("button", { name: /^500 г ·/ }).click();
   await cartClick(page, "Добавить в корзину");
   await reviews;
   await openCart(page, api);
@@ -90,7 +90,7 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
     .getByRole("link", { name: /Томаты/ })
     .first()
     .click();
-  await page.getByRole("group", { name: "Фасовка" }).getByRole("button", { name: "250 г", exact: true }).click();
+  await page.getByRole("group", { name: "Фасовки" }).getByRole("button", { name: "250 г", exact: true }).click();
   await cartClick(page, "Добавить в корзину");
   await cartClick(page, "Добавить одну штуку");
   await reviews;

@@ -94,11 +94,14 @@ test("14.2: вложенная подборка, закрытый просмот
     await expect(publicPage.getByRole("heading", { name: collection, exact: true })).toBeVisible();
     await publicPage
       .locator("article")
-      .getByRole("button", { name: /^Добавить:/ })
+      .getByRole("button", { name: /^Выбрать фасовку:/ })
       .first()
       .click();
     const variants = publicPage.getByRole("dialog", { name: "Выберите фасовку", exact: true });
-    await variants.getByRole("button", { name: "Добавить в корзину", exact: true }).first().click();
+    await variants
+      .getByRole("button", { name: /^Добавить (?!одну штуку)/ })
+      .first()
+      .click();
     await expect(variants.getByRole("button", { name: "Добавить одну штуку", exact: true })).toBeVisible();
     const cart = await buyer.request.get("/api/cart?shop=test2");
     expect(cart.ok()).toBeTruthy();

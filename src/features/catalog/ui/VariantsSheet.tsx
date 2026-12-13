@@ -4,8 +4,9 @@ import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { quantityState } from "../../../shared/catalog/quantity";
 import { AddToCart } from "../../../ui/AddToCart";
 import { Price } from "../../../ui/Price";
-import { useCart, useCartRecalculating } from "../../cart";
+import { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
+import { currentInventory } from "../inventory";
 import { useProduct } from "../product-api";
 
 function VariantName({ name }: { name: string }) {
@@ -59,7 +60,7 @@ function VariantName({ name }: { name: string }) {
 export function VariantsSheet({ id }: { id: string }) {
   const product = useProduct(id),
     cart = useCart(),
-    busy = useCartRecalculating();
+    busy = cart.pendingProducts.has(id);
   const lines = cart.query.data?.lines ?? [];
   return (
     <QueryBoundary query={product} template="list">
@@ -68,7 +69,10 @@ export function VariantsSheet({ id }: { id: string }) {
           {data.variants.map((variant) => {
             const value = lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
             const state = quantityState(
-              lines.find((line) => line.variantId === variant.id) ?? variant,
+              currentInventory(
+                variant,
+                lines.find((line) => line.variantId === variant.id),
+              ),
               value,
               lines.length,
             );
