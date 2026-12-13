@@ -43,20 +43,26 @@ export function VariantsSheet({ id, onClose }: { id: string; onClose?: () => voi
       {Content ? (
         <Content id={id} />
       ) : (
-        <div>
-          <p role="status" className="text-small text-muted-foreground">
-            {failed ? "Не удалось загрузить фасовки" : "Загрузка…"}
-          </p>
-          {failed && (
-            <Button
-              onClick={() => {
-                setFailed(false);
-                retry((n) => n + 1);
-              }}
-            >
-              Повторить
-            </Button>
-          )}
+        <div className="b2-variant-rows">
+          <div className="b2-variant-row">
+            <div className="b2-variant-label">
+              <small role="status">{failed ? "Не удалось загрузить фасовки" : "Загрузка…"}</small>
+            </div>
+            <div className="b2-variant-price" />
+            <div className="b2-variant-action">
+              {failed && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setFailed(false);
+                    retry((n) => n + 1);
+                  }}
+                >
+                  Повторить
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </AnchoredPopover>

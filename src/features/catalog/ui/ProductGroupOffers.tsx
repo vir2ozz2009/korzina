@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Package, Ticket } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { CatalogGroupPromo } from "../../../shared/contracts/catalog";
@@ -29,10 +29,18 @@ export function ProductGroupOffers({
   const [attempt, setAttempt] = useState(readBundleAttempt);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const epoch = buyerSessionEpoch(),
+    scope = useRef(epoch);
+  useEffect(() => {
+    if (scope.current !== epoch) {
+      scope.current = epoch;
+      setAttempt(readBundleAttempt());
+    }
+  }, [epoch]);
   const quantity = cart.confirmedCart?.lines.find((line) => line.variantId === variantId)?.quantity ?? 0;
   const blocked = !cart.confirmedCart || busyCart || busy || cart.query.isFetching;
   async function add(need?: number) {
-    if (lock.current || blocked) return;
+    if (lock.current || blocked || scope.current !== buyerSessionEpoch()) return;
     lock.current = true;
     setBusy(true);
     const run = async () => {
@@ -47,8 +55,11 @@ export function ProductGroupOffers({
             }
           : undefined);
       if (!value) return;
+      if (!saveBundleAttempt(value)) {
+        notify("Не удалось сохранить добавление. Проверьте настройки браузера");
+        return;
+      }
       setAttempt(value);
-      saveBundleAttempt(value);
       if (Date.now() - value.startedAt >= 86400000) {
         notify("Проверьте корзину перед новым добавлением");
         return;
@@ -75,19 +86,20 @@ export function ProductGroupOffers({
       setBusy(false);
     }
   }
+  if (attempt)
+    return (
+      <div className="b2-offer b2-nplusm">
+        <Ticket />
+        <div className="b2-offer-copy" role="status">
+          Результат добавления пока неизвестен
+        </div>
+        <button type="button" disabled={blocked} onClick={() => void add()}>
+          Проверить результат
+        </button>
+      </div>
+    );
   return (
     <>
-      {attempt && (
-        <div className="b2-offer b2-nplusm">
-          <Ticket />
-          <div className="b2-offer-copy" role="status">
-            Результат добавления пока неизвестен
-          </div>
-          <button type="button" disabled={blocked} onClick={() => void add()}>
-            Проверить результат
-          </button>
-        </div>
-      )}
       {offers
         .filter((offer) => offer.type !== "bundle" || !offer.code)
         .map((offer) => {

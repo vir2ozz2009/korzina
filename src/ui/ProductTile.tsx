@@ -52,6 +52,11 @@ export function ProductTile({
   ...price
 }: ProductTileProps) {
   const unavailable = cart.max <= 0;
+  const remaining = stock != null && stock > 0 && stock <= 5 ? `Осталось ${stock}` : "";
+  const stockReason = readOnly
+    ? remaining
+    : quantityReason ||
+      (cart.value > 0 && cart.value >= cart.max ? (cart.max >= 999 ? "Не больше 999 шт." : "Больше нет") : remaining);
   const discounted = price.oldMinor !== undefined && price.oldMinor > price.amountMinor;
   const labels = [
     discounted ? `−${Math.round((1 - price.amountMinor / (price.oldMinor ?? price.amountMinor)) * 100)}%` : null,
@@ -149,24 +154,7 @@ export function ProductTile({
           ) : (
             <span title={unit}>{unit || "\u00a0"}</span>
           )}
-          {!variants &&
-            (quantityReason ||
-              (cart.value > 0 && cart.value >= cart.max
-                ? cart.max >= 999
-                  ? "Не больше 999 шт."
-                  : "Больше нет"
-                : stock != null && stock > 0 && stock <= 5
-                  ? `Осталось ${stock}`
-                  : "")) && (
-              <span className="t145-stock">
-                {quantityReason ||
-                  (cart.value > 0 && cart.value >= cart.max
-                    ? cart.max >= 999
-                      ? "Не больше 999 шт."
-                      : "Больше нет"
-                    : `Осталось ${stock}`)}
-              </span>
-            )}
+          {!variants && stockReason && <span className="t145-stock">{stockReason}</span>}
         </div>
       </div>
     </article>

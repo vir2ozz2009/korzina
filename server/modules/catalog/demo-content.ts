@@ -33,6 +33,11 @@ export const demoDescriptionChanges = [
       "Демонстрационный товар. Сливочная выпечка. Слегка разогрейте перед подачей. Свайпните фото: второй кадр содержит краткую информацию. Состав и изображения приведены для проверки интерфейса.",
     value: "Сливочная выпечка. Слегка разогрейте перед подачей.",
   },
+  {
+    id: "showcase-berry-frozen",
+    previous: "Учебный товар демо-магазина. Можно выбрать фасовку, добавить в корзину и оформить пробный заказ.",
+    value: "Свежие ягоды к каше, йогурту и десертам.",
+  },
 ] as const;
 
 export function updateDemoContent(storage: DurableObjectStorage) {
@@ -40,11 +45,15 @@ export function updateDemoContent(storage: DurableObjectStorage) {
   storage.transactionSync(() => {
     for (const change of demoDescriptionChanges) {
       const row = storage.sql
-        .exec<{ description: string }>("SELECT description FROM products WHERE id=?", change.id)
+        .exec<{ name: string; description: string }>("SELECT name,description FROM products WHERE id=?", change.id)
         .toArray()[0];
+      const value =
+        change.previous === "Продукт для демонстрации витрины Korzina. Выберите подходящую фасовку." && row
+          ? `${row.name} для повседневных покупок.`
+          : change.value;
       const status = !row
         ? "missing"
-        : row.description === change.value
+        : row.description === value
           ? "current"
           : row.description !== change.previous
             ? "preserved"
@@ -52,7 +61,7 @@ export function updateDemoContent(storage: DurableObjectStorage) {
       if (status === "updated")
         storage.sql.exec(
           "UPDATE products SET description=? WHERE id=? AND description=?",
-          change.value,
+          value,
           change.id,
           change.previous,
         );

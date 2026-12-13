@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import { cartLine, emptyCart, list, preloadStorefrontRoutes, product, storefront } from "../../../testing/storefront";
 
 beforeAll(() => preloadStorefrontRoutes("/p/$id", "/catalog", "/bundles"));
@@ -10,7 +10,6 @@ const support = (url: URL) => {
     return Response.json({ sale: false, bundles: false, version: "1", validUntil: null });
   return new Response(null, { status: 404 });
 };
-
 it("Т-05–08/10/11: выбранный SKU, серверная сумма, полные сведения и недоступность без пустой покупки", async () => {
   const data = {
     ...product,
@@ -34,7 +33,7 @@ it("Т-05–08/10/11: выбранный SKU, серверная сумма, п�
   const output = await screen.findByText(/3 шт. · 500 г/);
   expect(output.textContent).toContain("120");
   expect(output.textContent).not.toContain("135");
-  expect(screen.getAllByText("Полное описание без обрезки.")).toHaveLength(1);
+  expect(await screen.findAllByText("Полное описание без обрезки.")).toHaveLength(1);
   expect(screen.getByRole("heading", { name: "Состав" })).toBeTruthy();
   expect(screen.queryByText(/Подробнее/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /1 кг ·.*нет/ }));
@@ -45,7 +44,6 @@ it("Т-05–08/10/11: выбранный SKU, серверная сумма, п�
   await waitFor(() => expect(router.state.location.pathname).toBe("/p/product-01"));
   expect(screen.getAllByText("Томаты.")).toHaveLength(1);
 });
-
 it.each([120000, 160000, 20000, 18000])(
   "Т-06/07: подпись ровно серверные %i, без повторного расчёта корректировок",
   async (totalMinor) => {
@@ -70,7 +68,6 @@ it.each([120000, 160000, 20000, 18000])(
     expect(screen.getByText("· 500 г")).toBeTruthy();
   },
 );
-
 it("Т-01–03: две фасовки, смешанная корзина, повторное открытие числа без общего минуса", async () => {
   let cart = { ...emptyCart, lines: [] as typeof emptyCart.lines };
   const commands: Record<string, unknown>[] = [];
@@ -117,7 +114,6 @@ it("Т-01–03: две фасовки, смешанная корзина, пов
   expect(within(tile).queryByRole("button", { name: /^Уменьшить/ })).toBeNull();
   expect(commands).toHaveLength(3);
 });
-
 it("Т-17/18/23: N+M добирает только выбранный SKU; неизвестный результат сохраняет тело/ключ после reload", async () => {
   const calls: { key: string | null; body: Record<string, unknown> }[] = [];
   const data = {
@@ -168,7 +164,6 @@ it("Т-17/18/23: N+M добирает только выбранный SKU; не�
   await waitFor(() => expect(localStorage.getItem("korzina:korzina-demo-test2:bundle-attempt:v1")).toBeNull());
   expect(calls.every((call) => JSON.stringify(call) === JSON.stringify(first))).toBe(true);
 }, 4000);
-
 it.each([false, true])(
   "Т-15: точный набор за первой страницей, исчезновение=%s, возврат к своей фасовке",
   async (missing) => {
@@ -213,10 +208,37 @@ it.each([false, true])(
     fireEvent.click(screen.getByRole("button", { name: "Набор ›" }));
     if (missing) await screen.findByText("Акция больше недоступна");
     else await screen.findByRole("heading", { name: "С огурцами" });
-    expect(calls).toContain("next");
+    expect(calls.filter((cursor) => cursor === "next")).toHaveLength(1);
     expect(router.state.location.search).toMatchObject({ offer: "target" });
     await act(() => router.history.back());
     await waitFor(() => expect(router.state.location.pathname).toBe("/p/product-01"));
     expect(router.state.location.search).toMatchObject({ variant: "sku-02" });
   },
 );
+it("П-12: недоступное хранилище останавливает относительное добавление до команды", async () => {
+  let commands = 0;
+  await storefront("/p/product-01?variant=sku-01", (url, init) => {
+    if (url.pathname === "/api/catalog/products/product-01")
+      return Response.json({
+        ...product,
+        variants: [{ ...product.variants[0], groupPromos: [{ type: "gift", id: "gift", buy: 2, gift: 1 }] }],
+      });
+    if (url.pathname === "/api/cart") {
+      if (init?.method === "POST") commands++;
+      return Response.json(emptyCart);
+    }
+    return support(url);
+  });
+  const button = await screen.findByRole("button", { name: "Добавить ещё 3 шт." });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  const storage = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+    throw new Error("Storage disabled");
+  });
+  try {
+    fireEvent.click(button);
+    await screen.findByText("Не удалось сохранить добавление. Проверьте настройки браузера");
+    expect(commands).toBe(0);
+  } finally {
+    storage.mockRestore();
+  }
+});

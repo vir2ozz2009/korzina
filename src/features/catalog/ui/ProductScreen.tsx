@@ -20,6 +20,7 @@ import { useCart, useCartRecalculating } from "../../cart";
 import { favoriteOffer, ProductFavorite } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
 import { ProductReviews } from "../../reviews";
+import { readBundleAttempt } from "../bundle-attempt";
 import { useProduct } from "../product-api";
 import { VariantsSheet } from "./DeferredVariantsSheet";
 import { ProductGroupOffers } from "./ProductGroupOffers";
@@ -43,7 +44,8 @@ export function ProductScreen() {
   const line = cart.confirmedCart?.lines.find((line) => line.variantId === variant?.id);
   const value = line?.quantity ?? 0;
   const stock = variant ? quantityState(line ?? variant, value, cart.confirmedCart?.lines.length) : undefined;
-  const updating = busy || cart.query.isFetching || !cart.confirmedCart;
+  const uncertain = !!readBundleAttempt();
+  const updating = busy || uncertain || cart.query.isFetching || !cart.confirmedCart;
   const name = data?.name ?? "Товар";
   const unavailable = query.error instanceof HttpError && query.error.status === 404;
   const title = bootstrap?.name ?? "";
@@ -187,7 +189,7 @@ export function ProductScreen() {
             <div className="b2-buy-bar">
               {updating ? (
                 <div className="b2-buy-process" role="status">
-                  Обновляем…
+                  {uncertain && !busy ? "Результат ещё неизвестен" : "Обновляем…"}
                 </div>
               ) : value > 0 ? (
                 <AddToCart

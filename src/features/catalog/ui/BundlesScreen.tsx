@@ -38,7 +38,7 @@ export function BundlesScreen() {
     if (items.some((item) => item.id === target)) {
       document.getElementById(`bundle:${target}`)?.scrollIntoView({ block: "start" });
       positioned.current = target;
-    } else if (query.hasNextPage && !query.isFetchNextPageError) void query.fetchNextPage();
+    } else if (query.hasNextPage && !query.isFetchNextPageError) void query.fetchNextPage({ cancelRefetch: false });
     else if (!query.hasNextPage && !query.isError) {
       positioned.current = target;
       notify("Акция больше недоступна");
@@ -59,7 +59,7 @@ export function BundlesScreen() {
     if (!node || !query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) void query.fetchNextPage();
+        if (entries.some((e) => e.isIntersecting)) void query.fetchNextPage({ cancelRefetch: false });
       },
       { rootMargin: "200px" },
     );
@@ -237,7 +237,7 @@ export function BundlesScreen() {
           onClick={() =>
             conflict
               ? void client.resetQueries({ queryKey: ["shop", shopKey, "storefront-offers", "bundles"], exact: true })
-              : void query.fetchNextPage()
+              : void query.fetchNextPage({ cancelRefetch: false })
           }
         >
           {conflict ? "Обновить список" : "Повторить"}

@@ -26,7 +26,13 @@ export function ProductVariants({
     navigate = useNavigate();
   useEffect(() => {
     if (!selected) return;
-    chips.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const rail = chips.current,
+      button = rail?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!rail || !button) return;
+    const frame = rail.getBoundingClientRect(),
+      item = button.getBoundingClientRect();
+    if (item.left < frame.left) rail.scrollLeft += item.left - frame.left;
+    else if (item.right > frame.right) rail.scrollLeft += item.right - frame.right;
   }, [selected]);
   if (variants.length < 2) return null;
   return (
