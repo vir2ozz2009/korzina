@@ -1,0 +1,64 @@
+import { catalogData, products } from "./favorite-product-data";
+import { setup } from "./favorite-product-page";
+import { expect, test } from "./test";
+
+test("Блок 2: нажатие фасовок без окантовки, клавиатурный фокус сохранён", async ({ page }) => {
+  await setup(page);
+  await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalogData().offers }));
+  await page.goto("/?shop=test2");
+  const trigger = page.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" });
+  await trigger.click();
+  const close = page.getByRole("button", { name: "Закрыть выбор фасовки" });
+  await expect(close).toHaveCSS("outline-style", "none");
+  await close.click();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Enter");
+  await expect(close).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle))
+    .not.toBe("none");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).not.toHaveCSS("outline-style", "none");
+});
+
+test("Блок 2: фасовки карточки прокручиваются горизонтально внутри экрана", async ({ page }) => {
+  await setup(page);
+  const catalog = catalogData();
+  await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalog.offers }));
+  await page.route(/\/api\/catalog\/products\/granola(?:\?|$)/u, (route) =>
+    route.fulfill({
+      json: {
+        ...catalog.items[0],
+        currency: "RUB",
+        catalogVersion: 1,
+        brandName: null,
+        description: "Полное описание.",
+        images: [],
+        recommendations: { items: [], offers: [] },
+        variants: Array.from({ length: 6 }, (_, i) => ({
+          ...products[0].variants[0],
+          id: i ? `pack-${i}` : "g300",
+          name: `${i + 1} × 300 г`,
+          photoId: null,
+          oldPriceMinor: null,
+        })),
+      },
+    }),
+  );
+  await page.goto("/p/granola?shop=test2");
+  const rail = page.getByRole("group", { name: "Фасовки", exact: true });
+  await expect(rail.getByRole("button")).toHaveCount(6);
+  expect(await rail.evaluate((el) => el.clientWidth)).toBeLessThanOrEqual(390);
+  expect(await rail.evaluate((el) => el.scrollWidth)).toBeGreaterThan(390);
+  await rail.hover();
+  await page.mouse.wheel(280, 0);
+  await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await rail.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect(rail.getByRole("button").last()).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

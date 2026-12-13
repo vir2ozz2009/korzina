@@ -1,5 +1,6 @@
 import { LoaderCircle, Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { usePointerFocus } from "./usePointerFocus";
 export function TileCounter({
   value,
   max,
@@ -27,6 +28,7 @@ export function TileCounter({
 }) {
   const [expanded, setExpanded] = useState(0),
     [focused, setFocused] = useState(false);
+  const pointerFocus = usePointerFocus();
   const expand = () => {
     setExpanded((n) => n + 1);
   };
@@ -45,6 +47,7 @@ export function TileCounter({
   };
   return (
     <fieldset
+      {...pointerFocus}
       aria-label={label}
       className="t145-counter"
       onPointerDown={() => expanded && expand()}
