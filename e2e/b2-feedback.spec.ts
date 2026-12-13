@@ -5,23 +5,50 @@ import { expect, test } from "./test";
 test("Блок 2: нажатие фасовок без окантовки, клавиатурный фокус сохранён", async ({ page }) => {
   await setup(page);
   await page.route(/\/api\/catalog\/live(?:\?|$)/u, (route) => route.fulfill({ json: catalogData().offers }));
+  let loadProduct = () => {};
+  const productReady = new Promise<void>((resolve) => {
+    loadProduct = resolve;
+  });
+  await page.route(/\/api\/catalog\/products\/granola(?:\?|$)/u, async (route) => {
+    await productReady;
+    await route.fallback();
+  });
   await page.goto("/?shop=test2");
   const trigger = page.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" });
   await trigger.click();
   const close = page.getByRole("button", { name: "Закрыть выбор фасовки" });
+  const dialog = page.getByRole("dialog", { name: "Выберите фасовку" });
+  await expect(dialog.locator("[aria-busy=true]")).toBeVisible();
+  await expect(close).toBeFocused();
+  loadProduct();
+  await expect(dialog.getByRole("button", { name: "Добавить 600 г" })).toBeVisible();
+  await expect(close).toBeFocused();
   await expect(close).toHaveCSS("outline-style", "none");
   await close.click();
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveCSS("outline-style", "none");
   await page.keyboard.press("Enter");
   await expect(close).toBeVisible();
+  await expect(close).toBeFocused();
+  await expect(close).not.toHaveCSS("outline-style", "none");
   await page.keyboard.press("Tab");
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle))
     .not.toBe("none");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(trigger).not.toHaveCSS("outline-style", "none");
+  await trigger.click();
+  await expect(close).toBeFocused();
+  await page.mouse.click(1, 1);
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(close).toBeFocused();
+  await page.goBack();
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
 });
 
 test("Блок 2: фасовки карточки прокручиваются горизонтально внутри экрана", async ({ page }) => {

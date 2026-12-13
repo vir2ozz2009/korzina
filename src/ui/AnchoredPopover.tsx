@@ -15,6 +15,7 @@ export function AnchoredPopover({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const pointerFocus = usePointerFocus(anchor?.closest("[data-pointer-focus]") != null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -24,6 +25,8 @@ export function AnchoredPopover({
     if (!dialog) return;
     const origin = anchor ?? (document.activeElement as HTMLElement);
     dialog.showModal();
+    // Native initial focus can land on the scroll container and disappear when it resizes.
+    closeButton.current?.focus({ preventScroll: true });
     const measure = () => {
       const frameWidth = Math.min(480, window.innerWidth),
         left = (window.innerWidth - frameWidth) / 2;
@@ -110,6 +113,7 @@ export function AnchoredPopover({
         <div className="b2-pop-content">{children}</div>
       </div>
       <button
+        ref={closeButton}
         type="button"
         className="b2-trigger-close"
         style={{ left: position.ax, top: position.ay }}
