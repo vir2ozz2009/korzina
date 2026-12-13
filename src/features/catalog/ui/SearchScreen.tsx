@@ -224,7 +224,13 @@ export function SearchScreen() {
                     <div className="grid grid-cols-2 gap-3">
                       {tiles.map(({ id, ...tile }) => (
                         <div key={id} className="min-w-0">
-                          <ProductTile {...tile} onOpen={() => remember(query)} />
+                          <ProductTile
+                            {...tile}
+                            onOpen={() => {
+                              remember(query);
+                              void navigate({ href: tile.href });
+                            }}
+                          />
                           {data.count > 0 && asksForPackSize(q) && !data.preferred[id] && (
                             <p className="mt-1 text-small text-muted-foreground">Проверьте фасовку</p>
                           )}

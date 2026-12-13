@@ -12,20 +12,25 @@ import { Card } from "../../../ui/Card";
 import { ListItem } from "../../../ui/ListItem";
 import { ContactSheet, PhoneExit, startContactLogin, useContact } from "../../contact";
 import { useCashbackBalance } from "../api";
+import { usePendingCashback } from "../balance-api";
 import { cashbackHistoryAmount, cashbackHistoryLabel } from "../history";
-import { CashbackMark } from "./CashbackMark";
-import { CashbackRules } from "./CashbackRules";
 
 export function CashbackScreen() {
   const contact = useContact();
   const query = useCashbackBalance(!!contact.data?.telegramLinked);
+  const pending = usePendingCashback(!!contact.data?.telegramLinked);
   const [login, setLogin] = useState(false);
   const navigate = useNavigate();
   const data = query.isError && errorKind(query.error) === "access" ? undefined : query.data?.pages[0];
   const history = query.data?.pages.flatMap((page) => page.history) ?? [];
   if (!bootstrap?.features.cashback) return <Navigate to="/profile" replace />;
   return (
-    <Screen template="list" header={<Header title="Кэшбэк" />} contentClassName="r1-cashback">
+    <Screen
+      template="list"
+      header={<Header title="Кэшбэк" />}
+      className="r5-region"
+      contentClassName="r5-profile-inner"
+    >
       {contact.isPending && <Card role="status">Загрузка…</Card>}
       {contact.isError && (
         <Card role="alert">
@@ -34,7 +39,7 @@ export function CashbackScreen() {
         </Card>
       )}
       {contact.data && !contact.data.telegramLinked && (
-        <Card>
+        <Card className="r5-card">
           <p>Войдите, чтобы копить и списывать кэшбэк</p>
           <Button
             full
@@ -59,46 +64,50 @@ export function CashbackScreen() {
       )}
       {data && (
         <>
-          <Card>
+          <Card className="r5-card">
             <h2 className="text-small text-muted-foreground">Доступно</h2>
-            <p className="text-display">{formatMinor(data.account.availableMinor, data.account.currency)}</p>
-            {data.account.reservedMinor > 0 && (
-              <div className="flex justify-between gap-3">
-                <span>В заказах зарезервировано</span>
-                <span className="shrink-0">{formatMinor(data.account.reservedMinor, data.account.currency)}</span>
-              </div>
-            )}
+            <p className="balance">{formatMinor(data.account.availableMinor, data.account.currency)}</p>
             {data.program.status === "paused" && <p>Программа на паузе. Ваш кэшбэк сохранён</p>}
             {data.program.status === "draft" && <p>Программа ещё не опубликована</p>}
             {data.account.correctionMinor > 0 && (
               <p>Вычтем {formatMinor(data.account.correctionMinor, data.account.currency)} из следующих начислений</p>
             )}
-          </Card>
-          <Card>
-            <div className="flex items-center gap-2">
-              <CashbackMark />
-              <h2 className="text-title-3">Условия программы</h2>
-            </div>
             {data.program.published && (
               <>
-                <div className="flex justify-between gap-3">
-                  <span>Начисляем</span>
-                  <strong>{fromBasisPoints(data.program.published.rateBps)}%</strong>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span>Можно списать до</span>
-                  <strong>{fromBasisPoints(data.program.published.limitBps)}%</strong>
-                </div>
+                <p>Начислим {fromBasisPoints(data.program.published.rateBps)}% после получения и полной оплаты.</p>
+                <p>Оплатить кэшбэком до {fromBasisPoints(data.program.published.limitBps)}% товаров.</p>
+                <p>При списании начисления нет.</p>
               </>
             )}
-            <p>Кэшбэк не сгорает и действует только в этом магазине.</p>
-            <p>Доставка не участвует в начислении.</p>
-            <p>При списании новый кэшбэк не начисляется.</p>
-            <p>Списание — от суммы товаров после скидок.</p>
           </Card>
-          <CashbackRules />
           <h2 className="text-title-3">История</h2>
-          {!history.length && <Card>Операций пока нет</Card>}
+          {pending.data?.pages
+            .flatMap((page) => page.items)
+            .map((item) => (
+              <Card className="r5-card" key={item.number}>
+                <div className="inline-between">
+                  <strong>Заказ №{item.number}</strong>
+                  <strong>+{formatMinor(item.earnMinor, item.currency)}</strong>
+                </div>
+                <p className="muted">Ожидается после получения и полной оплаты</p>
+              </Card>
+            ))}
+          {pending.hasNextPage && (
+            <Button
+              full
+              variant="secondary"
+              loading={pending.isFetchingNextPage}
+              onClick={() => void pending.fetchNextPage()}
+            >
+              Ещё ожидаемые начисления
+            </Button>
+          )}
+          {pending.isError && (
+            <Button onClick={() => void pending.refetch()}>Повторить загрузку ожидаемых начислений</Button>
+          )}
+          {!history.length && !pending.data?.pages.some((page) => page.items.length) && (
+            <Card className="r5-card">Операций пока нет</Card>
+          )}
           {history.map((item) => (
             <ListItem
               key={item.id}

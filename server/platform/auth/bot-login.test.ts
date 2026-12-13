@@ -116,6 +116,7 @@ it("BOT1.4 · список Telegram ID открывает админку из о
         await runInDurableObject(stub, async (_instance, { storage }) => {
           const profileEnv = {
             ...bindings,
+            features: { promotions: false },
             secrets: bindings,
             platform: env.PLATFORM,
             db: drizzle(storage),

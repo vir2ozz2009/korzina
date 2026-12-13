@@ -48,27 +48,6 @@ export function usePersonalOffers(enabled = true, offer?: string) {
   }, [enabled, expiry, refetch]);
   return query;
 }
-export function useProfilePublicOffers(enabled = true) {
-  return useInfiniteQuery({
-    queryKey: [...profileKey, "public-offers"],
-    enabled,
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-    refetchOnWindowFocus: "always",
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ signal, pageParam }) => {
-      const response = await shopApi.api.profile["public-offers"].$get(
-        { query: { cursor: pageParam } },
-        { init: { signal } },
-      );
-      await checkResponse(response);
-      return response.json();
-    },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
-}
-
 export function useProfile(enabled = true) {
   return useQuery({
     queryKey: profileKey,
@@ -106,7 +85,9 @@ export function useEditProfile() {
       return response.json();
     },
     onSuccess: (profile) => {
-      client.setQueryData(profileKey, profile);
+      client.setQueryData(profileKey, (previous: ReturnType<typeof useProfile>["data"]) =>
+        previous ? { ...previous, ...profile } : profile,
+      );
       for (const key of ["contact", "receiving", "cart"])
         void client.invalidateQueries({ queryKey: ["shop", shopKey, key] });
     },
@@ -170,6 +151,7 @@ export function useLogout() {
         "regular-orders",
         "favorite-product",
         "live-session",
+        "order-chat",
         "quote",
         "purchase-summary",
       ];

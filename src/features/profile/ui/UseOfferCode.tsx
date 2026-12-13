@@ -45,7 +45,7 @@ export function UseOfferCode({ code, publicOfferId }: { code: string; publicOffe
     <>
       <Button
         full
-        variant="secondary"
+        variant="soft"
         loading={mutation.isPending}
         disabled={!cart}
         onClick={() => void submit(!!cart?.promo?.code && cart.promo.code !== code)}

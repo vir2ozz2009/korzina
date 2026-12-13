@@ -90,6 +90,6 @@ export function applyLines(
   snapshot.itemsMinor = addMinor(...lines.map(({ totalMinor }) => totalMinor));
   snapshot.totalMinor = lines.length ? addMinor(snapshot.itemsMinor, snapshot.deliveryMinor) : 0;
   const netPaid = work.finance.paidMinor - work.finance.returnedMinor;
-  if (netPaid > 0 && snapshot.totalMinor > netPaid) work.finance.debtOpened = true;
+  if ((netPaid > 0 || snapshot.payment === "transfer") && snapshot.totalMinor > netPaid) work.finance.debtOpened = true;
   return lines.length ? row.status : "cancelled";
 }

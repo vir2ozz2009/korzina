@@ -34,6 +34,8 @@ export function BuyerOrderUpdates() {
     let reconnect: ReturnType<typeof setTimeout> | undefined;
     let delay = 1_000;
     const refresh = (id?: number) => {
+      void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
+      void client.invalidateQueries({ queryKey: ["shop", shopKey, "cashback"] });
       void client.invalidateQueries({
         queryKey: buyerChangeOrdersKey,
         predicate: ({ queryKey }) => queryKey[2] !== "detail" || id === undefined || queryKey[3] === id,

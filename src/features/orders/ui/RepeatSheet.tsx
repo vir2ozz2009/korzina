@@ -46,6 +46,7 @@ export function RepeatSheet({ number, currency, close }: { number: number; curre
         {(preview.isError || repeat.isError) && (
           <p role="alert">{repeat.error?.message ?? "Не удалось проверить заказ"}</p>
         )}
+        {changed && <p>Цены и наличие изменились. Проверьте состав.</p>}
         {data && !canAdd && <p>Нет товаров, которые можно добавить</p>}
         {data?.lines.map((line) => (
           <ProductRow
@@ -84,12 +85,9 @@ export function RepeatSheet({ number, currency, close }: { number: number; curre
         )}
         {canAdd && !repeat.isError && (
           <Button full loading={repeat.isPending} disabled={preview.isFetching} onClick={submit}>
-            {changed ? "Принять изменения и добавить" : "Добавить в корзину"}
+            Добавить в корзину
           </Button>
         )}
-        <Button full variant="secondary" disabled={repeat.isPending} onClick={close}>
-          Назад
-        </Button>
       </div>
     </Sheet>
   );

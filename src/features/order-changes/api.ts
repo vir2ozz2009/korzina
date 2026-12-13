@@ -57,6 +57,11 @@ function useOrderCommand<T extends object, Result = unknown>(path: string, numbe
       if (!store && result && typeof result === "object" && "number" in result)
         client.setQueryData([...buyerChangeOrdersKey, "detail", number], result);
       void refresh();
+      if (!store) {
+        void client.invalidateQueries({ queryKey: buyerChatKey });
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "cashback"] });
+      }
     },
     onError: (error) => {
       if ((error instanceof HttpError && error.status === 409) || errorKind(error) === "access") void refresh();

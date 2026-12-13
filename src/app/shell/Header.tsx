@@ -7,6 +7,9 @@ import { useBack } from "./useBack";
 
 export function Header({
   title,
+  subtitle,
+  leading,
+  onTitleClick,
   actions,
   extraActions,
   onBack,
@@ -18,6 +21,9 @@ export function Header({
   hideBack,
 }: {
   title: string;
+  subtitle?: string;
+  leading?: ReactNode;
+  onTitleClick?: () => void;
   titleClassName?: string;
   hideBack?: boolean;
   actions?: ReactNode;
@@ -35,6 +41,9 @@ export function Header({
     <div className="r1-header [&_header]:h-(--screen-header-height)">
       <KitHeader
         title={title}
+        subtitle={subtitle}
+        leading={leading}
+        onTitleClick={onTitleClick}
         titleClassName={titleClassName}
         background={background ?? (catalog ? "card" : "background")}
         headingLevel={headingLevel ?? (catalog ? 1 : 2)}

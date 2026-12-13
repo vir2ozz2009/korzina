@@ -5,6 +5,7 @@ import { Screen } from "../../../app/shell/Screen";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { errorKind, HttpError } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
 import { EmptyState } from "../../../ui/EmptyState";
 import { Input } from "../../../ui/Input";
 import { Sheet } from "../../../ui/Sheet";
@@ -33,13 +34,34 @@ export function PersonalDataScreen() {
       </Screen>
     );
   return (
-    <Screen template="form" header={header} state={{ query: profile }}>
+    <Screen
+      template="form"
+      header={header}
+      state={{ query: profile }}
+      footer={
+        draft && (
+          <Button
+            full
+            size="lg"
+            className="save-button"
+            type="submit"
+            form="personal-data"
+            loading={edit.isPending}
+            disabled={!dirty || profile.isError}
+          >
+            Сохранить
+          </Button>
+        )
+      }
+      className="r5-region"
+    >
       {draft && (
         <form
-          className="space-y-3"
+          className="page data-form"
+          id="personal-data"
           onSubmit={(event) => {
             event.preventDefault();
-            if (edit.isPending || profile.isError) return;
+            if (!dirty || edit.isPending || profile.isError) return;
             const input = { revision: draft.revision, name: name ?? draft.name, phone: phone ?? draft.phone };
             const signature = JSON.stringify(input);
             if (attempt.current?.input !== signature) attempt.current = { input: signature, key: crypto.randomUUID() };
@@ -60,31 +82,32 @@ export function PersonalDataScreen() {
             );
           }}
         >
-          <Input
-            label="Имя"
-            value={name ?? draft.name}
-            maxLength={50}
-            autoComplete="name"
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Input
-            label="Номер телефона"
-            id="profile-phone"
-            value={phone ?? draft.phone}
-            type="tel"
-            maxLength={40}
-            autoComplete="tel"
-            onChange={(event) => setPhone(event.target.value)}
-          />
-          {edit.isError && <p role="alert">{edit.error.message || "Не удалось сохранить данные"}</p>}
-          {profile.isError && (
-            <Button variant="secondary" onClick={() => void profile.refetch()}>
-              Повторить
-            </Button>
-          )}
-          <Button full type="submit" loading={edit.isPending} disabled={profile.isError}>
-            Сохранить
-          </Button>
+          <Card className="r5-card data-fields">
+            <Input
+              className="profile-input"
+              label="Имя"
+              value={name ?? draft.name}
+              maxLength={50}
+              autoComplete="name"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Input
+              className="profile-input"
+              label="Номер телефона"
+              id="profile-phone"
+              value={phone ?? draft.phone}
+              type="tel"
+              maxLength={40}
+              autoComplete="tel"
+              onChange={(event) => setPhone(event.target.value)}
+            />
+            {edit.isError && <p role="alert">{edit.error.message || "Не удалось сохранить данные"}</p>}
+            {profile.isError && (
+              <Button variant="secondary" onClick={() => void profile.refetch()}>
+                Повторить
+              </Button>
+            )}
+          </Card>
         </form>
       )}
       {leave.status === "blocked" && (

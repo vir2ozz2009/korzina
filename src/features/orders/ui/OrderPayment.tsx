@@ -1,27 +1,7 @@
-import { Wallet } from "lucide-react";
 import type { BuyerOrder } from "../../../shared/contracts/buyer-order";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-
-function paymentText(order: BuyerOrder) {
-  if (order.refundMinor) return `К возврату ${formatMinor(order.refundMinor, order.currency)}`;
-  if (order.debtMinor) return `К доплате ${formatMinor(order.debtMinor, order.currency)}`;
-  if (order.stage === "cancelled") {
-    if (order.paymentStatus === "pending_review") return "Оплата на проверке. Если деньги поступили, магазин их вернёт";
-    return "Оплата не требуется";
-  }
-  switch (order.paymentStatus) {
-    case "confirmed":
-      return "Оплачено";
-    case "rejected":
-      return "Магазин не подтвердил оплату — свяжитесь с магазином";
-    case "pending_review":
-      return "Чек отправлен, магазин проверит";
-    default:
-      return "Оплатите при получении";
-  }
-}
 
 export function OrderPayment({
   order,
@@ -34,76 +14,73 @@ export function OrderPayment({
   refundDetails?: () => void;
   replaceProof?: () => void;
 }) {
-  if (order.totalMinor === 0 && order.adjustments?.length && !order.refundMinor)
-    return <Card>Оплата не требуется</Card>;
-  const changed = order.composition?.totals;
   const cash = (order.topUpPayment?.id ?? order.paymentOption?.id ?? order.payment) === "cash";
-  const option = order.paymentOption?.name ?? (order.payment === "cash" ? "Наличными при получении" : "Перевод");
-  const topUp = !!order.debtMinor && onTopUp;
-  const payment =
-    order.paymentStatus === "pending_review" && order.topUpPayment
-      ? "Чек отправлен, магазин проверит"
-      : paymentText(order);
+  const sent = order.topUp?.status === "pending_review";
+  const rejected = order.topUp?.status === "rejected" || order.paymentStatus === "rejected";
+  const money = (value: number) => formatMinor(value, order.currency);
+  if (
+    !order.refundMinor &&
+    !order.debtMinor &&
+    !sent &&
+    !rejected &&
+    !order.returnedMinor &&
+    order.paymentStatus !== "pending_review"
+  )
+    return null;
   return (
-    <Card className="r1-order-money">
-      <p className="flex items-start gap-2.5 text-label">
-        <Wallet size={22} className="shrink-0 text-primary-text" aria-hidden />
-        Оплата · {option}
-      </p>
-      {!!changed?.paidMinor && <p>Оплачено {formatMinor(changed.paidMinor, order.currency)}</p>}
-      {order.topUp?.status === "pending_review" ? (
+    <Card className={`r5-card ${order.refundMinor ? "refund-note" : "payment-note"}`} data-r5-money>
+      {order.refundMinor ? (
+        <>
+          <h2>К возврату {money(order.refundMinor)}</h2>
+          {order.refund?.details ? (
+            <p>Реквизиты переданы, деньги ожидаются</p>
+          ) : (
+            order.refund && (
+              <Button full variant="secondary" onClick={refundDetails}>
+                Указать реквизиты
+              </Button>
+            )
+          )}
+          {!!order.refund?.cashbackMinor && (
+            <p>После денежного возврата восстановится кэшбэк {money(order.refund.cashbackMinor)}</p>
+          )}
+        </>
+      ) : order.debtMinor ? (
+        <>
+          <h2>К оплате {money(order.debtMinor)}</h2>
+          <p className="muted">Подтверждено {money(order.compositionAccess?.paidMinor ?? 0)}</p>
+        </>
+      ) : null}
+      {sent ? (
         <>
           <p>Подтверждение отправлено · повторно платить не нужно</p>
           <Button full variant="secondary" onClick={replaceProof}>
             Заменить чек
           </Button>
         </>
-      ) : order.topUp?.status === "rejected" ? (
+      ) : rejected ? (
         <>
           <p>Магазин не подтвердил оплату</p>
-          {order.topUp.reason && <p>{order.topUp.reason}</p>}
-          <Button full onClick={replaceProof}>
-            Прикрепить чек
-          </Button>
+          {order.topUp?.reason && <p>{order.topUp.reason}</p>}
         </>
-      ) : topUp && cash ? (
+      ) : (
+        order.paymentStatus === "pending_review" && (
+          <>
+            <p>Чек на проверке</p>
+            {order.canReplaceProof && (
+              <Button full variant="secondary" onClick={replaceProof}>
+                Заменить чек
+              </Button>
+            )}
+          </>
+        )
+      )}
+      {!!order.debtMinor && cash && (
         <>
-          <p>К доплате {formatMinor(order.debtMinor ?? 0, order.currency)}</p>
           <p>Отдайте {order.receiving.mode === "delivery" ? "курьеру при получении" : "при получении"}</p>
           <Button full variant="secondary" onClick={onTopUp}>
             Оплатить иначе
           </Button>
-        </>
-      ) : (
-        <>
-          <p>{topUp ? `К доплате ${formatMinor(order.debtMinor ?? 0, order.currency)}` : payment}</p>
-          {topUp && (
-            <Button full onClick={onTopUp}>
-              Доплатить
-            </Button>
-          )}
-        </>
-      )}
-      {order.refund && (
-        <>
-          {!!order.refund.cashbackMinor && (
-            <p>
-              После денежного возврата восстановится кэшбэк {formatMinor(order.refund.cashbackMinor, order.currency)}
-            </p>
-          )}
-          {order.refund.details ? (
-            <p>Реквизиты переданы, деньги ожидаются</p>
-          ) : (
-            <Button full variant="secondary" onClick={refundDetails}>
-              Указать реквизиты
-            </Button>
-          )}
-          {!!order.returnedMinor && (
-            <>
-              <p>Возвращено {formatMinor(order.returnedMinor, order.currency)}</p>
-              <p>Осталось вернуть {formatMinor(order.refund.amountMinor, order.currency)}</p>
-            </>
-          )}
         </>
       )}
       {!order.refund && !!order.returnedMinor && <p>Деньги возвращены</p>}
@@ -118,7 +95,7 @@ export function savedCompositionSheet(order: BuyerOrder | undefined, changed?: s
     order.composition?.id !== changed ||
     order.composition.by !== "buyer" ||
     (order.topUpPayment?.id ?? order.paymentOption?.id ?? order.payment) === "cash" ||
-    !(order.compositionAccess?.paidMinor ?? 0)
+    !(order.debtMinor || order.refund)
   )
     return undefined;
   return order.debtMinor ? "top-up" : order.refund && !order.refund.details ? "refund" : undefined;

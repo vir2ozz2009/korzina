@@ -11,7 +11,6 @@ import { shopKey } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { SearchField } from "../../../ui/SearchField";
-import { Sheet } from "../../../ui/Sheet";
 import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { ContactSheet, startContactLogin, useContact } from "../../contact";
 import {
@@ -43,10 +42,15 @@ export function FavoritePicker() {
     contact.data?.telegramLinked &&
     actor.data
   )
-    return <Picker key={actor.data + ":" + buyerSessionEpoch()} account={actor.data} />;
+    return <Picker key={`${actor.data}:${buyerSessionEpoch()}`} account={actor.data} />;
   const err = contact.error ? contact : actor.error ? actor : terms;
   return (
-    <Screen template="list" header={<Header title="Выберите любимый товар" />}>
+    <Screen
+      className="r5-region"
+      contentClassName="r5-profile-inner"
+      template="list"
+      header={<Header title="Выбрать товар" />}
+    >
       {err.error ? (
         <Feedback error={err.error} retry={() => void err.refetch()} />
       ) : terms.data && !terms.data.program ? (
@@ -120,8 +124,56 @@ function Picker({ account }: { account: string }) {
       cmd.clear();
     }
   };
+  if (id || (cmd.pending && !dismissed))
+    return (
+      <Screen
+        className="r5-region"
+        contentClassName="r5-profile-inner"
+        template="form"
+        header={<Header title="Подтверждение выбора" onBack={close} />}
+      >
+        {" "}
+        {cmd.pending ? (
+          <div className="grid gap-3">
+            <p>Не удалось подтвердить результат. Проверьте сохранённый выбор.</p>
+            <Button full disabled={cmd.wait || cmd.denied} loading={cmd.busy} onClick={() => void cmd.perform()}>
+              Проверить
+            </Button>
+          </div>
+        ) : cmd.error ? (
+          <Feedback
+            error={cmd.error}
+            label={cmd.conflict ? "Проверить актуальные условия" : "Повторить"}
+            retry={() => {
+              cmd.clear();
+              void confirmation.refetch();
+              void self.refetch();
+            }}
+          />
+        ) : confirmation.error ? (
+          <Feedback error={confirmation.error} retry={() => void confirmation.refetch()} />
+        ) : confirmation.data ? (
+          <Confirmation
+            value={confirmation.data}
+            select={setId}
+            busy={cmd.busy || confirmation.isFetching}
+            back={close}
+            submit={() => void cmd.perform(confirmation.data?.input)}
+          />
+        ) : (
+          <div role="status" aria-busy="true" aria-label="Загружаем условия">
+            <SkeletonBlock className="h-24" />
+          </div>
+        )}
+      </Screen>
+    );
   return (
-    <Screen template="list" header={<Header title="Выберите любимый товар" onBack={back} />}>
+    <Screen
+      className="r5-region"
+      contentClassName="r5-profile-inner"
+      template="list"
+      header={<Header title="Выбрать товар" onBack={back} />}
+    >
       {t && (
         <Card>
           <h2 className="text-title-3">Скидка {fromBasisPoints(t.rateBps)}% на один товар</h2>
@@ -184,57 +236,6 @@ function Picker({ account }: { account: string }) {
         <Button full onClick={() => setDismissed(false)}>
           Проверить результат
         </Button>
-      )}
-      {(!!id || (cmd.pending && !dismissed)) && (
-        <Sheet
-          open
-          returnFocus={trigger}
-          title={
-            cmd.pending
-              ? "Результат не подтверждён"
-              : cmd.conflict
-                ? "Условия изменились"
-                : renew
-                  ? "Продлить любимый товар"
-                  : "Подтвердите любимый товар"
-          }
-          onOpenChange={(o) => {
-            if (!o) close();
-          }}
-        >
-          {cmd.pending ? (
-            <div className="grid gap-3">
-              <p>Не удалось подтвердить результат. Проверьте сохранённый выбор.</p>
-              <Button full disabled={cmd.wait || cmd.denied} loading={cmd.busy} onClick={() => void cmd.perform()}>
-                Проверить
-              </Button>
-            </div>
-          ) : cmd.error ? (
-            <Feedback
-              error={cmd.error}
-              label={cmd.conflict ? "Проверить актуальные условия" : "Повторить"}
-              retry={() => {
-                cmd.clear();
-                void confirmation.refetch();
-                void self.refetch();
-              }}
-            />
-          ) : confirmation.error ? (
-            <Feedback error={confirmation.error} retry={() => void confirmation.refetch()} />
-          ) : confirmation.data ? (
-            <Confirmation
-              value={confirmation.data}
-              select={setId}
-              busy={cmd.busy || confirmation.isFetching}
-              back={close}
-              submit={() => void cmd.perform(confirmation.data?.input)}
-            />
-          ) : (
-            <div role="status" aria-busy="true" aria-label="Загружаем условия">
-              <SkeletonBlock className="h-24" />
-            </div>
-          )}
-        </Sheet>
       )}
     </Screen>
   );

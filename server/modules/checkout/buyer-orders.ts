@@ -106,6 +106,7 @@ type SummaryRow = {
   method: "delivery" | "pickup" | null;
   changeId: string | null;
   canEdit: number;
+  lines: string | null;
 };
 const toTime = (value: string | null) => (value ? (JSON.parse(value) as TimeChoice) : null);
 const scope = {
@@ -189,21 +190,27 @@ export function buyerOrdersPage(
     .exec<SummaryRow>(
       `SELECT number,created_at,status,json_extract(snapshot,'$.time') AS time,
      json_extract(snapshot,'$.totalMinor') AS total,json_extract(snapshot,'$.currency') AS currency,
-     json_extract(snapshot,'$.receiving.mode') AS method FROM orders WHERE customer=? AND ${scope[tab]} ${before === null ? "" : "AND number < ?"}
+     json_extract(snapshot,'$.lines') AS lines,json_extract(snapshot,'$.receiving.mode') AS method FROM orders WHERE customer=? AND ${scope[tab]} ${before === null ? "" : "AND number < ?"}
      ORDER BY number DESC LIMIT 21`,
       customer,
       ...(before === null ? [] : [before]),
     )
     .toArray();
-  const orders: OrderSummary[] = rows.slice(0, 20).map((row) => ({
-    number: row.number,
-    createdAt: row.created_at,
-    stage: row.status,
-    time: toTime(row.time),
-    totalMinor: row.total,
-    currency: row.currency,
-    ...(row.method && { method: row.method }),
-  }));
+  const orders: OrderSummary[] = rows.slice(0, 20).map((row) => {
+    const lines = row.lines
+      ? (JSON.parse(row.lines) as import("../../../src/shared/contracts/checkout").OrderSnapshot["lines"])
+      : undefined;
+    return {
+      number: row.number,
+      createdAt: row.created_at,
+      stage: row.status,
+      time: toTime(row.time),
+      totalMinor: row.total,
+      currency: row.currency,
+      ...(lines && { images: lines.slice(0, 3).map((line) => line.image ?? null), lineCount: lines.length }),
+      ...(row.method && { method: row.method }),
+    };
+  });
   return { orders, ...(rows.length > 20 ? { cursor: `${tab}.${orders[19].number}` } : {}) };
 }
 

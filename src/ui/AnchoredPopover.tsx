@@ -24,6 +24,17 @@ export function AnchoredPopover({
     const dialog = ref.current;
     if (!dialog) return;
     const origin = anchor ?? (document.activeElement as HTMLElement);
+    // A native modal makes the page inert, but Safari still scrolls its background.
+    // Keep the card and its fixed picker together; the picker retains its own scroll.
+    const root = document.documentElement;
+    const previousOverflow = [root.style.overflow, document.body.style.overflow];
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    const preventBackgroundScroll = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".b2-pop-scroll")) event.preventDefault();
+    };
+    document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
+    document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
     dialog.showModal();
     // Native initial focus can land on the scroll container and disappear when it resizes.
     closeButton.current?.focus({ preventScroll: true });
@@ -71,11 +82,19 @@ export function AnchoredPopover({
     if (content) observer.observe(content);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+      document.removeEventListener("touchmove", preventBackgroundScroll);
+      document.removeEventListener("wheel", preventBackgroundScroll);
       dialog.close();
+      root.style.overflow = previousOverflow[0];
+      document.body.style.overflow = previousOverflow[1];
       if (origin?.isConnected) origin.focus({ preventScroll: true });
     };
   }, [anchor]);
@@ -119,7 +138,7 @@ export function AnchoredPopover({
       >
         <X size={22} />
       </button>
-      <div className="b2-pop-scroll">
+      <div className="b2-pop-scroll overscroll-contain touch-pan-y">
         <div className="b2-pop-content">{children}</div>
       </div>
     </dialog>

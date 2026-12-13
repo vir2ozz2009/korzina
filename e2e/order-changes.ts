@@ -102,17 +102,16 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     });
     await cabinet.getByRole("button", { name: "Выбрать", exact: true }).click();
     await cabinet.getByRole("button", { name: "Сообщить покупателю (1)", exact: true }).click();
-    const orderChange = storefront.getByRole("button", { name: /Магазин предлагает замену/ });
+    const orderChange = storefront.getByRole("heading", { name: /Магазин предлагает замену/ });
     await expect(orderChange).toBeVisible();
-    await orderChange.click();
-    await expect(storefront.getByRole("button", { name: "Согласен", exact: true })).toBeVisible();
-    const images = storefront.locator("main [data-product-photo] img");
-    await expect(images).toHaveCount(2);
+    await expect(storefront.getByRole("button", { name: "Принять", exact: true })).toBeVisible();
+    const images = storefront.locator(".replacement-banner [data-product-photo] img");
+    await expect(images).toHaveCount(1);
     await expect
       .poll(async () =>
         images.evaluateAll(
           (photos) =>
-            photos.length === 2 &&
+            photos.length === 1 &&
             photos.every((photo) => photo instanceof HTMLImageElement && photo.complete && photo.naturalWidth > 0),
         ),
       )
@@ -124,16 +123,13 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     expect(current.totalMinor).toBe(order.totalMinor);
     const before = (await (await buyer.request.get(`/api/orders/${order.number}?shop=test2`)).json()) as BuyerOrder;
     expect(before.composition?.totals).toEqual(current.composition?.totals);
-    await storefront.getByRole("button", { name: "Согласен", exact: true }).click();
+    await storefront.getByRole("button", { name: "Принять", exact: true }).click();
     const topUp = (replacement.priceMinor - first.priceMinor) * first.quantity;
-    await expect(
-      storefront.getByRole("button", { name: `Доплатить ${formatMinor(topUp, order.currency)}`, exact: true }),
-    ).toBeVisible();
+    await expect(storefront.getByRole("button", { name: "Доплатить", exact: true })).toBeVisible();
     await expect(
       cabinet.getByText(`Покупатель доплатит ${formatMinor(topUp, order.currency)}`, { exact: true }),
     ).toBeVisible();
 
-    await storefront.getByRole("button", { name: "К заказу", exact: true }).click();
     const availability = (await (await seller.request.get(`${detail}/time?store=test2`)).json()) as {
       timeZone: string;
       days: AvailabilityDay[];
@@ -149,11 +145,11 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     await cabinet.getByRole("button", { name: "Предложить время", exact: true }).click();
     await expect(storefront.getByText("Магазин предлагает другое время", { exact: true })).toBeVisible();
     await storefront.screenshot({ path: "test-results/block10-buyer-time-390.png", animations: "disabled" });
-    await storefront.getByRole("button", { name: "Принять время", exact: true }).click();
+    await storefront.getByRole("button", { name: "Принять", exact: true }).click();
     await expect.poll(async () => (await status()).time).toEqual(nextTime);
-    await storefront.getByRole("button", { name: "Чат с магазином", exact: true }).click();
+    await storefront.getByRole("button", { name: "Сообщения", exact: true }).click();
     await cabinet.getByRole("button", { name: "Чат по заказу", exact: true }).click();
-    await expect(cabinet.getByText("Получен ответ по замене", { exact: true })).toBeVisible();
+    await expect(cabinet.getByText(/^Получен ответ по замене/)).toBeVisible();
     const chat = `/api/orders/chat/${order.number}?shop=test2`;
     const command = crypto.randomUUID();
     const data = { text: "Подойду к открытию" };
@@ -235,7 +231,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
         cabinet.goto(`/seller/orders/${declined.number}?store=test2`),
       ]);
       await expect(cabinet.getByRole("status").filter({ hasText: /ждём ответа/iu })).toBeVisible();
-      await storefront.getByRole("button", { name: "Не нужно", exact: true }).click();
+      await storefront.getByRole("button", { name: "Убрать", exact: true }).click();
       const refusal = cabinet.getByRole("status").filter({ hasText: "Отказался" });
       await expect(refusal).toBeVisible();
       await expect(cabinet.getByRole("status").filter({ hasText: /ждём ответа/iu })).toHaveCount(0);

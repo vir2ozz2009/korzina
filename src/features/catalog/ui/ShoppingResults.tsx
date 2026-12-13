@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { storefrontProducts } from "../../../shared/catalog/model";
@@ -32,6 +33,7 @@ export function ShoppingResults({
   choose: (id: string) => void;
   remember: () => void;
 }) {
+  const navigate = useNavigate();
   const base = useShoppingMatches(query, true);
   const result = useShoppingMatches(query, true, filters);
   const [draft, setDraft] = useState<Filters>();
@@ -123,17 +125,21 @@ export function ShoppingResults({
                     </button>
                   )}
                 </div>
-                <div className="r2-rail-viewport" data-scroll-restoration-id={`search:${query}:${group.term}`}>
-                  <div className="r2-rail">
-                    {tiles.map(({ id, ...tile }) => (
-                      <div key={id} className="min-w-0">
-                        <ProductTile {...tile} onOpen={remember} />
-                        {asksForPackSize(group.term) && !group.preferred[id] && (
-                          <p className="text-small text-muted-foreground">Проверьте фасовку</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {tiles.map(({ id, ...tile }) => (
+                    <div key={id} className="min-w-0">
+                      <ProductTile
+                        {...tile}
+                        onOpen={() => {
+                          remember();
+                          void navigate({ href: tile.href });
+                        }}
+                      />
+                      {asksForPackSize(group.term) && !group.preferred[id] && (
+                        <p className="text-small text-muted-foreground">Проверьте фасовку</p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </section>
             );

@@ -1,5 +1,5 @@
 import { Clock3 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { useToast } from "../../../app/shell/ToastProvider";
 import type { TimeChange, TimeChangeInput } from "../../../shared/contracts/order-changes";
@@ -26,6 +26,8 @@ export function TimeControls({
   editable,
   compositionPending,
   initialOpen = false,
+  compact = false,
+  receiving,
 }: {
   number: number;
   revision: number;
@@ -36,6 +38,8 @@ export function TimeControls({
   editable: boolean;
   compositionPending?: boolean;
   initialOpen?: boolean;
+  compact?: boolean;
+  receiving?: ReactNode;
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [choice, setChoice] = useState<TimeChoice>();
@@ -70,12 +74,24 @@ export function TimeControls({
         if (open) void availability.refetch();
       },
     });
-  if (!editable && !change) return null;
+  if (!editable && !change && !receiving) return null;
   return (
     <>
       {active && (
-        <Card className={buyerOffer ? "r1-time-offer bg-background!" : undefined}>
-          {buyerOffer ? (
+        <Card
+          className={compact ? "replacement-banner" : buyerOffer ? "r1-time-offer bg-background!" : undefined}
+          id={compact ? "r5-time-proposal" : undefined}
+          tabIndex={compact ? -1 : undefined}
+        >
+          {compact ? (
+            <>
+              <h2>{own ? "Вы предложили другое время" : "Магазин предлагает другое время"}</h2>
+              <p>
+                {format(time)} → {format(change.proposed)}
+              </p>
+              <p>Пока предложение не принято, время остаётся прежним.</p>
+            </>
+          ) : buyerOffer ? (
             <>
               <h2 className="flex items-start gap-2.5 text-label">
                 <Clock3 size={22} className="shrink-0 text-primary-text" aria-hidden />
@@ -100,10 +116,10 @@ export function TimeControls({
                 loading={command.isPending}
                 onClick={() => submit({ action: "accept", expectedVersion: revision, changeId: change.id })}
               >
-                {buyerOffer ? "Принять время" : "Подходит"}
+                {compact ? "Принять" : buyerOffer ? "Принять время" : "Подходит"}
               </Button>
               <Button full variant="secondary" disabled={command.isPending} onClick={show}>
-                {store ? "Предложить другое" : "Выбрать другое время"}
+                {compact ? "Другое время" : store ? "Предложить другое" : "Выбрать другое время"}
               </Button>
               {store && (
                 <Button
@@ -129,7 +145,7 @@ export function TimeControls({
           )}
         </Card>
       )}
-      {change && !active && (store || change.status !== "withdrawn") && (
+      {!compact && change && !active && (store || change.status !== "withdrawn") && (
         <p className="text-small" role="status">
           {change.status === "accepted"
             ? `Время изменено · ${format(time)}`
@@ -138,10 +154,24 @@ export function TimeControls({
               : "Время осталось прежним"}
         </p>
       )}
-      {editable && !active && !compositionPending && (
+      {!compact && editable && !active && !compositionPending && (
         <Button full variant="secondary" className={store ? undefined : "bg-card!"} onClick={show}>
           {store ? "Изменить время" : "Попросить другое время"}
         </Button>
+      )}
+      {compact && receiving && (
+        <Card className="r5-card receiving">
+          {receiving}
+          <div className="receiving-row">
+            <Clock3 size={22} />
+            <span className="grow">{format(time)}</span>
+            {editable && !active && !compositionPending && (
+              <button type="button" className="text-button" onClick={show}>
+                Другое время
+              </button>
+            )}
+          </div>
+        </Card>
       )}
       {!open && command.error && <p role="alert">{command.error.message}</p>}
       {open && (

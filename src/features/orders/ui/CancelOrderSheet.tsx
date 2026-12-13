@@ -37,7 +37,7 @@ export function CancelOrderSheet({
   return (
     <Sheet
       open
-      title={`Отменить заказ №${order.number}?`}
+      title="Отменить заказ?"
       onOpenChange={(open) => {
         if (!open && !change.isPending) close();
       }}
@@ -49,17 +49,26 @@ export function CancelOrderSheet({
             : "Кэшбэк за этот заказ не будет начислен"}
         </p>
       )}
-      {!order.refundMinor && order.paymentStatus !== "confirmed" && order.paymentStatus !== "pending_review" && (
-        <p>Оплата не получена — возврата денег нет</p>
+      {(order.payment === "transfer" ||
+        order.paymentStatus === "confirmed" ||
+        order.paymentStatus === "pending_review" ||
+        (order.compositionAccess?.paidMinor ?? 0) > 0) && (
+        <p>
+          {(order.compositionAccess?.paidMinor ?? 0) > 0
+            ? "Если потребуется возврат, магазин сообщит, как получить деньги."
+            : "Если вы уже перевели деньги, свяжитесь с магазином для возврата."}
+        </p>
       )}
       {change.error && <p role="alert">{change.error.message}</p>}
-      <Button full loading={change.isPending} disabled={!order.canCancel} onClick={cancel}>
-        Отменить заказ
-      </Button>
-      {change.isPending && <p role="status">Отменяем…</p>}
-      <Button full variant="secondary" disabled={change.isPending} onClick={close}>
-        Оставить заказ
-      </Button>
+      <div className="mt-4 space-y-3">
+        <Button full loading={change.isPending} disabled={!order.canCancel} onClick={cancel}>
+          Отменить заказ
+        </Button>
+        {change.isPending && <p role="status">Отменяем…</p>}
+        <Button full variant="secondary" disabled={change.isPending} onClick={close}>
+          Оставить заказ
+        </Button>
+      </div>
     </Sheet>
   );
 }

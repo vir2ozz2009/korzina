@@ -29,3 +29,25 @@ export function useCashbackBalance(enabled = true) {
     retry: false,
   });
 }
+
+export function usePendingCashback(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ["shop", shopKey, "cashback", "pending"],
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    retry: false,
+    queryFn: async ({ pageParam, signal }) => {
+      const epoch = buyerSessionEpoch();
+      const response = await shopApi.api.cashback.pending.$get(
+        { query: pageParam ? { cursor: pageParam } : {} },
+        { init: { signal } },
+      );
+      await checkResponse(response);
+      const result = await response.json();
+      signal.throwIfAborted();
+      requireBuyerSession(epoch);
+      return result;
+    },
+    getNextPageParam: (page) => page.cursor,
+  });
+}
