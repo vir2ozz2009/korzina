@@ -22,12 +22,20 @@ export function OffersScreen() {
           <Card key={offer.id} className="r5-card">
             <h2>{offer.name || "Для вас"}</h2>
             <strong className="benefit">
-              {offer.discount.type === "percent"
-                ? `−${fromBasisPoints(offer.discount.value)}%`
-                : currency
-                  ? `−${formatMinor(offer.discount.value, currency)}`
-                  : "Скидка"}
-              {offer.scope.type === "all" ? " на продукты" : " на выбранные товары"}
+              {offer.delivery && offer.discount.type === "percent" && offer.discount.value === 10000
+                ? "Доставка бесплатно"
+                : offer.discount.type === "percent"
+                  ? `−${fromBasisPoints(offer.discount.value)}%`
+                  : currency
+                    ? `−${formatMinor(offer.discount.value, currency)}`
+                    : "Скидка"}
+              {offer.delivery
+                ? offer.discount.type === "percent" && offer.discount.value === 10000
+                  ? ""
+                  : " на доставку"
+                : offer.scope.type === "all"
+                  ? " на продукты"
+                  : " на выбранные товары"}
             </strong>
             <p className="muted">
               {offer.minimumMinor && currency

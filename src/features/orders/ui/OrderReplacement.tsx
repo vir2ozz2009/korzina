@@ -65,11 +65,13 @@ export function OrderReplacement({ order }: { order: BuyerOrder }) {
             </span>
             <div className="replacement-copy">
               <del>
-                {line.before?.name} · {line.before?.unit}
+                {line.before?.name}
+                {line.before?.unit && !line.before.name.includes(line.before.unit) ? `, ${line.before.unit}` : ""}
                 {line.before && ` · ${formatMinor(line.before.totalMinor, order.currency)}`}
               </del>
               <strong>
-                {line.after?.name} · {line.after?.unit}
+                {line.after?.name}
+                {line.after?.unit && !line.after.name.includes(line.after.unit) ? `, ${line.after.unit}` : ""}
                 {line.after && ` · ${formatMinor(line.after.totalMinor, order.currency)}`}
               </strong>
             </div>

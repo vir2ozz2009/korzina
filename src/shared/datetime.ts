@@ -53,8 +53,14 @@ function shortDate(date: string) {
   return date.split("-").reverse().join(".");
 }
 
-export function formatShopDate(instant: number, timeZone: string) {
-  return shortDate(shopDateTime(instant, timeZone).date);
+export function formatShopDate(instant: number, timeZone: string, style?: "long") {
+  const date = shopDateTime(instant, timeZone).date;
+  if (style === "long")
+    return (
+      calendar.format(Date.parse(`${date}T00:00:00Z`)) +
+      (date.slice(0, 4) === shopDateTime(Date.now(), timeZone).date.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`)
+    );
+  return shortDate(date);
 }
 
 export function formatShopTimestamp(instant: number, timeZone: string) {
@@ -73,7 +79,11 @@ export function formatReceivingTime(time: TimeChoice, timeZone: string) {
 
 export const receivingTimeAfterOrder = "Время согласуем после заказа";
 
-export function formatBuyerReceivingTime(time: TimeChoice) {
+export function formatBuyerReceivingTime(time: TimeChoice, timeZone?: string) {
+  if (timeZone) {
+    const day = formatShopDay(time.date, timeZone, Date.now(), true);
+    return time.slotId ? `${day}, ${formatInterval(time.slotId)}` : day;
+  }
   const day = calendar.format(Date.parse(`${time.date}T00:00:00Z`));
   return time.slotId ? `${day} · ${formatInterval(time.slotId)}` : day;
 }

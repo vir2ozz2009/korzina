@@ -71,15 +71,13 @@ export function ProfileContent({
           <ChevronRight size={18} className="muted" />
         </button>
       )}
-      {!guest &&
-        !telegram &&
-        (regular.isPending || regular.isError || regular.data?.enabled || regular.data?.offer) && (
-          <button type="button" className="telegram-banner" onClick={login}>
-            <Send size={22} />
-            <span>{bootstrap?.features.cashback ? "Подключите Telegram — будет кэшбэк" : "Подключите Telegram"}</span>
-            <ChevronRight size={18} />
-          </button>
-        )}
+      {!guest && !telegram && (
+        <button type="button" className="telegram-banner" onClick={login}>
+          <Send size={22} />
+          <span>{bootstrap?.features.cashback ? "Подключите Telegram — будет кэшбэк" : "Подключите Telegram"}</span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       <div className="profile-tiles">
         {!guest && (
           <>

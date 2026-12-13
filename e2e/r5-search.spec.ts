@@ -27,7 +27,8 @@ for (const grouped of [false, true]) {
     expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
     expect(boxes[2].x).toBeCloseTo(boxes[0].x, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    const product = tiles.first().getByRole("link").first();
+    const links = tiles.first().getByRole("link");
+    const product = grouped ? links.last() : links.first();
     const href = await product.getAttribute("href");
     await product.click();
     await expect(page).toHaveURL(new RegExp(`/p/${catalog.items[0].id}`));

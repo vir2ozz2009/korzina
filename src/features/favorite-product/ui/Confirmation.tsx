@@ -24,7 +24,7 @@ export function Confirmation({
     <div className="page r5-profile-inner">
       <Card className="r5-card">
         <div className="product-line">
-          <Photo name={product.name} image={product.image} />
+          <Photo size={64} name={product.name} image={product.image} />
           <div>
             <h2>{product.name}</h2>
             <p className="muted">Пример для фасовки {v.name}</p>
@@ -44,7 +44,9 @@ export function Confirmation({
             </label>
           ))}
         </fieldset>
-        <Price amountMinor={v.expectedMinor} oldMinor={v.baseMinor} currency={currency} />
+        <div className="prices">
+          <Price amountMinor={v.expectedMinor} oldMinor={v.baseMinor} currency={currency} size="label" />
+        </div>
         <p className="muted">
           {tomorrow ? "Будет рассчитана по цене на момент покупки." : "Ожидаемая цена выбранной фасовки."}
         </p>
@@ -75,7 +77,7 @@ export function Confirmation({
                 : "Выбор временно недоступен"}
           </p>
         )}
-        <Button full size="lg" disabled={!c.canConfirm || busy} onClick={submit}>
+        <Button full disabled={!c.canConfirm || busy} onClick={submit}>
           {renew ? "Продлить" : tomorrow ? "Подтвердить выбор на завтра" : "Подтвердить выбор"}
         </Button>
         <Button full disabled={busy} variant="secondary" onClick={back}>

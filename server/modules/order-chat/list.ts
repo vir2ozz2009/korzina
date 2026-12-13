@@ -26,7 +26,7 @@ export function orderChatList(
   const rows = storage.sql
     .exec<Row>(
       `WITH summaries AS (
-      SELECT c.order_number AS number,c.stage AS stage,c.last_at AS lastAt,c.last_preview AS preview,
+      SELECT c.order_number AS number,c.stage AS stage,c.method,c.last_at AS lastAt,c.last_preview AS preview,
         (SELECT COUNT(*) FROM order_chat closed WHERE ${buyer ? "closed.customer=? AND" : ""} closed.completed_at<=? ${filter === "waiting" ? "AND closed.waiting=1" : ""}) AS closedCount,
         c.${unread} AS unread,c.waiting AS sellerWaiting,
         (c.completed_at IS NULL OR c.completed_at>?) AS writable,

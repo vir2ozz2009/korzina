@@ -36,6 +36,7 @@ export type OrderSummary = {
 export type BuyerOrder = Omit<OrderResult, "paymentStatus"> &
   OrderSummary & {
     version: number;
+    completedAt?: number;
     compositionAccess?: {
       allowed: boolean;
       reason?: string;

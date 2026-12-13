@@ -54,7 +54,7 @@ export function TimeControls({
     value
       ? store
         ? formatReceivingTime(value, timeZone)
-        : formatBuyerReceivingTime(value)
+        : formatBuyerReceivingTime(value, compact ? timeZone : undefined)
       : store
         ? "Время согласуем"
         : receivingTimeAfterOrder;
@@ -165,7 +165,7 @@ export function TimeControls({
           <div className="receiving-row">
             <Clock3 size={22} />
             <span className="grow">{format(time)}</span>
-            {editable && !active && !compositionPending && (
+            {editable && !active && (
               <button type="button" className="text-button" onClick={show}>
                 Другое время
               </button>

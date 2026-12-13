@@ -189,7 +189,6 @@ export function OrderScreen() {
               </>
             }
           />
-          <div id="order-items" />
           <OrderProducts order={order} />
           <Card className="r5-card order-summary">
             <strong>Итого {formatMinor(order.totalMinor, order.currency)}</strong>

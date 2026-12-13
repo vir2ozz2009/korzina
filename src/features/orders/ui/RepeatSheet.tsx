@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
-import { ProductRow } from "../../../ui/ProductRow";
+import { ProductImage } from "../../../ui/ProductImage";
 import { Sheet } from "../../../ui/Sheet";
 import { useRepeatOrder, useRepeatPreview } from "../api";
 
@@ -41,53 +41,57 @@ export function RepeatSheet({ number, currency, close }: { number: number; curre
         if (!open && !repeat.isPending) close();
       }}
     >
-      <div className="space-y-3">
-        {preview.isFetching && <p role="status">Проверяем цены и наличие…</p>}
-        {(preview.isError || repeat.isError) && (
-          <p role="alert">{repeat.error?.message ?? "Не удалось проверить заказ"}</p>
-        )}
-        {changed && <p>Цены и наличие изменились. Проверьте состав.</p>}
-        {data && !canAdd && <p>Нет товаров, которые можно добавить</p>}
-        {data?.lines.map((line) => (
-          <ProductRow
-            key={line.variantId}
-            name={line.name}
-            image={line.image}
-            unit={line.unit}
-            currency={currency}
-            amountMinor={line.priceMinor ?? line.previousMinor}
-            quantity={line.quantity || line.requested}
-            variant="change"
-            unavailable={!line.quantity}
-            previous={
-              line.priceMinor !== null && line.priceMinor !== line.previousMinor
-                ? formatMinor(line.previousMinor, currency)
-                : undefined
-            }
-            note={line.quantity ? `Доступно ${line.quantity}` : "Товар недоступен"}
-          />
-        ))}
-        {(preview.isError || repeat.isError) && (
-          <Button
-            full
-            variant="secondary"
-            onClick={() => {
-              if (repeat.isError && repeat.error?.message !== "Условия изменились. Проверьте товары ещё раз.") {
-                submit();
-                return;
-              }
-              repeat.reset();
-              void preview.refetch();
-            }}
-          >
-            Повторить
-          </Button>
-        )}
-        {canAdd && !repeat.isError && (
-          <Button full loading={repeat.isPending} disabled={preview.isFetching} onClick={submit}>
-            Добавить в корзину
-          </Button>
-        )}
+      <div className="r5-region">
+        <div className="stack">
+          {preview.isFetching && <p role="status">Проверяем цены и наличие…</p>}
+          {(preview.isError || repeat.isError) && (
+            <p role="alert">{repeat.error?.message ?? "Не удалось проверить заказ"}</p>
+          )}
+          {changed && <p>Цены и наличие изменились. Проверьте состав.</p>}
+          {data && !canAdd && <p>Нет товаров, которые можно добавить</p>}
+          {data?.lines.map((line) => (
+            <div className="product-line" key={line.variantId}>
+              <span className="photo-box size-16">
+                <ProductImage image={line.image} alt="" sizes="64px" className="size-full" />
+              </span>
+              <span className="grow">
+                {line.name}
+                <small className="muted block">
+                  {!line.quantity
+                    ? "Товар недоступен"
+                    : `${line.unit === "1 шт." || line.name.includes(line.unit) ? "" : `${line.unit} · `}${line.quantity < line.requested ? `${line.quantity} из ${line.requested}` : line.quantity} шт.`}
+                </small>
+              </span>
+              <span>
+                <strong>{formatMinor(line.priceMinor ?? line.previousMinor, currency)}</strong>
+                {line.priceMinor !== null && line.priceMinor !== line.previousMinor && (
+                  <del className="muted block">{formatMinor(line.previousMinor, currency)}</del>
+                )}
+              </span>
+            </div>
+          ))}
+          {(preview.isError || repeat.isError) && (
+            <Button
+              full
+              variant="secondary"
+              onClick={() => {
+                if (repeat.isError && repeat.error?.message !== "Условия изменились. Проверьте товары ещё раз.") {
+                  submit();
+                  return;
+                }
+                repeat.reset();
+                void preview.refetch();
+              }}
+            >
+              Повторить
+            </Button>
+          )}
+          {canAdd && !repeat.isError && (
+            <Button full loading={repeat.isPending} disabled={preview.isFetching} onClick={submit}>
+              Добавить в корзину
+            </Button>
+          )}
+        </div>
       </div>
     </Sheet>
   );

@@ -5,7 +5,7 @@ import type { AvailabilityDay } from "../src/shared/contracts/receiving-time";
 import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { formatReceivingTime } from "../src/shared/datetime";
 import { formatMinor } from "../src/shared/money";
-import { checkMoneyRefund, checkMoneyTopUp } from "./order-money";
+import { checkMoneyRefund, checkMoneyTopUp, checkUnpaidCancellation } from "./order-money";
 import { placePickup } from "./seller-orders";
 
 export async function checkOrderChanges(browser: Browser, baseURL: string) {
@@ -50,6 +50,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
       expect(response.ok(), await response.text()).toBe(true);
       return response.json() as Promise<SellerOrder>;
     };
+    await checkUnpaidCancellation(storefront);
     await test.step("Принять заказ и записать исходную оплату", async () => {
       const [accepted] = await Promise.all([
         cabinet.waitForResponse(
@@ -150,6 +151,8 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     await storefront.getByRole("button", { name: "Сообщения", exact: true }).click();
     await cabinet.getByRole("button", { name: "Чат по заказу", exact: true }).click();
     await expect(cabinet.getByText(/^Получен ответ по замене/)).toBeVisible();
+    const field = cabinet.getByRole("textbox", { name: "Сообщение" });
+    expect((await field.boundingBox())?.y).toBeGreaterThan(700);
     const chat = `/api/orders/chat/${order.number}?shop=test2`;
     const command = crypto.randomUUID();
     const data = { text: "Подойду к открытию" };
@@ -157,7 +160,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
     const firstMessage = await send();
     expect(firstMessage.ok(), await firstMessage.text()).toBe(true);
     expect(await (await send()).json()).toEqual(await firstMessage.json());
-    const received = cabinet.getByText(data.text, { exact: true });
+    const received = cabinet.locator(".bubble", { hasText: data.text });
     await expect(received).toHaveCount(1);
     await received.scrollIntoViewIfNeeded();
     await expect(received).toBeInViewport();
@@ -167,7 +170,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
       const buyerSocket = "**/api/orders/live?*";
       await storefront.routeWebSocket(buyerSocket, (socket) => socket.close());
       await storefront.reload();
-      await expect(storefront.getByText(data.text, { exact: true })).toBeVisible();
+      await expect(storefront.locator(".bubble", { hasText: data.text })).toBeVisible();
 
       const reply = "Учебный ответ во время обрыва связи";
       const sellerChat = `/api/seller/chat/${order.number}`;
@@ -187,14 +190,14 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
       await cabinet.getByRole("button", { name: "Отправить", exact: true }).click();
       await expect(cabinet.getByRole("alert")).toHaveText("Не удалось проверить отправку");
       await expect(cabinet.getByRole("textbox", { name: "Сообщение" })).toHaveValue(reply);
-      await expect(storefront.getByText(reply, { exact: true })).toHaveCount(0);
+      await expect(storefront.locator(".bubble", { hasText: reply })).toHaveCount(0);
 
       await storefront.routeWebSocket(buyerSocket, (socket) => {
         socket.connectToServer();
       });
-      await expect(storefront.getByText(reply, { exact: true })).toBeVisible({ timeout: 12_000 });
+      await expect(storefront.locator(".bubble", { hasText: reply })).toBeVisible({ timeout: 12_000 });
       await cabinet.getByRole("button", { name: "Проверить отправку", exact: true }).click();
-      await expect(cabinet.getByText(reply, { exact: true })).toHaveCount(1);
+      await expect(cabinet.locator(".bubble", { hasText: reply })).toHaveCount(1);
       expect(attempts).toEqual([expect.any(String), attempts[0], attempts[0]]);
       expect(attempts[0]).toMatch(/^[\da-f-]{36}$/u);
       await expect(cabinet.getByRole("textbox", { name: "Сообщение" })).toHaveValue("");

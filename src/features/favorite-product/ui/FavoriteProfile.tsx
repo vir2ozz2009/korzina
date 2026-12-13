@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { Screen } from "../../../app/shell/Screen";
-import { formatOfferPeriod } from "../../../shared/datetime";
+import { formatOfferPeriod, formatShopDate } from "../../../shared/datetime";
 import { fromBasisPoints } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -32,12 +32,7 @@ export function FavoriteProfile() {
   const blocked = s?.hasSelection ? !s.canChange && !s.canRenew : s && !s.canChoose;
   const choose = () => start(s?.canRenew ? (current?.variantId ?? undefined) : undefined, !!s?.canRenew);
   return (
-    <Screen
-      className="r5-region"
-      contentClassName="r5-profile-inner"
-      template="form"
-      header={<Header title="Любимый товар" />}
-    >
+    <Screen className="r5-region" template="form" header={<Header title="Любимый товар" />}>
       {retry.error ? (
         <Feedback error={retry.error} retry={() => void retry.refetch()} />
       ) : terms.isPending || (terms.data?.program && (contact.isPending || (linked && query.isPending))) ? (
@@ -45,11 +40,15 @@ export function FavoriteProfile() {
       ) : !t ? (
         <Card>Программа отключена</Card>
       ) : (
-        <div tabIndex={-1} data-favorite-return-row className="r1-favorite favorite-profile-section grid gap-3">
+        <div
+          tabIndex={-1}
+          data-favorite-return-row
+          className="page r5-profile-inner r1-favorite favorite-profile-section"
+        >
           <Card className="r5-card" aria-label="Любимый товар">
             <h2>
               {current && !current.unavailable
-                ? `−${fromBasisPoints(t.rateBps)}% на ${current.name?.toLocaleLowerCase("ru-RU")} с ${dateAt(current.startAt, current.timeZone).split(",")[0]}`
+                ? `−${fromBasisPoints(t.rateBps)}% на ${current.name?.toLocaleLowerCase("ru-RU")} с ${formatShopDate(current.startAt, current.timeZone, "long")}`
                 : "Любимый товар"}
             </h2>
             <p>
@@ -72,13 +71,7 @@ export function FavoriteProfile() {
             {s?.participation && (
               <Progress value={s.participation} currency={s.currency} store={() => void nav({ to: "/catalog" })} />
             )}
-            {!s?.hasSelection && (
-              <p className="favorite-muted">
-                {linked
-                  ? `${shortStart(t)} · ${shortDuration(t)} · менять раз в ${t.changeDays} дн.`
-                  : "Войдите через Telegram, чтобы выбрать любимый товар"}
-              </p>
-            )}
+            {!linked && <p className="favorite-muted">Войдите через Telegram, чтобы выбрать любимый товар</p>}
             {s?.reason === "change-too-early" && s.changeAllowedAt && (
               <p className="favorite-muted">Можно изменить {dateAt(s.changeAllowedAt, s.timeZone)}</p>
             )}
@@ -116,15 +109,17 @@ export function FavoriteProfile() {
           {current && (
             <Card className="r5-card">
               <div className="product-line">
-                <Photo name={current.name ?? "Товар"} image={current.image} />
+                <Photo size={80} name={current.name ?? "Товар"} image={current.image} />
                 <div>
                   <strong>{current.unavailable ? "Выбранный товар недоступен" : current.name}</strong>
                   {prices.data?.product?.variants[0] && (
-                    <Price
-                      amountMinor={prices.data.product.variants[0].expectedMinor}
-                      oldMinor={prices.data.product.variants[0].baseMinor}
-                      currency={prices.data.currency}
-                    />
+                    <div className="prices">
+                      <Price
+                        amountMinor={prices.data.product.variants[0].expectedMinor}
+                        oldMinor={prices.data.product.variants[0].baseMinor}
+                        currency={prices.data.currency}
+                      />
+                    </div>
                   )}
                   {current.soldOut && <p className="muted">нет в наличии</p>}
                   {expired && <p className="muted">Срок скидки закончился</p>}

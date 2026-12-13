@@ -41,6 +41,7 @@ export type OrderChatHistory = {
 export type OrderChatSummary = {
   number: number;
   stage: OrderStage;
+  method?: "delivery" | "pickup";
   lastAt: number;
   preview: string;
   unread: number;

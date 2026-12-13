@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { writeChatDraft } from "../../../shared/chat-drafts";
-import { formatChatDate, shopDateTime } from "../../../shared/datetime";
+import { calendarDate, formatChatDate, shopDateTime } from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch, shopKey, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
@@ -121,10 +121,12 @@ export function ChatThread({
                   return (
                     <li key={entry.id} ref={entry.id === latest ? lastEntry : undefined} className="local-message">
                       {divider && (
-                        <div className="day">
+                        <div className={`day ${date === today ? "today" : ""}`}>
                           {date === today
                             ? "Сегодня"
-                            : formatChatDate(entry.createdAt, timeZone, today).split(" · ")[0]}
+                            : date === calendarDate(today, -1)
+                              ? "Вчера"
+                              : formatChatDate(entry.createdAt, timeZone, today).split(" · ")[0]}
                         </div>
                       )}
                       {entry.kind === "event" ? (
@@ -145,8 +147,8 @@ export function ChatThread({
                           )}
                         </div>
                       ) : (
-                        <div className={`bubble ${entry.side === own ? "out" : "in"}`}>
-                          {entry.text && <p className="whitespace-pre-wrap">{entry.text}</p>}
+                        <div className={`bubble whitespace-pre-wrap ${entry.side === own ? "out" : "in"}`}>
+                          {entry.text}
                           {entry.mediaId && <ChatPhoto number={number} mediaId={entry.mediaId} store={store} />}
                           <time dateTime={new Date(entry.createdAt).toISOString()}>
                             {shopDateTime(entry.createdAt, timeZone).time}

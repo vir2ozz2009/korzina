@@ -3,6 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { snapshot } from "../../testing/orders";
 import { setupPlatform } from "../../testing/platform";
 import { catalogStub } from "../catalog/testing";
+import { buyerOrderRow } from "../checkout/buyer-orders";
 import { buyerPersonalOffers } from "../personal-offers/buyer";
 import { profileSummary } from "../profile/summary";
 import { type ChatActor, chatOrder } from "./access";
@@ -63,6 +64,7 @@ it("Р5-06/07/08/09/Д3: глобальные ожидания, страницы
       JSON.stringify({ text: "История после завершения" }),
     );
     expect(chatOrder(storage, closed, actor, now).writable).toBe(0);
+    expect(buyerOrderRow(storage, actor.id, closed).completed_at).toBe(now - 7 * 86_400_000);
     const grouped = orderChatList(storage, actor, undefined, "all", now);
     expect(grouped.closedCount).toBe(1);
     expect(grouped.chats.every((c) => c.writable)).toBe(true);

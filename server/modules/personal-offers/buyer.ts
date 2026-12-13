@@ -112,6 +112,7 @@ export function buyerPersonalOffers(
         kind: terms.kind,
         code: terms.code,
         discount: terms.discount,
+        delivery: terms.delivery,
         scope: terms.scope,
         minimumMinor: terms.minimumMinor ?? 0,
         expiresAt: row.ends,

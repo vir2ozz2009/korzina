@@ -15,7 +15,9 @@ export const shortDuration = (terms: FavoriteProductTerms) =>
   terms.durationDays ? `${terms.durationDays} дн.` : "без срока";
 export function dateAt(value: number, zone: string) {
   return (
-    new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: zone }).format(value) +
+    new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: zone })
+      .format(value)
+      .replace(/\s*г\.$/u, "") +
     ", " +
     new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(value)
   );
@@ -27,8 +29,15 @@ export function zoneLabel(zone: string, at?: number) {
     ?.value.replace("GMT", "UTC");
   return `${zone === "Europe/Moscow" ? "Москва" : zone.replaceAll("_", " ")}, ${offset}`;
 }
-export function Photo({ image, name }: { image: ProductImageValue | null; name: string }) {
-  return <ProductImage image={image} alt={name} className="h-19 w-17 shrink-0" />;
+export function Photo({ image, name, size }: { image: ProductImageValue | null; name: string; size?: 64 | 80 }) {
+  return (
+    <ProductImage
+      image={image}
+      alt={name}
+      sizes={size ? `${size}px` : undefined}
+      className={`${size === 64 ? "size-16" : size === 80 ? "size-20" : "h-19 w-17"} shrink-0`}
+    />
+  );
 }
 export function Row({ name, value }: { name: string; value: ReactNode }) {
   return (

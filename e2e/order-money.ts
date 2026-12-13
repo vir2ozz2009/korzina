@@ -124,3 +124,11 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
     await seller.screenshot({ path: "test-results/block11-seller-operations-390.png", animations: "disabled" });
   });
 }
+
+export async function checkUnpaidCancellation(buyer: Page) {
+  await buyer.getByRole("button", { name: "Отменить заказ", exact: true }).click();
+  const dialog = buyer.getByRole("dialog", { name: "Отменить заказ?", exact: true });
+  await expect(dialog).not.toContainText(/оплачено|верн|возврат/iu);
+  await dialog.getByRole("button", { name: "Не отменять", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+}

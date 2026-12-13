@@ -36,13 +36,8 @@ export function BuyerScreen() {
     ? new URL(`/invite/${data.token}?shop=${encodeURIComponent(bootstrap?.slug ?? "")}`, location.origin).href
     : "";
   return (
-    <Screen
-      className="r5-region"
-      contentClassName="r5-profile-inner"
-      template="form"
-      header={<Header title="Бонусы за друзей" onBack={back} />}
-    >
-      <div className="ref-buyer space-y-3">
+    <Screen className="r5-region" template="form" header={<Header title="Бонусы за друзей" onBack={back} />}>
+      <div className="page r5-profile-inner ref-buyer">
         {!bootstrap?.features.promotions ? (
           <Card>
             <EmptyState
@@ -74,8 +69,7 @@ export function BuyerScreen() {
                 <>
                   <Card className="r5-card">
                     <h2>
-                      Другу — {formatMinor(terms.discountMinor, data.currency)}, вам —{" "}
-                      {formatMinor(terms.rewardMinor, data.currency)}
+                      {`Другу — ${formatMinor(terms.discountMinor, data.currency)}, вам — ${formatMinor(terms.rewardMinor, data.currency)}`}
                     </h2>
                     <p>
                       Когда друг получит и оплатит заказ, вам — скидка {formatMinor(terms.rewardMinor, data.currency)}{" "}
@@ -89,7 +83,6 @@ export function BuyerScreen() {
                     {(typeof navigator.share === "function" || !!window.Telegram?.WebApp?.openTelegramLink) && (
                       <Button
                         full
-                        size="lg"
                         icon={<Share2 size={20} />}
                         disabled={!url}
                         onClick={() => {

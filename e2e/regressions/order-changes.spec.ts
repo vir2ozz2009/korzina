@@ -191,7 +191,7 @@ test(
     const composer = seller.getByRole("textbox", { name: "Сообщение", exact: true });
     const historyMessage = seller
       .getByRole("list", { name: "История переписки", exact: true })
-      .getByText(message, { exact: true });
+      .locator(".bubble", { hasText: message });
     await composer.fill(message);
     await seller.getByRole("button", { name: "Отправить", exact: true }).click();
     await expect(historyMessage).toBeVisible();

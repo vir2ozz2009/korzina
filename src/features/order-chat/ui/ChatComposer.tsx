@@ -61,6 +61,7 @@ export function ChatComposer({ number, store, draftKey }: { number: number; stor
       >
         <IconButton
           type="button"
+          className="text-muted-foreground"
           aria-label={draft.mediaId ? "Заменить фото" : "Прикрепить фото"}
           disabled={pending}
           onClick={() => fileInput.current?.click()}
@@ -107,27 +108,29 @@ export function ChatComposer({ number, store, draftKey }: { number: number; stor
       {send.error && (
         <p role="alert">{errorKind(send.error) === "retry" ? "Не удалось проверить отправку" : send.error.message}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {draft.mediaId && (
-          <Button
-            variant="ghost"
-            disabled={pending}
-            onClick={() => update({ ...draft, mediaId: undefined, attempt: undefined })}
-          >
-            Убрать фото
-          </Button>
-        )}
-        {upload.error && current.current && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              if (current.current) void attach(current.current);
-            }}
-          >
-            Повторить загрузку
-          </Button>
-        )}
-      </div>
+      {(draft.mediaId || (upload.error && current.current)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {draft.mediaId && (
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => update({ ...draft, mediaId: undefined, attempt: undefined })}
+            >
+              Убрать фото
+            </Button>
+          )}
+          {upload.error && current.current && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (current.current) void attach(current.current);
+              }}
+            >
+              Повторить загрузку
+            </Button>
+          )}
+        </div>
+      )}
       {upload.isPending && <p role="status">Загружаем фото…</p>}
     </div>
   );

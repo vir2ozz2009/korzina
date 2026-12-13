@@ -21,7 +21,7 @@ export function OrderProducts({ order }: { order: BuyerOrder }) {
       (l) => l.before && !l.after && !order.lines.some((s) => orderLineKey(s) === l.id),
     ) ?? [];
   return (
-    <Card className="r5-card order-products">
+    <Card id="order-items" className="r5-card order-products">
       <div className="inline-between">
         <h2>
           Состав · {order.lines.length} {productWord(order.lines.length)}
@@ -48,7 +48,8 @@ export function OrderProducts({ order }: { order: BuyerOrder }) {
             <ProductImage image={line.image} alt="" sizes="48px" className="size-full" />
           </span>
           <div className="grow product-name">
-            {line.name}, {line.unit}
+            {line.name}
+            {line.unit && line.unit !== "1 шт." && !line.name.includes(line.unit) ? `, ${line.unit}` : ""}
             {line.quantity > 1 && ` × ${line.quantity}`}
             {changed.has(orderLineKey(line)) && <small>Предложена замена</small>}
             {order.stage === "completed" && <OrderReview number={order.number} line={line} />}

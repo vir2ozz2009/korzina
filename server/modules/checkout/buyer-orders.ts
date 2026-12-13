@@ -27,6 +27,7 @@ export type OrderRow = {
   customer: string;
   number: number;
   created_at: number;
+  completed_at?: number | null;
   status: OrderStage;
   payment_status: PaymentState;
   version: number;
@@ -42,7 +43,7 @@ function isActiveOrder(stage: OrderStage) {
 export function buyerOrderRow(storage: DurableObjectStorage, customer: string, number: number) {
   const [row] = storage.sql
     .exec<OrderRow>(
-      "SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state FROM orders WHERE customer=? AND number=?",
+      "SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state,(SELECT completed_at FROM order_chat c WHERE c.order_number=orders.number) AS completed_at FROM orders WHERE customer=? AND number=?",
       customer,
       number,
     )
@@ -69,6 +70,7 @@ export function buyerOrder(row: OrderRow, storage?: DurableObjectStorage): Buyer
     payment,
     number: row.number,
     createdAt: row.created_at,
+    completedAt: row.completed_at ?? undefined,
     stage: row.status,
     version: row.version,
     paymentStatus: row.payment_status,

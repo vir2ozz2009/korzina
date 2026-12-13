@@ -4,7 +4,7 @@ import { useState } from "react";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { buyerSessionEpoch } from "../../../shared/buyer-session-epoch";
 import type { OrderChatSummary } from "../../../shared/contracts/order-chat";
-import { formatChatDate } from "../../../shared/datetime";
+import { formatChatDate, shopDateTime } from "../../../shared/datetime";
 import { HttpError } from "../../../shared/http-error";
 import { buyerOrderSearch, shopKey, shopTimeZone } from "../../../shared/shop-api";
 import { Button } from "../../../ui/Button";
@@ -20,9 +20,7 @@ import { useInboxDate } from "./useInboxDate";
 const views = new Map<string, { expanded: boolean; filter: "all" | "waiting" }>();
 export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; timeZone?: string }) {
   const scope = `${store ?? shopKey}:${buyerSessionEpoch()}`;
-  const [view, setView] = useState(
-    () => views.get(scope) ?? { expanded: false, filter: store ? ("waiting" as const) : ("all" as const) },
-  );
+  const [view, setView] = useState(() => views.get(scope) ?? { expanded: false, filter: "all" as const });
   const update = (next: typeof view) => {
     views.set(scope, next);
     setView(next);
@@ -78,13 +76,17 @@ export function ChatInbox({ store, timeZone = shopTimeZone }: { store?: string; 
                           : "neutral"
                     }
                   >
-                    {chat.waiting ? (store ? "Ждёт ответа" : "Нужен ответ") : buyerStageLabel(chat.stage)}
+                    {chat.waiting ? (store ? "Ждёт ответа" : "Нужен ответ") : buyerStageLabel(chat.stage, chat.method)}
                   </StatusPill>
                 </span>
                 <span className="message-preview">{text}</span>
               </span>
               <span className="message-meta">
-                <time>{formatChatDate(chat.lastAt, timeZone, today)}</time>
+                <time>
+                  {shopDateTime(chat.lastAt, timeZone).date === today
+                    ? formatChatDate(chat.lastAt, timeZone, today)
+                    : formatChatDate(chat.lastAt, timeZone, today).split(" · ")[0]}
+                </time>
                 {!!chat.unread && <b className="count-badge">{chat.unread}</b>}
               </span>
             </button>

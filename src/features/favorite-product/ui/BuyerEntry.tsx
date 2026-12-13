@@ -89,7 +89,11 @@ export function FavoriteProfileLink() {
       value={
         prices.data?.product
           ? `−${fromBasisPoints(q.data.program.rateBps)}% на ${prices.data.product.name.toLocaleLowerCase("ru")}`
-          : "Выбрать товар"
+          : contact.data?.telegramLinked && prices.isPending
+            ? "Загрузка…"
+            : prices.isError
+              ? "Не удалось загрузить"
+              : "Выбрать товар"
       }
       onClick={() => void navigate({ to: "/profile/favorite-product" })}
     />
@@ -157,8 +161,6 @@ export function CartFavorite({ assigned }: { assigned: boolean }) {
   return (
     <>
       <ListItem
-        size="lg"
-        variant="plain"
         variant="plain"
         title="Любимый товар"
         data-favorite-trigger="cart"

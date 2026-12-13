@@ -15,7 +15,11 @@ test("отмена выбора возвращает фокус на кнопк�
   await page.goBack();
   await expect(trigger).toBeFocused();
   await start();
-  await page.getByRole("button", { name: /Гранола.*пример цены/u }).click();
+  await page
+    .locator(".r5-card")
+    .filter({ hasText: "Гранола с орехами" })
+    .getByRole("button", { name: "Выбрать", exact: true })
+    .click();
   await page.getByRole("button", { name: "Подтвердить выбор", exact: true }).click();
   await expect(page.locator("[data-favorite-return-row]").first()).toBeFocused();
 });
@@ -78,7 +82,7 @@ test("открытое подтверждение смены показывае�
     });
   });
   await page.goto("/favorite-product/choose?shop=test2&variant=g300");
-  await expect(page.getByRole("dialog").getByText(/Можно изменить/u)).toBeVisible();
+  await expect(page.getByText(/Можно изменить/u).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Подтвердить выбор", exact: true })).toBeEnabled({ timeout: 6500 });
 });
 test("выход из кабинета и обычный визит в другой магазин очищают прежние попытки", async ({ page }) => {
@@ -191,7 +195,7 @@ test("обе сводки различают замену одного това�
     await expect(page.getByText(/Исключённые товары сразу потеряют скидку/u)).toBeVisible();
   };
   await check();
-  await page.getByRole("dialog").getByRole("button", { name: "Назад" }).click();
+  await page.getByRole("button", { name: "Назад", exact: true }).last().click();
   await page.getByRole("button", { name: "Проверить на примере" }).click();
   await check();
 });

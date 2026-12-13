@@ -54,8 +54,8 @@ export function OrderListScreen() {
                     <span className="muted">
                       {formatMinor(item.totalMinor, item.currency)} ·{" "}
                       {finished || !item.time
-                        ? formatShopDate(item.createdAt, shopTimeZone)
-                        : formatBuyerReceivingTime(item.time)}
+                        ? formatShopDate(item.createdAt, shopTimeZone, "long")
+                        : formatBuyerReceivingTime(item.time, shopTimeZone).toLocaleLowerCase("ru")}
                     </span>
                   </button>
                   <div className="order-thumbs">
