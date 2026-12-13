@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { usePointerFocus } from "./usePointerFocus";
 
 // Geometry and measured partial row copied from MagicPath 482816967678509056.
 export function AnchoredPopover({
@@ -14,6 +15,7 @@ export function AnchoredPopover({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pointerFocus = usePointerFocus(anchor?.closest("[data-pointer-focus]") != null);
   const close = useRef(onClose);
   close.current = onClose;
   const [position, setPosition] = useState({ x: 12, y: 80, width: 260, height: 48, ax: 12, ay: 132 });
@@ -76,6 +78,7 @@ export function AnchoredPopover({
   }, [anchor]);
   return (
     <dialog
+      {...pointerFocus}
       ref={ref}
       aria-label={title}
       className="b2-popover"
