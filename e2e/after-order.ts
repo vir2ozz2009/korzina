@@ -111,7 +111,14 @@ export async function verifySavedAddress(page: Page, _onMap: boolean) {
     await page.getByRole("button", { name: "Увеличить количество", exact: true }).click();
     await expect(page.getByLabel("Количество", { exact: true })).toHaveText(String(quantity));
   }
+  // Initial time selection writes the cart revision. Let its quote finish before
+  // exercising the saved-address command against that revision.
+  const quoted = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/quote" && response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: /^К оформлению/ }).click();
+  const quote = await quoted;
+  expect(quote.ok(), await quote.text()).toBe(true);
   await page.getByRole("button", { name: /^Куда привезти/ }).click();
   const chooser = page.getByRole("dialog", { name: "Куда привезти" });
   await expect(chooser).toBeVisible();

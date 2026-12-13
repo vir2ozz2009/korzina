@@ -34,7 +34,7 @@ export async function checkClosedReceivingDay(page: Page, checkAddressAfterReloa
     await expect(days.nth(4)).toBeDisabled();
     await expect(days.nth(3)).toHaveAttribute("title", "Не работаем");
     await expect(days.nth(4)).toHaveAttribute("title", "Занято");
-    await page.unroute(availability);
+    await page.unrouteAll({ behavior: "wait" });
   });
 }
 
@@ -53,6 +53,6 @@ export async function checkChangedReceivingTime(page: Page) {
         return (await cart.json()).time;
       })
       .toBeNull();
-    await page.unroute(availability);
+    await page.unrouteAll({ behavior: "wait" });
   });
 }
