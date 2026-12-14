@@ -26,7 +26,9 @@ export function ChatThread({
   const history = useChatHistory(number, store);
   const { mutate: markRead } = useReadChat(number, store);
   const recorded = useRef(0);
-  const lastEntry = useRef<HTMLLIElement>(null);
+  const scrolled = useRef(false);
+  // QueryBoundary can keep the skeleton mounted after the history data arrives.
+  const [lastEntry, setLastEntry] = useState<HTMLLIElement | null>(null);
   const latest = history.data?.pages[0]?.entries.at(-1)?.id;
   const current = history.data?.pages[0];
   const own = store ? "seller" : "buyer";
@@ -52,7 +54,7 @@ export function ChatThread({
     if (accessLost) writeChatDraft(draftKey);
   }, [accessLost, draftKey]);
   useEffect(() => {
-    if (!latest || latest <= recorded.current || accessLost || !lastEntry.current) return;
+    if (!latest || latest <= recorded.current || accessLost || !lastEntry) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting || latest <= recorded.current) return;
@@ -66,12 +68,14 @@ export function ChatThread({
       },
       { threshold: 0.45 },
     );
-    observer.observe(lastEntry.current);
+    observer.observe(lastEntry);
     return () => observer.disconnect();
-  }, [latest, accessLost, markRead]);
+  }, [latest, accessLost, markRead, lastEntry]);
   useEffect(() => {
-    lastEntry.current?.scrollIntoView({ block: "nearest" });
-  }, []);
+    if (!lastEntry || scrolled.current) return;
+    lastEntry.scrollIntoView({ block: "nearest" });
+    scrolled.current = true;
+  }, [lastEntry]);
   if (history.error instanceof HttpError && history.error.code === "AUTH_REQUIRED")
     return <ChatLogin seller={!!store} retry={() => void history.refetch()} />;
   if (!Number.isSafeInteger(number) || number < 1) return <EmptyState title="Переписка недоступна" />;
@@ -119,7 +123,7 @@ export function ChatThread({
                   const divider = date !== day;
                   day = date;
                   return (
-                    <li key={entry.id} ref={entry.id === latest ? lastEntry : undefined} className="local-message">
+                    <li key={entry.id} ref={entry.id === latest ? setLastEntry : undefined} className="local-message">
                       {divider && (
                         <div className={`day ${date === today ? "today" : ""}`}>
                           {date === today
