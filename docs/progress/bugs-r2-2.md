@@ -1,5 +1,9 @@
 # Блок 2 · Карточка товара и фасовки
 
+## Выпущено в Prod · сверка 14.12.2026
+
+В ходе подготовки Р5 установлено: принятый **`caa83d0acf96b624ff43f52bf089f859fcc8af18`** (#909/#911/#914) уже выпущен 13.12.2026 [Stable release 49118325795](https://github.com/vir2ozz2009/korzina/actions/runs/49118325795), SUCCESS после личного GitHub approval Андрея (`vir2ozz2009`). Успешный шаг `release-live.ts` включает штатный Prod smoke; повторно он не запускался. Фактические Cloudflare version `ac5fafad-a063-4c64-8711-bf8d9d4d878e` / deployment `90237b3f-76e3-4374-91ce-30a6fe0cf5f6`, `release_control` и HTML `/admin` подтвердили этот точный SHA, 100% трафика и pending NULL; предыдущий `6c10064a` сохранён. Новых миграций в том выпуске не было; новых записей/сброса данных и настроек при этой сверке нет. Ожидание Prod закрыто по факту, ограничения приёмки ниже сохранены. Р5 — отдельный следующий выпуск.
+
 ## Подготовка Prod · 13.12.2026
 
 Вход — [принятая передача `fee487cb`](https://github.com/vir2ozz2009/korzina/blob/fee487cbbf367de846c7341a8654d7aee4339065/docs/progress/bugs-r2-2.md), маршрут — [release](../context/release.md). Кандидат строго **`caa83d0acf96b624ff43f52bf089f859fcc8af18`**. [Demo smoke 49116063676, попытка 2](https://github.com/vir2ozz2009/korzina/actions/runs/49116063676/attempts/2) проверен через GitHub: SUCCESS, headSha совпадает. Более свежий main `fee487cb` отличается от кандидата только тремя документами и в приложение выпуска не добавляется.
