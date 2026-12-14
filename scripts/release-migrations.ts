@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { isBroadcastMigration, retainedBroadcastMigrations } from "./release-broadcast-compatibility.ts";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
 import { isAcceptedProductOrderMigration } from "./release-product-order-compatibility.ts";
+import { isR5Migration } from "./release-r5-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
 
 const filename = /^(\d{4})_[a-zA-Z0-9_-]+\.sql$/;
@@ -163,7 +164,7 @@ export function assertCompatibleMigrations(
         db.exec(next[name]);
         continue;
       }
-      if (isAcceptedProductOrderMigration(name, next[name], context)) {
+      if (isAcceptedProductOrderMigration(name, next[name], context) || isR5Migration(name, next[name], context)) {
         db.exec(next[name]);
         continue;
       }
