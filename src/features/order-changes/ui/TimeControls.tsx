@@ -15,7 +15,7 @@ import { Card } from "../../../ui/Card";
 import { Radio } from "../../../ui/Radio";
 import { Sheet } from "../../../ui/Sheet";
 import { useChangeTime, useOrderAvailability } from "../api";
-
+import { availableOrderTimes } from "../time-choices";
 export function TimeControls({
   number,
   revision,
@@ -46,10 +46,9 @@ export function TimeControls({
   const availability = useOrderAvailability(number, open, store);
   const command = useChangeTime(number, store);
   const toast = useToast();
-  const side = store ? "seller" : "buyer";
   const active = change?.status === "pending";
-  const offered = active && change.by !== side;
-  const own = active && change.by === side;
+  const offered = active && change.by !== (store ? "seller" : "buyer");
+  const own = active && change.by === (store ? "seller" : "buyer");
   const format = (value: TimeChoice | null) =>
     value
       ? store
@@ -79,7 +78,15 @@ export function TimeControls({
     <>
       {active && (
         <Card
-          className={compact ? "replacement-banner" : buyerOffer ? "r1-time-offer bg-background!" : undefined}
+          className={
+            store
+              ? "r6-card r6-wait stack"
+              : compact
+                ? "replacement-banner"
+                : buyerOffer
+                  ? "r1-time-offer bg-background!"
+                  : undefined
+          }
           id={compact ? "r5-time-proposal" : undefined}
           tabIndex={compact ? -1 : undefined}
         >
@@ -154,11 +161,19 @@ export function TimeControls({
               : "Время осталось прежним"}
         </p>
       )}
-      {!compact && editable && !active && !compositionPending && (
-        <Button full variant="secondary" className={store ? undefined : "bg-card!"} onClick={show}>
-          {store ? "Изменить время" : "Попросить другое время"}
-        </Button>
-      )}
+      {!compact &&
+        editable &&
+        !active &&
+        !compositionPending &&
+        (store ? (
+          <button type="button" className="r6-link" onClick={show}>
+            Изменить время
+          </button>
+        ) : (
+          <Button full variant="secondary" className="bg-card!" onClick={show}>
+            Попросить другое время
+          </Button>
+        ))}
       {compact && receiving && (
         <Card className="r5-card receiving">
           {receiving}
@@ -184,17 +199,7 @@ export function TimeControls({
         >
           <QueryBoundary query={availability} template="form">
             {(data) => {
-              const options = data.days
-                .flatMap<TimeChoice>((day) =>
-                  data.mode === "day"
-                    ? day.available
-                      ? [{ date: day.date }]
-                      : []
-                    : day.intervals
-                        .filter((slot) => slot.available)
-                        .map((slot) => ({ date: day.date, slotId: slot.id })),
-                )
-                .filter((option) => option.date !== time?.date || option.slotId !== time?.slotId);
+              const options = availableOrderTimes(data, time);
               const selected = options.find((value) => value.date === choice?.date && value.slotId === choice?.slotId);
               return (
                 <>

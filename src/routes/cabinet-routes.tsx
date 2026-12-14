@@ -6,6 +6,7 @@ import { moneyBack, moneyRoutes } from "./money-routes";
 import { promoBack, promotionRoutes } from "./promotion-routes";
 import { rootRoute } from "./root";
 import { day, search } from "./seller-route-search";
+import { workdayBack, workdaySearch } from "./workday-search";
 
 const sellerScreen = lazyRouteComponent(() => import("../features/seller/ui/CabinetScreen"), "CabinetScreen");
 const team = lazyRouteComponent(() => import("../features/seller/ui/team/TeamScreen"), "TeamScreen");
@@ -61,30 +62,6 @@ const salesBack = (input: unknown) =>
   typeof input === "string" && /^\/seller(?:\/statistics(?:\/products)?|\/products)?(?:\?|$)/u.test(input)
     ? input
     : undefined;
-const workdayBack = (input: unknown) =>
-  typeof input === "string" &&
-  /^\/seller(?:\/(?:orders|statistics|workday\/(?:packing|calendar)))?(?:\?|$)/u.test(input)
-    ? input
-    : undefined;
-type WorkdaySearch = ReturnType<typeof search> & {
-  day?: string;
-  month?: string;
-  view?: "day" | "time";
-  past?: "show" | "hide";
-  window?: string;
-  purpose?: "packing" | "orders";
-  back?: string;
-};
-const workdaySearch = (input: Record<string, unknown>): WorkdaySearch => ({
-  ...search(input),
-  day: day(input.day),
-  past: input.past === "show" || input.past === "hide" ? input.past : undefined,
-  month: typeof input.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/u.test(input.month) ? input.month : undefined,
-  view: input.view === "day" ? ("day" as const) : input.view === "time" ? ("time" as const) : undefined,
-  window: typeof input.window === "string" && input.window.length <= 120 ? input.window : undefined,
-  purpose: input.purpose === "packing" || input.purpose === "orders" ? input.purpose : undefined,
-  back: workdayBack(input.back),
-});
 const reportSearch = (
   input: Record<string, unknown>,
 ): ReturnType<typeof search> & {
@@ -104,8 +81,17 @@ const reportSearch = (
 const listSearch = (
   input: Record<string, unknown>,
 ): ReturnType<typeof search> &
-  Partial<Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">> & { back?: string } => ({
+  Partial<Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">> & {
+    back?: string;
+    chip?: "placed" | "accepted" | "ready" | "handed";
+    overdue?: "hide";
+  } => ({
   ...search(input),
+  search: typeof input.search === "string" ? input.search.slice(0, 80) : undefined,
+  chip: ["placed", "accepted", "ready", "handed"].includes(String(input.chip))
+    ? (input.chip as "placed" | "accepted" | "ready" | "handed")
+    : undefined,
+  overdue: input.overdue === "hide" ? "hide" : undefined,
   tab: input.tab === "active" || input.tab === "completed" ? input.tab : undefined,
   day: day(input.day),
   completedFrom: day(input.completedFrom),
@@ -162,7 +148,10 @@ export const sellerRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/orders/$number/chat",
-    validateSearch: search,
+    validateSearch: (input: Record<string, unknown>): ReturnType<typeof search> & { back?: string } => ({
+      ...search(input),
+      back: workdayBack(input.back),
+    }),
     staticData: { template: "feedback", transition: "push", title: "Чат по заказу" },
     component: chat,
   }),

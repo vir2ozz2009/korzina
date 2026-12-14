@@ -64,7 +64,7 @@ export async function checkOrderChanges(browser: Browser, baseURL: string) {
       ]);
       expect(accepted.ok(), await accepted.text()).toBe(true);
       expect(await accepted.json()).toMatchObject({ stage: "accepted" });
-      await expect(cabinet.getByRole("button", { name: "Отметить все собранными", exact: true })).toBeVisible();
+      await expect(cabinet.getByRole("button", { name: "Отметить всё собранным", exact: true })).toBeVisible();
       const paid = await step({ action: "recordPayment", method: "cash", amountMinor: order.totalMinor });
       expect(paid.balance.paidMinor).toBe(order.totalMinor);
     });

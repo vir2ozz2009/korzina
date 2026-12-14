@@ -4,4 +4,4 @@ export { CabinetLogin } from "./ui/CabinetLogin";
 export type { CatalogFrame } from "./ui/catalog/CatalogEditorFrame";
 export { HomeRailToggle } from "./ui/catalog/HomeRailToggle";
 export { useCatalogNav } from "./ui/catalog/navigation";
-export { OrderListCard } from "./ui/orders/OrderListCard";
+export { LegacyOrderListCard as OrderListCard } from "./ui/orders/LegacyOrderListCard";

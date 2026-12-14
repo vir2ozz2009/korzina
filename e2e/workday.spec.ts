@@ -101,7 +101,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
     expect(packingUrl.pathname).toBe("/seller/workday/packing");
     expect(packingUrl.searchParams.get("day")).toBe(date);
     expect(packingUrl.searchParams.get("window")).toBe(slot);
-    await expect(cabinet.getByRole("button", { name: "По времени", exact: true })).toHaveAttribute(
+    await expect(cabinet.getByRole("button", { name: "По товарам", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -112,7 +112,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
       cabinet.getByRole("dialog").getByRole("button", { name: new RegExp(`^№${order.number} ·`) }),
     ).toBeVisible();
     await cabinet.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
-    await cabinet.getByRole("button", { name: "Весь день", exact: true }).click();
+    await cabinet.getByRole("button", { name: "Итого за день ›", exact: true }).click();
     const product = cabinet.getByRole("button", { name: new RegExp(order.lines[0].name, "u") }).first();
     await expect(product).toBeVisible();
     await cabinet.screenshot({ path: "test-results/workday-packing-390.png", animations: "disabled" });
@@ -132,9 +132,9 @@ test("Блок 9 · ближайшее получение, рабочий ден
     expect(acceptResponse.ok()).toBe(true);
     let current: SellerOrder = await acceptResponse.json();
     expect(current.stage).toBe("accepted");
-    await expect(cabinet.getByRole("button", { name: "Отметить все собранными" })).toBeVisible();
+    await expect(cabinet.getByRole("button", { name: "Отметить всё собранным" })).toBeVisible();
     await cabinet.getByRole("button", { name: "Назад", exact: true }).click();
-    await expect(cabinet).toHaveURL(/view=day/);
+    await expect(cabinet).toHaveURL(/view=products.*total=open/);
     await expect(product).toBeVisible();
 
     for (const step of [

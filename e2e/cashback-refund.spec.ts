@@ -1,10 +1,11 @@
 import { cashbackRefundFixture } from "./cashback-refund-fixture";
+import { openSellerMoneyAction } from "./seller-money-action";
 import { expect, test } from "./test";
 
 test("13.2 seller previews both refund shares and confirms the later money payment separately", async ({ page }) => {
   const fixture = await cashbackRefundFixture(page);
   await page.goto("/seller/orders/98?store=test2");
-  await page.getByRole("button", { name: "Открыть возврат", exact: true }).click();
+  await openSellerMoneyAction(page, "Открыть возврат");
   const dialog = page.getByRole("dialog", { name: "Открыть возврат", exact: true });
   await dialog.getByRole("textbox", { name: "Сумма", exact: true }).fill("480");
   await dialog.getByRole("button", { name: "Конкретные товары" }).click();
@@ -40,7 +41,7 @@ test("13.2 a bonus-only return selects original units and never creates a money 
   await page.goto("/seller/orders/98?store=test2");
   await expect(page.getByRole("heading", { name: "Оплата не требуется", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Записать оплату" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Вернуть кэшбэк", exact: true }).click();
+  await openSellerMoneyAction(page, "Вернуть кэшбэк");
   const dialog = page.getByRole("dialog", { name: "Вернуть кэшбэк", exact: true });
   await dialog.getByRole("checkbox", { name: /Молоко · единица 1/u }).check();
   await dialog.getByRole("textbox", { name: "Причина возврата" }).fill("Возврат исходного товара");

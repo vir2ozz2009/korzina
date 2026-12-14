@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { SellerOrder } from "../../../../shared/contracts/seller-order";
@@ -57,7 +58,11 @@ const cancelled: SellerOrder = {
 
 const notice = "Оплата не получена — возврата денег нет";
 function show(order: SellerOrder) {
-  render(<OrderDetails order={order} store="training" pending={false} action={() => {}} composition={null} />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <OrderDetails order={order} store="training" pending={false} action={() => {}} composition={null} />
+    </QueryClientProvider>,
+  );
 }
 
 it("explains the unpaid cancellation separately from the released cashback reserve", () => {

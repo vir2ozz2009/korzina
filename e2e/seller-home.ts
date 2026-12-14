@@ -85,13 +85,13 @@ export function sellerHomeCases() {
     await page.getByRole("button", { name: "Прошлые дни · 2" }).click();
     await expect(page.getByRole("button", { name: /Заказ №1038, Ирина/ })).toBeVisible();
     await page.getByRole("button", { name: "Скрыть", exact: true }).click();
-    await page.getByRole("button", { name: "Весь день", exact: true }).click();
-    await expect(page.locator(".sh-past-collapsed")).toContainText("2 заказа");
+    await page.getByRole("button", { name: "По товарам", exact: true }).click();
+    await expect(page.locator(".r6-banner")).toContainText("С прошлых дней · 2");
     expect(f.calls.filter((p) => p.endsWith("/orders/packing"))).toHaveLength(1);
-    await page.getByRole("button", { name: /С прошлых дней.*Показать/ }).click();
+    await page.locator(".r6-banner").getByRole("button", { name: "Показать ›", exact: true }).click();
     await page.getByRole("button", { name: /Заказ №1038, Ирина/ }).click();
     await expect(page).toHaveURL(/\/seller\/orders\/1038/);
-    expect(new URL(page.url()).searchParams.get("back")).toContain("view=day");
+    expect(new URL(page.url()).searchParams.get("back")).toContain("view=products");
   });
   test("SH-05/12/16: без orders чат независим; полная пауза без записи; admin без команд", async ({ page }) => {
     const f = await fixture(page, ["chat", "shop_settings"]);

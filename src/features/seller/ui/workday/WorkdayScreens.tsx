@@ -23,7 +23,7 @@ export function PackingScreen() {
   });
   if (!active) return null;
   return (
-    <SellerOrdersShell title="Список сборки">
+    <SellerOrdersShell r6 title="Список сборки">
       {(store, _money, account, timeZone, orders, assembly) =>
         orders && assembly ? (
           <PackingQuery key={`${store}:${account}`} store={store} account={account} timeZone={timeZone} />
@@ -54,6 +54,7 @@ function PackingQuery({ store, account, timeZone }: { store: string; account: st
         <Packing
           key={data.day}
           store={store}
+          account={account}
           data={data}
           more={() => query.data?.past?.cursor && query.more.mutate(query.data.past.cursor)}
           busy={query.more.isPending}
@@ -106,7 +107,7 @@ function CalendarQuery({ store }: { store: string }) {
           if (location.search.purpose === "packing") {
             void navigate({
               to: "/seller/workday/packing",
-              search: { store, day, view: location.search.view },
+              search: { ...location.search, store, day, purpose: undefined, month: undefined, back: undefined },
               replace: true,
             });
           } else {

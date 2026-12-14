@@ -5,18 +5,18 @@ import type { SellerOrder, SellerOrderCommand } from "../../../../shared/contrac
 import { HttpError } from "../../../../shared/http-error";
 import { Button } from "../../../../ui/Button";
 import { Sheet } from "../../../../ui/Sheet";
-import { SellerChangeSummary, SellerComposition } from "../../../order-changes";
+import { SellerComposition } from "../../../order-changes";
 import { useSellerOrderCommand } from "../../orders-api";
 import { OrderDetails } from "./OrderDetails";
 import { OrderHistory } from "./OrderHistory";
 import { OrderNextFooter } from "./OrderNextFooter";
+import { OrderOverview } from "./OrderOverview";
 import { OrderPaymentSheet, type PaymentSheetAction } from "./OrderPaymentSheet";
 import { OrderQuery } from "./OrderQuery";
 import { OrderStageSheet, type StageSheetAction } from "./OrderStageSheet";
 import { isHandoff, mainAction, type OrderAction, rollbackStage } from "./order-actions";
 import { SellerCashbackReturnSheet } from "./SellerCashbackReturnSheet";
 import { SellerOrdersShell } from "./SellerOrdersShell";
-import { SellerReceivingActions } from "./SellerReceivingActions";
 import { SellerRefundSheet } from "./SellerRefundSheet";
 
 type Entry = "next" | "packing" | "payment" | "receipt";
@@ -25,7 +25,11 @@ export function SellerOrderScreen() {
   const location = useRouterState({ select: (state) => state.location });
   const number = Number(location.pathname.split("/").at(-1));
   return (
-    <SellerOrdersShell title={Number.isSafeInteger(number) && number > 0 ? `Заказ №${number}` : "Заказ"}>
+    <SellerOrdersShell
+      r6
+      actions={<span id="r6-order-actions" className="flex" />}
+      title={Number.isSafeInteger(number) && number > 0 ? `Заказ №${number}` : "Заказ"}
+    >
       {(store) => (
         <OrderQuery
           key={`${store}:${number}`}
@@ -97,6 +101,23 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
       },
     );
   }
+  useEffect(() => {
+    if (
+      !order.permissions.payments &&
+      sheet &&
+      [
+        "recordPayment",
+        "correctPayment",
+        "confirmTransfer",
+        "setDeliveryFee",
+        "markRefundReturned",
+        "openRefund",
+        "returnCashback",
+        "waiveDue",
+      ].includes(sheet)
+    )
+      setSheet(undefined);
+  }, [order.permissions.payments, sheet]);
   const pending = mutation.isPending;
   const error = mutation.error?.message;
   const close = () => {
@@ -128,31 +149,32 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
   const allowedNext = !next || !isHandoff(next.action) || !paymentRequired || order.permissions.payments;
   return (
     <>
-      {order.composition && (
-        <SellerChangeSummary change={order.composition} timeZone={order.timeZone} money={order.permissions.payments} />
-      )}
-      <SellerReceivingActions order={order} store={store} />
-      <OrderDetails
-        order={order}
-        store={store}
-        pending={pending}
-        action={action}
-        composition={
-          <SellerComposition
-            store={store}
-            order={order}
-            pending={pending}
-            pack={(line, packed) => submit({ action: "setLinePacked", line, packed, expectedRevision: order.revision })}
-            packAll={() => action("setAllPacked")}
-            cancel={() => action("cancel")}
-            onDraft={setDraft}
-          />
-        }
-      />
-      <OrderHistory order={order} />
-      {entry === "receipt" && !review && <p role="status">Задача уже закрыта</p>}
-      {!sheet && error && <p role="alert">{error}</p>}
-      {!allowedNext && <p className="text-meta text-muted-foreground">Для завершения шага нужно право на оплату.</p>}
+      <div className="r6-order flex flex-col gap-3">
+        <OrderOverview order={order} store={store} pending={pending} action={action} more={() => setSheet("more")} />
+        <OrderDetails
+          order={order}
+          store={store}
+          pending={pending}
+          action={action}
+          composition={
+            <SellerComposition
+              store={store}
+              order={order}
+              pending={pending}
+              pack={(line, packed) =>
+                submit({ action: "setLinePacked", line, packed, expectedRevision: order.revision })
+              }
+              packAll={() => action("setAllPacked")}
+              cancel={() => action("cancel")}
+              onDraft={setDraft}
+            />
+          }
+        />
+        <OrderHistory order={order} />
+        {entry === "receipt" && !review && <p role="status">Задача уже закрыта</p>}
+        {!sheet && error && <p role="alert">{error}</p>}
+        {!allowedNext && <p className="text-meta text-muted-foreground">Для завершения шага нужно право на оплату.</p>}
+      </div>
       {!draft && (
         <OrderNextFooter
           order={order}
@@ -163,13 +185,6 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
           action={action}
         />
       )}
-      <div className="pb-16">
-        {order.stage !== "cancelled" && (
-          <Button full variant="secondary" disabled={pending} onClick={() => setSheet("more")}>
-            Ещё
-          </Button>
-        )}
-      </div>
       {sheet === "more" ? (
         <Sheet
           open
@@ -179,14 +194,16 @@ function OrderView({ store, order, entry }: { store: string; order: SellerOrder;
           }}
         >
           <div className="grid gap-2">
-            {rollbackStage(order.stage, order.receiving.mode === "delivery") && (
+            {order.stage !== "cancelled" && rollbackStage(order.stage, order.receiving.mode === "delivery") && (
               <Button full variant="secondary" onClick={() => action("rollback")}>
                 Вернуть статус
               </Button>
             )}
-            <Button full variant="secondary" onClick={() => action("cancel")}>
-              Отменить заказ
-            </Button>
+            {order.stage !== "cancelled" && (
+              <Button full variant="secondary" onClick={() => action("cancel")}>
+                Отменить заказ
+              </Button>
+            )}
           </div>
         </Sheet>
       ) : sheet === "markRefundReturned" || sheet === "openRefund" ? (

@@ -60,8 +60,8 @@ for (const mode of ["delivery", "pickup"] as const) {
       await seller.goto(`/seller/orders/${order.number}?${cabinet}`);
       await clickStage(seller, order.number, "Принять", "accepted");
       await expect(seller.getByRole("button", { name: "Принять", exact: true })).toHaveCount(0);
-      await seller.getByRole("button", { name: "Отметить все собранными" }).click();
-      await expect(seller.getByText("Собрано 1 из 1")).toBeVisible();
+      await seller.getByRole("button", { name: "Отметить всё собранным" }).click();
+      await expect(seller.getByText("собрано 1")).toBeVisible();
       await clickStage(seller, order.number, "Сборка завершена", "ready");
       await transition(seller.request, order.number, {
         action: "recordPayment",

@@ -116,11 +116,11 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     const receiving = `${day} · ${interval}`;
     await orderCard.getByRole("button", { name: "Принять", exact: true }).click();
     await cabinet.clock.setFixedTime(now);
-    await orderCard.getByRole("button", { name: "Открыть сборку" }).click();
-    await expect(cabinet.getByText(receiving, { exact: true })).toBeVisible();
+    await orderCard.getByRole("button", { name: /^Собрать · / }).click();
+    await expect(cabinet.getByText(`Сегодня к ${startAt} · самовывоз`, { exact: true })).toBeVisible();
     await cabinet.clock.setFixedTime(Date.now());
-    await cabinet.getByRole("button", { name: "Отметить все собранными" }).click();
-    await expect(cabinet.getByText("Собрано 1 из 1")).toBeVisible();
+    await cabinet.getByRole("button", { name: "Отметить всё собранным" }).click();
+    await expect(cabinet.getByText("собрано 1")).toBeVisible();
     await cabinet.getByRole("button", { name: "Сборка завершена" }).click();
     await cabinet.getByRole("button", { name: "Проверить перевод" }).click();
     const detailsResponse = await seller.request.get(`/api/seller/orders/${order.number}?store=test2`);
@@ -149,7 +149,7 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     await cabinet.getByRole("button", { name: "Наличными", exact: true }).click();
     await cabinet.getByRole("button", { name: "Проверить изменения" }).click();
     await cabinet.getByRole("button", { name: "Подтвердить исправление" }).click();
-    await cabinet.getByText("История заказа", { exact: true }).click();
+    await cabinet.getByText(/^История · \d+ ›$/).click();
     const history = cabinet.locator("li").filter({ hasText: "Оплата исправлена" });
     await expect(history.locator("time")).toBeVisible();
     await cabinet.screenshot({ path: "test-results/seller-history-390.png", animations: "disabled" });
@@ -163,8 +163,8 @@ export async function verifySellerOrders(browser: Browser, baseURL: string) {
     const debt = await placePickup(page.request, false);
     await cabinet.goto(`/seller/orders/${debt.number}?store=test2&shop=test2`);
     await cabinet.getByRole("button", { name: "Принять", exact: true }).click();
-    await cabinet.getByRole("button", { name: "Отметить все собранными" }).click();
-    await expect(cabinet.getByText("Собрано 1 из 1")).toBeVisible();
+    await cabinet.getByRole("button", { name: "Отметить всё собранным" }).click();
+    await expect(cabinet.getByText("собрано 1")).toBeVisible();
     await cabinet.getByRole("button", { name: "Сборка завершена" }).click();
     await cabinet.getByRole("button", { name: "Выдать заказ", exact: true }).click();
     await expect(cabinet.getByRole("dialog", { name: /^Заказ не оплачен/ })).toBeVisible();

@@ -1,11 +1,9 @@
-import { Bike, ChevronRight, Store } from "lucide-react";
 import type { SellerOrderSummary } from "../../../../shared/contracts/seller-order";
-import { formatShopDay, shopDateTime } from "../../../../shared/datetime";
+import { shopDateTime } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
-import { Card } from "../../../../ui/Card";
-import { StatusPill } from "../../../../ui/StatusPill";
-import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
+import { goodsCount } from "../../../../ui/goods-count";
+import { PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
 import { mainAction } from "./order-actions";
 
 export function OrderListCard({
@@ -23,70 +21,61 @@ export function OrderListCard({
   open: () => void;
   next: () => void;
 }) {
-  const Receiving = order.method === "delivery" ? Bike : Store;
   const action = mainAction(order.stage, order.method === "delivery");
-  const [day, time] = order.receivingAt.split("T");
-  const now = Date.now();
-  const local = shopDateTime(now, timeZone);
-  const date = day && day !== local.date && formatShopDay(day, timeZone, now, true);
-  const overdue = !!action && order.receivingAt && order.receivingAt < `${local.date}T${local.time}`;
+  const time = order.receivingAt.split("T")[1];
+  const local = shopDateTime(Date.now(), timeZone);
+  const overdue = !!action && !!order.receivingAt && order.receivingAt < `${local.date}T${local.time}`;
   return (
-    <Card
-      className={`relative ${order.regular ? "[&_.text-small]:text-caption [&_.text-small]:leading-[1.125rem] [&_.text-small]:font-normal [&_.text-micro]:text-small [&_.text-micro]:font-semibold" : ""}`}
-    >
+    <article className="r6-card order-row relative">
       <button
         type="button"
-        onClick={open}
         aria-label={`Открыть заказ №${order.number}`}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left after:absolute after:inset-0 after:rounded-xl"
+        onClick={open}
+        className="r6-between text-left after:absolute after:inset-0 after:rounded-lg"
       >
-        <span className="min-w-0">
-          <span className="block text-title-3">№{order.number}</span>
-          <span className="block truncate text-meta text-muted-foreground">{order.name ?? "Имя не указано"}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-price">
-          {money && order.totalMinor !== undefined && order.currency && formatMinor(order.totalMinor, order.currency)}
-          <ChevronRight aria-hidden="true" size={18} className="text-muted-foreground" />
-        </span>
+        <strong className="r6-row-title">
+          {time && time !== "23:59" ? `к ${time} · ` : ""}№{order.number}
+        </strong>
+        {money && order.totalMinor !== undefined && order.currency && (
+          <span className="r6-row-money">{formatMinor(order.totalMinor, order.currency)}</span>
+        )}
       </button>
-      <div className="flex items-center gap-3 rounded-lg bg-secondary px-3 py-2.5">
-        <Receiving aria-hidden="true" size={22} className="shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <p className="text-price tabular-nums">{time === "23:59" || !time ? "Время согласуем" : time}</p>
-          <p className="text-small text-muted-foreground">
-            {methodLabel[order.method]}
-            {date && ` · ${date}`}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <StagePill stage={order.stage} method={order.method} />
-        <PaymentPill
-          status={order.paymentStatus}
-          stage={order.stage}
-          debt={money ? order.debtMinor : undefined}
-          refund={money ? order.refundMinor : undefined}
-          currency={money ? order.currency : undefined}
-        />
-        {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
-        {overdue && <StatusPill tone="danger">Просрочен</StatusPill>}
+      <div className="r6-sub">
+        {order.name ?? "Имя не указано"} · {order.method === "pickup" ? "самовывоз" : "доставка"} ·{" "}
+        {goodsCount(order.lines)}
       </div>
       {!!order.buyerChangedAt && (
-        <p className="text-caption text-primary-strong">
-          Изменён покупателем · {shopDateTime(order.buyerChangedAt, timeZone).time}
-        </p>
+        <div className="r6-changed">Изменён покупателем · {shopDateTime(order.buyerChangedAt, timeZone).time}</div>
       )}
       <StageProgress stage={order.stage} method={order.method} compact />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-meta text-muted-foreground">
-        <span>
-          Собрано {order.packed} из {order.lines}
-        </span>
+      <div className="r6-row-bottom">
+        <div className="r6-pills">
+          <StagePill stage={order.stage} method={order.method} />
+          <PaymentPill
+            status={order.paymentStatus}
+            stage={order.stage}
+            debt={money ? order.debtMinor : undefined}
+            refund={money ? order.refundMinor : undefined}
+            currency={money ? order.currency : undefined}
+          />
+          {order.regular && <span className="r6-pill soft">Регулярный</span>}
+          {overdue && <span className="r6-pill danger">Просрочен</span>}
+        </div>
         {action && (
-          <Button variant="soft" className="relative z-10" loading={pending} onClick={next}>
-            {order.stage === "accepted" ? "Открыть сборку" : action.action === "markPickedUp" ? "Выдать" : action.label}
+          <Button
+            className={`r6-action relative z-10 ${order.stage === "placed" ? "primary" : ""}`}
+            variant={order.stage === "placed" ? "primary" : "soft"}
+            loading={pending}
+            onClick={next}
+          >
+            {order.stage === "accepted"
+              ? `Собрать · ${order.packed} из ${order.lines}`
+              : action.action === "markPickedUp"
+                ? "Выдать"
+                : action.label}
           </Button>
         )}
       </div>
-    </Card>
+    </article>
   );
 }

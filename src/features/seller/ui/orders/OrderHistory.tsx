@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { RecordedPayment, SellerOrder } from "../../../../shared/contracts/seller-order";
 import { formatShopTimestamp } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
@@ -28,13 +29,17 @@ const eventLabel: Record<string, string> = {
 };
 
 export function OrderHistory({ order }: { order: SellerOrder }) {
+  const [open, setOpen] = useState(false);
   if (!order.events.length) return null;
   const money = (value: RecordedPayment) =>
     `${paymentLabel[value.method]} · ${formatMinor(value.amountMinor, order.currency)}`;
   return (
-    <Card>
-      <details>
-        <summary className="min-h-11 cursor-pointer content-center text-title-3">История заказа</summary>
+    <Card className="r6-card r6-history">
+      <button type="button" className="r6-between" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>История · {order.events.length}</span>
+        <span className="r6-muted">{open ? "⌄" : "›"}</span>
+      </button>
+      {open && (
         <ul className="space-y-3">
           {order.events.map((event) => {
             const correction =
@@ -43,21 +48,21 @@ export function OrderHistory({ order }: { order: SellerOrder }) {
                 : undefined;
             return (
               <li key={event.id} className="border-b border-border pb-2 last:border-0">
-                <p className="text-label">{eventLabel[event.event] ?? event.event}</p>
+                <p className="text-label">{eventLabel[event.event] ?? "Изменение заказа"}</p>
                 <p className="text-meta text-muted-foreground">
                   <time dateTime={new Date(event.createdAt).toISOString()}>
                     {formatShopTimestamp(event.createdAt, order.timeZone)}
                   </time>{" "}
                   ·{" "}
-                  <span title={event.actor}>
+                  <span>
                     {event.actor.startsWith("guest:") ||
                     event.actor.startsWith("telegram:") ||
                     event.event === "order.cancelled"
                       ? "Покупатель"
-                      : `Продавец · ${event.actor.slice(0, 8)}`}
+                      : "Продавец"}
                   </span>
                 </p>
-                {correction && (
+                {correction && order.permissions.payments && (
                   <p className="text-meta">
                     Было · {money(correction.previous)} → {money(correction.current)}
                   </p>
@@ -67,7 +72,7 @@ export function OrderHistory({ order }: { order: SellerOrder }) {
             );
           })}
         </ul>
-      </details>
+      )}
     </Card>
   );
 }

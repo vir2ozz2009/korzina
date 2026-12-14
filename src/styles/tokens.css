@@ -240,3 +240,6 @@
 body:has([data-search-input]:focus) [data-shop-actions] {
   visibility: hidden;
 }
+
+/* biome-ignore format: Approved R6 canvas 483154082765348864. */
+:root{--text-order-window--line-height:24px;--text-order-title:17px;--text-order-sub--line-height:18px;--text-order-changed--line-height:17px;--text-order-wait--line-height:21px;--text-stage-narrow:10px;--stage-new:#2f6fe0;--stage-new-soft:#eaf1ff;--stage-new-text:#1f4fa8;--stage-pack:#f2a516;--stage-pack-soft:var(--status-warning);--stage-pack-text:var(--status-warning-foreground);--stage-ready:#7b5cf0;--stage-ready-soft:#f0ecff;--stage-ready-text:#4b33b5;--stage-courier:#14a38f;--stage-courier-soft:#e3f6f2;--stage-courier-text:#0d6b5e;--stage-done:#2e9e5b;--stage-done-soft:var(--status-success);--stage-done-text:var(--status-success-foreground);}

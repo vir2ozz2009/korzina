@@ -110,9 +110,12 @@ test("13.1: order opens customer and Back returns to the same order", async ({ p
     return route.fulfill({ json: {} });
   });
   await page.goto("/seller/orders/123?store=test2");
-  await expect(page.getByRole("link", { name: "@test_buyer" })).toHaveAttribute("href", "https://t.me/test_buyer");
-  await expect(page.getByRole("button", { name: "Учебный покупатель" }).getByRole("img")).toBeVisible();
-  await page.getByRole("button", { name: "Учебный покупатель" }).getByRole("img").click();
+  await expect(page.getByRole("link", { name: "Написать в Telegram" })).toHaveAttribute(
+    "href",
+    "https://t.me/test_buyer",
+  );
+  await expect(page.locator(".r6-customer").getByRole("img", { name: "Учебный покупатель" })).toBeVisible();
+  await page.getByRole("button", { name: /^Учебный покупатель/u }).click();
   await expect(page).toHaveURL(/\/seller\/customers\/ref\?/u);
   await expect(page.getByRole("heading", { name: "Учебный покупатель" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Учебный покупатель" })).toBeVisible();
