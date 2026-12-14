@@ -7,13 +7,13 @@ import { formatInterval } from "../../../../shared/datetime";
 import { Card } from "../../../../ui/Card";
 import { ListItem } from "../../../../ui/ListItem";
 import { ProductPhoto } from "../../../../ui/PackingProducts";
-import { ProductImage } from "../../../../ui/ProductImage";
 import { Sheet } from "../../../../ui/Sheet";
 import { useR6Return } from "../orders/r6-return";
 import { countdown } from "./countdown";
 import { useVisibleClock } from "./PackingCarousel";
 import { PackingDays } from "./PackingDays";
-import { PastOrders } from "./PastOrders";
+import { PackingOrderCard } from "./PackingOrderCard";
+import { PastOrders, pastOrderTime } from "./PastOrders";
 import { packingOrders, totalRows } from "./packing-groups";
 import { orderCount } from "./workday-ui";
 
@@ -37,12 +37,11 @@ export function Packing({
   const navigate = useNavigate();
   useR6Return(`${store}:${account}`, location.href, data.rev);
   const { day, today, windows, hasTimes } = data;
-  const pastOn = location.search.past === "show";
   const view = ["products", "time", "day"].includes(location.search.view ?? "") ? "products" : "orders";
   const totalOpen = location.search.total === "open" || location.search.view === "day";
   const windowId = location.search.window;
   const anchored = useRef<string>(undefined);
-  const [row, setRow] = useState<SellerPackingRow>();
+  const [row, setRow] = useState<SellerPackingRow & { pastDates?: Record<number, string> }>();
   useEffect(() => {
     if (windowId === undefined || anchored.current === location.href || sellerHistory.position(location.href) > 0)
       return;
@@ -53,19 +52,26 @@ export function Packing({
     return () => cancelAnimationFrame(frame);
   }, [windowId, location.href]);
 
-  const select = (next: { day?: string; view?: "orders" | "products"; total?: "open"; past?: "show" | "hide" }) =>
+  const select = (next: { day?: string; view?: "orders" | "products"; total?: "open" }) =>
     void navigate({
       to: "/seller/workday/packing",
       search: { ...location.search, store, day, view, ...next },
       replace: true,
     });
-  const rows = (items: SellerPackingRow[]) =>
+  const rows = (items: SellerPackingRow[], past = false) =>
     items.map((item) => (
       <button
         type="button"
         key={JSON.stringify([item.productId, item.variantId])}
         className="r6-product-total"
-        onClick={() => setRow(item)}
+        onClick={() =>
+          setRow({
+            ...item,
+            pastDates: past
+              ? Object.fromEntries((data.past?.rows ?? []).map((order) => [order.number, pastOrderTime(order, today)]))
+              : undefined,
+          })
+        }
       >
         <ProductPhoto row={item} />
         <span className="sh-packing-product flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
@@ -85,10 +91,6 @@ export function Packing({
     });
   };
   const past = data.day === today ? data.past : undefined;
-  useEffect(() => {
-    if (past?.count === 0 && location.search.past === "hide")
-      void navigate({ to: "/seller/workday/packing", search: { ...location.search, past: undefined }, replace: true });
-  }, [past?.count, location.search, navigate]);
   return (
     <div className="r6-assembly flex flex-col gap-3">
       <PackingDays
@@ -103,20 +105,6 @@ export function Packing({
           })
         }
       />
-      {past && (
-        <PastOrders
-          compact
-          past={past}
-          today={today}
-          pastOn={pastOn}
-          hide={() => select({ past: "hide" })}
-          show={() => select({ past: "show" })}
-          openOrder={openOrder}
-          more={more}
-          busy={busy}
-          moreError={moreError}
-        />
-      )}
       <div className="r6-segment">
         <button type="button" aria-pressed={view === "orders"} onClick={() => select({ view: "orders" })}>
           По заказам
@@ -125,10 +113,24 @@ export function Packing({
           По товарам
         </button>
       </div>
+      {past && (
+        <PastOrders
+          past={past}
+          today={today}
+          view={view}
+          renderProducts={(items) => <Card className="r6-card">{rows(items, true)}</Card>}
+          openOrder={openOrder}
+          more={more}
+          busy={busy}
+          moreError={moreError}
+        />
+      )}
       {!windows.length ? (
-        <Card className="r6-card">
-          <p className="text-label">{day === today ? "Сегодня всё собрано" : "На этот день собирать нечего"}</p>
-        </Card>
+        !past?.count && (
+          <Card className="r6-card">
+            <p className="text-label">{day === today ? "Сегодня всё собрано" : "На этот день собирать нечего"}</p>
+          </Card>
+        )
       ) : (
         <>
           {view === "products" && hasTimes && (
@@ -170,36 +172,7 @@ export function Packing({
                   <Card className="r6-card">{rows(entry.rows)}</Card>
                 ) : (
                   packingOrders(entry.rows).map((order) => (
-                    <button
-                      type="button"
-                      className="r6-card r6-assembly-card"
-                      key={order.number}
-                      onClick={() => openOrder(order.number)}
-                    >
-                      <div className="r6-between">
-                        <h3>
-                          №{order.number} · {order.name ?? "Имя не указано"}
-                        </h3>
-                        <ChevronRight size={18} className="r6-muted" />
-                      </div>
-                      <div className="r6-sub">осталось собрать {order.rows.length}</div>
-                      <div className="r6-capsules">
-                        {order.rows.map((item) => (
-                          <span className="r6-capsule" key={JSON.stringify([item.productId, item.variantId])}>
-                            <ProductImage
-                              fit="contain"
-                              image={item.image}
-                              alt=""
-                              className="r6-product-photo"
-                              sizes="26px"
-                            />
-                            <span>
-                              {item.name} {item.variant} ×{item.quantity}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    </button>
+                    <PackingOrderCard key={order.number} order={order} open={() => openOrder(order.number)} />
                   ))
                 )}
               </section>
@@ -222,7 +195,7 @@ export function Packing({
               title={[
                 `№${order.number}`,
                 `${order.quantity} шт`,
-                order.window && `к ${formatInterval(order.window)}`,
+                row.pastDates?.[order.number] ?? (order.window && `к ${formatInterval(order.window)}`),
                 order.name ?? "Имя не указано",
               ]
                 .filter(Boolean)

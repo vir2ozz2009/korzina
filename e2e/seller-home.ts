@@ -55,7 +55,7 @@ async function fixture(page: Page, permissions = homePermissions) {
   return { calls, requests, writes, state };
 }
 export function sellerHomeCases() {
-  test("SH-01/04/07/14/19/20–22/27: главная → прошлые заказы, скрытие/вид/назад; 5 чтений и один badge", async ({
+  test("SH-01/04/07/14/19/20–22/27: главная → прошлые заказы, оба вида/назад; 5 чтений и один badge", async ({
     page,
   }) => {
     const f = await fixture(page);
@@ -83,13 +83,21 @@ export function sellerHomeCases() {
       expect(await chips.getAttribute("data-visible-products")).toBe("2");
     }
     await page.getByRole("button", { name: "Прошлые дни · 2" }).click();
-    await expect(page.getByRole("button", { name: /Заказ №1038, Ирина/ })).toBeVisible();
-    await page.getByRole("button", { name: "Скрыть", exact: true }).click();
+    const past = page.getByRole("region", { name: "С прошлых дней", exact: true });
+    await expect(past.locator(".r6-product-total")).toHaveCount(3);
+    await page.getByRole("button", { name: "По заказам", exact: true }).click();
+    await expect(past.getByRole("button", { name: /№1038 · Ирина/ })).toBeVisible();
+    await expect(past.getByText("Нужно было 7 декабря, 14:00–16:00", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "По товарам", exact: true }).click();
     await expect(page.locator(".r6-banner")).toContainText("С прошлых дней · 2");
     expect(f.calls.filter((p) => p.endsWith("/orders/packing"))).toHaveLength(1);
-    await page.locator(".r6-banner").getByRole("button", { name: "Показать ›", exact: true }).click();
-    await page.getByRole("button", { name: /Заказ №1038, Ирина/ }).click();
+    await expect(past.locator(".r6-product-total")).toHaveCount(3);
+    await past.locator(".r6-product-total").filter({ hasText: "Молоко" }).click();
+    await expect(page.getByRole("dialog")).toContainText("7 декабря, 14:00–16:00");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^№1038 ·/ })
+      .click();
     await expect(page).toHaveURL(/\/seller\/orders\/1038/);
     expect(new URL(page.url()).searchParams.get("back")).toContain("view=products");
   });

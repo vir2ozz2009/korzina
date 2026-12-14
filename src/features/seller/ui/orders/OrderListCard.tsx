@@ -1,5 +1,5 @@
 import type { SellerOrderSummary } from "../../../../shared/contracts/seller-order";
-import { shopDateTime } from "../../../../shared/datetime";
+import { formatShopDate, shopDateTime } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { goodsCount } from "../../../../ui/goods-count";
@@ -22,7 +22,8 @@ export function OrderListCard({
   next: () => void;
 }) {
   const action = mainAction(order.stage, order.method === "delivery");
-  const time = order.receivingAt.split("T")[1];
+  const [day, time] = order.receivingAt.split("T");
+  const finished = order.stage === "completed" || order.stage === "cancelled";
   const local = shopDateTime(Date.now(), timeZone);
   const overdue = !!action && !!order.receivingAt && order.receivingAt < `${local.date}T${local.time}`;
   return (
@@ -44,6 +45,11 @@ export function OrderListCard({
         {order.name ?? "Имя не указано"} · {order.method === "pickup" ? "самовывоз" : "доставка"} ·{" "}
         {goodsCount(order.lines)}
       </div>
+      {finished && (
+        <div className="r6-sub">
+          {day ? `Получение ${formatShopDate(Date.parse(`${day}T12:00:00Z`), "UTC", "long")}` : "Время согласуем"}
+        </div>
+      )}
       {!!order.buyerChangedAt && (
         <div className="r6-changed">Изменён покупателем · {shopDateTime(order.buyerChangedAt, timeZone).time}</div>
       )}

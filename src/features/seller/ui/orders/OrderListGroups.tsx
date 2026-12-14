@@ -30,7 +30,8 @@ export function OrderListGroups({
   next: (order: SellerOrderSummary) => void;
   now: number;
 }) {
-  const RowCard = active ? OrderListCard : LegacyOrderListCard;
+  const compact = active || tab === "completed";
+  const RowCard = compact ? OrderListCard : LegacyOrderListCard;
   return (
     <>
       {Array.from(groups, ([key, rows]) => {
@@ -40,9 +41,9 @@ export function OrderListGroups({
           <section
             key={key}
             aria-labelledby={`orders-group-${key}`}
-            className={active ? (key === "overdue" ? "r6-overdue" : "contents") : "space-y-2"}
+            className={compact ? (key === "overdue" ? "r6-overdue" : "contents") : "space-y-2"}
           >
-            {active ? (
+            {compact ? (
               key === "overdue" ? (
                 <div className="r6-banner">
                   <span id={`orders-group-${key}`}>Просрочены · {rows.length}</span>
