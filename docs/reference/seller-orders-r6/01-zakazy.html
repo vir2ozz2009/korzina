@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р6 · Заказы · В работе по дням</title>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button{font-family:inherit;border:0;cursor:pointer}
+.card{background:#fff;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%}
+.btn{height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600}
+.group{font-size:15px;font-weight:600;padding:8px 4px 0}
+.group span{color:#77777f;font-weight:500}
+.chip{flex:none;height:36px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:#292929}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:0;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;padding:0 16px;justify-content:space-between">
+    <div style="font-size:17px;font-weight:600">Заказы</div>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff335f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+  </header>
+
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#fff;border-radius:999px;padding:4px">
+      <button class="btn" style="background:#fff0f4;color:#d8245b">В работе · 9</button>
+      <button class="btn" style="background:none;color:#292929">Завершённые</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1;height:44px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 14px;color:#87878c;font-size:14px">Номер, имя или телефон</div>
+      <div style="width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div>
+    </div>
+    <div style="display:flex;gap:6px;overflow:hidden">
+      <span class="chip" style="background:#292929;color:#fff">Все · 9</span>
+      <span class="chip"><i class="dot" style="background:#2f6fe0"></i>Новые · 2</span>
+      <span class="chip"><i class="dot" style="background:#f2a516"></i>Собираются · 4</span>
+      <span class="chip"><i class="dot" style="background:#7b5cf0"></i>Ждут · 2</span>
+      <span class="chip"><i class="dot" style="background:#14a38f"></i>У курьера · 1</span>
+    </div>
+
+    <div style="background:#ffe8ee;color:#ab0e36;border-radius:20px;min-height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600">
+      <span>Просрочены · 1</span><span style="font-weight:500">Показать ›</span>
+    </div>
+
+    <div class="group">Сегодня, 14 декабря <span>· 3</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">к 12:00 · №131</span><span style="font-size:16px;font-weight:600">920 ₽</span></div>
+      <div style="font-size:13px;color:#77777f">Игорь · самовывоз · 3 товара</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+        <span class="pill" style="background:#eaf1ff;color:#1f4fa8">Новый</span>
+        <button class="btn" style="background:#ff335f;color:#fff">Принять</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">к 14:00 · №128</span><span style="font-size:16px;font-weight:600">1 840 ₽</span></div>
+      <div style="font-size:13px;color:#77777f">Анна · доставка · 5 товаров</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;gap:6px">
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill" style="background:#fff1d6;color:#784a0a">Собирается</span><span class="pill" style="background:#fff1d6;color:#784a0a">Не оплачен</span></span>
+        <button class="btn" style="background:#fff0f4;color:#d8245b;white-space:nowrap">Собрать · 2 из 5</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">к 18:00 · №125</span><span style="font-size:16px;font-weight:600">2 310 ₽</span></div>
+      <div style="font-size:13px;color:#77777f">Ольга · самовывоз · 7 товаров</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+        <span style="display:flex;gap:6px"><span class="pill" style="background:#f0ecff;color:#4b33b5">Ждёт выдачи</span><span class="pill" style="background:#fff0f4;color:#d8245b">Регулярный</span></span>
+        <button class="btn" style="background:#fff0f4;color:#d8245b">Выдать</button>
+      </div>
+    </div>
+
+    <div class="group">Завтра, 15 декабря <span>· 2</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">10:00–12:00 · №133</span><span style="font-size:16px;font-weight:600">1 150 ₽</span></div>
+      <div style="font-size:13px;color:#77777f">Максим · доставка · 4 товара</div>
+      <div style="font-size:12px;color:#d8245b;font-weight:500">Изменён покупателем · 08:12</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+        <span class="pill" style="background:#eaf1ff;color:#1f4fa8">Новый</span>
+        <button class="btn" style="background:#ff335f;color:#fff">Принять</button>
+      </div>
+    </div>
+
+    <div class="group" style="color:#77777f">Время согласуем <span>· 1</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">№130</span><span style="font-size:16px;font-weight:600">640 ₽</span></div>
+      <div style="font-size:13px;color:#77777f">Имя не указано · доставка · 2 товара</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+        <span class="pill" style="background:#fff1d6;color:#784a0a">Собирается</span>
+        <button class="btn" style="background:#fff0f4;color:#d8245b">Собрать · 0 из 2</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
