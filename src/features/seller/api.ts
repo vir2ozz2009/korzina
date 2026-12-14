@@ -6,7 +6,7 @@ import { checkResponse } from "../../shared/http-error";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
 import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product";
 
-import { sellerOrderSearch } from "./order-search";
+import { sellerOrderRevisions, sellerOrderSearch } from "./order-search";
 
 const cabinetKey = ["seller", "cabinet"] as const;
 // Cross-site Telegram Web frames cannot use the ordinary browser session cookie.
@@ -111,6 +111,7 @@ export function useSellerLogout() {
       clearFavoriteAttempt("seller:");
       embeddedSession = undefined;
       sellerOrderSearch.clear();
+      sellerOrderRevisions.clear();
       clearChatDrafts();
       for (const root of [
         "seller-cashback",

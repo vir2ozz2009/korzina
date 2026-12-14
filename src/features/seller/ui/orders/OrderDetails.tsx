@@ -1,16 +1,16 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Copy, Phone } from "lucide-react";
-import type { ReactNode } from "react";
+import { Copy, MapPin, Phone, Send } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { rememberCustomerSource } from "../../../../app/shell/customer-navigation";
+import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerOrder } from "../../../../shared/contracts/seller-order";
 import { formatMinor } from "../../../../shared/money";
 import { Avatar } from "../../../../ui/Avatar";
-import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
-import { StatusPill } from "../../../../ui/StatusPill";
+import { IconButton } from "../../../../ui/IconButton";
 import { CashbackSummary } from "../../../cashback";
-import { TelegramContact } from "../customers/TelegramContact";
-import { methodLabel, PaymentPill, StagePill, StageProgress } from "./OrderIndicators";
+import { TimeControls } from "../../../order-changes";
+import { OrderMoneyActions } from "./OrderMoneyActions";
 import { OrderMoneyTotals } from "./OrderMoneyTotals";
 import { paymentLabel } from "./OrderPaymentSheet";
 import { noMoneyRefund, type OrderAction } from "./order-actions";
@@ -32,6 +32,8 @@ export function OrderDetails({
   const { receiving, fulfillment, balance } = order;
   const navigate = useNavigate();
   const currentHref = useRouterState({ select: (state) => state.location.href });
+  const toast = useToast();
+  const [totalOpen, setTotalOpen] = useState(false);
   const amount = (value: number) => formatMinor(value, order.currency);
   const canPay = order.permissions.payments;
   const delivery = receiving.mode === "delivery";
@@ -45,118 +47,140 @@ export function OrderDetails({
       ]
         .filter(Boolean)
         .join(", ")
-    : undefined;
+    : fulfillment.mode === "pickup"
+      ? fulfillment.pickup?.address
+      : undefined;
+  const name = order.customerName ?? "Имя не указано";
   return (
     <>
-      <Card
-        className={`ro-seller-order ${order.regular ? "[&_.text-micro]:text-small [&_.text-micro]:font-semibold" : ""}`}
-      >
-        <div className="flex flex-wrap gap-1.5">
-          <StagePill stage={order.stage} method={receiving.mode} />
-          <PaymentPill
-            status={order.paymentStatus}
-            stage={order.stage}
-            debt={canPay ? balance.debtMinor : undefined}
-            refund={canPay ? balance.refundMinor : undefined}
-            currency={order.currency}
-          />
-          {order.regular && <StatusPill tone="primary">Регулярный</StatusPill>}
-        </div>
-        <StageProgress stage={order.stage} method={receiving.mode} />
-      </Card>
-      <Card>
-        <h2 className="text-title-3">Покупатель</h2>
+      <Card className="r6-card r6-customer">
+        <Avatar
+          name={name}
+          initials={name
+            .split(/\s+/u)
+            .map((part) => Array.from(part)[0])
+            .join("")
+            .slice(0, 2)}
+        />
         {order.customerId ? (
           <button
             type="button"
-            className="flex min-h-11 items-center gap-3 text-left text-primary-text"
-            aria-label={order.customerName ?? "Имя не указано"}
+            className="name"
             onClick={() => {
-              rememberCustomerSource(
-                `/seller/customers/${encodeURIComponent(order.customerId as string)}`,
-                currentHref,
-              );
-              void navigate({
-                to: "/seller/customers/$id",
-                params: { id: order.customerId as string },
-                search: { store },
-              });
+              rememberCustomerSource(`/seller/customers/${encodeURIComponent(order.customerId)}`, currentHref);
+              void navigate({ to: "/seller/customers/$id", params: { id: order.customerId }, search: { store } });
             }}
           >
-            <Avatar name={order.customerName ?? "Покупатель"} />
-            {order.customerName ?? "Имя не указано"}
+            {name}
+            <span className="r6-muted"> ›</span>
           </button>
         ) : (
-          <p>{order.customerName ?? "Имя не указано"}</p>
+          <span className="name grow">{name}</span>
         )}
-        <TelegramContact username={order.telegramUsername} />
         {order.phone && (
-          <a href={`tel:${order.phone}`} className="inline-flex min-h-11 items-center gap-2 text-primary-text">
-            <Phone aria-hidden="true" size={18} />
-            {order.phone}
+          <a
+            className="r6-contact inline-flex size-11 shrink-0 items-center justify-center rounded-pill"
+            aria-label="Позвонить"
+            href={`tel:${order.phone}`}
+          >
+            <Phone size={20} />
+          </a>
+        )}
+        {order.telegramUsername && /^[A-Za-z0-9_]{1,32}$/u.test(order.telegramUsername) && (
+          <a
+            className="r6-contact inline-flex size-11 shrink-0 items-center justify-center rounded-pill"
+            aria-label="Написать в Telegram"
+            href={`https://t.me/${order.telegramUsername}`}
+            onClick={(event) => {
+              const app = window.Telegram?.WebApp;
+              if (app?.initData && app.openTelegramLink) {
+                event.preventDefault();
+                app.openTelegramLink(`https://t.me/${order.telegramUsername}`);
+              }
+            }}
+          >
+            <Send size={20} />
           </a>
         )}
       </Card>
-      {composition}
-      {order.cashback && (
-        <Card>
-          <CashbackSummary
-            cashback={order.cashback}
-            currency={order.currency}
-            stage={order.stage}
-            paid={order.paymentStatus === "confirmed"}
-            done
-          />
-        </Card>
-      )}
-      <Card>
-        <h2 className="text-title-3">Получение</h2>
-        <p className="text-label">{methodLabel[receiving.mode]}</p>
+      <Card className="r6-card r6-address">
         {address && (
-          <>
-            <p>{address}</p>
-            <Button
-              variant="soft"
-              icon={<Copy aria-hidden="true" size={16} />}
-              onClick={() => void navigator.clipboard.writeText(address)}
-            >
-              Скопировать адрес
-            </Button>
-          </>
+          <div className="copy">
+            <MapPin size={18} className="map-pin" />
+            <span>{address}</span>
+            {delivery && (
+              <IconButton
+                className="text-primary-strong"
+                aria-label="Скопировать адрес"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(address);
+                    toast("Адрес скопирован");
+                  } catch {
+                    toast("Не удалось скопировать адрес");
+                  }
+                }}
+              >
+                <Copy size={19} />
+              </IconButton>
+            )}
+          </div>
         )}
-        {delivery && receiving.acceptedWithoutPoint && <p className="text-meta">Адрес не проверен на карте</p>}
-        {receiving.comment && <p className="break-words">{receiving.comment}</p>}
-        {fulfillment.mode === "delivery" &&
-          fulfillment.tariff === "after_order" &&
-          order.stage !== "cancelled" &&
-          canPay &&
-          (!order.deliveryAssigned || balance.outstandingMinor > 0) && (
-            <Button full variant="secondary" disabled={pending} onClick={() => action("setDeliveryFee")}>
-              Назначить стоимость доставки
-            </Button>
-          )}
+        {!delivery && fulfillment.mode === "pickup" && fulfillment.pickup?.hours && (
+          <p className="r6-sub">{fulfillment.pickup.hours}</p>
+        )}
+        {receiving.comment && <blockquote>{receiving.comment}</blockquote>}
+        {order.timeChange?.status !== "pending" && (
+          <TimeControls
+            number={order.number}
+            revision={order.revision}
+            time={order.time}
+            timeZone={order.timeZone}
+            change={order.timeChange}
+            store={store}
+            editable={!order.handedOff && order.stage !== "cancelled"}
+            compositionPending={!!order.composition?.expiresAt}
+          />
+        )}
       </Card>
+      {composition}
       {canPay && (
-        <Card>
-          <h2 id="order-payment" tabIndex={-1} className="scroll-mt-24 text-title-3">
-            {order.totalMinor === 0 && order.cashback?.spendMinor
+        <Card className="r6-card r6-total">
+          <button
+            type="button"
+            className="total-title"
+            aria-expanded={totalOpen}
+            onClick={() => setTotalOpen(!totalOpen)}
+          >
+            <span>
+              Итого <span className="r6-muted">⌄</span>
+            </span>
+            <strong>{amount(order.totalMinor)}</strong>
+          </button>
+          {totalOpen && <OrderMoneyTotals order={order} />}
+          <h2 id="order-payment" tabIndex={-1} className="r6-payment-label scroll-mt-24">
+            {order.totalMinor === 0
               ? "Оплата не требуется"
-              : `Оплата · ${order.paymentOption?.name ?? paymentLabel[order.payment]}`}
+              : `${order.paymentOption?.name ?? (order.payment === "transfer" ? "Перевод" : paymentLabel[order.payment])} · ${order.paymentStatus === "confirmed" ? "оплачен" : order.paymentStatus === "rejected" ? "не подтверждён" : "не оплачен"}`}
           </h2>
           {order.topUpPayment && <p>Способ доплаты · {order.topUpPayment.name}</p>}
-          <OrderMoneyTotals order={order} />
           {fulfillment.mode === "delivery" && fulfillment.payee === "courier" && (
             <p>Доставку оплачивают курьеру{fulfillment.feeMinor !== null && ` · ${amount(fulfillment.feeMinor)}`}</p>
           )}
           {order.stage === "cancelled" && noMoneyRefund(order) ? (
             <p className="text-meta text-muted-foreground">Оплата не получена — возврата денег нет</p>
           ) : (
-            (order.totalMinor > 0 || balance.paidMinor > 0) && (
+            (balance.paidMinor > 0 || balance.debtMinor > 0 || balance.refundMinor > 0 || !!order.returnedMinor) && (
               <p>
                 {paymentLabel[balance.latestPayment?.method ?? order.payment]} · Получено {amount(balance.paidMinor)}
               </p>
             )
           )}
+          {balance.debtMinor > 0 ? (
+            <p>Долг клиента {amount(balance.debtMinor)}</p>
+          ) : balance.outstandingMinor > 0 && (balance.paidMinor > 0 || !!order.topUp) ? (
+            <p>Осталось {amount(balance.outstandingMinor)}</p>
+          ) : null}
           {balance.refundMinor > 0 && (
             <p className="text-label">
               {order.stage === "cancelled" || order.refund?.needsAllocation
@@ -181,55 +205,22 @@ export function OrderDetails({
           {balance.receiptReason && order.paymentStatus === "rejected" && (
             <p>Причина отклонения · {balance.receiptReason}</p>
           )}
-          {canPay ? (
-            <div className="grid gap-2">
-              {(order.paymentStatus === "pending_review" || order.topUp?.status === "pending_review") &&
-                order.receipts.length > 0 && (
-                  <Button full disabled={pending} onClick={() => action("confirmTransfer")}>
-                    Проверить перевод
-                  </Button>
-                )}
-              {order.paymentStatus !== "pending_review" &&
-                order.topUp?.status !== "pending_review" &&
-                order.receipts.length > 0 && (
-                  <Button full variant="secondary" disabled={pending} onClick={() => action("confirmTransfer")}>
-                    Просмотр чеков
-                  </Button>
-                )}
-              {(order.totalMinor > 0 || balance.paidMinor > 0) && (
-                <Button full variant="soft" disabled={pending} onClick={() => action("recordPayment")}>
-                  Записать оплату
-                </Button>
-              )}
-              {balance.latestPayment && (
-                <Button full variant="secondary" disabled={pending} onClick={() => action("correctPayment")}>
-                  Исправить оплату
-                </Button>
-              )}
-              {balance.debtMinor > 0 && (
-                <Button full variant="secondary" disabled={pending} onClick={() => action("waiveDue")}>
-                  Списать долг
-                </Button>
-              )}
-              {balance.refundMinor > 0 && (
-                <Button full variant="secondary" disabled={pending} onClick={() => action("markRefundReturned")}>
-                  Вернул
-                </Button>
-              )}
-              {!!order.availableRefundMinor && (
-                <Button full variant="secondary" disabled={pending} onClick={() => action("openRefund")}>
-                  Открыть возврат
-                </Button>
-              )}
-              {!!order.cashbackReturnUnits?.length && order.stage === "completed" && (
-                <Button full variant="secondary" disabled={pending} onClick={() => action("returnCashback")}>
-                  Вернуть кэшбэк
-                </Button>
-              )}
-            </div>
-          ) : (
-            <p className="text-meta text-muted-foreground">Оплата доступна для просмотра</p>
-          )}
+          {order.cashback &&
+            (order.stage !== "cancelled" &&
+            !order.cashback.spendMinor &&
+            !order.cashback.creditedMinor &&
+            !order.cashback.correctionMinor ? (
+              <p className="cashback">Кэшбэк покупателю · {amount(order.cashback.earnMinor)} после оплаты</p>
+            ) : (
+              <CashbackSummary
+                cashback={order.cashback}
+                currency={order.currency}
+                stage={order.stage}
+                paid={order.paymentStatus === "confirmed"}
+                done
+              />
+            ))}
+          <OrderMoneyActions order={order} pending={pending} action={action} />
         </Card>
       )}
     </>

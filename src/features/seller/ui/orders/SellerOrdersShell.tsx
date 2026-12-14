@@ -20,8 +20,12 @@ export function SellerOrdersShell({
   tabs = true,
   chatNumber,
   className,
+  r6 = false,
+  actions,
 }: {
   title: string;
+  r6?: boolean;
+  actions?: ReactNode;
   children: (
     store: string,
     money: boolean,
@@ -52,16 +56,18 @@ export function SellerOrdersShell({
   const denied = cabinet.error instanceof HttpError && cabinet.error.status === 403;
   return (
     <Screen
-      className={className}
-      contentClassName={chatNumber ? "r5-chat-content" : undefined}
+      className={`${className ?? ""} ${r6 ? "r6-canvas" : ""}`}
+      contentClassName={chatNumber ? "r5-chat-content" : r6 ? "r6-content" : undefined}
       header={
         chatNumber && !cabinet.isError && cabinet.data?.current ? (
           <ChatHeader number={chatNumber} store={cabinet.data.current.slug} />
         ) : (
           <Header
             title={login ? "Вход" : title}
+            actions={r6 ? (actions ?? <span />) : undefined}
+            background={r6 ? "card" : undefined}
             extraActions={
-              !cabinet.isError && cabinet.data?.current?.permissions?.includes("chat") ? (
+              !actions && !cabinet.isError && cabinet.data?.current?.permissions?.includes("chat") ? (
                 <SellerChatButton store={cabinet.data.current.slug} />
               ) : undefined
             }

@@ -7,31 +7,35 @@ import type { SellerOrderSummary, SellerOrdersQuery } from "../../../../shared/c
 import { workdayFocus } from "../../../../shared/contracts/workday";
 import { formatShopDay, shopDateTime } from "../../../../shared/datetime";
 import { Button } from "../../../../ui/Button";
-import { Card } from "../../../../ui/Card";
 import { Checkbox } from "../../../../ui/Checkbox";
 import { Chip } from "../../../../ui/Chip";
-import { EmptyState } from "../../../../ui/EmptyState";
 import { IconButton } from "../../../../ui/IconButton";
-import { SearchField } from "../../../../ui/SearchField";
-import { sellerOrderSearch } from "../../order-search";
 import { useSellerOrderCommand, useSellerOrderList } from "../../orders-api";
 import { periodLabel } from "../sales/dates";
+import { useVisibleClock } from "../workday/PackingCarousel";
 import { WorkdayDays, workdayLabels } from "../workday/workday-ui";
-import { stages } from "./OrderIndicators";
-import { OrderListCard } from "./OrderListCard";
+import { OrderListEmpty, OrderListGroups } from "./OrderListGroups";
+import { OrderStageChips } from "./OrderStageChips";
 import { groupOrders, OrderFilterSheet } from "./order-list-filters";
+import { activeOrderGroups } from "./r6-order-groups";
+import { useR6Return } from "./r6-return";
 import { SellerOrdersShell } from "./SellerOrdersShell";
 export function SellerOrdersList() {
   const { pathname, search } = useRouterState({ select: (state) => state.location });
   if (pathname.replace(/\/$/u, "") !== "/seller/orders") return null;
   return (
-    <SellerOrdersShell title="Заказы">
-      {(store, money) => <OrderList key={`${store}:${search.back ?? ""}`} store={store} money={money} />}
+    <SellerOrdersShell
+      title="Заказы"
+      r6={!search.day && !search.focus && !search.completedFrom && search.tab !== "completed"}
+    >
+      {(store, money, account) => (
+        <OrderList key={`${store}:${account}:${search.back ?? ""}`} store={store} money={money} account={account} />
+      )}
     </SellerOrdersShell>
   );
 }
 type ListFilters = Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">;
-function OrderList({ store, money }: { store: string; money: boolean }) {
+function OrderList({ store, money, account }: { store: string; money: boolean; account: string }) {
   const location = useRouterState({ select: (state) => state.location });
   const navigate = useNavigate();
   const day = typeof location.search.day === "string" ? location.search.day : undefined;
@@ -39,19 +43,22 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
   const { completedFrom, completedTo } = location.search;
   const salesPeriod = completedFrom && completedTo ? { from: completedFrom, to: completedTo } : undefined;
   const scoped = !!day || !!focus || !!salesPeriod;
-  const searchKey = scoped ? JSON.stringify([store, day, focus, salesPeriod]) : store;
-  const [search, setSearch] = useState(() => sellerOrderSearch.get(searchKey) ?? "");
+  const search = location.search.search ?? "";
   const [settled, setSettled] = useState(search);
   useEffect(() => {
     const timeout = setTimeout(() => setSettled(search), 220);
     return () => clearTimeout(timeout);
   }, [search]);
   function changeSearch(value: string) {
-    const text = value.slice(0, 80);
-    if (text) sellerOrderSearch.set(searchKey, text);
-    else sellerOrderSearch.delete(searchKey);
-    setSearch(text);
+    void navigate({
+      to: "/seller/orders",
+      search: { ...location.search, focus, search: value.slice(0, 80) || undefined },
+      replace: true,
+      resetScroll: false,
+    });
   }
+  const chip = !scoped && location.search.tab !== "completed" ? location.search.chip : undefined;
+  const now = useVisibleClock();
   const tab = location.search.tab === "completed" ? "completed" : "active";
   const method =
     location.search.method === "pickup" || location.search.method === "delivery" ? location.search.method : undefined;
@@ -63,23 +70,19 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
     method,
     debt,
     day,
-    focus,
+    focus: chip ?? focus,
     completedFrom,
     completedTo,
     search: settled.trim(),
   };
-  function changeFilters(next: Partial<Omit<ListFilters, "search">>) {
-    const nextDay = "day" in next ? next.day : day;
-    const nextFocus = "focus" in next ? next.focus : focus;
-    if ((nextDay || nextFocus) && (nextDay !== day || nextFocus !== focus)) {
-      const nextKey = JSON.stringify([store, nextDay, nextFocus]);
-      if (search) sellerOrderSearch.set(nextKey, search);
-      else sellerOrderSearch.delete(nextKey);
-    }
+  function changeFilters(
+    next: Partial<Omit<ListFilters, "search">> & { chip?: typeof location.search.chip; overdue?: "hide" },
+    resetScroll = true,
+  ) {
     void navigate({
       to: "/seller/orders",
       search: {
-        shop: location.search.shop,
+        ...location.search,
         tab,
         method,
         regular,
@@ -93,9 +96,19 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
         ...next,
       },
       replace: true,
+      resetScroll,
     });
   }
   const { list, more } = useSellerOrderList(store, selection, money);
+  useR6Return(`${store}:${account}`, location.href, list.data?.rev);
+  const base = useSellerOrderList(store, { ...selection, focus: undefined }, money, !!chip);
+  const countsPage = chip ? base.list.data : list.data;
+  const counts = countsPage?.rev === list.data?.rev ? countsPage?.counts : undefined;
+  useEffect(() => {
+    if (!chip || !base.list.data || !list.data || base.list.data.rev === list.data.rev) return;
+    if (base.list.data.rev < list.data.rev) void base.list.refetch();
+    else void list.refetch();
+  }, [chip, base.list.data, list.data, base.list.refetch, list.refetch]);
   const [filter, setFilter] = useState<"all" | "pickup" | "delivery">();
   const mutation = useSellerOrderCommand(store);
   const [attempt, setAttempt] = useState<{ number: number; revision: number; key: string }>();
@@ -122,6 +135,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
   }
   const reset = () =>
     changeFilters({
+      chip: undefined,
       regular: undefined,
       method: undefined,
       debt: undefined,
@@ -131,7 +145,7 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
       completedTo: undefined,
     });
   return (
-    <>
+    <div className={!scoped && tab === "active" ? "r6-orders flex flex-col gap-3" : "space-y-3"}>
       {scoped ? (
         <fieldset className="flex flex-wrap gap-2" aria-label="Применённые фильтры">
           {day && (
@@ -150,9 +164,9 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           </Button>
         </fieldset>
       ) : (
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-card p-1">
+        <div className="r6-segment">
           <Chip selected={tab === "active"} onClick={() => changeFilters({ tab: "active", debt: undefined })}>
-            В работе{list.data ? ` · ${list.data.active}` : ""}
+            В работе{countsPage ? ` · ${countsPage.active}` : ""}
           </Chip>
           <Chip selected={tab === "completed"} onClick={() => changeFilters({ tab: "completed" })}>
             Завершённые
@@ -172,27 +186,33 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           }
         />
       )}
-      <div className="space-y-1 rounded-xl bg-card p-2">
-        <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1">
-            <SearchField label="Номер, имя или телефон" value={search} onChange={changeSearch} />
-          </div>
-          <IconButton
-            aria-label="Фильтры"
-            badge={method || regular ? 1 : undefined}
-            onClick={() => setFilter(method ?? "all")}
-          >
-            <SlidersHorizontal size={20} aria-hidden="true" />
-          </IconButton>
-        </div>
-        {money && tab === "completed" && (
-          <Checkbox
-            label="Только с долгом"
-            checked={!!debt}
-            onChange={(e) => changeFilters({ debt: e.target.checked ? "1" : undefined })}
-          />
-        )}
+      <div className="r6-search">
+        <input
+          type="search"
+          aria-label="Номер, имя или телефон"
+          placeholder="Номер, имя или телефон"
+          value={search}
+          onChange={(e) => changeSearch(e.target.value)}
+        />
+        <IconButton
+          background="card"
+          aria-label="Фильтры"
+          badge={method || regular ? 1 : undefined}
+          onClick={() => setFilter(method ?? "all")}
+        >
+          <SlidersHorizontal size={20} aria-hidden="true" />
+        </IconButton>
       </div>
+      {money && tab === "completed" && (
+        <Checkbox
+          label="Только с долгом"
+          checked={!!debt}
+          onChange={(e) => changeFilters({ debt: e.target.checked ? "1" : undefined })}
+        />
+      )}
+      {!scoped && tab === "active" && (
+        <OrderStageChips chip={chip} counts={counts} select={(stage) => changeFilters({ chip: stage })} />
+      )}
       {regular && (
         <div>
           <Chip selected onClick={() => changeFilters({ regular: undefined })}>
@@ -206,59 +226,38 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           const orders = page.extra ? [...page.orders, ...page.extra.orders] : page.orders;
           const cursor = (page.extra ?? page).cursor;
           const moreError = more.variables === cursor ? more.error?.message : undefined;
-          const groups = groupOrders(orders, tab, page.timeZone);
+          const groups =
+            !scoped && tab === "active"
+              ? activeOrderGroups(orders, page.timeZone, now)
+              : groupOrders(orders, tab, page.timeZone);
           return (
             <>
               {!orders.length && (
-                <Card>
-                  <EmptyState
-                    title={
-                      settled
-                        ? "Ничего не найдено"
-                        : method || debt || focus || regular
-                          ? "По этим фильтрам заказов нет"
-                          : day
-                            ? "На этот день заказов нет"
-                            : tab === "active"
-                              ? "Заказов в работе пока нет"
-                              : "Завершённых заказов пока нет"
-                    }
-                    action={
-                      settled ? "Очистить поиск" : method || debt || scoped || regular ? "Сбросить фильтры" : undefined
-                    }
-                    onAction={settled ? () => changeSearch("") : reset}
-                  />
-                </Card>
+                <OrderListEmpty
+                  search={!!settled}
+                  filters={!!(method || debt || focus || regular || chip)}
+                  day={!!day}
+                  tab={tab}
+                  scoped={scoped}
+                  clear={() => changeSearch("")}
+                  reset={reset}
+                />
               )}
-              {Array.from(groups, ([key, rows]) => {
-                const stage = stages[rows[0].stage];
-                const Icon = stage.Icon;
-                return (
-                  <section key={key} aria-labelledby={`orders-group-${key}`} className="space-y-2">
-                    <h2 id={`orders-group-${key}`} className="flex items-center gap-2 px-1 pt-2 text-label">
-                      {tab === "active" ? (
-                        <>
-                          <Icon size={18} aria-hidden="true" />
-                          {stage.section} · {rows.length}
-                        </>
-                      ) : (
-                        formatShopDay(key, page.timeZone)
-                      )}
-                    </h2>
-                    {rows.map((order) => (
-                      <OrderListCard
-                        key={order.number}
-                        order={order}
-                        money={money}
-                        timeZone={page.timeZone}
-                        pending={mutation.isPending && mutation.variables?.number === order.number}
-                        open={() => open(order)}
-                        next={() => next(order)}
-                      />
-                    ))}
-                  </section>
-                );
-              })}
+              <OrderListGroups
+                groups={groups}
+                active={!scoped && tab === "active"}
+                tab={tab}
+                timeZone={page.timeZone}
+                money={money}
+                hidden={location.search.overdue === "hide"}
+                toggleOverdue={() =>
+                  changeFilters({ overdue: location.search.overdue === "hide" ? undefined : "hide" }, false)
+                }
+                pendingNumber={mutation.isPending ? mutation.variables?.number : undefined}
+                open={open}
+                next={next}
+                now={now}
+              />
               {moreError && <p role="alert">{moreError}</p>}
               {cursor && (
                 <Button
@@ -283,6 +282,6 @@ function OrderList({ store, money }: { store: string; money: boolean }) {
           reset={reset}
         />
       )}
-    </>
+    </div>
   );
 }

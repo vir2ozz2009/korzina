@@ -66,6 +66,7 @@ export function sellerOrders(
     input.focus === "overdue" ? cutoff : null,
     money,
     input.regular,
+    completed ? null : "receiving-v2",
   ]);
   const match = searchFilter(search);
   const query = [
@@ -121,16 +122,17 @@ export function sellerOrders(
     .exec<Row>(
       `WITH selection AS (
       SELECT number,stage,revision,method,regular,receiving_at AS receivingAt,created_at AS createdAt,name,
+        ${completionPeriod ? `${completion} AS completedAt,` : ""}${amounts}payment_status AS paymentStatus,packed,lines,
+        ${completed ? stageOrder : "0"} AS section,${day} AS sort_at,number AS sort_number
+      FROM seller_order_index WHERE ${query}
+    ), page AS (SELECT * FROM selection
+    ${after ? `WHERE (section,sort_at,sort_number) ${completed ? "<" : ">"} (?,?,?)` : ""}
+    ORDER BY ${order} LIMIT ${limit + 1}) SELECT page.*,
         CASE WHEN stage IN ('placed','accepted','ready','handed') THEN
           (SELECT CASE WHEN json_extract(fulfillment_state,'$.composition.by')='buyer'
-           THEN json_extract(fulfillment_state,'$.composition.createdAt') END FROM orders WHERE orders.number=seller_order_index.number)
-        END AS buyerChangedAt,
-        ${completionPeriod ? `${completion} AS completedAt,` : ""}${amounts}payment_status AS paymentStatus,packed,lines,
-        ${stageOrder} AS section,${day} AS sort_at,number AS sort_number
-      FROM seller_order_index WHERE ${query}
-    ) SELECT * FROM selection
-    ${after ? `WHERE (section,sort_at,sort_number) ${completed ? "<" : ">"} (?,?,?)` : ""}
-    ORDER BY ${order} LIMIT ${limit + 1}`,
+           THEN json_extract(fulfillment_state,'$.composition.createdAt') END FROM orders WHERE orders.number=page.number)
+        END AS buyerChangedAt
+      FROM page ORDER BY ${order}`,
       ...filters,
       ...(after ?? []),
     )

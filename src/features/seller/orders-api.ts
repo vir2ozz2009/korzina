@@ -19,12 +19,12 @@ const badgeKey = (store: string) => [...root(store), "badge"] as const;
 type ListSelection = Omit<SellerOrdersQuery, "rev" | "cursor" | "cachedMoney">;
 type CachedOrderPage = SellerOrderPage & { extra?: Pick<SellerOrderPage, "orders" | "cursor"> };
 
-export function useSellerOrderList(store: string, selection: ListSelection, money: boolean) {
+export function useSellerOrderList(store: string, selection: ListSelection, money: boolean, enabled = true) {
   const client = useQueryClient();
   const key = [...root(store), "list", selection, money] as const;
   const list = useQuery({
     queryKey: key,
-    enabled: !!store,
+    enabled: !!store && enabled,
     queryFn: async ({ signal }): Promise<CachedOrderPage> => {
       const known = client.getQueryData<CachedOrderPage>(key);
       const result: SellerOrderPage | { unchanged: true; timeZone?: string } = await (

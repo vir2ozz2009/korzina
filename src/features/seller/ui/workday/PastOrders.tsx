@@ -7,6 +7,7 @@ import { ProductPhoto } from "../../../../ui/PackingProducts";
 import { orderCount } from "./workday-ui";
 
 export function PastOrders({
+  compact = false,
   past,
   today,
   pastOn,
@@ -17,6 +18,7 @@ export function PastOrders({
   busy,
   moreError,
 }: {
+  compact?: boolean;
   past: NonNullable<SellerPackingList["past"]>;
   today: string;
   pastOn: boolean;
@@ -94,6 +96,13 @@ export function PastOrders({
           </Button>
         )}
       </Card>
+    ) : compact ? (
+      <div className="r6-banner">
+        <span>С прошлых дней · {past.count}</span>
+        <button type="button" aria-expanded="false" onClick={show}>
+          Показать ›
+        </button>
+      </div>
     ) : (
       <button
         type="button"

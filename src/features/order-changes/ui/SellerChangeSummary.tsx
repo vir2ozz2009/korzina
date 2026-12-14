@@ -17,7 +17,7 @@ export function SellerChangeSummary({
   if (change.by === "buyer") return <BuyerChangeSummary change={change} timeZone={timeZone} money={money} />;
   const count = change.lines.filter(({ status }) => status === "pending").length;
   return (
-    <Card>
+    <Card className="r6-card r6-wait stack">
       <h2 className="text-title-3">Изменения</h2>
       {!!count && change.expiresAt && (
         <>
@@ -47,11 +47,13 @@ export function SellerChangeSummary({
           </div>
           <div className="flex flex-wrap gap-1" role={line.status === "applied" ? undefined : "status"}>
             {line.status === "declined" && <StatusPill>Отказался</StatusPill>}
-            <ChangeAmount
-              delta={line.deltaMinor}
-              currency={change.totals.currency}
-              pending={line.status === "pending"}
-            />
+            {money && (
+              <ChangeAmount
+                delta={line.deltaMinor}
+                currency={change.totals.currency}
+                pending={line.status === "pending"}
+              />
+            )}
           </div>
         </div>
       ))}

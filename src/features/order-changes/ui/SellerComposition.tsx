@@ -1,13 +1,12 @@
-import { MoreHorizontal } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { type CompositionEdits, type OrderLine, orderLineKey } from "../../../shared/contracts/order-changes";
 import type { SellerOrder } from "../../../shared/contracts/seller-order";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { Checkbox } from "../../../ui/Checkbox";
 import { FavoriteOrderSnapshot } from "../../../ui/FavoriteOrderSnapshot";
-import { IconButton } from "../../../ui/IconButton";
+import { goodsCount } from "../../../ui/goods-count";
 import { Input } from "../../../ui/Input";
 import { Sheet } from "../../../ui/Sheet";
 import { StickyFooter } from "../../../ui/StickyFooter";
@@ -33,6 +32,7 @@ export function SellerComposition({
   cancel: () => void;
   onDraft: (draft: boolean) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [edits, setEdits] = useState<CompositionEdits["edits"]>([]);
   const [line, setLine] = useState<OrderLine>();
   const [mode, setMode] = useState<"menu" | "unavailable" | "replace">("menu");
@@ -54,30 +54,38 @@ export function SellerComposition({
     close();
   }
 
+  const visible = order.lines.filter(
+    (item) =>
+      expanded ||
+      order.stage === "accepted" ||
+      edits.length > 0 ||
+      order.lines.indexOf(item) < 3 ||
+      order.composition?.lines.some((value) => value.id === orderLineKey(item) && value.status === "pending"),
+  );
   const hasFavorite = order.adjustments?.some((a) => a.kind === "favorite_product");
-  if (hasFavorite && order.stage === "completed")
+  if (hasFavorite && order.stage === "completed" && order.permissions.payments)
     return <FavoriteOrderSnapshot order={order} headingId="order-packing" />;
   return (
-    <Card className="favorite-order-snapshot">
-      <h2 id="order-packing" tabIndex={-1} className="scroll-mt-24 text-title-3">
-        Состав заказа
-      </h2>
-      <p className="text-meta text-muted-foreground">
-        Собрано {order.packed.length} из {order.lines.length}
-      </p>
-      {order.lines.map((item) => {
-        const id = orderLineKey(item);
-        const edit = edits.find((value) => "lineId" in value && value.lineId === id);
-        const planned = quote.data?.lines.find((value) => value.id === id);
-        const locked = order.composition?.lines.some((value) => value.id === id && value.status === "pending");
-        const open = () => {
-          setLine(item);
-          setMode("menu");
-          setQuantity("0");
-        };
-        return (
-          <div key={id} className="border-b border-border pb-2 last:border-0">
-            <div className="flex items-center gap-1">
+    <Card className="r6-card r6-composition favorite-order-snapshot">
+      <div className="r6-between">
+        <h2 id="order-packing" tabIndex={-1} className="scroll-mt-24">
+          Состав · {goodsCount(order.lines.length)}
+        </h2>
+        <span className="r6-packed-count">собрано {order.packed.length}</span>
+      </div>
+      <div>
+        {visible.map((item) => {
+          const id = orderLineKey(item);
+          const edit = edits.find((value) => "lineId" in value && value.lineId === id);
+          const planned = quote.data?.lines.find((value) => value.id === id);
+          const locked = order.composition?.lines.some((value) => value.id === id && value.status === "pending");
+          const open = () => {
+            setLine(item);
+            setMode("menu");
+            setQuantity("0");
+          };
+          return (
+            <div key={id} className={`r6-product-row ${order.packed.includes(id) ? "done" : ""} flex-wrap`}>
               <div className="min-w-0 flex-1">
                 <SellerCompositionLine
                   item={item}
@@ -85,51 +93,55 @@ export function SellerComposition({
                   onOpen={editable && !locked && !send.isPending ? open : undefined}
                 />
               </div>
-              {editable && !locked && (
-                <IconButton aria-label={`Изменить ${item.name}`} disabled={send.isPending} onClick={open}>
-                  <MoreHorizontal aria-hidden size={20} />
-                </IconButton>
+              <button
+                type="button"
+                className="r6-check"
+                aria-label={`${order.packed.includes(id) ? "Снять отметку" : "Отметить собранным"}: ${item.name}`}
+                aria-pressed={order.packed.includes(id)}
+                disabled={!packing || pending || send.isPending || edits.length > 0}
+                onClick={() => pack(id, !order.packed.includes(id))}
+              >
+                <i>{order.packed.includes(id) && <Check size={17} strokeWidth={3} />}</i>
+              </button>
+              {edit && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {edit.kind === "replace"
+                      ? `Замена${planned?.after ? `: ${planned.after.name}` : ""}`
+                      : edit.quantity
+                        ? `Есть ${edit.quantity} из ${item.quantity}`
+                        : "Нет в наличии"}
+                  </span>
+                  {planned && order.permissions.payments && (
+                    <ChangeAmount delta={planned.deltaMinor} currency={order.currency} />
+                  )}
+                  <Button variant="ghost" disabled={send.isPending} onClick={() => update(id)}>
+                    Отменить отметку
+                  </Button>
+                </div>
               )}
             </div>
-            {edit && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span>
-                  {edit.kind === "replace"
-                    ? `Замена${planned?.after ? `: ${planned.after.name}` : ""}`
-                    : edit.quantity
-                      ? `Есть ${edit.quantity} из ${item.quantity}`
-                      : "Нет в наличии"}
-                </span>
-                {planned && <ChangeAmount delta={planned.deltaMinor} currency={order.currency} />}
-                <Button variant="ghost" disabled={send.isPending} onClick={() => update(id)}>
-                  Отменить отметку
-                </Button>
-              </div>
-            )}
-            {(packing || order.packed.includes(id)) && (
-              <Checkbox
-                label={`Собрано · ${item.name}`}
-                checked={order.packed.includes(id)}
-                disabled={!packing || pending || send.isPending}
-                onChange={(event) => pack(id, event.target.checked)}
-              />
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {visible.length < order.lines.length && (
+        <Button full variant="secondary" onClick={() => setExpanded(true)}>
+          Ещё {goodsCount(order.lines.length - visible.length)}
+        </Button>
+      )}
       {hasFavorite && (
         <p className="favorite-muted">
           Условия сохранены при оформлении. Новые проценты программы этот заказ не меняют.
         </p>
       )}
       {packing && order.packed.length < order.lines.length && (
-        <Button variant="soft" full disabled={pending} onClick={packAll}>
-          Отметить все собранными
+        <Button variant="secondary" full disabled={pending} onClick={packAll}>
+          Отметить всё собранным
         </Button>
       )}
       {edits.length > 0 && (
         <StickyFooter>
-          {quote.data && <ChangeTotals totals={quote.data.totals} seller />}
+          {quote.data && order.permissions.payments && <ChangeTotals totals={quote.data.totals} seller />}
           {quote.isFetching && <p role="status">Пересчитываем итог…</p>}
           {(quote.error || send.error) && <p role="alert">{(send.error ?? quote.error)?.message}</p>}
           {quote.error && (

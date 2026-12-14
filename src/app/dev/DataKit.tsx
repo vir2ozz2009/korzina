@@ -9,6 +9,7 @@ import { IconButton } from "../../ui/IconButton";
 import { IconSquare } from "../../ui/IconSquare";
 import { KitSection } from "../../ui/KitSection";
 import { ListItem } from "../../ui/ListItem";
+import { OrderStageScale } from "../../ui/OrderStageScale";
 import { OrderStatusCard } from "../../ui/OrderStatusCard";
 import { WindowProducts } from "../../ui/PackingProducts";
 import { RevenueBars } from "../../ui/RevenueBars";
@@ -49,6 +50,10 @@ export function DataKit({ notify }: { notify: (message: string) => void }) {
             </StatusPill>
           ))}
         </div>
+      </KitSection>
+      <KitSection title="Этапы заказа">
+        <OrderStageScale stage="accepted" method="delivery" label="Собирается" />
+        <OrderStageScale stage="ready" method="pickup" label="Ждёт выдачи" compact />
       </KitSection>
       <OrderStatusCard
         number="№10482 · 17 ноября"
