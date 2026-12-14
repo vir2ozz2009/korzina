@@ -89,7 +89,10 @@ export const homePacking: SellerPackingList = {
         day: "2026-12-07",
         method: "delivery",
         window: "14:00-16:00",
-        rows: [milk(1), curd(1)],
+        rows: [milk(1), curd(1)].map((row) => ({
+          ...row,
+          orders: [{ number: 1038, name: "Ирина К.", quantity: row.quantity, window: "14:00-16:00" }],
+        })),
       },
       {
         number: 1041,
@@ -97,7 +100,10 @@ export const homePacking: SellerPackingList = {
         day: "2026-12-08",
         method: "pickup",
         window: "18:00",
-        rows: [product("pan", "Драники", "200 г", 2)],
+        rows: [product("pan", "Драники", "200 г", 2)].map((row) => ({
+          ...row,
+          orders: [{ number: 1041, name: "Олег", quantity: row.quantity, window: "18:00" }],
+        })),
       },
     ],
   },

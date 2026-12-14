@@ -113,7 +113,11 @@ test("Блок 9 · ближайшее получение, рабочий ден
     ).toBeVisible();
     await cabinet.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
     await cabinet.getByRole("button", { name: "Итого за день ›", exact: true }).click();
-    const product = cabinet.getByRole("button", { name: new RegExp(order.lines[0].name, "u") }).first();
+    const product = cabinet
+      .locator(".r6-card")
+      .filter({ has: cabinet.getByRole("button", { name: "Итого за день ⌄", exact: true }) })
+      .getByRole("button", { name: new RegExp(order.lines[0].name, "u") })
+      .first();
     await expect(product).toBeVisible();
     await cabinet.screenshot({ path: "test-results/workday-packing-390.png", animations: "disabled" });
     await product.click();
