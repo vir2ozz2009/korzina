@@ -209,14 +209,15 @@ export async function checkDeliveryOrders(page: Page, store: string) {
     .scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path: "test-results/a6/buyer-late-reserved-390.png" });
   await page.goto(`/seller/orders/41?store=${store}`);
+  await page.getByRole("button", { name: /^Итого/u }).click();
   await expect(page.getByText("Доставка будет бесплатной по промокоду", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Назначить стоимость доставки", exact: true }).click();
+  await page.getByRole("button", { name: "Указать ›", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Стоимость доставки" });
   await dialog.getByLabel("Сумма", { exact: true }).fill("120");
   await dialog.getByRole("button", { name: "Сохранить стоимость", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/К доплате за доставку 0 ₽/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Назначить стоимость доставки", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Указать ›", exact: true })).toHaveCount(0);
   await page.getByText(/К доплате за доставку 0 ₽/).scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path: "test-results/a6/seller-late-assigned-390.png" });
   await page.goto(`/orders/41?shop=${store}`);

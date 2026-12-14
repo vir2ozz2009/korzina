@@ -2,7 +2,7 @@ import type { SellerOrder, SellerOrderPage, SellerOrderSummary } from "../src/sh
 import type { SellerPackingList, SellerPackingRow } from "../src/shared/contracts/workday";
 
 export const r6Now = Date.parse("2026-12-14T10:20:00Z");
-export const r6Rows: SellerOrderSummary[] = [
+const r6Rows: SellerOrderSummary[] = [
   {
     number: 137,
     name: "Мария",
@@ -103,7 +103,7 @@ export const r6Rows: SellerOrderSummary[] = [
   paymentStatus: "confirmed",
   ...row,
 })) as SellerOrderSummary[];
-export const r6Products = [
+const r6Products = [
   ["Круассан", "1 шт", 12000],
   ["Молоко 1 л", "2 шт", 22000],
   ["Голубика 125 г", "1 шт", 39000],

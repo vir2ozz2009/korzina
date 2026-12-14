@@ -61,7 +61,7 @@ export function OrderOverview({
             : "Время согласуем"}{" "}
           · {order.receiving.mode === "pickup" ? "самовывоз" : "доставка"}
         </p>
-        {order.regular && <div className="r6-sub">Регулярный заказ</div>}
+        {order.regular && <div className="r6-sub">Регулярный</div>}
         {order.composition?.by === "buyer" && (
           <div className="r6-changed">
             Изменён покупателем · {shopDateTime(order.composition.createdAt, order.timeZone).time}
