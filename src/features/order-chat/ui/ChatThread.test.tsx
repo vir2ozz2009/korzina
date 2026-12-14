@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { storefront } from "../../../testing/storefront";
+import { beforeAll, expect, it, vi } from "vitest";
+import { preloadStorefrontRoutes, storefront } from "../../../testing/storefront";
+
+// Measure the read lifecycle, without spending its budget on unrelated lazy imports.
+beforeAll(() => preloadStorefrontRoutes("/profile", "/chats", "/orders/$number/chat"));
 
 it("D-R5-L3-01: после медленной загрузки видимое сообщение снимает unread строки/профиля, сохраняя ожидания", async () => {
   let intersect: ((visible: boolean) => void) | undefined;

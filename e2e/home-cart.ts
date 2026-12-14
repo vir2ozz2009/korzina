@@ -39,7 +39,9 @@ export function captureApi(page: Page) {
 const localWorker = (page: Page) => new URL(page.url()).hostname === "127.0.0.1";
 
 export async function openHome(page: Page, api: ReturnType<typeof captureApi>) {
-  await page.clock.setFixedTime(new Date("2026-11-19T06:00:00Z"));
+  // The server supplies refreshAt = now + 60s. A historical client clock can
+  // push that delay past the browser's 32-bit timer limit and start polling.
+  await page.clock.setFixedTime(new Date());
   await page.goto("/?shop=test2");
   await expect(page.getByRole("link", { name: /Томат/i }).first()).toBeVisible();
   const actual = api.expectBudget([
