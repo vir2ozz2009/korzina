@@ -26,7 +26,7 @@ export function SellerOrdersList() {
   return (
     <SellerOrdersShell
       title="Заказы"
-      r6={!search.day && !search.focus && !search.completedFrom && search.tab !== "completed"}
+      r6={search.tab === "completed" || (!search.day && !search.focus && !search.completedFrom)}
     >
       {(store, money, account) => (
         <OrderList key={`${store}:${account}:${search.back ?? ""}`} store={store} money={money} account={account} />
@@ -145,7 +145,7 @@ function OrderList({ store, money, account }: { store: string; money: boolean; a
       completedTo: undefined,
     });
   return (
-    <div className={!scoped && tab === "active" ? "r6-orders flex flex-col gap-3" : "space-y-3"}>
+    <div className={!scoped || tab === "completed" ? "r6-orders flex flex-col gap-3" : "space-y-3"}>
       {scoped ? (
         <fieldset className="flex flex-wrap gap-2" aria-label="Применённые фильтры">
           {day && (

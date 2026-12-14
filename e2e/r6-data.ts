@@ -180,7 +180,7 @@ export const r6Packing: SellerPackingList = {
   timeZone: "UTC",
   todayOrderCount: 5,
   hasTimes: true,
-  past: { count: 1, rows: [] },
+  past: { count: 0, rows: [] },
   windows: [
     {
       id: "12:00-14:00",

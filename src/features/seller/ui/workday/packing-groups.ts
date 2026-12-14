@@ -1,6 +1,6 @@
-import type { SellerPackingList, SellerPackingRow } from "../../../../shared/contracts/workday";
+import type { SellerPackingRow } from "../../../../shared/contracts/workday";
 
-export function totalRows(windows: SellerPackingList["windows"]) {
+export function totalRows<T extends { rows: SellerPackingRow[] }>(windows: T[]) {
   const result = new Map<string, SellerPackingRow>();
   for (const { rows } of windows)
     for (const row of rows) {
