@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Р6 · Список сборки · По заказам</title>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button{font-family:inherit;border:0;cursor:pointer}
+.card{background:#fff;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.day{flex:none;min-width:64px;height:52px;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.day small{font-size:11px;color:#77777f;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 10px 3px 3px;border-radius:999px;background:#f3f3f3;font-size:13px}
+.ph{flex:none;width:26px;height:26px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:600}
+.win{font-size:17px;font-weight:700;padding:8px 4px 0}
+.win span{font-size:14px;font-weight:500;color:#77777f}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:0;background:#f3f3f3;font-family:Inter,system-ui,sans-serif;color:#292929;display:flex;flex-direction:column">
+  <header style="background:#fff;height:56px;display:flex;align-items:center;gap:4px;padding:0 4px">
+    <button aria-label="Назад" style="width:44px;height:44px;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="flex:1;font-size:17px;font-weight:600">Список сборки</div>
+  </header>
+
+  <div style="padding:12px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:8px;overflow:hidden">
+      <div class="day" style="background:#fff0f4;color:#d8245b">Сегодня<small style="color:#d8245b">5 заказов</small></div>
+      <div class="day">Завтра<small>3 заказа</small></div>
+      <div class="day">Ср, 16<small>2 заказа</small></div>
+      <div class="day">Чт, 17<small>0</small></div>
+      <div class="day" style="min-width:52px" aria-label="Календарь"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#292929" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>
+    </div>
+
+    <div style="background:#ffe8ee;color:#ab0e36;border-radius:20px;min-height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600">
+      <span>С прошлых дней · 1</span><span style="font-weight:500">Показать ›</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#fff;border-radius:999px;padding:4px">
+      <button style="height:40px;border-radius:999px;background:#fff0f4;color:#d8245b;font-size:14px;font-weight:600">По заказам</button>
+      <button style="height:40px;border-radius:999px;background:none;font-size:14px;font-weight:600;color:#292929">По товарам</button>
+    </div>
+
+    <div class="win">12:00–14:00 <span>· через 1 ч 40 мин · 2 заказа</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700">№131 · Игорь</span><span style="color:#77777f">›</span></div>
+      <div style="font-size:13px;color:#77777f">осталось собрать 3</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="chip"><span class="ph" style="background:#fff3e0;color:#9a5d00">Б</span>Багет ×2</span>
+        <span class="chip"><span class="ph" style="background:#eaf1ff;color:#1f4fa8">М</span>Молоко 1 л ×1</span>
+        <span class="chip"><span class="ph" style="background:#fff8d6;color:#7a6200">С</span>Сыр 200 г ×1</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700">№128 · Анна</span><span style="color:#77777f">›</span></div>
+      <div style="font-size:13px;color:#77777f">осталось собрать 3</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="chip"><span class="ph" style="background:#f0ecff;color:#4b33b5">Г</span>Голубика 125 г ×1</span>
+        <span class="chip"><span class="ph" style="background:#fff8d6;color:#7a6200">С</span>Сыр 200 г ×1</span>
+        <span class="chip"><span class="ph" style="background:#e8f6ed;color:#1d6b3d">Я</span>Яблоки 1 кг ×1</span>
+      </div>
+    </div>
+
+    <div class="win">18:00–20:00 <span>· 1 заказ</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700">№125 · Ольга</span><span style="color:#77777f">›</span></div>
+      <div style="font-size:13px;color:#77777f">осталось собрать 2</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="chip"><span class="ph" style="background:#e8f6ed;color:#1d6b3d">З</span>Зелень пучок ×2</span>
+        <span class="chip"><span class="ph" style="background:#fff3e0;color:#9a5d00">К</span>Круассан ×3</span>
+      </div>
+    </div>
+
+    <div class="win" style="color:#77777f">Без времени <span>· 1 заказ</span></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700">№130 · Имя не указано</span><span style="color:#77777f">›</span></div>
+      <div style="font-size:13px;color:#77777f">осталось собрать 2</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="chip"><span class="ph" style="background:#eaf1ff;color:#1f4fa8">М</span>Молоко 1 л ×2</span>
+        <span class="chip"><span class="ph" style="background:#fff3e0;color:#9a5d00">Б</span>Багет ×1</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
