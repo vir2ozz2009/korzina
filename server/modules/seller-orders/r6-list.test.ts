@@ -66,6 +66,7 @@ it("Р6 Т-02/18: active pages share one receiving/number order; old cursor, rev
   const other = await sellerFixture("korzina-demo-lavka");
   expect((await getAuth("/api/seller/orders?store=test2", other.headers)).status).toBe(403);
   const completed = await read("&tab=completed");
+  expect(JSON.parse(JSON.parse(decodeURIComponent(completed.cursor ?? ""))[1])).toHaveLength(11);
   expect(completed.orders.map((row) => row.number)).toEqual(
     [...completed.orders]
       .sort((a, b) => b.receivingAt.localeCompare(a.receivingAt) || b.number - a.number)

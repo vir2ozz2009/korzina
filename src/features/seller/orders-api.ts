@@ -1,4 +1,5 @@
 import { type QueryFilters, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import type {
   SellerOrder,
   SellerOrderCommand,
@@ -22,16 +23,18 @@ type CachedOrderPage = SellerOrderPage & { extra?: Pick<SellerOrderPage, "orders
 export function useSellerOrderList(store: string, selection: ListSelection, money: boolean, enabled = true) {
   const client = useQueryClient();
   const key = [...root(store), "list", selection, money] as const;
+  const forceFirstPage = useRef(false);
   const list = useQuery({
     queryKey: key,
     enabled: !!store && enabled,
     queryFn: async ({ signal }): Promise<CachedOrderPage> => {
       const known = client.getQueryData<CachedOrderPage>(key);
+      const fresh = forceFirstPage.current;
       const result: SellerOrderPage | { unchanged: true; timeZone?: string } = await (
         await request(
           store,
           "",
-          { ...selection, rev: known?.rev, cachedMoney: known && (known.money ? "1" : "0") },
+          { ...selection, rev: fresh ? undefined : known?.rev, cachedMoney: known && (known.money ? "1" : "0") },
           { signal },
         )
       ).json();
@@ -43,8 +46,10 @@ export function useSellerOrderList(store: string, selection: ListSelection, mone
           ? { ...previous, timeZone: result.timeZone }
           : previous;
       }
+      forceFirstPage.current = false;
       client.setQueryData(badgeKey(store), { rev: result.rev, count: result.newlyPlaced });
-      return previous?.rev === result.rev &&
+      return !fresh &&
+        previous?.rev === result.rev &&
         previous.cursor === result.cursor &&
         previous.timeZone === result.timeZone &&
         previous.money === result.money
@@ -71,8 +76,10 @@ export function useSellerOrderList(store: string, selection: ListSelection, mone
       });
     },
     onError: (error) => {
-      if (error instanceof HttpError && error.code === "VALIDATION")
+      if (error instanceof HttpError && error.code === "VALIDATION") {
+        forceFirstPage.current = true;
         void client.invalidateQueries({ queryKey: key, exact: true });
+      }
     },
   });
   return { list, more };

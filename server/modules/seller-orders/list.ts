@@ -66,7 +66,7 @@ export function sellerOrders(
     input.focus === "overdue" ? cutoff : null,
     money,
     input.regular,
-    completed ? null : "receiving-v2",
+    ...(completed ? [] : ["receiving-v2"]),
   ]);
   const match = searchFilter(search);
   const query = [

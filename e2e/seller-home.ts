@@ -86,9 +86,9 @@ export function sellerHomeCases() {
     await expect(page.getByRole("button", { name: /Заказ №1038, Ирина/ })).toBeVisible();
     await page.getByRole("button", { name: "Скрыть", exact: true }).click();
     await page.getByRole("button", { name: "По товарам", exact: true }).click();
-    await expect(page.locator(".sh-past-collapsed")).toContainText("2 заказа");
+    await expect(page.locator(".r6-banner")).toContainText("С прошлых дней · 2");
     expect(f.calls.filter((p) => p.endsWith("/orders/packing"))).toHaveLength(1);
-    await page.getByRole("button", { name: /С прошлых дней.*Показать/ }).click();
+    await page.locator(".r6-banner").getByRole("button", { name: "Показать ›", exact: true }).click();
     await page.getByRole("button", { name: /Заказ №1038, Ирина/ }).click();
     await expect(page).toHaveURL(/\/seller\/orders\/1038/);
     expect(new URL(page.url()).searchParams.get("back")).toContain("view=products");

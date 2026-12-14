@@ -72,6 +72,7 @@ test("Р6 Т-06/07/13/14/15/16/22: long composition, money priority and rights a
   };
   fixture.setDetail(detail);
   await page.goto("/seller/orders/128?shop=test2&store=test2");
+  await expect(page.locator(".r6-footer")).toBeInViewport();
   await expect(page.locator(".r6-product-row")).toHaveCount(12);
   await expect(page.getByRole("button", { name: "Проверить перевод", exact: true })).toBeVisible();
   await expect(page.getByText("Клиент переплатил 160 ₽ — верните", { exact: true })).toBeVisible();

@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { BuyerOrder } from "../src/shared/contracts/buyer-order";
 import type { SellerOrder } from "../src/shared/contracts/seller-order";
 import { formatMinor, minorInput } from "../src/shared/money";
+import { openSellerMoneyAction } from "./seller-money-action";
 
 const moneyRoot = "/seller/money?store=test2";
 
@@ -85,7 +86,7 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
   await test.step("Блок 11 · возврат по выполненному заказу, реквизиты и две выплаты", async () => {
     const detail = `/seller/orders/${order.number}?store=test2`;
     await seller.goto(detail, { waitUntil: "domcontentloaded" });
-    await seller.getByRole("button", { name: "Открыть возврат", exact: true }).click();
+    await openSellerMoneyAction(seller, "Открыть возврат");
     const form = seller.getByRole("dialog");
     const fill = (amount: number) =>
       form.getByRole("textbox", { name: "Сумма" }).fill(minorInput(amount, order.currency));

@@ -21,7 +21,7 @@ export function OrderNextFooter({
 }) {
   if (!next && !order.composition) return null;
   return (
-    <div className="r6-footer sticky bottom-(--tab-height) z-20 -mx-3 -mb-24">
+    <div className="r6-footer fixed inset-x-0 bottom-(--tab-height) z-20 mx-auto max-w-(--content-max)">
       <StickyFooter>
         {order.composition && order.permissions.payments && <ChangeTotals totals={order.composition.totals} seller />}
         {next && (

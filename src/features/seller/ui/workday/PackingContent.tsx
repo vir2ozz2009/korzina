@@ -154,14 +154,16 @@ export function Packing({
                 >
                   {entry.id ? formatInterval(entry.id) : "Без времени"}
                   <span>
-                    {" "}
-                    ·{" "}
-                    {entry.passed
-                      ? "Время прошло · "
-                      : entry.id && countdown(day, entry.id, data.timeZone, now)
-                        ? `${countdown(day, entry.id, data.timeZone, now)} · `
-                        : ""}
-                    {orderCount(entry.count)}
+                    {(entry.passed || (entry.id && countdown(day, entry.id, data.timeZone, now))) && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className={entry.passed ? "text-status-danger-foreground" : undefined}>
+                          {entry.passed ? "Время прошло" : countdown(day, entry.id, data.timeZone, now)}
+                        </span>
+                      </>
+                    )}{" "}
+                    · {orderCount(entry.count)}
                   </span>
                 </h2>
                 {view === "products" ? (

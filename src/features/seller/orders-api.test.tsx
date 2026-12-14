@@ -119,3 +119,43 @@ it.each(cases)("не возвращает $before после $action, даже �
   });
   expect(client.getQueryData(["seller-orders", store, "badge"])).toEqual({ rev: 11, count: 0 });
 });
+
+it("Р6: invalid cursor forces the first page even when its order revision has not changed", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const page: SellerOrderPage = {
+    rev: 7,
+    money: true,
+    timeZone: "UTC",
+    active: 40,
+    newlyPlaced: 40,
+    counts: { placed: 40 },
+    orders: [],
+    cursor: "old-ordering",
+  };
+  const reads: URL[] = [];
+  vi.stubGlobal("fetch", async (url: URL) => {
+    reads.push(url);
+    if (url.searchParams.has("cursor"))
+      return Response.json(
+        { error: { code: "VALIDATION", message: "Список изменился. Откройте первую страницу." } },
+        { status: 400 },
+      );
+    return Response.json(
+      url.searchParams.has("rev")
+        ? { unchanged: true, rev: 7 }
+        : { ...page, cursor: reads.length === 1 ? "old-ordering" : "new-ordering" },
+    );
+  });
+  const { result } = renderHook(() => useSellerOrderList(store, { tab: "active" }, true), { wrapper });
+  await waitFor(() => expect(result.current.list.data?.cursor).toBe("old-ordering"));
+  await act(async () => {
+    await result.current.more.mutateAsync("old-ordering").catch(() => {});
+  });
+  await waitFor(() => expect(result.current.list.data?.cursor).toBe("new-ordering"));
+  expect(reads).toHaveLength(3);
+  expect(reads[2].searchParams.has("rev")).toBe(false);
+  expect(result.current.list.data?.extra).toBeUndefined();
+});

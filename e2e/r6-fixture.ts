@@ -25,7 +25,7 @@ export async function r6Fixture(page: Page) {
       },
     }),
   );
-  let revision = 1,
+  let revision = 7,
     detail = structuredClone(r6Detail),
     listCalls = 0,
     packingCalls = 0;
