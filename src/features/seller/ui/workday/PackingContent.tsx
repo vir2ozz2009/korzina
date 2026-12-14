@@ -52,7 +52,7 @@ export function Packing({
     return () => cancelAnimationFrame(frame);
   }, [windowId, location.href]);
 
-  const select = (next: { day?: string; view?: "orders" | "products"; total?: "open"; past?: "show" | "hide" }) =>
+  const select = (next: { day?: string; view?: "orders" | "products"; total?: "open" }) =>
     void navigate({
       to: "/seller/workday/packing",
       search: { ...location.search, store, day, view, ...next },
