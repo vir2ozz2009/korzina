@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useToast } from "../../../app/shell/ToastProvider";
+import { refuseShowcaseAction, sellerShowcase } from "../../../shared/showcase";
 
 export function useShareLink() {
   const notify = useToast();
   const [manualUrl, setManualUrl] = useState<string>();
 
   async function share(url: string, copyOnly = false) {
+    if (sellerShowcase) return refuseShowcaseAction();
     setManualUrl(undefined);
     if (!copyOnly) {
       const telegram = window.Telegram?.WebApp;

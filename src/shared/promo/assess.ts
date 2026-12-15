@@ -1,5 +1,5 @@
-import type { CartLine } from "../../../src/shared/contracts/cart";
-import { addMinor, multiplyMinor } from "../../../src/shared/money";
+import type { CartLine } from "../contracts/cart";
+import { addMinor, multiplyMinor } from "../money";
 import type { Buyer, Candidate } from "./calculate";
 import { inScope } from "./group-terms";
 

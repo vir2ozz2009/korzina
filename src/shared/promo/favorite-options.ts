@@ -1,6 +1,6 @@
-import type { CartLine } from "../../../src/shared/contracts/cart";
-import type { PromoTerms } from "../../../src/shared/contracts/promo";
-import { currencyDigits } from "../../../src/shared/money";
+import type { CartLine } from "../contracts/cart";
+import type { PromoTerms } from "../contracts/promo";
+import { currencyDigits } from "../money";
 import { discountAmount } from "./discount-amount";
 
 type Unit = { line: CartLine; saving: number };

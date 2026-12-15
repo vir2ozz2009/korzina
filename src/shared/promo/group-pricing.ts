@@ -1,7 +1,7 @@
-import { cartTotals } from "../../../src/shared/cart-totals";
-import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
+import { cartTotals } from "../cart-totals";
+import type { Cart, CartAdjustment, CartLine } from "../contracts/cart";
+import type { BundleComponent } from "./bundle-component";
 import type { assess, Buyer, Candidate, calculatePromo, StandardPricing } from "./calculate";
-import type { BundleComponent } from "./group-catalog";
 import { groupHints } from "./group-hints";
 import { manual, priceOffer, priceOptions, unresolved } from "./group-offer";
 import { inScope } from "./group-terms";

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PromoOffer } from "../../../../shared/contracts/promo";
 import { HttpError } from "../../../../shared/http-error";
+import { refuseShowcaseAction, sellerShowcase, showcaseUnavailable } from "../../../../shared/showcase";
 import { useRegularSeller } from "../../../regular-orders";
 import { useCatalogNav } from "../catalog/navigation";
 import { candidates, classify, enabledOffer, groups, type Key, mechanics, type ProgramKey, preset } from "./mechanics";
@@ -51,7 +52,7 @@ export function useR7Home({ store, account, permissions, allowed, create, price,
   function reason(id: Key) {
     if (command.uncertain) return "Проверьте результат сохранения";
     if (!(id in queries) && registry.isError) return "Не удалось загрузить · Повторить";
-    if (!allowed && id in queries) return "Управляют владелец и управляющий";
+    if (!allowed && id in queries) return sellerShowcase ? showcaseUnavailable : "Управляют владелец и управляющий";
     if (id in queries) {
       const q = queries[id as ProgramKey];
       if (q.error instanceof HttpError && q.error.status === 403)
@@ -152,7 +153,10 @@ export function useR7Home({ store, account, permissions, allowed, create, price,
     nav.open(`/seller/promotions/${o.id}`, { back: nav.location.href });
   }
   function open(id: Key, forceCreate = false) {
-    if (reason(id)) return;
+    if (reason(id)) {
+      if (sellerShowcase) refuseShowcaseAction();
+      return;
+    }
     if (id in queries) {
       nav.open(`/seller/${programPaths[id as ProgramKey]}`, { back: nav.location.href });
       return;

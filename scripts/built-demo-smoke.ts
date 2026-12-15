@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { verifySellerShowcase } from "../e2e/seller-showcase.ts";
 import { publishedAssetsReady } from "./published-assets.ts";
 
 // Check the emitted demo, including its actual chunk graph, rather than Vite dev.
@@ -38,6 +39,7 @@ try {
     assert((await page.locator("#root").textContent())?.trim(), "#root пуст");
     assert.deepEqual(errors, [], "Ошибки выполнения demo-бандла");
     console.log("Built demo browser OK: root, products, no pageerror");
+    await verifySellerShowcase(browser, baseURL);
   } finally {
     await browser.close();
   }

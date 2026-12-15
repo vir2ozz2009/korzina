@@ -1,7 +1,10 @@
+import { sellerShowcase } from "../../shared/showcase";
+
 const launchKey = "korzina:telegram-launch";
 
 function isTelegramLaunch() {
   if (typeof window === "undefined") return false;
+  if (sellerShowcase) return false;
   const nativeLaunch =
     !!window.Telegram?.WebApp?.initData || /(?:^|[?#&])tgWebAppData=/.test(location.hash + location.search);
   try {

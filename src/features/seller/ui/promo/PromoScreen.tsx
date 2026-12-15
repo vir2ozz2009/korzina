@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Screen } from "../../../../app/shell/Screen";
 import { defaultShopTimeZone } from "../../../../shared/datetime";
 import { HttpError } from "../../../../shared/http-error";
+import { sellerShowcase } from "../../../../shared/showcase";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 
@@ -51,7 +52,7 @@ function PromotionScreen() {
       store={current.slug}
       account={cabinet.data?.telegramId ?? ""}
       permissions={current.permissions}
-      cashbackAllowed={current.role === "owner" || current.teamRole === "manager"}
+      cashbackAllowed={!sellerShowcase && (current.role === "owner" || current.teamRole === "manager")}
       zone={current.timeZone ?? defaultShopTimeZone}
     />
   );

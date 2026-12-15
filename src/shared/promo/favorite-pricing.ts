@@ -1,9 +1,9 @@
-import { cartTotals } from "../../../src/shared/cart-totals";
-import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
-import { addMinor, multiplyMinor } from "../../../src/shared/money";
-import { favoriteUnitPrice } from "../favorite-product/prices";
+import { cartTotals } from "../cart-totals";
+import type { Cart, CartAdjustment, CartLine } from "../contracts/cart";
+import { addMinor, multiplyMinor } from "../money";
 import type { assess, Buyer, Candidate, calculatePromo, StandardPricing } from "./calculate";
 import { visitFavoriteOptions } from "./favorite-options";
+import { favoriteUnitPrice } from "./favorite-prices";
 import type { PriceScorer } from "./group-pricing";
 import { inScope } from "./group-terms";
 import { scopedPositionSubtotal } from "./order-minimum";

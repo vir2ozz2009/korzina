@@ -47,3 +47,44 @@ it("HTML изолирует тему витрины от кабинета, не 
   expect(html.match(/<script/g)).toHaveLength(1);
   expect(await themedHtml(shell(), context, false).text()).toContain("--primary:#ff335f");
 });
+
+it("SELLER-SHOWCASE gates host/environment before shop/session access and emits a clean shell", async () => {
+  const request = (host: string, path = "/showcase/seller/orders/101?shop=real&store=real&viewer=team&telegram=1") =>
+    new Request(`https://${host}${path}`, { headers: { Cookie: "session=real" } });
+  const assets = {
+    fetch: async (input: Request) => {
+      expect(input.headers.has("Cookie")).toBe(false);
+      expect(new URL(input.url).search).toBe("");
+      return new Response("<html><head></head><body>shared build</body></html>", {
+        headers: { "Content-Type": "text/html" },
+      });
+    },
+    connect: () => {
+      throw Error("not used");
+    },
+  };
+  const bindings = (environment: string) =>
+    new Proxy({ APP_ENV: environment, ASSETS: assets } as unknown as Env, {
+      get(target, key) {
+        if (key !== "APP_ENV" && key !== "ASSETS") throw Error(`Showcase accessed shop binding ${String(key)}`);
+        return Reflect.get(target, key);
+      },
+    });
+  for (const host of [
+    "console.korzina.app",
+    "shop.korzina.app",
+    "preview.workers.dev",
+    "demo.korzina.app.evil.example",
+  ])
+    expect((await serveHtml(request(host), bindings("demo"))).status).toBe(404);
+  for (const environment of ["production", "preview"])
+    expect((await serveHtml(request("demo.korzina.app"), bindings(environment))).status).toBe(404);
+  const response = await serveHtml(request("demo.korzina.app"), bindings("demo"));
+  expect(response.status).toBe(200);
+  expect(response.headers.has("Set-Cookie")).toBe(false);
+  expect(response.headers.get("Content-Security-Policy")).toContain("connect-src 'none'");
+  expect(response.headers.get("Content-Security-Policy")).toContain("form-action 'none'");
+  const html = await response.text();
+  expect(html).toContain('name="seller-showcase" content="demo"');
+  expect(html).not.toContain("shop-context");
+});

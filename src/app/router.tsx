@@ -4,6 +4,7 @@ import { sellerRoutes } from "../routes/cabinet-routes";
 import { customerRoutes } from "../routes/customer-routes";
 import { rootRoute } from "../routes/root";
 import { shopRoutes } from "../routes/shop-routes";
+import { sellerShowcase, showcaseUrl } from "../shared/showcase";
 import { createQueryClient } from "./query-defaults";
 import { TemplatePending } from "./templates/TemplatePending";
 
@@ -11,13 +12,20 @@ export const queryClient = createQueryClient();
 // Compile-time boundary: production never emits these screens or their imports.
 const routes = import.meta.env.DEV_SCREENS ? createDevRoutes() : [];
 export const router = createRouter({
+  ...(sellerShowcase && {
+    rewrite: {
+      input: ({ url }: { url: URL }) => showcaseUrl(url, false),
+      output: ({ url }: { url: URL }) => showcaseUrl(url, true),
+    },
+    scrollRestoration: false,
+  }),
   routeTree: rootRoute.addChildren([...shopRoutes, ...sellerRoutes, ...customerRoutes, ...adminRoutes, ...routes]),
   context: { qc: queryClient },
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultPendingMs: 150,
   defaultPendingMinMs: 300,
-  scrollRestoration: true,
+  scrollRestoration: !sellerShowcase,
   getScrollRestorationKey: (location) => location.pathname + location.searchStr,
 });
 declare module "@tanstack/react-router" {
