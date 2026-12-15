@@ -89,3 +89,24 @@ it("SELLER-SHOWCASE gates host/environment before shop/session access and emits 
   expect(html).toContain('name="seller-showcase" content="demo"');
   expect(html).not.toContain("shop-context");
 });
+
+it("SELLER-SHOWCASE local built HTML uses the public CSP; only Vite source modules allow HMR", async () => {
+  const bindings = (script: string) => ({
+    ...env,
+    APP_ENV: "demo" as const,
+    ASSETS: {
+      fetch: async () =>
+        new Response(`<html><head><script type="module" src="${script}"></script></head></html>`, {
+          headers: { "Content-Type": "text/html" },
+        }),
+      connect: () => {
+        throw Error("not used");
+      },
+    },
+  });
+  const request = new Request("http://127.0.0.1:4173/showcase/seller");
+  expect(
+    (await serveHtml(request, bindings("/assets/index-hash.js"))).headers.get("Content-Security-Policy"),
+  ).toContain("connect-src 'none'");
+  expect((await serveHtml(request, bindings("/src/app/main.tsx"))).headers.has("Content-Security-Policy")).toBe(false);
+});

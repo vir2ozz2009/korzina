@@ -1,3 +1,4 @@
+import "./configure-validation";
 import { dispatch, effects, missing } from "./adapter";
 import { installBrowserGuards } from "./browser-guards";
 import { installResourceGuards } from "./resources";
