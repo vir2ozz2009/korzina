@@ -11,4 +11,5 @@ export function RegularCart(props: ComponentProps<typeof Cart>) {
   );
 }
 
-export { ActiveOrders, Forecast } from "./ui/SellerReads";
+export const ActiveOrders = lazy(() => import("./ui/SellerReads").then((m) => ({ default: m.ActiveOrders })));
+export const Forecast = lazy(() => import("./ui/SellerReads").then((m) => ({ default: m.Forecast })));

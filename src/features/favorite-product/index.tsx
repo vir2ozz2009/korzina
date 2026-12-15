@@ -30,6 +30,8 @@ export function ProductFavorite(props: ComponentProps<typeof ProductEntry>) {
   );
 }
 
-export { SellerEditor } from "./ui/SellerEditor";
-export { SellerExample } from "./ui/SellerExample";
-export { SellerScreen as FavoriteSettingsScreen } from "./ui/SellerScreen";
+export const SellerEditor = lazy(() => import("./ui/SellerEditor").then((m) => ({ default: m.SellerEditor })));
+export const SellerExample = lazy(() => import("./ui/SellerExample").then((m) => ({ default: m.SellerExample })));
+export const FavoriteSettingsScreen = lazy(() =>
+  import("./ui/SellerScreen").then((m) => ({ default: m.SellerScreen })),
+);

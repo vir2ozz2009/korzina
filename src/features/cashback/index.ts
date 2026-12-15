@@ -1,7 +1,15 @@
+import { lazy } from "react";
+
 export { useCashbackBalance } from "./balance-api";
-export { SellerCashbackEditor } from "./seller-editor";
-export { SellerCashbackExample } from "./seller-example";
-export { SellerCashbackScreen } from "./seller-screen";
+export const SellerCashbackEditor = lazy(() =>
+  import("./seller-editor").then((m) => ({ default: m.SellerCashbackEditor })),
+);
+export const SellerCashbackExample = lazy(() =>
+  import("./seller-example").then((m) => ({ default: m.SellerCashbackExample })),
+);
+export const SellerCashbackScreen = lazy(() =>
+  import("./seller-screen").then((m) => ({ default: m.SellerCashbackScreen })),
+);
 export { storeCashbackAttempt } from "./session";
 export { BuyerCashbackSummary } from "./ui/BuyerCashbackSummary";
 export { CartCashback } from "./ui/CartCashback";

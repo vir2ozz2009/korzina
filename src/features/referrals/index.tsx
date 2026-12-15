@@ -20,5 +20,10 @@ export function CartReferral(props: ComponentProps<typeof CartEntry>) {
   );
 }
 
-export { programResult, saveProgram } from "./api";
-export { SellerHistory } from "./ui/SellerHistory";
+export async function saveProgram(...args: Parameters<typeof import("./api").saveProgram>) {
+  return (await import("./api")).saveProgram(...args);
+}
+export async function programResult(...args: Parameters<typeof import("./api").programResult>) {
+  return (await import("./api")).programResult(...args);
+}
+export const SellerHistory = lazy(() => import("./ui/SellerHistory").then((m) => ({ default: m.SellerHistory })));
