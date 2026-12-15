@@ -1,6 +1,7 @@
+import { emptyR7Program } from "./r7-fixture";
 import { expect, test } from "./test";
 
-test("13.1: personal offers appear in the common promotions list and filter", async ({ page }, testInfo) => {
+test("13.1: personal offers appear in the common promotions list and filter", async ({ page }, _testInfo) => {
   const shop = {
     id: "fixture",
     slug: "test2",
@@ -59,30 +60,24 @@ test("13.1: personal offers appear in the common promotions list and filter", as
       });
     if (url.pathname === "/api/seller/personal-offers")
       return route.fulfill({ json: { items: [], permanent: null, nextCursor: null } });
-    return route.fulfill({ json: {} });
+    return route.fulfill({ json: emptyR7Program(new URL(route.request().url()).pathname) ?? {} });
   });
   await page.goto("/seller/promotions?store=test2");
-  await expect(page.getByRole("button", { name: "Личные предложения", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Личное · Учебный покупатель/u })).toBeVisible();
-  await expect(page.getByRole("option", { name: "Использовано" })).toHaveCount(1);
-  await expect(page.getByRole("option", { name: "Истекло" })).toHaveCount(1);
-  await expect(page.getByRole("option", { name: "Отозвано" })).toHaveCount(1);
-  await page.getByRole("button", { name: "Создать акцию" }).click();
-  await expect(page.getByRole("button", { name: "Личное предложение", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Вернуть покупателей/u })).toBeVisible();
-  const createPath = "test-results/promo-create-390.png";
-  await page.screenshot({ path: createPath, animations: "disabled" });
-  await testInfo.attach("promo-create-390.png", { path: createPath, contentType: "image/png" });
-  await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
-  await page.getByLabel("Вид акции").selectOption("personal");
-  await expect(page.getByLabel("Поиск покупателя")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.location.pathname)).toBe("/seller/promotions");
-  for (const width of [360, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.screenshot({ path: `test-results/personal-promotions-${width}.png`, animations: "disabled" });
-  }
-  await page.getByRole("button", { name: "Создать акцию" }).click();
-  await page.getByRole("button", { name: "Личное предложение", exact: true }).click();
+  await page.getByRole("tab", { name: "Все", exact: true }).click();
+  const personalRow = page.locator('[data-mechanic="personal"]');
+  await expect(personalRow.getByRole("button", { name: /1/ })).toBeVisible();
+  await expect(page.getByText("Личное · Учебный покупатель")).toHaveCount(0);
+  await personalRow.getByRole("button", { name: "Личное предложение", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Личные предложения", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Предложения")).toHaveValue("active");
+  await page.getByLabel("Предложения").selectOption("history");
+  await expect(page.getByLabel("Имя или телефон")).toBeVisible();
+  await page.route(/\/api\/seller\/promotions(?:\?|$)/, (r) =>
+    r.fulfill({ json: { offers: [], prices: [], currency: "VND", nextOffset: null } }),
+  );
+  await page.goto("/seller/promotions?store=test2");
+  await page.getByRole("tab", { name: "Все", exact: true }).click();
+  await page.locator('[data-mechanic="personal"]').getByRole("button", { name: "Создать", exact: true }).click();
   await page.getByRole("button", { name: /Учебный покупатель/u }).click();
   await expect(page.getByLabel("Размер скидки")).toBeVisible();
   await page.getByLabel("Размер скидки").fill("10");
@@ -172,11 +167,9 @@ test("13.1: manager without orders selects an audience and opens its example", a
         },
       });
     }
-    return route.fulfill({ json: {} });
+    return route.fulfill({ json: emptyR7Program(new URL(route.request().url()).pathname) ?? {} });
   });
-  await page.goto("/seller/promotions?store=test2");
-  await page.getByRole("button", { name: "Создать акцию" }).click();
-  await page.getByRole("button", { name: /Вернуть покупателей/u }).click();
+  await page.goto("/seller/customers?store=test2&source=winback");
   await expect(page.getByRole("checkbox", { name: /Анна/u })).toBeVisible();
   await expect(page.getByText(/В работе/u)).toHaveCount(0);
   await page.getByRole("checkbox", { name: /Анна/u }).check();

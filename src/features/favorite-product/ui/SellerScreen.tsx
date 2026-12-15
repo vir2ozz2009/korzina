@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Screen } from "../../../app/shell/Screen";
 import type { Permission } from "../../../shared/contracts/auth";
+import type { SellerFavoriteProgram } from "../../../shared/contracts/favorite-product";
 import { HttpError } from "../../../shared/http-error";
 import { Card } from "../../../ui/Card";
 import { Header } from "../../../ui/Header";
@@ -41,7 +42,7 @@ export function SellerScreen() {
     />
   );
 }
-export type Identity = { store: string; account: string; permissions?: Permission[] };
+type Identity = { store: string; account: string; permissions?: Permission[] };
 function ProgramData(props: Identity) {
   const q = useProgram(props.store, props.account),
     nav = useCatalogNav(props.store);
@@ -57,3 +58,5 @@ function ProgramData(props: Identity) {
     </Screen>
   );
 }
+
+export type EditorProps = Identity & { initial: SellerFavoriteProgram; back?: () => void };

@@ -4,7 +4,7 @@ import type { PromoCatalog } from "./api";
 import { promoLabels } from "./labels";
 import { promoBenefit } from "./PromoPresentation";
 
-export function promoScope(terms: PromoTerms, catalog?: PromoCatalog) {
+function promoScope(terms: PromoTerms, catalog?: PromoCatalog) {
   if (terms.group?.type === "bundle")
     return terms.group.components
       .map(({ variantId, quantity }) => {

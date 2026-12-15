@@ -12,29 +12,29 @@ export const promotionRoutes = [
     getParentRoute: () => rootRoute,
     path: "/seller/regular-orders",
     validateSearch: search,
-    staticData: { template: "form", transition: "push", title: "Лояльность" },
-    component: lazyRouteComponent(() => import("../features/regular-orders/ui/SellerScreen"), "SellerScreen"),
+    staticData: { template: "form", transition: "push", title: "Регулярные заказы" },
+    component: lazyRouteComponent(() => import("../features/seller/ui/promo/R7ProgramScreen"), "R7ProgramScreen"),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/referrals",
     validateSearch: search,
     staticData: { template: "form", transition: "push", title: "Бонусы за друзей" },
-    component: lazyRouteComponent(() => import("../features/referrals/ui/SellerScreen"), "SellerScreen"),
+    component: lazyRouteComponent(() => import("../features/seller/ui/promo/R7ProgramScreen"), "R7ProgramScreen"),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/favorite-product",
     validateSearch: search,
     staticData: { template: "form", transition: "push", title: "Любимый товар" },
-    component: lazyRouteComponent(() => import("../features/favorite-product/ui/SellerScreen"), "SellerScreen"),
+    component: lazyRouteComponent(() => import("../features/seller/ui/promo/R7ProgramScreen"), "R7ProgramScreen"),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/seller/cashback",
     validateSearch: search,
     staticData: { template: "form", transition: "push", title: "Кэшбэк" },
-    component: lazyRouteComponent(() => import("../features/cashback/seller"), "SellerCashbackScreen"),
+    component: lazyRouteComponent(() => import("../features/seller/ui/promo/R7ProgramScreen"), "R7ProgramScreen"),
   }),
 
   ...(["/seller/promotions", "/seller/promotions/$id"] as const).map((path) =>
@@ -48,7 +48,7 @@ export const promotionRoutes = [
             ? input.customerId
             : undefined,
       }),
-      staticData: { template: "list", transition: "push", title: "Продвижение" },
+      staticData: { template: "list", transition: "push", title: "Акции" },
       component: lazyRouteComponent(() => import("../features/seller/ui/promo/PromoScreen"), "PromoScreen"),
     }),
   ),

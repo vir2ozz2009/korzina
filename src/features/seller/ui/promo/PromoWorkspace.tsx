@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Screen } from "../../../../app/shell/Screen";
-import { SellerTabs } from "../../../../app/shell/SellerTabs";
 import { sellerHistory } from "../../../../app/shell/tab-history";
 import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo";
 import { HttpError } from "../../../../shared/http-error";
@@ -10,17 +9,15 @@ import { Header } from "../../../../ui/Header";
 import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
-import { PromoBroadcast } from "./PromoBroadcast";
-import { PromoActions, PromoCard } from "./PromoCard";
 import { PromoExample } from "./PromoExample";
-import { PromoListSection } from "./PromoListSection";
 import { type Action, type Panel, PromoPanel } from "./PromoPanel";
 import { PromoPicker } from "./PromoPicker";
-import { PromoResults } from "./PromoResults";
-import { PromotionPrograms } from "./PromotionPrograms";
 import { usePromoPersonalFlow } from "./promo-personal-flow";
+import { R7Home } from "./R7Home";
+import { R7OfferDetail } from "./R7OfferDetail";
 import { usePromoListState } from "./usePromoListState";
 import { validatedPromo } from "./validate";
+import { WorkspaceFrame } from "./WorkspaceFrame";
 export function PromoWorkspace({
   store,
   account,
@@ -41,6 +38,7 @@ export function PromoWorkspace({
   const [chooser, setChooser] = useState<Parameters<typeof PromoPicker>[0]["step"]>();
   const [previousChooser, setPreviousChooser] = useState<typeof chooser>();
   const [panel, setPanel] = useState<Panel>();
+  const [exampleBack, setExampleBack] = useState<Panel>();
   const [revoked, setRevoked] = useState(false);
   const revoke = useCallback(() => setRevoked(true), []);
   const [terms, setTerms] = useState<PromoTerms>();
@@ -100,7 +98,9 @@ export function PromoWorkspace({
     const body = {
       action,
       revision: current?.revision ?? 0,
-      ...((action === "draft" || action === "publish") && { terms }),
+      ...((action === "draft" || action === "publish") && {
+        terms: terms?.kind === "automatic" && !terms.delivery ? { ...terms, publicInCart: true } : terms,
+      }),
     };
     const signature = JSON.stringify(body);
     const key = operation.current?.signature === signature ? operation.current.key : crypto.randomUUID();
@@ -154,6 +154,7 @@ export function PromoWorkspace({
       setPanel("form");
       return;
     }
+    if (next === "example") setExampleBack(panel);
     setTerms(parsed);
     setError("");
     setPanel(next);
@@ -165,7 +166,7 @@ export function PromoWorkspace({
     )
   )
     return (
-      <Screen template="list" header={<Header title="Продвижение" onBack={openList} />}>
+      <Screen template="list" header={<Header title="Акции" onBack={openList} />}>
         <Card>Акции недоступны для этого магазина или вашей роли.</Card>
       </Screen>
     );
@@ -175,46 +176,48 @@ export function PromoWorkspace({
         terms={terms}
         catalog={catalog.data}
         store={store}
-        back={() => setPanel("summary")}
+        back={() => setPanel(exampleBack)}
         revoke={revoke}
       />
     );
   return (
-    <Screen
+    <WorkspaceFrame
+      detail={!!id}
       template="list"
-      header={<Header title={id ? "Акция" : "Продвижение"} headingLevel={1} onBack={id ? openList : undefined} />}
+      header={<Header title={current?.terms.name || "Акции"} onBack={id ? openList : undefined} />}
       state={{ query: (id ? detail : listState.list) as typeof listState.list }}
-      after={!id && <SellerTabs store={store} permissions={permissions} promotions />}
     >
-      {!id && <PromoBroadcast {...{ store, account, permissions }} />}
-      {!id && cashbackAllowed && <PromotionPrograms store={store} account={account} open={nav.open} />}
-      {!id && <PromoListSection state={listState} {...{ currency, nav, setChooser, openProduct }} />}
+      {!id && (
+        <R7Home
+          {...{ store, account, permissions }}
+          allowed={cashbackAllowed}
+          create={start}
+          price={() => setChooser("price")}
+          personal={personalFlow.open}
+        />
+      )}
       {current && (
-        <>
-          <PromoCard key={`card:${current.id}`} current={current} currency={currency} catalog={catalog.data} />
-          <PromoBroadcast {...{ store, account, permissions, offer: current, currency }} />
-          <PromoResults
-            key={`results:${current.id}`}
-            offer={current}
-            store={store}
-            account={account}
-            currency={currency}
-            zone={storeZone}
-            openOrder={(number) => nav.open(`/seller/orders/${number}`, { back: nav.location.href })}
-          />
-          <PromoActions
-            status={current.status}
-            setPanel={setPanel}
-            busy={mutation.isPending}
-            review={() => review("summary", current.terms)}
-            edit={() => {
-              setTerms(current.terms);
-              setPanel("form");
-            }}
-            save={() => save("repeat")}
-            error={panel ? undefined : error}
-          />
-        </>
+        <R7OfferDetail
+          current={current}
+          currency={currency}
+          catalog={catalog.data}
+          zone={storeZone}
+          {...{ store, account }}
+          publish={permissions.includes("publish")}
+          busy={mutation.isPending}
+          edit={() => {
+            setTerms(current.terms);
+            setPanel("form");
+          }}
+          review={() => review("summary", current.terms)}
+          example={() => review("example", current.terms)}
+          disable={() => setPanel("disable")}
+          enable={() => setPanel("enable")}
+          repeat={() => save("repeat")}
+          error={panel ? undefined : error}
+          broadcast={() => nav.open("/seller/promotions/broadcasts", { back: nav.location.href })}
+          openOrder={(n) => nav.open(`/seller/orders/${n}`, { back: nav.location.href })}
+        />
       )}
       <PromoPicker
         step={chooser}
@@ -242,6 +245,6 @@ export function PromoWorkspace({
         catalog={catalog.data}
         busy={mutation.isPending}
       />
-    </Screen>
+    </WorkspaceFrame>
   );
 }

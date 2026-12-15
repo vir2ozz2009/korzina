@@ -2,15 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { formatMinor } from "../../../../shared/money";
 import type { Report } from "./api";
 
-export function Metric({
-  title,
-  value,
-  prominent = false,
-}: {
-  title: string;
-  value: React.ReactNode;
-  prominent?: boolean;
-}) {
+function Metric({ title, value, prominent = false }: { title: string; value: React.ReactNode; prominent?: boolean }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 ${prominent ? "text-title-3" : "text-meta"}`}>
       <span className="min-w-0 wrap-anywhere">{title}</span>

@@ -132,17 +132,15 @@ export function PromoExample({
         publicOffers={cart && { offers: cart.publicOffers, zone: cart.timeZone, failed: false, refresh: refetch }}
         before={
           cart && (
-            <>
-              <CartShippingView
-                data={{
-                  ...cart.fulfillment,
-                  receiving: cart.receiving,
-                  availability: cart.availability,
-                }}
-                blocked={blocked}
-                choose={setReceiving}
-              />
-            </>
+            <CartShippingView
+              data={{
+                ...cart.fulfillment,
+                receiving: cart.receiving,
+                availability: cart.availability,
+              }}
+              blocked={blocked}
+              choose={setReceiving}
+            />
           )
         }
         cashback={!confirmed ? <CartSignIn /> : undefined}

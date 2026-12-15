@@ -2,6 +2,7 @@ import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo"
 import { shopDateTime } from "../../../../shared/datetime";
 import { Button } from "../../../../ui/Button";
 import { Sheet } from "../../../../ui/Sheet";
+import { StickyFooter } from "../../../../ui/StickyFooter";
 import type { PromoCatalog } from "./api";
 import { PromoForm } from "./PromoForm";
 import { Summary } from "./PromoSummary";
@@ -54,7 +55,7 @@ export function PromoPanel({
           : panel === "enable"
             ? "Включить акцию?"
             : panel === "disable"
-              ? "Отключить акцию?"
+              ? "Выключить акцию?"
               : panel === "discard"
                 ? "Сохранить изменения?"
                 : "Сводка акции"
@@ -76,24 +77,16 @@ export function PromoPanel({
         {panel === "form" && terms && (
           <>
             <PromoForm terms={terms} set={setTerms} currency={currency} catalog={catalog} zone={zone} />
-            {current && current.status !== "draft" && (
-              <Button full onClick={() => review("summary")}>
-                Проверить изменения
-              </Button>
-            )}
-            <Button
-              full
-              size="lg"
-              variant={current && current.status !== "draft" ? "secondary" : "primary"}
-              onClick={() => review("example")}
-            >
-              Посмотреть, как видит покупатель
-            </Button>
-            {(!current || current.status === "draft") && (
-              <Button full size="lg" variant="secondary" loading={busy} onClick={() => save("draft")}>
-                Сохранить черновик
-              </Button>
-            )}
+            <StickyFooter floating>
+              <div className="r7-footer-stack">
+                <Button full size="lg" onClick={() => review("summary")}>
+                  Проверить перед запуском
+                </Button>
+                <Button full size="lg" variant="secondary" loading={busy} onClick={() => save("draft")}>
+                  Сохранить черновик
+                </Button>
+              </div>
+            </StickyFooter>
           </>
         )}
         {(panel === "summary" || panel === "enable") && offerTerms && (
@@ -155,8 +148,9 @@ export function PromoPanel({
         )}
         {panel === "disable" && (
           <>
+            <p>Акция перестанет действовать в новых расчётах. Оформленные заказы сохранят условия.</p>
             <Button full loading={busy} onClick={() => save("disable")}>
-              Отключить
+              Выключить
             </Button>
             <Button full variant="secondary" onClick={close}>
               Оставить

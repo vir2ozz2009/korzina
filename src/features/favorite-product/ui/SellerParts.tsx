@@ -1,13 +1,9 @@
-import { ChevronRight } from "lucide-react";
 import type { FavoriteProductTerms, FavoriteProgram } from "../../../shared/contracts/favorite-product";
-import { HttpError } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
 import { FavoriteMark } from "../../../ui/FavoriteMark";
 import { StatusPill } from "../../../ui/StatusPill";
-import { useProgram } from "../seller-api";
 import { ChangedTerms } from "./ChangedTerms";
 import { Conditions } from "./Conditions";
-import { Feedback } from "./Feedback";
 export function Heading({ program: p }: { program: FavoriteProgram }) {
   return (
     <div className="program-heading">
@@ -24,22 +20,6 @@ export function Heading({ program: p }: { program: FavoriteProgram }) {
       </StatusPill>
     </div>
   );
-}
-export function SellerFavoriteEntry({ store, account, open }: { store: string; account: string; open: () => void }) {
-  const q = useProgram(store, account);
-  if (q.error instanceof HttpError && [403, 404].includes(q.error.status)) return null;
-  return q.error ? (
-    <Feedback error={q.error} retry={() => void q.refetch()} />
-  ) : q.data ? (
-    <button type="button" className="favorite-block w-full text-left" onClick={open}>
-      <Heading program={q.data} />
-      <p className="favorite-muted">Один выбранный товар со скидкой · условия задаёте вы</p>
-      <span className="favorite-text-link">
-        {q.data.published ? "Управлять программой" : "Настроить программу"}{" "}
-        <ChevronRight size={16} className="inline" />
-      </span>
-    </button>
-  ) : null;
 }
 export function PublishSummary({
   terms,

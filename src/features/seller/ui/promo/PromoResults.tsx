@@ -11,9 +11,10 @@ import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
 import { Sheet } from "../../../../ui/Sheet";
 import { SkeletonBlock } from "../../../../ui/SkeletonBlock";
+import { StatTile } from "../../../../ui/StatTile";
 import { promoRequest, type Report } from "./api";
 import { clearReportFilters, useReportFilters } from "./filter-state";
-import { Metric, PromoReportMetrics } from "./PromoReportMetrics";
+import { PromoReportMetrics } from "./PromoReportMetrics";
 
 type Props = {
   offer: PromoOffer;
@@ -34,6 +35,7 @@ const periodOptions = [
 export function PromoResults(props: Props) {
   const [denied, setDenied] = useState(false);
   const closeReport = useCallback(() => setDenied(true), []);
+  if (["draft", "scheduled"].includes(props.offer.status)) return null;
   if (denied) return <Card role="alert">Доступ к результатам ограничен</Card>;
   return <PromoReport {...props} onDenied={closeReport} />;
 }
@@ -149,12 +151,25 @@ function PromoReport({ offer, store, account, currency, zone, openOrder, onDenie
             query.data &&
             (query.data.orderCount ? (
               <>
-                <PromoReportMetrics
-                  report={query.data}
-                  currency={currency}
-                  detail={detail}
-                  toggle={() => setDetail(!detail)}
-                />
+                <div className="r7-stats">
+                  <StatTile label="Заказы с акцией" count={query.data.orderCount} onClick={() => setDetail(!detail)} />
+                  <StatTile
+                    label="Сумма товаров"
+                    count={formatMinor(query.data.itemsMinor, currency)}
+                    onClick={() => setDetail(!detail)}
+                  />
+                </div>
+                {detail && (
+                  <PromoReportMetrics
+                    report={query.data}
+                    currency={currency}
+                    detail={detail}
+                    toggle={() => setDetail(!detail)}
+                  />
+                )}
+                <Button variant="ghost" onClick={() => setDetail(!detail)}>
+                  Подробнее ›
+                </Button>
                 {detail && (
                   <>
                     {query.data.orders.map((order) => (
@@ -181,7 +196,10 @@ function PromoReport({ offer, store, account, currency, zone, openOrder, onDenie
               </>
             ) : (
               <>
-                <Metric title="Заказы с акцией" value={0} prominent />
+                <div className="r7-stats">
+                  <StatTile label="Заказы с акцией" count={0} />
+                  <StatTile label="Сумма товаров" count={formatMinor(0, currency)} />
+                </div>
                 <p className="text-meta text-muted-foreground">
                   {period === "all"
                     ? "Здесь появятся результаты после первого выполненного заказа со скидкой"

@@ -20,7 +20,7 @@ const statusTone: Record<PromoStatus, string> = {
   ended: "bg-status-neutral text-status-neutral-foreground",
   disabled: "bg-status-danger text-status-danger-foreground",
 };
-export function PromoBadge({ status }: { status: PromoStatus }) {
+function PromoBadge({ status }: { status: PromoStatus }) {
   return (
     <span className={`shrink-0 inline-flex min-h-6 items-center rounded-pill px-2 text-micro ${statusTone[status]}`}>
       {statusTitle[status]}
@@ -39,7 +39,7 @@ export function promoPeriod(from?: string, through?: string) {
   return [from && `с ${display(from)}`, through && `по ${display(through)}`].filter(Boolean).join(" ") || "Без срока";
 }
 
-export function personalLimit(terms: PromoTerms) {
+function personalLimit(terms: PromoTerms) {
   return terms.purchase?.mode === "exact"
     ? "Один раз на покупателя для этой покупки"
     : terms.personalLimit
@@ -57,7 +57,7 @@ export function promoBenefit(terms: PromoTerms, currency: string) {
     : `${fromBasisPoints(discount.value)}%${discount.capMinor ? `, до ${formatMinor(discount.capMinor, currency)}` : ""}`;
 }
 
-export function promoConditions(terms: PromoTerms, currency: string, scope?: string) {
+function promoConditions(terms: PromoTerms, currency: string, scope?: string) {
   const method = terms.kind === "automatic" ? "Автоматически" : terms.code || "По промокоду";
   if (terms.delivery)
     return ["Бесплатная доставка", method, terms.minimumMinor && `От ${formatMinor(terms.minimumMinor, currency)}`]

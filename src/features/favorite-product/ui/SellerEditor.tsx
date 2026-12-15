@@ -22,8 +22,8 @@ import { SellerExample } from "./SellerExample";
 import { SellerFields } from "./SellerFields";
 import { Heading, PublishSummary } from "./SellerParts";
 import { SellerProducts } from "./SellerProducts";
-import type { Identity } from "./SellerScreen";
-export function SellerEditor({ store, account, permissions, initial }: Identity & { initial: SellerFavoriteProgram }) {
+import type { EditorProps } from "./SellerScreen";
+export function SellerEditor({ store, account, permissions, initial, back }: EditorProps) {
   const client = useQueryClient(),
     nav = useCatalogNav(store),
     q = useProgram(store, account);
@@ -127,7 +127,7 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
       proceed={blocker.proceed}
     />
   );
-  const tabs = <SellerTabs store={store} permissions={permissions} />;
+  const tabs = !back && <SellerTabs store={store} permissions={permissions} />;
   if (example && valid)
     return (
       <>
@@ -145,7 +145,7 @@ export function SellerEditor({ store, account, permissions, initial }: Identity 
     <Screen
       template="form"
       after={tabs}
-      header={<Header title="Любимый товар" onBack={() => nav.leave("/seller/promotions")} />}
+      header={<Header title="Любимый товар" onBack={back ?? (() => nav.leave("/seller/promotions"))} />}
       footer={
         <Button full size="lg" disabled={busy} onClick={() => show("summary")}>
           {program.published ? "Опубликовать новые условия" : "Опубликовать"}

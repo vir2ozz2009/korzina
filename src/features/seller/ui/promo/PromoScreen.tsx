@@ -4,12 +4,9 @@ import { defaultShopTimeZone } from "../../../../shared/datetime";
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
-import { ListItem } from "../../../../ui/ListItem";
-import { BroadcastEntry, BroadcastScreen } from "../../../broadcasts";
-import { SellerCashbackEntry } from "../../../cashback";
-import { SellerFavoriteEntry } from "../../../favorite-product";
-import { ReferralSellerLink } from "../../../referrals";
-import { RegularSellerEntry } from "../../../regular-orders";
+
+import { BroadcastScreen } from "../../../broadcasts";
+
 import { useCabinet } from "../../api";
 import { CabinetLogin } from "../CabinetLogin";
 import { useCatalogNav } from "../catalog/navigation";
@@ -30,7 +27,7 @@ function PromotionScreen() {
     return (
       <Screen
         template="list"
-        header={<Header title={login ? "Вход" : "Продвижение"} />}
+        header={<Header title={login ? "Вход" : "Акции"} />}
         state={
           login
             ? undefined
@@ -44,42 +41,8 @@ function PromotionScreen() {
     );
   if (!current.promotions)
     return (
-      <Screen template="list" header={<Header title="Продвижение" />}>
-        {(current.role === "owner" || current.permissions.includes("publish")) && (
-          <BroadcastEntry open={() => nav.open("/seller/promotions/broadcasts", { store: current.slug })} />
-        )}
-        {(current.role === "owner" || current.teamRole === "manager") && (
-          <SellerCashbackEntry
-            store={current.slug}
-            account={cabinet.data?.telegramId ?? ""}
-            open={() => nav.open("/seller/cashback")}
-          />
-        )}
-        {(current.role === "owner" || current.teamRole === "manager") && (
-          <SellerFavoriteEntry
-            store={current.slug}
-            account={cabinet.data?.telegramId ?? ""}
-            open={() => nav.open("/seller/favorite-product", { store: current.slug })}
-          />
-        )}
-        {(current.role === "owner" || current.teamRole === "manager") && (
-          <RegularSellerEntry
-            store={current.slug}
-            account={cabinet.data?.telegramId ?? ""}
-            open={() => nav.open("/seller/regular-orders", { store: current.slug })}
-          />
-        )}
-        {(current.role === "owner" || current.teamRole === "manager") && (
-          <ReferralSellerLink
-            store={current.slug}
-            account={cabinet.data?.telegramId ?? ""}
-            open={() => nav.open("/seller/referrals", { store: current.slug })}
-          />
-        )}
-        <Card>Акции недоступны для этого магазина или вашей роли.</Card>
-        {(current.role === "owner" || current.teamRole === "manager") && (
-          <ListItem title="Личные предложения" onClick={() => nav.openCustomer("/seller/personal-offers")} />
-        )}
+      <Screen template="list" header={<Header title="Акции" />}>
+        <Card>Акции не подключены для магазина</Card>
       </Screen>
     );
   return (

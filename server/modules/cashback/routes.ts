@@ -8,6 +8,7 @@ import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
 import { cashbackExample, cashbackExampleInput } from "./example";
 import { programCommand, readProgram, writeProgram } from "./program";
+import { cashbackStatistics, statisticsInput } from "./statistics";
 
 type ProgramEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { cashbackActor: string } };
 export const cashbackSellerRoutes = new Hono<ProgramEnv>()
@@ -19,6 +20,9 @@ export const cashbackSellerRoutes = new Hono<ProgramEnv>()
     await next();
   })
   .get("/", (c) => c.json(readProgram(c.env.storage)))
+  .get("/statistics", zValidator("query", statisticsInput, validationFailure), (c) =>
+    c.json(cashbackStatistics(c.env.storage, c.req.valid("query"), c.env.timeZone)),
+  )
   .post("/example", authBodyLimit, zValidator("json", cashbackExampleInput, validationFailure), (c) =>
     c.json(cashbackExample(c.env, c.req.valid("json"))),
   )

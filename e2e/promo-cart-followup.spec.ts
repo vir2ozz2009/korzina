@@ -8,7 +8,8 @@ for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const writes = await exampleFixture(page, false);
     await page.goto("/seller/promotions/proba?store=test2");
-    await page.getByRole("button", { name: "Открыть черновик" }).click();
+    await page.getByRole("button", { name: "Изменить условия" }).click();
+    await page.getByRole("button", { name: "Проверить перед запуском" }).click();
     await page.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
     await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
     const settings = page.locator("details").filter({ hasText: "Изменить пример" });
@@ -53,14 +54,16 @@ for (const width of [360, 390]) {
     await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Перед запуском" })).toBeVisible();
     await page.getByRole("button", { name: "Изменить условия" }).click();
-    await expect(page.getByLabel("Код", { exact: true })).toHaveValue("PROBA10");
+    await page.getByRole("button", { name: "Изменить: Код", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Код", exact: true })).toHaveValue("PROBA10");
     expect(writes).toEqual([]);
   });
 }
 
 async function openExample(page: Page, confirmed: boolean) {
   await page.goto("/seller/promotions/proba?store=test2");
-  await page.getByRole("button", { name: "Открыть черновик" }).click();
+  await page.getByRole("button", { name: "Изменить условия" }).click();
+  await page.getByRole("button", { name: "Проверить перед запуском" }).click();
   await page.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
   const settings = page.locator("details").filter({ hasText: "Изменить пример" });
   await expect(page.getByRole("button", { name: /^К оформлению/ })).toHaveText(money(1080));

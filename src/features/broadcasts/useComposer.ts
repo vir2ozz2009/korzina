@@ -64,7 +64,7 @@ export function useComposer(store: string, identity: string) {
   function fill() {
     if (!pendingPreset) return;
     set(pendingPreset);
-    setTarget("shop");
+    setTarget(pendingPreset.productId ? "product" : "shop");
     setSelected(undefined);
     setAttempted(false);
     setDialog("");
