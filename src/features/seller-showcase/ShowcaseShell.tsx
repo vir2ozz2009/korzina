@@ -153,7 +153,7 @@ export default function ShowcaseShell({ failure }: { failure?: () => void }) {
         <ToastProvider>
           <ShopNavigation>
             <div
-              className="mx-auto min-h-(--app-height) max-w-(--content-max) pl-(--safe-left) pr-(--safe-right) pb-[calc(var(--seller-tab-height)+var(--safe-bottom))] [--tab-height:var(--seller-tab-height)]"
+              className="mx-auto min-h-(--app-height) max-w-(--content-max) overflow-x-clip pl-(--safe-left) pr-(--safe-right) pb-[calc(var(--seller-tab-height)+var(--safe-bottom))] [--tab-height:var(--seller-tab-height)]"
               data-seller="true"
             >
               <div ref={banner} className="sticky top-0 z-40">
