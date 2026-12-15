@@ -159,7 +159,7 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
   await verifyShowcaseReturn(browser, baseURL);
 }
 
-export async function verifyShowcaseReturn(browser: Browser, baseURL: string) {
+async function verifyShowcaseReturn(browser: Browser, baseURL: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   const page = await context.newPage();
   const second = await context.newPage();
