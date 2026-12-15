@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
+import { refuseShowcaseAction, sellerShowcase } from "../../../../shared/showcase";
 import { RecipientPicker, RegistryForm } from "../customers/PersonalRegistryScreen";
 
 export function usePromoPersonalFlow(store: string, account: string, zone: string) {
@@ -9,7 +10,7 @@ export function usePromoPersonalFlow(store: string, account: string, zone: strin
   const client = useQueryClient();
   const toast = useToast();
   return {
-    open: () => setChoosing(true),
+    open: () => (sellerShowcase ? refuseShowcaseAction() : setChoosing(true)),
     content: (
       <>
         {choosing && (

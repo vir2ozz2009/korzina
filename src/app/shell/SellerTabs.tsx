@@ -1,9 +1,9 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { BadgePercent, Boxes, House, MoreHorizontal, Package, Wallet } from "lucide-react";
 import { useEffect } from "react";
-
 import { useSellerOrderBadge } from "../../features/seller/orders-api";
 import type { Permission } from "../../shared/contracts/auth";
+import { sellerShowcase } from "../../shared/showcase";
 import { clearCustomerSources } from "./customer-navigation";
 import { sellerHistory, sellerTab } from "./tab-history";
 
@@ -40,6 +40,7 @@ export function SellerTabs({
       {tabs
         .filter(
           (tab) =>
+            (!sellerShowcase || !["/seller/money", "/seller/more"].includes(tab.path)) &&
             (!("promotions" in tab) || promotions || permissions?.includes("publish")) &&
             (!tab.permission || !permissions || permissions.includes(tab.permission)),
         )

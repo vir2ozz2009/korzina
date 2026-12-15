@@ -1,5 +1,6 @@
 import type { ShopContext } from "../shared/contracts/shop-context";
 import { resolveFeatures } from "../shared/flags";
+import { sellerShowcase } from "../shared/showcase";
 import { cabinetStorefront, loadCabinetStorefront } from "./cabinet-storefront";
 
 function readBootstrap(): ShopContext | undefined {
@@ -29,5 +30,9 @@ function readBootstrap(): ShopContext | undefined {
   }
 }
 
-export const bootstrap = cabinetStorefront ? await loadCabinetStorefront() : readBootstrap();
+export const bootstrap = sellerShowcase
+  ? undefined
+  : cabinetStorefront
+    ? await loadCabinetStorefront()
+    : readBootstrap();
 export const buyerStorefrontOpen = bootstrap?.status === "active" || bootstrap?.teamPreview === true;

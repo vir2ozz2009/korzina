@@ -1,7 +1,7 @@
-import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
-import { addMinor, allocateMinor, multiplyMinor } from "../../../src/shared/money";
-import { favoriteUnitPrice } from "../favorite-product/prices";
+import type { Cart, CartAdjustment, CartLine } from "../contracts/cart";
+import { addMinor, allocateMinor, multiplyMinor } from "../money";
 import type { Candidate, calculatePromo } from "./calculate";
+import { favoriteUnitPrice } from "./favorite-prices";
 
 type Allocation = NonNullable<CartAdjustment["allocations"]>[number];
 type PricedGroup = { adjustment: CartAdjustment; consumed: Map<string, number> };

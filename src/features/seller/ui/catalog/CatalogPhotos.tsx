@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CatalogImage } from "../../../../shared/contracts/catalog";
 import type { CropPosition } from "../../../../shared/contracts/media";
 import type { SellerPhotoInput } from "../../../../shared/contracts/seller-catalog";
+import { sellerShowcase, showcaseUnavailable } from "../../../../shared/showcase";
 import { Button } from "../../../../ui/Button";
 import { PhotoPicker } from "../../../../ui/PhotoPicker";
 import type { PhotoPickerItem } from "../../../../ui/photo-picker";
@@ -17,6 +18,7 @@ export function useCatalogPhotos(store: string, initial: Existing[], limit = 12)
   const uploads = useMediaUploads(true, "product", { store, headers: sellerSessionHeaders() });
   const [order, setOrder] = useState(initial.map((photo) => photo.id));
   const [positions, setPositions] = useState<Record<string, CropPosition>>({});
+  const [showcaseError, setShowcaseError] = useState<Error>();
   const [selected, setSelected] = useState<string>();
   const uploaded = new Map(uploads.items.map((item) => [item.id, item]));
   const source = new Map(initial.map((photo) => [photo.id, photo.image]));
@@ -47,13 +49,21 @@ export function useCatalogPhotos(store: string, initial: Existing[], limit = 12)
     values,
     pending: items.some((item) => item.status !== "ready"),
     dirty: order.join("|") !== initial.map((item) => item.id).join("|") || !!Object.keys(positions).length,
-    error: uploads.error,
+    error: showcaseError || uploads.error,
     previewPosition: order[0] ? (positions[order[0]] ?? source.get(order[0])?.cropPosition ?? center) : center,
     replace: (files: File[]) => {
+      if (sellerShowcase) {
+        setShowcaseError(new Error(showcaseUnavailable));
+        return;
+      }
       const eligible = files.filter((file) => file.type !== "application/pdf").slice(0, 1);
       if (eligible.length) setOrder(uploads.add(eligible));
     },
     add: (files: File[]) => {
+      if (sellerShowcase) {
+        setShowcaseError(new Error(showcaseUnavailable));
+        return;
+      }
       const eligible = files
         .filter((file) => file.type !== "application/pdf")
         .slice(0, Math.max(0, limit - order.length));

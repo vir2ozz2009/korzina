@@ -2,6 +2,7 @@ import { ChevronRight, Pause, Share } from "lucide-react";
 import type { RefObject } from "react";
 import { openCabinetStorefront } from "../../../../app/cabinet-storefront";
 import { shopDateTime } from "../../../../shared/datetime";
+import { sellerShowcase } from "../../../../shared/showcase";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { IconButton } from "../../../../ui/IconButton";
@@ -67,10 +68,10 @@ export function HomeStore({
             type="button"
             className="sh-url flex min-h-11 max-w-full items-center gap-0.5 overflow-hidden text-left text-ellipsis whitespace-normal text-primary-strong wrap-anywhere [&_svg]:shrink-0 text-caption"
             title={shop.storefrontUrl}
-            aria-label={`Открыть витрину как покупатель: ${shop.storefrontUrl}`}
+            aria-label={sellerShowcase ? "Учебная витрина" : `Открыть витрину как покупатель: ${shop.storefrontUrl}`}
             onClick={() => openCabinetStorefront(store)}
           >
-            {shop.storefrontUrl.replace(/^https?:\/\//u, "")}
+            {sellerShowcase ? "Учебная витрина" : shop.storefrontUrl.replace(/^https?:\/\//u, "")}
             <ChevronRight size={14} />
           </button>
           {!active && <p className="text-small text-muted-foreground">Витрина пока закрыта</p>}

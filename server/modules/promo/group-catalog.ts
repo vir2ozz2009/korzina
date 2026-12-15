@@ -15,15 +15,10 @@ export const groupOfferJson = (
   FROM promo_offers p WHERE ${liveGroupOffer(now)}) AS groupOffers`;
 
 type GroupOffer = { id: string; terms: PromoTerms; used?: number };
-export type BundleComponent = {
-  variantId: string;
-  productId: string;
-  categoryId: string | null;
-  name: string;
-  unit: string;
-  stock: number | null;
-  priceMinor: number;
-};
+
+import type { BundleComponent } from "../../../src/shared/promo/bundle-component";
+
+export type { BundleComponent } from "../../../src/shared/promo/bundle-component";
 
 export function bundleComponents(storage: DurableObjectStorage, offers: GroupOffer[], now: number) {
   const ids = new Set(

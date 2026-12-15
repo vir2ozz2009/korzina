@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, type TouchEvent, useEffect, useRef } from "react";
 import { CartProvider } from "../../features/cart";
 import { FavoritesProvider } from "../../features/favorites";
+import { sellerShowcase } from "../../shared/showcase";
 import { FeatureProvider } from "../../shared/useFeature";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
@@ -27,7 +28,19 @@ const BuyerOrderUpdates = lazy(() =>
     default: BuyerOrderUpdates,
   })),
 );
-export function AppShell() {
+const ShowcaseShell = import.meta.env.DEV_SCREENS
+  ? lazy(() => import("../../features/seller-showcase/ShowcaseShell"))
+  : null;
+export function AppShell({ failure }: { failure?: () => void } = {}) {
+  if (sellerShowcase && ShowcaseShell)
+    return (
+      <Suspense fallback={null}>
+        <ShowcaseShell failure={failure} />
+      </Suspense>
+    );
+  return <OrdinaryShell />;
+}
+function OrdinaryShell() {
   const keyboardOpen = useViewport();
   const back = useBack();
   const path = useRouterState({ select: (state) => state.location.pathname });

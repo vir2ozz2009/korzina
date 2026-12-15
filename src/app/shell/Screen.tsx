@@ -32,7 +32,15 @@ export function Screen({
     <section
       className={`flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--tab-height)_-_var(--safe-bottom))] flex-col ${className}`}
     >
-      <div className={template === "home" ? "relative z-20" : "sticky top-(--safe-top) z-20"}>{header}</div>
+      <div
+        className={
+          template === "home"
+            ? "relative z-20"
+            : "sticky top-[calc(var(--safe-top)+var(--showcase-banner-height,0px))] z-20"
+        }
+      >
+        {header}
+      </div>
       <main
         id="screen-content"
         tabIndex={-1}

@@ -4,6 +4,7 @@ import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
+import { refuseShowcaseAction, sellerShowcase } from "../../shared/showcase";
 import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product";
 
 import { sellerOrderRevisions, sellerOrderSearch } from "./order-search";
@@ -35,7 +36,12 @@ export function useCabinet(store?: string) {
       );
       await checkResponse(response);
       const data = await response.json();
-      if (data.current && !signal.aborted && observeFavoriteScope("seller", `${data.current.slug}:${data.telegramId}`))
+      if (
+        !sellerShowcase &&
+        data.current &&
+        !signal.aborted &&
+        observeFavoriteScope("seller", `${data.current.slug}:${data.telegramId}`)
+      )
         client.removeQueries({
           queryKey: ["seller-favorite"],
           predicate: (q) => q.queryKey[1] !== data.current?.slug || q.queryKey[2] !== data.telegramId,
@@ -50,6 +56,10 @@ export function useEnterCabinet() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (input: { initData: string; store?: string } | undefined) => {
+      if (sellerShowcase) {
+        refuseShowcaseAction();
+        throw new Error("Недоступно в демонстрации");
+      }
       const options = { headers: commandHeaders() };
       if (!input) {
         await checkResponse(await shopApi.api.profile.seller.$post({ json: {} }, options));
@@ -98,6 +108,10 @@ export function useSellerLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      if (sellerShowcase) {
+        refuseShowcaseAction();
+        throw new Error("Недоступно в демонстрации");
+      }
       const response = await api.api.platform.auth.logout.$post(
         { json: {} },
         { headers: { ...commandHeaders(), ...sellerSessionHeaders() } },

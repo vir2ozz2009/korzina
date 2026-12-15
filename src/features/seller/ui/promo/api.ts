@@ -44,6 +44,7 @@ export async function promoRequest<T>(
   params: Record<string, string> = {},
   options?: {
     body: unknown;
+    generation?: string;
     key?: string;
     signal?: AbortSignal;
   },
@@ -54,6 +55,7 @@ export async function promoRequest<T>(
     method: options ? "POST" : "GET",
     headers: {
       ...sellerSessionHeaders(),
+      ...(options?.generation && { "X-Showcase-Generation": options.generation }),
       ...(options && { "Content-Type": "application/json", ...commandHeaders(options.key) }),
     },
     body: options ? JSON.stringify(options.body) : undefined,

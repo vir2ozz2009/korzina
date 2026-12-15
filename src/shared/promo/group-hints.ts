@@ -1,7 +1,7 @@
-import type { Cart, CartAdjustment, CartLine } from "../../../src/shared/contracts/cart";
-import type { PromoTerms } from "../../../src/shared/contracts/promo";
+import type { Cart, CartAdjustment, CartLine } from "../contracts/cart";
+import type { PromoTerms } from "../contracts/promo";
+import type { BundleComponent } from "./bundle-component";
 import type { Candidate } from "./calculate";
-import type { BundleComponent } from "./group-catalog";
 import { inScope } from "./group-terms";
 
 type Hint = NonNullable<NonNullable<Cart["promo"]>["groupHints"]>[number];

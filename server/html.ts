@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { type ShopContext, shopContextContract } from "../src/shared/contracts/shop-context";
 import { ApiError } from "../src/shared/errors";
+import { showcasePath } from "../src/shared/showcase";
 import { DEFAULT_THEME, themeStyle } from "../src/shared/theme-presets";
 import { cookieValue, customerCookie, sessionCookie } from "./auth/cookies";
 import { tokenHash } from "./auth/tokens";
@@ -8,6 +9,7 @@ import { isDemoPath } from "./development";
 import { customerTtl } from "./modules/auth/service";
 import { shopContexts } from "./platform/shop-context";
 import { hasTeamAccess } from "./platform/shop-preview";
+import { showcaseHtml } from "./showcase-html";
 
 export function themedHtml(response: Response, context: ShopContext, shopTheme: boolean): Response {
   const encoded = JSON.stringify(context).replace(/</g, "\\u003c");
@@ -40,6 +42,7 @@ export function themedHtml(response: Response, context: ShopContext, shopTheme: 
 
 export async function serveHtml(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (showcasePath(url.pathname)) return showcaseHtml(request, env);
   if (env.APP_ENV === "production" && url.hostname === "console.korzina.app" && url.pathname === "/") {
     return new Response(
       `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Korzina — вход</title></head><body><main><h1>Korzina</h1><p>Войдите через Telegram, чтобы создать магазин и управлять им.</p><button id="login" disabled>Войти через Telegram</button><p id="status" role="status">Подготавливаем вход…</p></main><script src="https://oauth.telegram.org/js/telegram-login.js?6"></script><script>

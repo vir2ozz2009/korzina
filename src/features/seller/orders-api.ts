@@ -8,6 +8,7 @@ import type {
 } from "../../shared/contracts/seller-order";
 import { HttpError } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
+import { useShowcaseGeneration } from "../../shared/showcase-banner";
 import { sellerOrdersRequest as request } from "./orders-request";
 
 export { useSellerCalendar, useSellerPacking, useSellerWorkday } from "./workday-api";
@@ -115,6 +116,7 @@ export function useSellerOrder(store: string, number: number) {
 }
 
 export function useSellerOrderCommand(store: string) {
+  const generation = useRef(useShowcaseGeneration()).current;
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({
@@ -133,7 +135,11 @@ export function useSellerOrderCommand(store: string) {
           {},
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", ...commandHeaders(key) },
+            headers: {
+              "Content-Type": "application/json",
+              ...commandHeaders(key),
+              ...(generation && { "X-Showcase-Generation": generation }),
+            },
             body: JSON.stringify(command),
           },
         )

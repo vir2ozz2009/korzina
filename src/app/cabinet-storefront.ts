@@ -1,4 +1,5 @@
 import type { ShopContext } from "../shared/contracts/shop-context";
+import { refuseShowcaseAction, sellerShowcase } from "../shared/showcase";
 import { loadTelegram } from "./telegram/adapter";
 import { telegramLaunch } from "./telegram/launch";
 
@@ -6,7 +7,7 @@ const returnKey = "korzina:cabinet-storefront:return";
 const params = typeof location === "undefined" ? undefined : new URLSearchParams(location.search);
 const shop = params?.get("shop");
 export const cabinetStorefront =
-  params?.get("viewer") === "team" && shop && /^[a-z0-9-]{1,63}$/u.test(shop) ? shop : undefined;
+  !sellerShowcase && params?.get("viewer") === "team" && shop && /^[a-z0-9-]{1,63}$/u.test(shop) ? shop : undefined;
 const embedded = typeof window !== "undefined" && window.self !== window.top;
 let sellerToken: string | undefined;
 let buyerToken: string | undefined;
@@ -51,6 +52,7 @@ export async function loadCabinetStorefront(): Promise<ShopContext | undefined> 
 }
 
 export function openCabinetStorefront(store: string) {
+  if (sellerShowcase) return refuseShowcaseAction();
   try {
     const current = new URL(location.href);
     current.searchParams.delete("telegram");
@@ -80,6 +82,7 @@ export function returnToCabinet() {
 }
 
 export function restoreCabinetPosition(path: string) {
+  if (sellerShowcase) return;
   if (!/^\/seller(?:\/|$)/u.test(path)) return;
   try {
     const raw = sessionStorage.getItem(returnKey);

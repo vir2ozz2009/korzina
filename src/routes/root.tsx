@@ -3,6 +3,7 @@ import { createRootRouteWithContext, retainSearchParams } from "@tanstack/react-
 import { AppShell } from "../app/shell/AppShell";
 import { Header } from "../app/shell/Header";
 import { Screen } from "../app/shell/Screen";
+import { sellerShowcase } from "../shared/showcase";
 import { ErrorState } from "../ui/AsyncErrorState";
 import { EmptyState } from "../ui/EmptyState";
 
@@ -25,9 +26,12 @@ export const rootRoute = createRootRouteWithContext<{ qc: QueryClient }>()({
       />
     </Screen>
   ),
-  errorComponent: ({ reset }) => (
-    <Screen header={<Header title="Ошибка" />}>
-      <ErrorState onRetry={reset} />
-    </Screen>
-  ),
+  errorComponent: ({ reset }) =>
+    sellerShowcase ? (
+      <AppShell failure={reset} />
+    ) : (
+      <Screen header={<Header title="Ошибка" />}>
+        <ErrorState onRetry={reset} />
+      </Screen>
+    ),
 });

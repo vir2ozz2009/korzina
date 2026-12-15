@@ -21,9 +21,10 @@ export const roleName: Record<TeamRole, string> = {
 };
 
 export const teamKey = (store: string) => ["seller", "team", store] as const;
-export function useStaffBot(store: string) {
+export function useStaffBot(store: string, enabled = true) {
   return useQuery({
     queryKey: [...teamKey(store), "bot"],
+    enabled,
     queryFn: ({ signal }) => teamRequest<BotStatus>(store, "bot", { signal }),
     retry: false,
     staleTime: 30_000,

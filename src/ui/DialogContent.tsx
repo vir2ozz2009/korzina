@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { useShowcaseBanner } from "../shared/showcase-banner";
 import { Button } from "./Button";
 export function DialogContent({
   open,
@@ -19,6 +20,7 @@ export function DialogContent({
   onConfirm: () => void;
   loading?: boolean;
 }) {
+  const showcaseBanner = useShowcaseBanner();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -38,6 +40,7 @@ export function DialogContent({
       }}
       className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-card p-5 text-foreground shadow-float backdrop:bg-foreground/40"
     >
+      {showcaseBanner}
       <h3 id={`${id}-title`} className="text-title-3">
         {title}
       </h3>
