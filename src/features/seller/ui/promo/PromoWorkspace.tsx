@@ -6,7 +6,6 @@ import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo"
 import { HttpError } from "../../../../shared/http-error";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
-import type { useCabinet } from "../../api";
 import { useCatalogNav } from "../catalog/navigation";
 import { type PromoCatalog, promoRequest } from "./api";
 import { PromoExample } from "./PromoExample";
@@ -15,22 +14,11 @@ import { PromoPicker } from "./PromoPicker";
 import { usePromoPersonalFlow } from "./promo-personal-flow";
 import { R7Home } from "./R7Home";
 import { R7OfferDetail } from "./R7OfferDetail";
-import { usePromoListState } from "./usePromoListState";
+import { promoAttempt, storeR7Attempt } from "./r7-attempt";
+import { usePromotionRegistry } from "./r7-data";
 import { validatedPromo } from "./validate";
-import { WorkspaceFrame } from "./WorkspaceFrame";
-export function PromoWorkspace({
-  store,
-  account,
-  permissions,
-  zone,
-  cashbackAllowed = false,
-}: {
-  store: string;
-  account: string;
-  permissions: NonNullable<ReturnType<typeof useCabinet>["data"]>["shops"][number]["permissions"];
-  zone: string;
-  cashbackAllowed?: boolean;
-}) {
+import { WorkspaceFrame, type WorkspaceProps } from "./WorkspaceFrame";
+export function PromoWorkspace({ store, account, permissions, zone, cashbackAllowed = false }: WorkspaceProps) {
   const nav = useCatalogNav(store);
   const id = nav.location.pathname.split("/")[3];
   useEffect(() => sellerHistory.visit(nav.location.href), [nav.location.href]);
@@ -43,9 +31,9 @@ export function PromoWorkspace({
   const revoke = useCallback(() => setRevoked(true), []);
   const [terms, setTerms] = useState<PromoTerms>();
   const [error, setError] = useState("");
-  const operation = useRef<{ key: string; signature: string }>(undefined);
+  const [published, setPublished] = useState<PromoOffer>();
   const base = ["seller-promotions", store, account] as const;
-  const listState = usePromoListState(store, account, nav);
+  const registry = usePromotionRegistry(store, account);
   const detail = useQuery({
     queryKey: [...base, "offer", id],
     queryFn: () => promoRequest<PromoOffer & { currency?: string; timeZone?: string }>(store, `/${id}`),
@@ -59,8 +47,16 @@ export function PromoWorkspace({
     retry: false,
   });
   const current = id ? detail.data : undefined;
-  const currency = current?.currency ?? listState.list.data?.currency ?? "RUB";
-  const storeZone = current?.timeZone ?? listState.list.data?.timeZone ?? zone;
+  const editOpened = useRef(false);
+  useEffect(() => {
+    if (!editOpened.current && current?.status === "draft" && nav.params.get("edit") === "1") {
+      editOpened.current = true;
+      setTerms(current.terms);
+      setPanel("form");
+    }
+  }, [current, nav.params]);
+  const currency = current?.currency ?? registry.data?.currency ?? "RUB";
+  const storeZone = current?.timeZone ?? registry.data?.timeZone ?? zone;
   const personalFlow = usePromoPersonalFlow(store, account, storeZone);
   const openProduct = (id: string, variant?: string) =>
     nav.open(`/seller/products/${id}`, { back: nav.location.href, variant });
@@ -77,15 +73,17 @@ export function PromoWorkspace({
     onSuccess: async (offer, { body }) => {
       client.setQueryData([...base, "offer", offer.id], { ...offer, currency });
       await client.invalidateQueries({ queryKey: [...base, "list"] });
-      operation.current = undefined;
+      storeR7Attempt(`${store}:${account}`);
       close();
-      if (id !== offer.id) nav.open(`/seller/promotions/${offer.id}`);
+      if (!id && (body as { action: string }).action === "publish") setPublished(offer);
+      else if (id !== offer.id) nav.open(`/seller/promotions/${offer.id}`);
       if (typeof body === "object" && body && "action" in body && body.action === "repeat") {
         setTerms(offer.terms);
         setPanel("form");
       }
     },
     onError: (failure) => {
+      if (failure instanceof HttpError && failure.status < 500) storeR7Attempt(`${store}:${account}`);
       if (failure instanceof HttpError && failure.code === "VERSION_CONFLICT" && failure.details) {
         client.setQueryData([...base, "offer", id], failure.details);
         setPanel("summary");
@@ -102,11 +100,8 @@ export function PromoWorkspace({
         terms: terms?.kind === "automatic" && !terms.delivery ? { ...terms, publicInCart: true } : terms,
       }),
     };
-    const signature = JSON.stringify(body);
-    const key = operation.current?.signature === signature ? operation.current.key : crypto.randomUUID();
-    operation.current = { signature, key };
     setError("");
-    mutation.mutate({ path: id ? `/${id}` : "", key, body });
+    mutation.mutate(promoAttempt(`${store}:${account}`, id ? `/${id}` : "", body));
   }
   function begin(kind: PromoTerms["kind"], preset?: Partial<PromoTerms>) {
     setTerms({
@@ -161,7 +156,7 @@ export function PromoWorkspace({
   }
   if (
     revoked ||
-    [listState.list.error, detail.error, catalog.error, mutation.error].some(
+    [registry.error, detail.error, catalog.error, mutation.error].some(
       (failure) => failure instanceof HttpError && [401, 403].includes(failure.status),
     )
   )
@@ -185,11 +180,11 @@ export function PromoWorkspace({
       detail={!!id}
       template="list"
       header={<Header title={current?.terms.name || "Акции"} onBack={id ? openList : undefined} />}
-      state={{ query: (id ? detail : listState.list) as typeof listState.list }}
+      state={{ query: (id ? detail : registry) as typeof registry }}
     >
       {!id && (
         <R7Home
-          {...{ store, account, permissions }}
+          {...{ store, account, permissions, published }}
           allowed={cashbackAllowed}
           create={start}
           price={() => setChooser("price")}
@@ -244,6 +239,7 @@ export function PromoWorkspace({
         }
         catalog={catalog.data}
         busy={mutation.isPending}
+        uncertain={!!mutation.error && (!(mutation.error instanceof HttpError) || mutation.error.status >= 500)}
       />
     </WorkspaceFrame>
   );

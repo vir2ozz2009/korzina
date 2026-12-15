@@ -19,15 +19,6 @@ function useSelection<T extends object>(key: string, initial: T) {
   }, [key, value]);
   return { value, patch: (change: Partial<T>) => setValue((previous) => ({ ...previous, ...change })) };
 }
-export function useListFilters(store: string, account: string) {
-  const { value, patch } = useSelection(`korzina:promo-list:${store}:${account}`, { kind: "", status: "", offset: 0 });
-  return {
-    ...value,
-    setKind: (kind: string) => patch({ kind }),
-    setStatus: (status: string) => patch({ status }),
-    setOffset: (offset: number) => patch({ offset }),
-  };
-}
 const reportKey = (store: string, account: string, id: string) => `korzina:promo-report:${store}:${account}:${id}`;
 export function clearReportFilters(store: string, account: string, id: string) {
   try {

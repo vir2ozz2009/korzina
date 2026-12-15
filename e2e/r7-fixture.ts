@@ -65,6 +65,7 @@ export async function r7Fixture(page: Page, status: PromoOffer["status"] = "acti
     statistics: [] as string[],
     commands: [] as { url: string; body: unknown; key: string | undefined }[],
     pages: [] as string[],
+    statuses: [] as string[],
     report: 0,
     broadcast: 0,
   };
@@ -106,6 +107,7 @@ export async function r7Fixture(page: Page, status: PromoOffer["status"] = "acti
     if (url.pathname.endsWith("/amount-one"))
       return r.fulfill({ json: { ...amount, currency: "RUB", timeZone: "Europe/Moscow" } });
     trace.pages.push(url.searchParams.get("offset") ?? "0");
+    if (url.pathname === "/api/seller/promotions") trace.statuses.push(url.searchParams.get("status") ?? "all");
     return r.fulfill({
       json: {
         offers: url.searchParams.get("offset") === "30" ? [second] : [gift, amount],

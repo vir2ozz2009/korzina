@@ -147,7 +147,7 @@ export function R7ProgramData(props: ProgramProps) {
                           : "В корзине и в профиле"
                 }
                 icon={
-                  <IconSquare tone="plain">
+                  <IconSquare tone="primary">
                     <Eye size={20} />
                   </IconSquare>
                 }
@@ -178,6 +178,11 @@ export function R7ProgramData(props: ProgramProps) {
               </p>
             )}
             {command.error && <p role="alert">{command.error}</p>}
+            {command.uncertain && (
+              <Button variant="secondary" onClick={() => void command.retry()}>
+                Проверить результат
+              </Button>
+            )}
             <StickyFooter floating>
               <div className="r7-footer-stack">
                 <Button

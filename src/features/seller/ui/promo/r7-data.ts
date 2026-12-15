@@ -53,30 +53,46 @@ export function useProgramRead<K extends ProgramKey>(store: string, account: str
     queryFn: ({ signal }) => programRequest<Programs[K]>(store, key, undefined, undefined, "", signal),
   });
 }
+async function readRegistry(store: string, statuses: string[], signal: AbortSignal) {
+  const offers: PromoList["offers"] = [],
+    prices: PromoList["prices"] = [];
+  let data: PromoList | undefined;
+  for (const status of statuses) {
+    let offset = 0;
+    do {
+      if (signal.aborted) throw signal.reason;
+      data = await promoRequest<PromoList>(store, "", { status, offset: String(offset) });
+      offers.push(...data.offers.filter((o) => o.status === status || o.personalListing?.status === status));
+      prices.push(...data.prices.filter((p) => p.status === status));
+      if (data.nextOffset !== null && data.nextOffset <= offset) throw new Error("Не удалось загрузить все акции");
+      offset = data.nextOffset ?? 0;
+    } while (data.nextOffset !== null);
+  }
+  if (!data) throw new Error("Не удалось загрузить акции");
+  if (statuses.includes("draft") && !offers.some((o) => o.terms.kind === "automatic" && o.terms.delivery)) {
+    const { offer } = await promoRequest<{ offer: PromoList["offers"][number] | null }>(store, "/delivery-policy");
+    if (offer) offers.push(offer);
+  }
+  return {
+    ...data,
+    offers: [...new Map(offers.map((o) => [o.id, o])).values()],
+    prices: [...new Map(prices.map((p) => [p.variantId, p])).values()],
+  };
+}
 export function usePromotionRegistry(store: string, account: string) {
   return useQuery({
     queryKey: ["seller-promotions", store, account, "list", "r7-registry"],
     retry: false,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
-    queryFn: async ({ signal }) => {
-      const offers: PromoList["offers"] = [],
-        prices: PromoList["prices"] = [];
-      let offset = 0,
-        data: PromoList;
-      do {
-        if (signal.aborted) throw signal.reason;
-        data = await promoRequest<PromoList>(store, "", { offset: String(offset) });
-        offers.push(...data.offers);
-        prices.push(...data.prices);
-        if (data.nextOffset !== null && data.nextOffset <= offset) throw new Error("Не удалось загрузить все акции");
-        offset = data.nextOffset ?? 0;
-      } while (data.nextOffset !== null);
-      return {
-        ...data,
-        offers: [...new Map(offers.map((o) => [o.id, o])).values()],
-        prices: [...new Map(prices.map((p) => [p.variantId, p])).values()],
-      };
-    },
+    queryFn: ({ signal }) => readRegistry(store, ["active", "scheduled", "draft"], signal),
+  });
+}
+export function usePromotionHistory(store: string, account: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["seller-promotions", store, account, "list", "r7-history"],
+    retry: false,
+    enabled,
+    queryFn: ({ signal }) => readRegistry(store, ["ended", "disabled", "used", "expired", "revoked"], signal),
   });
 }

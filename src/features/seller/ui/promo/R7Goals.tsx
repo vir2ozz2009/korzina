@@ -5,7 +5,7 @@ import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { IconSquare } from "../../../../ui/IconSquare";
 import { SectionHeader } from "../../../../ui/SectionHeader";
-import { candidates, groups, type Key, mechanics, preset } from "./mechanics";
+import { candidates, groups, type Key, preset } from "./mechanics";
 import { promoBenefit } from "./PromoPresentation";
 import { MechanicMark } from "./R7Row";
 import type { R7HomeState } from "./useR7Home";
@@ -27,21 +27,20 @@ export function R7Goals({ state }: { state: R7HomeState }) {
                       {id === "first" ? "Привлечь новых" : id === "cashback" ? "Вернуть покупателей" : "Увеличить чек"}
                     </span>
                   </div>
-                  <small className="r7-muted">При включении</small>
                   <div className="r7-starter-amount">
                     {id === "cashback"
                       ? `${fromBasisPoints(view(id)?.rate ?? 300)}% кэшбэком`
                       : id === "first"
                         ? candidates(offers, id).length > 1
                           ? `${candidates(offers, id).length} вариантов`
-                          : promoBenefit(
+                          : `−${promoBenefit(
                               candidates(offers, id)[0]?.terms ??
                                 ({
                                   ...preset(id, currency),
                                   discount: { type: "percent", value: 1000 },
                                 } as PromoTerms),
                               currency,
-                            )
+                            )}`
                         : `0 ${currency === "VND" ? "₫" : "₽"} доставка`}
                   </div>
                   <p className="r7-starter-condition">
@@ -51,7 +50,9 @@ export function R7Goals({ state }: { state: R7HomeState }) {
                         : currency === "RUB"
                           ? "От 1 500 ₽"
                           : "Укажите сумму"
-                      : mechanics[id].name}
+                      : id === "first"
+                        ? "На первый заказ"
+                        : "С каждой покупки"}
                   </p>
                   <p className="r7-starter-place">В корзине</p>
                   <Button

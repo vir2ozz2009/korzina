@@ -9,7 +9,7 @@ for (const width of [360, 390]) {
     const writes = await exampleFixture(page, false);
     await page.goto("/seller/promotions/proba?store=test2");
     await page.getByRole("button", { name: "Изменить условия" }).click();
-    await page.getByRole("button", { name: "Проверить перед запуском" }).click();
+    await page.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
     await page.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
     await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
     const settings = page.locator("details").filter({ hasText: "Изменить пример" });
@@ -63,7 +63,7 @@ for (const width of [360, 390]) {
 async function openExample(page: Page, confirmed: boolean) {
   await page.goto("/seller/promotions/proba?store=test2");
   await page.getByRole("button", { name: "Изменить условия" }).click();
-  await page.getByRole("button", { name: "Проверить перед запуском" }).click();
+  await page.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
   await page.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
   const settings = page.locator("details").filter({ hasText: "Изменить пример" });
   await expect(page.getByRole("button", { name: /^К оформлению/ })).toHaveText(money(1080));

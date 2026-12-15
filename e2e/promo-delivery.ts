@@ -167,7 +167,7 @@ export async function checkDelivery(page: Page, store = "test2") {
           : { ...offers.find((offer) => offer.id === id), currency: "RUB" },
     });
   });
-  const form = page.getByRole("dialog", { name: "Условия акции" });
+  const form = page.getByRole("dialog", { name: "Бесплатная доставка от суммы" });
   const preview = async () => {
     await form.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
     await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();

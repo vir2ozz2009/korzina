@@ -27,7 +27,7 @@ export type Terms = {
 };
 
 export function sentenceTerms(terms: PromoTerms, currency: string, catalog?: PromoCatalog): Terms {
-  const money = (n: number | undefined) => (n === undefined ? "" : minorInput(n, currency));
+  const money = (n: number | undefined) => (!n ? "" : minorInput(n, currency));
   const names =
     terms.scope.type === "all"
       ? []
@@ -58,7 +58,7 @@ export function sentenceTerms(terms: PromoTerms, currency: string, catalog?: Pro
           : terms.discount.type === "percent"
             ? String(fromBasisPoints(terms.discount.value))
             : money(terms.discount.value),
-    minimum: money(terms.minimumMinor),
+    minimum: terms.minimumMinor ? money(terms.minimumMinor) : "",
     quantity: terms.minimumQuantity ? String(terms.minimumQuantity) : "",
     cap: terms.discount.type === "percent" ? money(terms.discount.capMinor) : "",
     scope:

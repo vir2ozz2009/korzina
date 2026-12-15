@@ -20,7 +20,7 @@ export function PromoFieldSheet({
 }: PromoFieldProps) {
   const unit = currencyUnit(currency),
     group = draft.group;
-  const value = (n?: number) => (n === undefined ? "" : minorInput(n, currency));
+  const value = (n?: number) => (!n ? "" : minorInput(n, currency));
   const patch = (v: Partial<PromoTerms>) => setDraft((p) => ({ ...p, ...v }));
   return (
     <Sheet open={!!sheet} title={sheet} onOpenChange={(v) => !v && setSheet("")} form>
@@ -130,7 +130,10 @@ export function PromoFieldSheet({
         />{" "}
         <Button
           full
-          disabled={sheet === "На какие товары" && draft.group?.type === "gift" && draft.scope.type === "all"}
+          disabled={
+            (sheet === "На какие товары" && draft.group?.type === "gift" && draft.scope.type === "all") ||
+            (sheet === "Сумма заказа" && requiredMinimum && !draft.minimumMinor)
+          }
           onClick={() => {
             set(draft);
             setSheet("");

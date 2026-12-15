@@ -139,11 +139,11 @@ async function capture(page: Page, dialog: Locator, name: string, width: number,
 
 for (const width of [360, 390]) {
   test(`12.1 · сверка создания, черновика и предпросмотра, ${width} px`, async ({ page }) => {
-    if (width === 390) test.setTimeout(70_000); // Also verifies save after a network failure.
+    test.setTimeout(70_000); // Field sheets add navigation steps; 390 also verifies recovery after a network failure.
     const state = await fixtures(page);
     await page.setViewportSize({ width, height: 737 });
     const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
-    const form = page.getByRole("dialog", { name: "Условия акции" });
+    const form = page.getByRole("dialog", { name: "Скидка от суммы" });
     await page.goto("/seller/promotions/weekend?store=test2");
     await click("Изменить условия");
     await expect(form.getByLabel("Способ применения")).toHaveCount(0);
@@ -156,18 +156,22 @@ for (const width of [360, 390]) {
       .getByRole("button", { name: "Готово", exact: true })
       .click();
     await capture(page, form, "edit-top", width);
-    await form.getByRole("button", { name: "+ На какие товары", exact: true }).click();
+    await form.getByRole("button", { name: "+ Только некоторые товары", exact: true }).click();
     const scope = page.getByRole("dialog", { name: "На какие товары", exact: true });
     await scope.getByRole("button", { name: "Категории", exact: true }).click();
     await scope.getByRole("checkbox", { name: "Ягоды", exact: true }).check();
     await scope.getByRole("button", { name: "Готово", exact: true }).click();
-    await form.getByRole("button", { name: "+ Когда действует", exact: true }).click();
+    await form.getByRole("button", { name: "+ Срок", exact: true }).click();
     await page.getByLabel("По включительно", { exact: true }).fill("2026-12-31");
     await page
       .getByRole("dialog", { name: "Когда действует", exact: true })
       .getByRole("button", { name: "Готово", exact: true })
       .click();
-    await form.getByRole("button", { name: "Сохранить черновик", exact: true }).click();
+    await form.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
+    await page
+      .getByRole("dialog", { name: "Сводка акции" })
+      .getByRole("button", { name: "Сохранить черновик", exact: true })
+      .click();
     await expect(form).not.toBeVisible();
     expect(state.saved().terms.scope).toEqual({ type: "categories", ids: ["berries"] });
     expect(state.saved().terms.throughDate).toBe("2026-12-31");
@@ -182,7 +186,11 @@ for (const width of [360, 390]) {
     await expect(fixed).toBeFocused();
     await expect(fixed).toHaveAccessibleDescription("₽");
     await benefit.getByRole("button", { name: "Готово", exact: true }).click();
-    await form.getByRole("button", { name: "Сохранить черновик", exact: true }).click();
+    await form.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
+    await page
+      .getByRole("dialog", { name: "Сводка акции" })
+      .getByRole("button", { name: "Сохранить черновик", exact: true })
+      .click();
     await expect(form).not.toBeVisible();
     expect(state.saved().terms.discount).toEqual({ type: "fixed", value: 1234 });
 

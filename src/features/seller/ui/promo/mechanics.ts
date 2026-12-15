@@ -78,7 +78,7 @@ export const mechanics = {
   },
   delivery: {
     name: "Бесплатная доставка от суммы",
-    benefit: "Доставка бесплатно при покупке от суммы",
+    benefit: "От суммы заказа",
     icon: Truck,
     value: 1500,
     unit: "₽",
@@ -93,7 +93,7 @@ export const mechanics = {
   },
   gift: {
     name: "2+1",
-    benefit: "Один товар в подарок при покупке нескольких",
+    benefit: "Товар в подарок",
     icon: Gift,
     multi: true,
   },
@@ -137,7 +137,7 @@ export const groups = [
     keys: ["delivery", "amount", "gift", "combo"] as Key[],
   },
   {
-    name: "Промокоды и распродажи",
+    name: "Промокоды и цены по акции",
     sub: "Для праздников и рассылок",
     icon: Ticket,
     keys: ["code", "price"] as Key[],
@@ -181,14 +181,19 @@ export function candidates(offers: PromoOffer[], key: Key) {
   );
 }
 export function preset(key: Key, currency: string): Partial<PromoTerms> {
-  const base = { name: mechanics[key].name, discount: { type: "percent" as const, value: 1000 }, publicInCart: true };
+  const base = {
+    name: mechanics[key].name,
+    discount: { type: "percent" as const, value: 1000 },
+    publicInCart: !["code", "newcode"].includes(key),
+  };
   if (key === "first" || key === "newcode") return { ...base, confirmed: true, purchase: { mode: "exact", number: 1 } };
   if (key === "next") return { ...base, confirmed: true, purchase: { mode: "exact", number: 2 } };
   if (key === "delivery")
-    return { ...base, delivery: true, minimumMinor: currency === "RUB" ? 150000 : undefined, publicInCart: undefined };
-  if (key === "amount") return { ...base, minimumMinor: currency === "RUB" ? 100000 : undefined };
+    return { ...base, delivery: true, minimumMinor: currency === "RUB" ? 150000 : 0, publicInCart: undefined };
+  if (key === "amount") return { ...base, minimumMinor: currency === "RUB" ? 100000 : 0 };
   if (key === "gift")
     return { ...base, group: { type: "gift", buy: 2, gift: 1 }, scope: { type: "products", ids: [] } };
-  if (key === "combo") return { ...base, group: { type: "bundle", components: [], priceMinor: 0, limit: 1 } };
+  if (key === "combo")
+    return { ...base, group: { type: "bundle", components: [], priceMinor: currency === "RUB" ? 49900 : 0, limit: 1 } };
   return base;
 }

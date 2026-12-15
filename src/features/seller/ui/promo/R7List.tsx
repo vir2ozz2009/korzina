@@ -8,19 +8,30 @@ import { R7Row } from "./R7Row";
 import type { R7HomeState } from "./useR7Home";
 export function R7List({ state }: { state: R7HomeState }) {
   const { selection, patch, open, prices, currency, nav, listRows, subtitle, openOffer, toggle } = state;
+  if (state.history.isError && ["history", "all"].includes(selection.filter))
+    return (
+      <Card>
+        <p>Не удалось загрузить историю</p>
+        <Button variant="secondary" onClick={() => void state.history.refetch()}>
+          Повторить
+        </Button>
+      </Card>
+    );
   return (
     <>
-      <ChipGroup
-        label="Статус акции"
-        value={selection.filter}
-        onChange={(v) => patch({ filter: v })}
-        options={[
-          { value: "active", label: "Действуют" },
-          { value: "draft", label: "Черновики" },
-          { value: "history", label: "История" },
-          { value: "all", label: "Все" },
-        ]}
-      />
+      {selection.list !== "price" && (
+        <ChipGroup
+          label="Статус акции"
+          value={selection.filter}
+          onChange={(v) => patch({ filter: v })}
+          options={[
+            { value: "active", label: "Действуют" },
+            { value: "draft", label: "Черновики" },
+            { value: "history", label: "История" },
+            { value: "all", label: "Все" },
+          ]}
+        />
+      )}
       <Button
         full
         size="lg"

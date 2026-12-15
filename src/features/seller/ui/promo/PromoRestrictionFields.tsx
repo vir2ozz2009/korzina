@@ -31,7 +31,9 @@ export function PromoRestrictionFields({ sheet, draft, setDraft, currency, zone,
               unit={["Сумма заказа", "Предел скидки"].includes(sheet) ? unit : "шт."}
               value={
                 sheet === "Сумма заказа"
-                  ? value(draft.minimumMinor)
+                  ? draft.minimumMinor
+                    ? value(draft.minimumMinor)
+                    : ""
                   : sheet === "Предел скидки"
                     ? value(cap)
                     : String(

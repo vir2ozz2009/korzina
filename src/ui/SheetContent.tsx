@@ -9,6 +9,7 @@ export function SheetContent({
   onBack,
   title,
   description,
+  header,
   returnFocus,
   form = false,
   screen = false,
@@ -20,6 +21,7 @@ export function SheetContent({
   onBack?: () => void;
   title: string;
   description?: string;
+  header?: ReactNode;
   returnFocus?: RefObject<HTMLElement | null>;
   form?: boolean;
   screen?: boolean;
@@ -52,23 +54,30 @@ export function SheetContent({
           className={`fixed inset-x-0 z-50 mx-auto flex max-w-(--content-max) flex-col bg-card outline-none ${concealed ? "invisible" : ""} ${screen ? "h-(--sheet-viewport-height,100dvh)" : "rounded-t-xl px-5 pt-3 pb-[max(1.25rem,var(--safe-bottom))] shadow-sheet"}`}
         >
           {!form && !screen && <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-pill bg-border" />}
-          <div
-            className={`flex shrink-0 items-center justify-between gap-3 ${screen ? "min-h-18 px-3 pt-[max(0.75rem,var(--safe-top))] pb-3" : ""}`}
-          >
-            {onBack && (
-              <IconButton aria-label="Назад" onClick={onBack}>
-                <ArrowLeft size={22} />
-              </IconButton>
-            )}
-            <Drawer.Title className={`min-w-0 flex-1 ${screen ? "text-title-2" : "text-title-3"}`}>
-              {title}
-            </Drawer.Title>
-            <Drawer.Close asChild>
-              <IconButton aria-label="Закрыть">
-                <X size={22} />
-              </IconButton>
-            </Drawer.Close>
-          </div>
+          {header ? (
+            <>
+              <Drawer.Title className="sr-only">{title}</Drawer.Title>
+              {header}
+            </>
+          ) : (
+            <div
+              className={`flex shrink-0 items-center justify-between gap-3 ${screen ? "min-h-18 px-3 pt-[max(0.75rem,var(--safe-top))] pb-3" : ""}`}
+            >
+              {onBack && (
+                <IconButton aria-label="Назад" onClick={onBack}>
+                  <ArrowLeft size={22} />
+                </IconButton>
+              )}
+              <Drawer.Title className={`min-w-0 flex-1 ${screen ? "text-title-2" : "text-title-3"}`}>
+                {title}
+              </Drawer.Title>
+              <Drawer.Close asChild>
+                <IconButton aria-label="Закрыть">
+                  <X size={22} />
+                </IconButton>
+              </Drawer.Close>
+            </div>
+          )}
           {description && (
             <Drawer.Description id={descriptionId} className="mb-3 text-meta text-muted-foreground">
               {description}

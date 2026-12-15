@@ -1,47 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Permission } from "../../../../shared/contracts/auth";
-import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo";
+import type { PromoOffer } from "../../../../shared/contracts/promo";
 import { HttpError } from "../../../../shared/http-error";
 import { useRegularSeller } from "../../../regular-orders";
 import { useCatalogNav } from "../catalog/navigation";
 import { candidates, classify, enabledOffer, groups, type Key, mechanics, type ProgramKey, preset } from "./mechanics";
 import { offerSubtitle } from "./offer-subtitle";
-import { programPaths, useProgramRead, usePromotionRegistry } from "./r7-data";
+import { programPaths, useProgramRead, usePromotionHistory, usePromotionRegistry } from "./r7-data";
+import type { R7HomeProps } from "./r7-home-props";
 import { programView, switchInput } from "./r7-program";
+import { filterRows, readSelection, type Selection, saveSelection } from "./r7-selection";
 import { useR7Command } from "./useR7Command";
 
-type Selection = { tab?: string; goal: number | null; list: Key | "drafts" | "history" | null; filter: string };
-let lastScope = "";
-const selections = new Map<string, Selection>();
-export function useR7Home({
-  store,
-  account,
-  permissions,
-  allowed,
-  create,
-  price,
-  personal,
-}: {
-  store: string;
-  account: string;
-  permissions: Permission[];
-  allowed: boolean;
-  create: (kind: PromoTerms["kind"], preset?: Partial<PromoTerms>) => void;
-  price: () => void;
-  personal: () => void;
-}) {
+export function useR7Home({ store, account, permissions, allowed, create, price, personal, published }: R7HomeProps) {
   const nav = useCatalogNav(store),
     scope = `${store}:${account}`;
-  const [selection, setSelection] = useState<Selection>(() => {
-    if (lastScope !== scope) selections.clear();
-    lastScope = scope;
-    return selections.get(scope) ?? { goal: null, list: null, filter: "active" };
-  });
+  const [selection, setSelection] = useState<Selection>(() => readSelection(scope));
   const patch = useCallback((v: Partial<Selection>) => setSelection((p) => ({ ...p, ...v })), []);
   useEffect(() => {
-    selections.set(scope, selection);
+    saveSelection(scope, selection);
   }, [scope, selection]);
   const registry = usePromotionRegistry(store, account);
+  const needsHistory =
+    (!!selection.list && ["history", "all"].includes(selection.filter)) || selection.list === "history";
+  const history = usePromotionHistory(store, account, needsHistory);
   const cashback = useProgramRead(store, account, "cashback", allowed),
     favorite = useProgramRead(store, account, "favorite", allowed),
     regular = useRegularSeller(store, account, allowed),
@@ -49,9 +30,17 @@ export function useR7Home({
   const queries = { cashback, favorite, regular, friends };
   const command = useR7Command(store, account);
   const [confirm, setConfirm] = useState<{ id: Key; offer?: PromoOffer }>(),
-    [undo, setUndo] = useState<{ id: Key; offer?: PromoOffer }>();
+    [undo, setUndo] = useState<{ id: Key; offer?: PromoOffer; version?: number }>();
+  useEffect(() => {
+    if (published) {
+      patch({ tab: "on", goal: null, list: null });
+      setUndo({ id: classify(published.terms), offer: published, version: published.revision });
+    }
+  }, [published, patch]);
   const currency = registry.data?.currency ?? "RUB",
-    offers = registry.data?.offers ?? [],
+    offers = [
+      ...new Map([...(registry.data?.offers ?? []), ...(history.data?.offers ?? [])].map((o) => [o.id, o])).values(),
+    ],
     prices = registry.data?.prices ?? [];
   const personalOffers = offers.filter((o) => o.personalListing),
     activePersonal = personalOffers.filter((o) => o.personalListing?.status === "active");
@@ -60,6 +49,8 @@ export function useR7Home({
     return id in queries ? programView(id as ProgramKey, queries[id as ProgramKey].data, currency) : undefined;
   }
   function reason(id: Key) {
+    if (command.uncertain) return "Проверьте результат сохранения";
+    if (!(id in queries) && registry.isError) return "Не удалось загрузить · Повторить";
     if (!allowed && id in queries) return "Управляют владелец и управляющий";
     if (id in queries) {
       const q = queries[id as ProgramKey];
@@ -74,7 +65,10 @@ export function useR7Home({
     )
       return "Подключите Telegram магазина";
   }
-  const loading = registry.isPending || (allowed && Object.values(queries).some((q) => q.isPending));
+  const loading =
+    (needsHistory && history.isPending) ||
+    registry.isPending ||
+    (allowed && Object.values(queries).some((q) => q.isPending));
   const incomplete =
     registry.isError ||
     (allowed &&
@@ -111,29 +105,45 @@ export function useR7Home({
       return;
     }
     let ok = false;
-    if (offer) ok = await command.run({ path: `/${offer.id}`, body: { action: "enable", revision: offer.revision } });
+    let version: number | undefined;
+    const saved = (r: unknown) => {
+      const value = r as { revision?: number; version?: number };
+      version = value.revision ?? value.version;
+    };
+    if (offer)
+      ok = await command.run({ path: `/${offer.id}`, body: { action: "enable", revision: offer.revision } }, saved);
     else if (id in queries) {
       const v = view(id),
         data = queries[id as ProgramKey].data;
       if (v && data)
-        ok = await command.run({
-          path: "",
-          program: id as ProgramKey,
-          body: switchInput(id as ProgramKey, v, data, true),
-        });
+        ok = await command.run(
+          {
+            path: "",
+            program: id as ProgramKey,
+            body: switchInput(id as ProgramKey, v, data, true),
+          },
+          saved,
+        );
     }
-    if (ok) setUndo({ id, offer });
+    if (ok) setUndo({ id, offer, version });
   }
-  async function disable(target: { id: Key; offer?: PromoOffer }) {
+  async function disable(target: { id: Key; offer?: PromoOffer; version?: number }) {
     const { id, offer } = target;
     if (offer) {
       const fresh = offers.find((o) => o.id === offer.id) ?? offer;
-      await command.run({ path: `/${offer.id}`, body: { action: "disable", revision: fresh.revision } });
+      await command.run({
+        path: `/${offer.id}`,
+        body: { action: "disable", revision: target.version ?? fresh.revision },
+      });
     } else {
       const v = view(id),
         data = queries[id as ProgramKey].data;
       if (v && data)
-        await command.run({ path: "", program: id as ProgramKey, body: switchInput(id as ProgramKey, v, data, false) });
+        await command.run({
+          path: "",
+          program: id as ProgramKey,
+          body: switchInput(id as ProgramKey, { ...v, version: target.version ?? v.version }, data, false),
+        });
     }
     setConfirm(undefined);
     setUndo(undefined);
@@ -158,6 +168,13 @@ export function useR7Home({
       return;
     }
     const rows = candidates(offers, id);
+    if (id === "delivery" && rows[0]?.status === "ended") {
+      const o = rows[0];
+      void command.run({ path: `/${o.id}`, body: { action: "repeat", revision: o.revision } }, () =>
+        nav.open(`/seller/promotions/${o.id}`, { back: nav.location.href, edit: "1" }),
+      );
+      return;
+    }
     if (!forceCreate && rows.length === 1) {
       openOffer(rows[0]);
       return;
@@ -166,30 +183,10 @@ export function useR7Home({
       patch({ list: id, filter: "active" });
       return;
     }
-    if (id === "next") {
-      create("automatic", preset(id, currency));
-      return;
-    }
     create(["code", "newcode"].includes(id) ? "code" : "automatic", preset(id, currency));
   }
   const subtitle = (o: PromoOffer, compact = false) => offerSubtitle(o, currency, compact);
-  const listRows = offers
-    .filter((o) =>
-      selection.list === "drafts"
-        ? o.status === "draft"
-        : selection.list === "history"
-          ? o.personalListing
-            ? o.personalListing.status !== "active"
-            : ["disabled", "ended"].includes(o.status)
-          : !o.personalListing && classify(o.terms) === selection.list,
-    )
-    .filter((o) =>
-      selection.filter === "active"
-        ? enabledOffer(o)
-        : selection.filter === "history"
-          ? ["ended", "disabled"].includes(o.status)
-          : selection.filter === "all" || o.status === selection.filter,
-    );
+  const listRows = filterRows(offers, selection);
   const title = selection.list
     ? selection.list === "drafts"
       ? "Черновики"
@@ -199,7 +196,6 @@ export function useR7Home({
     : selection.goal !== null
       ? groups[selection.goal].name
       : "Акции";
-
   return {
     nav,
     store,
@@ -208,6 +204,7 @@ export function useR7Home({
     selection,
     patch,
     registry,
+    history,
     queries,
     command,
     confirm,

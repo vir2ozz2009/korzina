@@ -28,7 +28,7 @@ function PromoBadge({ status }: { status: PromoStatus }) {
   );
 }
 
-export function promoPeriod(from?: string, through?: string) {
+function promoPeriod(from?: string, through?: string) {
   const display = (date: string) =>
     new Intl.DateTimeFormat("ru-RU", {
       day: "numeric",

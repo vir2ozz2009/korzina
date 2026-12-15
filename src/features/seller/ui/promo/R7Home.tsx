@@ -1,7 +1,5 @@
 import { Screen } from "../../../../app/shell/Screen";
 import { SellerTabs } from "../../../../app/shell/SellerTabs";
-import type { Permission } from "../../../../shared/contracts/auth";
-import type { PromoTerms } from "../../../../shared/contracts/promo";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
@@ -12,26 +10,11 @@ import { R7CatalogRow } from "./R7CatalogRow";
 import { R7Enabled } from "./R7Enabled";
 import { R7Goals } from "./R7Goals";
 import { R7List } from "./R7List";
+import type { R7HomeProps } from "./r7-home-props";
 import { consequences } from "./r7-program";
 import { useR7Home } from "./useR7Home";
-export function R7Home({
-  store,
-  account,
-  permissions,
-  allowed,
-  create,
-  price,
-  personal,
-}: {
-  store: string;
-  account: string;
-  permissions: Permission[];
-  allowed: boolean;
-  create: (kind: PromoTerms["kind"], preset?: Partial<PromoTerms>) => void;
-  price: () => void;
-  personal: () => void;
-}) {
-  const state = useR7Home({ store, account, permissions, allowed, create, price, personal });
+export function R7Home({ store, account, permissions, allowed, create, price, personal, published }: R7HomeProps) {
+  const state = useR7Home({ store, account, permissions, allowed, create, price, personal, published });
   const {
     command,
     title,
@@ -66,9 +49,7 @@ export function R7Home({
         }
         after={selection.goal === null && <SellerTabs store={store} permissions={permissions} promotions />}
       >
-        {loading ? (
-          <SkeletonBlock className="h-48" />
-        ) : incomplete ? (
+        {incomplete && (
           <Card>
             <p>Не удалось загрузить все акции</p>
             <Button
@@ -81,6 +62,9 @@ export function R7Home({
               Повторить
             </Button>
           </Card>
+        )}
+        {loading ? (
+          <SkeletonBlock className="h-48" />
         ) : selection.list ? (
           <R7List state={state} />
         ) : selection.goal !== null ? (
@@ -97,7 +81,7 @@ export function R7Home({
             <div className="r7-tabs-wrap">
               <div className="r7-tabs" role="tablist" aria-label="Акции">
                 {[
-                  ["on", `Включено · ${total}`],
+                  ["on", `Включено · ${incomplete ? "…" : total}`],
                   ["goals", "По целям"],
                   ["all", "Все"],
                 ].map(([id, label]) => (
@@ -129,6 +113,11 @@ export function R7Home({
           </>
         )}
         {command.error && <p role="alert">{command.error}</p>}
+        {command.uncertain && (
+          <Button variant="secondary" onClick={() => void command.retry()}>
+            Проверить результат
+          </Button>
+        )}
         <Sheet
           open={!!confirm}
           title={`Выключить ${confirm ? mechanics[confirm.id].name : "акцию"}?`}
