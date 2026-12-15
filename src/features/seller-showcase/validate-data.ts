@@ -9,7 +9,7 @@ const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b
 // replaced atomically; they are never partially read or used to load remote media.
 export function validateData(v: Example): boolean {
   try {
-    const initial = seed(v.startedAt);
+    const initial = seed(v.startedAt, v.format);
     if (
       !Array.isArray(v.products) ||
       v.products.length !== initial.products.length ||
@@ -46,9 +46,11 @@ export function validateData(v: Example): boolean {
         !integer(createdAt) ||
         !time ||
         !/^\d{4}-\d{2}-\d{2}$/u.test(time.date) ||
+        (time.slotId !== undefined &&
+          (typeof time.slotId !== "string" || !/^\d{2}:\d{2}-\d{2}:\d{2}$/u.test(time.slotId))) ||
         !equal(rest, before) ||
         !integer(revision) ||
-        !["placed", "accepted", "ready", "completed"].includes(stage) ||
+        !["placed", "accepted", "ready", "completed", "cancelled"].includes(stage) ||
         typeof readyForPickup !== "boolean" ||
         !Array.isArray(packed) ||
         packed.some((id) => !order.lines.some((l) => (l.lineId ?? l.variantId) === id)) ||

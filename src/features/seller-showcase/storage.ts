@@ -2,7 +2,7 @@ import { type ExampleData, seed } from "./seed";
 import { validateData } from "./validate-data";
 
 export const exampleKey = "korzina:showcase:seller:example";
-const format = 1;
+const format = 2;
 export type Example = ExampleData & { format: number; generation: string; startedAt: number };
 export const refreshed = "Учебный пример обновлён. Можно попробовать заново";
 export const restarted = "Учебный пример начат заново";
@@ -13,11 +13,11 @@ function fresh(): Example {
   const now = Date.now();
   return { ...seed(now), format, generation: crypto.randomUUID(), startedAt: now };
 }
-function valid(value: unknown): value is Example {
+function valid(value: unknown, expectedFormat = format): value is Example {
   if (!value || typeof value !== "object") return false;
   const v = value as Example;
   return (
-    v.format === format &&
+    v.format === expectedFormat &&
     typeof v.generation === "string" &&
     /^[a-f0-9-]{36}$/u.test(v.generation) &&
     Number.isFinite(v.startedAt) &&
@@ -48,6 +48,28 @@ export class ExampleStore {
     }
     if (value && typeof value === "object" && "format" in value && Number(value.format) > format)
       throw new ExampleError(upgradeError);
+    if (valid(value, 1)) {
+      const next = seed(value.startedAt);
+      const upgraded: Example = {
+        ...value,
+        format,
+        generation: crypto.randomUUID(),
+        orders: [
+          ...value.orders.map((order, i) => ({
+            ...order,
+            time: {
+              ...order.time,
+              date: order.time?.date ?? next.orders[i].time?.date ?? "",
+              slotId: next.orders[i].time?.slotId,
+            },
+          })),
+          ...next.orders.slice(value.orders.length),
+        ],
+      };
+      this.write(upgraded);
+      value = upgraded;
+      this.notice = "Учебный пример дополнен. Ваши изменения сохранены";
+    }
     let replaced = false;
     if (!valid(value)) {
       replaced = true;
