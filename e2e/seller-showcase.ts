@@ -156,4 +156,76 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await context.close();
   }
   await verifyShowcaseBoundaries(browser, baseURL);
+  await verifyShowcaseReturn(browser, baseURL);
+}
+
+export async function verifyShowcaseReturn(browser: Browser, baseURL: string) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const page = await context.newPage();
+  const second = await context.newPage();
+  const product = `${baseURL}/showcase/seller/products/milk`;
+  const price = (tab: Page) => tab.getByRole("textbox", { name: "Цена", exact: true });
+  const stock = (tab: Page) => tab.getByRole("textbox", { name: "Остаток", exact: true });
+  try {
+    await page.goto(product);
+    await price(page).fill("135,00");
+    await stock(page).fill("7");
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page).toHaveURL(/\/products$/u);
+    await page.goto(product);
+    await expect(price(page)).toHaveValue("135,00");
+    await second.goto(product);
+    await price(second).fill("136,00");
+    await stock(second).fill("8");
+    await second.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(second).toHaveURL(/\/products$/u);
+    await page.bringToFront();
+    await expect(price(page)).toHaveValue("136,00");
+    await expect(stock(page)).toHaveValue("8");
+    // A remote save must not erase an unfinished local draft.
+    await price(page).fill("137,00");
+    await second.goto(product);
+    await price(second).fill("138,00");
+    await second.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(second).toHaveURL(/\/products$/u);
+    await page.bringToFront();
+    await expect(price(page)).toHaveValue("137,00");
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page).toHaveURL(/\/products$/u);
+    const saved = await snapshot(page);
+    await page.goto(`${baseURL}/showcase/seller/cashback`);
+    await expect(page.getByText("Недоступно в демонстрации", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "На главную", exact: true }).click();
+    await expect(page).toHaveURL(`${baseURL}/showcase/seller`);
+    await expect(page.getByRole("heading", { name: "Главная", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Вернуть деньги:/u }).click();
+    await expect(page.getByRole("button", { name: "На главную", exact: true })).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Кабинет продавца" })
+      .getByRole("button", { name: /Заказы/u })
+      .click();
+    await expect(page).toHaveURL(/\/showcase\/seller\/orders$/u);
+    await expect(page.getByRole("button", { name: "Открыть заказ №101", exact: true })).toBeVisible();
+    assert.deepEqual(await snapshot(page), saved, "Navigation preserves the trial");
+    await expect(page.getByRole("button", { name: "Открыть заказ №102", exact: true }).locator("..")).toContainText(
+      "доставка",
+    );
+    await page.getByRole("button", { name: "Фильтры", exact: true }).click();
+    await page.getByRole("radio", { name: "Доставка", exact: true }).check();
+    await page.getByRole("button", { name: "Применить", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Открыть заказ №101", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Открыть заказ №103", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Ждёт курьера", exact: true })).toBeVisible();
+    await expect(page.getByText("Учебная улица, 10, кв. 5", { exact: true })).toBeVisible();
+    await page.goto(`${baseURL}/showcase/seller/orders/102`);
+    await page.getByRole("button", { name: "Отметить всё собранным", exact: true }).click();
+    await page.getByRole("button", { name: "Сборка завершена", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Ждёт курьера", exact: true })).toBeVisible();
+    await audit(page);
+    console.log(
+      "SELLER-SHOWCASE return: clean form refresh, dirty draft preserved, unavailable → home/orders, trial preserved, delivery filter/address/stage",
+    );
+  } finally {
+    await context.close();
+  }
 }

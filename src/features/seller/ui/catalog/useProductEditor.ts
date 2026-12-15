@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerProduct, SellerProductInput, SellerStockInput } from "../../../../shared/contracts/seller-catalog";
 import { HttpError } from "../../../../shared/http-error";
+import { sellerShowcase } from "../../../../shared/showcase";
 import { type ProductSave, useCatalogCommand, useCatalogGroups } from "../../catalog-api";
 import { useCatalogPhotos } from "./CatalogPhotos";
 import { useCatalogNav } from "./navigation";
@@ -17,11 +18,11 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
   const [text, setText] = useState(() =>
     initialProductText(initial, nav.params.get("category") ?? undefined, nav.params.get("brand") ?? undefined),
   );
-  const [initialText] = useState(text);
+  const [initialText, setInitialText] = useState(text);
   const [variants, setVariants] = useState(
     () => initial?.variants.map((row) => variantDraft(currency, row)) ?? [variantDraft(currency)],
   );
-  const [initialVariants] = useState(variants);
+  const [initialVariants, setInitialVariants] = useState(variants);
   const [editing, setEditing] = useState<{ index: number; value: VariantDraft; nameError?: string } | undefined>(() => {
     const index = variants.findIndex((variant) => variant.id === nav.params.get("variant"));
     return index >= 0 ? { index, value: variants[index] } : undefined;
@@ -44,6 +45,17 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
       !!pause ||
       JSON.stringify(initialText) !== JSON.stringify(text) ||
       JSON.stringify(initialVariants) !== JSON.stringify(variants));
+  // Only a clean showcase draft follows the snapshot refreshed by another tab.
+  // Keep unsaved fields, variant sheets and in-flight saves on their original baseline.
+  if (sellerShowcase && initial && initial !== baseline && !dirty && !busy && !editing && !modal) {
+    const nextText = initialProductText(initial);
+    const nextVariants = initial.variants.map((row) => variantDraft(currency, row));
+    setBaseline(initial);
+    setText(nextText);
+    setInitialText(nextText);
+    setVariants(nextVariants);
+    setInitialVariants(nextVariants);
+  }
   const path = baseline ? `/products/${encodeURIComponent(baseline.id)}` : "/products";
   function patchText(patch: Partial<typeof text>) {
     setText((current) => ({ ...current, ...patch }));

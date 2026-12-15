@@ -11,7 +11,7 @@ const photo = {
   width: 400,
   height: 400,
 };
-export function seed(now = Date.now(), version = 2) {
+export function seed(now = Date.now(), version = 3) {
   const products: SellerProduct[] = [
     ["milk", "Молоко", "1 л", "milk-17d18e5d1f46"],
     ["curd", "Творог", "250 г", "curd-712a7cd13044"],
@@ -143,6 +143,20 @@ export function seed(now = Date.now(), version = 2) {
       details: null,
     });
     orders.push(overdue, unpaid, refund, extra(108, "Ирина", "placed", 1, "10:00-12:00"));
+  }
+  if (version >= 3) {
+    for (const order of orders.filter((o) => [102, 103, 108].includes(o.number))) {
+      order.receiving = { mode: "delivery", address: "Учебная улица, 10", apartment: "5" };
+      order.fulfillment = {
+        mode: "delivery",
+        available: true,
+        inZone: true,
+        payee: "shop",
+        tariff: "free",
+        feeMinor: 0,
+      };
+      order.readyForPickup = false;
+    }
   }
   const offers: PromoOffer[] = ["active", "disabled"].map((status, index) => ({
     id: `offer-${index + 1}`,
