@@ -77,7 +77,7 @@ it("orders, catalogue, promotions share one persistent example without rewriting
   await call("orders/101/transition", { action: "setAllPacked", expectedRevision: 0, packed: true });
   await call("orders/101/transition", { action: "markReady", expectedRevision: 0 });
   expect((await call("orders/101")).stage).toBe("ready");
-  expect((await call("orders/workday")).stages.ready).toBe(2);
+  expect((await call("orders/workday")).stages.ready).toBe(3);
   const product = store.read().products[0];
   const input = {
     ...product,

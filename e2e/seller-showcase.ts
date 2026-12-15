@@ -54,6 +54,19 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await expect(page.getByText("Попробуйте кабинет — изменения видны только вам", { exact: true })).toBeVisible();
     assert.equal(new URL(page.url()).search, "");
     const initial = await snapshot(page);
+    for (const name of [/Просроченные:/u, /Решить по оплате:/u, /Вернуть деньги:/u, /Долги клиентов/u])
+      await expect(page.getByRole("button", { name })).toBeVisible();
+    await page.getByRole("button", { name: /Просроченные:/u }).click();
+    await expect(page.getByRole("button", { name: "Открыть заказ №105", exact: true })).toBeVisible();
+    await go("");
+    await page.getByRole("button", { name: /Решить по оплате:/u }).click();
+    await page.getByRole("button", { name: "Открыть заказ №106", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Записать оплату", exact: true })).toBeVisible();
+    await go("/orders/107");
+    await expect(page.getByRole("button", { name: "Вернул", exact: true })).toBeVisible();
+    await go("/orders");
+    await expect(page.getByRole("button", { name: "Открыть заказ №108", exact: true })).toContainText("к 12:00");
+    await go("");
     await page
       .getByRole("navigation", { name: "Кабинет продавца" })
       .getByRole("button", { name: /Заказы/u })

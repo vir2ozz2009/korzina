@@ -1,7 +1,7 @@
 import type { PromoOffer } from "../../shared/contracts/promo";
 import type { SellerProduct } from "../../shared/contracts/seller-catalog";
 import type { SellerOrder } from "../../shared/contracts/seller-order";
-import { shopDateTime } from "../../shared/datetime";
+import { calendarDate, shopDateTime } from "../../shared/datetime";
 
 export const zone = "Europe/Moscow";
 const photo = {
@@ -11,7 +11,7 @@ const photo = {
   width: 400,
   height: 400,
 };
-export function seed(now = Date.now()) {
+export function seed(now = Date.now(), version = 2) {
   const products: SellerProduct[] = [
     ["milk", "Молоко", "1 л", "milk-17d18e5d1f46"],
     ["curd", "Творог", "250 г", "curd-712a7cd13044"],
@@ -104,6 +104,41 @@ export function seed(now = Date.now()) {
     balance: { paidMinor: 24000, outstandingMinor: 0, debtMinor: 0, refundMinor: 0 },
     permissions: { assembly: true, payments: true, chat: false },
   }));
+  if (version >= 2) {
+    const today = shopDateTime(now, zone).date;
+    const times = ["18:00-20:00", "12:00-14:00", "16:00-18:00", "10:00-12:00"];
+    for (const [i, order] of orders.entries())
+      order.time = { date: calendarDate(today, i === 3 ? -2 : 0), slotId: times[i] };
+    const extra = (number: number, name: string, stage: SellerOrder["stage"], offset: number, slotId: string) => {
+      const order: SellerOrder = structuredClone(orders[0]);
+      order.number = number;
+      order.customerId = `example-person-${number}`;
+      order.customerName = name;
+      order.stage = stage;
+      order.time = { date: calendarDate(today, offset), slotId };
+      order.createdAt = now - (Math.abs(offset) + 1) * 86400000;
+      order.events[0].createdAt = order.createdAt;
+      order.packed = ["ready", "cancelled"].includes(stage) ? ["milk-line"] : [];
+      order.readyForPickup = stage === "ready";
+      return order;
+    };
+    const overdue = extra(105, "Дина", "accepted", -1, "10:00-12:00");
+    const unpaid = extra(106, "Егор", "ready", 0, "18:00-20:00");
+    unpaid.paymentStatus = "unpaid";
+    unpaid.balance = { paidMinor: 0, outstandingMinor: 24000, debtMinor: 24000, refundMinor: 0 };
+    const refund = extra(107, "Жанна", "cancelled", -1, "14:00-16:00");
+    refund.balance.refundMinor = 24000;
+    refund.refund = { id: "example-refund-107", amountMinor: 24000, needsAllocation: false };
+    refund.events.push({
+      id: 2,
+      actor: "Продавец",
+      event: "order.cancel",
+      createdAt: now - 60000,
+      reason: "Покупатель отменил заказ",
+      details: null,
+    });
+    orders.push(overdue, unpaid, refund, extra(108, "Ирина", "placed", 1, "10:00-12:00"));
+  }
   const offers: PromoOffer[] = ["active", "disabled"].map((status, index) => ({
     id: `offer-${index + 1}`,
     revision: 0,
