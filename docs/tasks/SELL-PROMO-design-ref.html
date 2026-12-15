@@ -28,7 +28,7 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 <div class="wrap">
 <h1 class="top">Акции продавца: образец экранов</h1>
 <p class="lead">Справочный макет к описанию <b>SELL-PROMO-design.md</b>. Язык — как у главной продавца и заказов: серый фон, белые карточки 24, жирные заголовки разделов, значки в квадратах, одна розовая кнопка на экран.</p>
-<p class="note">v2, 15.12.2026: переделаны карточка акции (6) и редактор (9), добавлены шторки 11–13. Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
+<p class="note">v3, 15.12.2026: карточка (6) и редактор (9) — «одно предложение»; шторки 11–13 открываются из фразы. Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
 
 <style>
 .hdr{display:flex;align-items:center;gap:10px;padding:14px 12px 10px;background:var(--bg)}
@@ -247,38 +247,25 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 .tline b{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--p) 0 18%,var(--bd) 18%)}
 </style>
 <figure>
-<figcaption>6 · Карточка акции: условия с якорями<span>Условия разбиты на «На что», «Кому», «Когда и сколько» — у каждой строки значок, подпись мелко, значение крупно. Лимит — шкалой, срок — шкалой времени. Нажатие строки открывает редактор на этом условии.</span></figcaption>
+<figcaption>6 · Карточка акции — та же фраза<span>Выгода крупно, под ней фраза «Покупатель увидит» и одной строкой «Условия для вас». Таблицы условий нет. Нажатие на шапку или «Изменить условия» — редактор.</span></figcaption>
 <div class="ph">
 <div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Скидка от суммы</h3><span class="ib"><i data-lucide="ellipsis"></i></span></div>
 <div class="scr" style="padding-bottom:132px">
 <div class="hero">
-<div class="shh"><div class="sq on"><i data-lucide="percent"></i></div><div class="tx"><div class="t">Скидка от суммы</div><div class="s">Автоматически</div></div><span class="pill pw">Запланирована</span></div>
-<div><div class="hv">−10%</div><div class="s" style="white-space:normal">На заказ от 500 ₽, скидка не больше 300 ₽</div></div>
+<div class="shh"><div class="sq on"><i data-lucide="percent"></i></div><div class="tx"><div class="t">Скидка от суммы</div><div class="s">Автоматически</div></div><span class="pill pw">С 20 декабря</span></div>
+<div class="hv">−10%</div>
+<div><div class="lab2" style="font-size:13px;color:var(--mut)">Покупатель увидит</div><div style="font-size:17px;font-weight:600;line-height:23px">Скидка 10% на заказ от 500 ₽, но не больше 300 ₽</div></div>
+<div><div class="lab2" style="font-size:13px;color:var(--mut)">Условия для вас</div><div class="s" style="white-space:normal;color:var(--body)">20–31 декабря · не больше 100 раз · один раз на покупателя</div>
+<div class="meter" style="margin-top:8px"><i style="width:0"></i></div><div class="s" style="margin-top:4px">Использовано 0 из 100</div></div>
 </div>
 <div class="card"><div class="row"><div class="sq"><i data-lucide="eye"></i></div><div class="tx"><div class="t">Как увидит покупатель</div><div class="s">Корзина с этой скидкой</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
 <div class="row"><div class="sq"><i data-lucide="send"></i></div><div class="tx"><div class="t">Сообщить в Telegram</div><div class="s">Рассказать об акции</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div></div>
-<div class="sh"><h4>Условия</h4></div>
-<div class="grp">На что</div>
-<div class="card">
-<div class="cr"><div class="sq"><i data-lucide="package"></i></div><div class="tx"><div class="lab2">Товары</div><div class="val2">Все товары</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="receipt"></i></div><div class="tx"><div class="lab2">Сумма заказа</div><div class="val2">От 500 ₽</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="shield-check"></i></div><div class="tx"><div class="lab2">Скидка не больше</div><div class="val2">300 ₽</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-</div>
-<div class="grp">Кому</div>
-<div class="card">
-<div class="cr"><div class="sq"><i data-lucide="users"></i></div><div class="tx"><div class="lab2">Покупатели</div><div class="val2">Все, любой заказ</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-</div>
-<div class="grp">Когда и сколько</div>
-<div class="card">
-<div class="cr"><div class="sq"><i data-lucide="calendar-days"></i></div><div class="tx"><div class="lab2">Срок</div><div class="val2">20–31 декабря</div><div class="tline">20 дек<b></b>31 дек</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="hash"></i></div><div class="tx"><div class="lab2">Применений всего</div><div class="val2">0 из 100</div><div class="meter"><i style="width:0"></i></div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="user-round"></i></div><div class="tx"><div class="lab2">Одному покупателю</div><div class="val2">Один раз</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-</div>
 <div class="card pad"><div class="ct"><b>Результаты</b></div><div class="s">Начнутся 20 декабря</div></div>
 </div>
 <div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="btn">Изменить условия</div><div class="btn sec" style="height:44px">Отменить запуск</div></div>
 </div>
 </figure>
+
 
 
 <style>
@@ -352,44 +339,38 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 .opt .s{white-space:normal}
 .mini{display:flex;flex-direction:column;gap:8px}
 </style>
+<style>
+.sent{font-size:22px;line-height:1.45;font-weight:700}
+.tk{color:var(--pst);background:var(--ps);border-radius:8px;padding:0 6px;white-space:nowrap}
+.add{display:flex;flex-wrap:wrap;gap:8px}
+.add span{border:1.5px dashed #C8C8CE;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--body)}
+.xr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}
+.xr:first-of-type{border-top:0}
+.xr .x{width:32px;height:32px;border-radius:50%;background:var(--sec);display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.xr .x svg{width:16px;height:16px}
+</style>
 <figure>
-<figcaption>9 · Редактор условий (тот же для «Создать» и «Изменить условия»)<span>Сверху «Процент / Сумма» — сразу понятно, что вводится. Способ применения — две карточки выбора, а не выпадающий список. Каждое условие — строка со значком и текущим значением; без «Другие условия». «Показывать в корзине» убран — см. правило ниже.</span></figcaption>
+<figcaption>9 · Редактор — «одно предложение»<span>Способ применения не спрашиваем: его задаёт вид. Значения во фразе нажимаются и открывают шторку. Всё, что покупатель не видит, — в «Условия для вас». Лишнее добавляется кнопками.</span></figcaption>
 <div class="ph">
 <div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Скидка от суммы</h3></div>
-<div class="scr" style="padding-bottom:150px">
+<div class="scr" style="padding-bottom:84px">
 <div class="steps"><i class="on"></i><i></i></div>
-<div class="card pad mini"><div class="ct"><b>Что получит покупатель</b></div>
-<div class="segs"><b class="on">Процент</b><b>Сумма ₽</b></div>
-<div class="val" style="font-size:40px;line-height:48px">10%</div>
-<div class="chips" style="justify-content:center"><span class="chip">5%</span><span class="chip on">10%</span><span class="chip">15%</span><span class="chip">20%</span><span class="chip">Своя</span></div>
-<div class="li"><span class="sq" style="width:32px;height:32px;border-radius:10px"><i data-lucide="shield-check" style="width:18px;height:18px"></i></span><span class="lab">Скидка не больше</span><span class="vv">300 ₽ ›</span></div>
+<div class="card pad"><div class="lab2" style="font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px">Покупатель увидит</div>
+<div class="sent">Скидка <span class="tk">10%</span> на заказ от <span class="tk">500 ₽</span>, но не больше <span class="tk">300 ₽</span></div>
+<div class="s" style="margin-top:8px">Нажмите на выделенное, чтобы изменить</div></div>
+<div class="card pad"><div class="ct"><b>Условия для вас</b></div>
+<div class="xr"><div class="sq" style="width:36px;height:36px;border-radius:11px"><i data-lucide="calendar-days" style="width:20px;height:20px"></i></div><div class="tx"><div class="t" style="font-size:15px">20–31 декабря</div></div><span class="x"><i data-lucide="x"></i></span></div>
+<div class="xr"><div class="sq" style="width:36px;height:36px;border-radius:11px"><i data-lucide="hash" style="width:20px;height:20px"></i></div><div class="tx"><div class="t" style="font-size:15px">Не больше 100 раз</div></div><span class="x"><i data-lucide="x"></i></span></div>
+<div class="xr"><div class="sq" style="width:36px;height:36px;border-radius:11px"><i data-lucide="user-round" style="width:20px;height:20px"></i></div><div class="tx"><div class="t" style="font-size:15px">Один раз на покупателя</div></div><span class="x"><i data-lucide="x"></i></span></div>
 </div>
-<div class="card pad mini"><div class="ct"><b>Как применяется</b></div>
-<div class="opt on"><span class="rd"></span><div class="tx"><div class="t">Автоматически</div><div class="s">Скидка сама появится в корзине, когда условия выполнены</div></div></div>
-<div class="opt"><span class="rd"></span><div class="tx"><div class="t">По промокоду</div><div class="s">Покупатель вводит код в корзине</div></div></div>
+<div class="card pad"><div class="ct"><b>Добавить условие</b></div>
+<div class="add"><span>+ Только некоторые товары</span><span>+ Только через Telegram</span></div></div>
+<div class="card"><div class="li" style="border:0"><span class="lab">Название для вас</span><span class="vv">Скидка от суммы ›</span></div></div>
 </div>
-<div class="grp">На что</div>
-<div class="card">
-<div class="cr"><div class="sq"><i data-lucide="package"></i></div><div class="tx"><div class="lab2">Товары</div><div class="val2">Все товары</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="receipt"></i></div><div class="tx"><div class="lab2">Сумма заказа</div><div class="val2">От 500 ₽</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-</div>
-<div class="grp">Кому</div>
-<div class="card"><div class="cr"><div class="sq"><i data-lucide="users"></i></div><div class="tx"><div class="lab2">Покупатели</div><div class="val2">Все, любой заказ</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div></div>
-<div class="grp">Когда и сколько</div>
-<div class="card">
-<div class="cr"><div class="sq"><i data-lucide="calendar-days"></i></div><div class="tx"><div class="lab2">Срок</div><div class="val2">20–31 декабря</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="hash"></i></div><div class="tx"><div class="lab2">Применений всего</div><div class="val2">100</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-<div class="cr"><div class="sq"><i data-lucide="user-round"></i></div><div class="tx"><div class="lab2">Одному покупателю</div><div class="val2">Один раз</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
-</div>
-<div class="card pad mini" style="opacity:.92"><div class="ct"><b>Если выбран промокод</b></div>
-<div class="fl" style="margin:0">Код</div><div class="inp">FIRST<span>Придумать</span></div>
-<div class="opt on"><span class="rd"></span><div class="tx"><div class="t">Код видят все</div><div class="s">Предложим его в корзине — покупателю не нужно знать код заранее</div></div></div>
-<div class="opt"><span class="rd"></span><div class="tx"><div class="t">Только по рассылке</div><div class="s">Код знают те, кому вы его отправили</div></div></div>
-</div>
-</div>
-<div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="say"><small>Покупатель увидит</small>Скидка 10% на заказ от 500 ₽, не больше 300 ₽ · 20–31 декабря</div><div class="btn">Проверить и сохранить</div></div>
+<div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="btn">Проверить и сохранить</div></div>
 </div>
 </figure>
+
 
 
 <style>
