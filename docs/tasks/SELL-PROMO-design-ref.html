@@ -28,7 +28,7 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 <div class="wrap">
 <h1 class="top">Акции продавца: образец экранов</h1>
 <p class="lead">Справочный макет к описанию <b>SELL-PROMO-design.md</b>. Язык — как у главной продавца и заказов: серый фон, белые карточки 24, жирные заголовки разделов, значки в квадратах, одна розовая кнопка на экран.</p>
-<p class="note">v3, 15.12.2026: карточка (6) и редактор (9) — «одно предложение»; шторки 11–13 открываются из фразы. Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
+<p class="note">v4, 15.12.2026: один экран для всех механик (14), «Где увидит покупатель» (15), рассылка (16). v3: карточка (6) и редактор (9) — «одно предложение». Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
 
 <style>
 .hdr{display:flex;align-items:center;gap:10px;padding:14px 12px 10px;background:var(--bg)}
@@ -458,6 +458,87 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 <div class="s" style="white-space:normal">Начнётся сама 20 декабря</div>
 <div class="btn">Готово</div>
 </div>
+</div>
+</figure>
+
+<style>
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:16px;padding:12px}
+.stat small{display:block;font-size:13px;color:var(--mut)}
+.stat b{font-size:20px;line-height:26px}
+.place{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.place:first-of-type{border-top:0}
+.place .sq{width:36px;height:36px;border-radius:11px}
+.place .sq svg{width:20px;height:20px}
+.lnk{font-size:13px;font-weight:600;color:var(--pst);white-space:nowrap}
+.tg{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--bd)}
+.tg .ph2{height:120px;background:linear-gradient(135deg,#FBE3D6,#F6C9B5);display:flex;align-items:center;justify-content:center;color:#B86A4B;font-size:13px;font-weight:600}
+.tg .bd2{padding:10px 12px;font-size:14px}
+.tg .bt{margin:0 12px 12px;border-radius:10px;background:#E8F1FB;color:#2A6DB5;text-align:center;padding:8px;font-weight:600;font-size:14px}
+.radio{display:flex;gap:8px}.radio span{flex:1;text-align:center;border:1.5px solid var(--bd);border-radius:999px;padding:8px;font-size:14px;font-weight:600}
+.radio span.on{border-color:var(--p);background:var(--ps);color:var(--pst)}
+</style>
+<figure>
+<figcaption>14 · Один экран для любой механики (бесплатная доставка)<span>Тот же шаблон, что у 2+1 и промокода: шапка с фразой, «Где увидит покупатель», «Рассказать», результаты плитками. Шторка — только чтобы поменять число.</span></figcaption>
+<div class="ph">
+<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Бесплатная доставка</h3><span class="ib"><i data-lucide="ellipsis"></i></span></div>
+<div class="scr" style="padding-bottom:132px">
+<div class="hero">
+<div class="shh"><div class="sq on"><i data-lucide="truck"></i></div><div class="tx"><div class="t">Бесплатная доставка</div><div class="s">Автоматически</div></div><span class="pill pk">Действует</span></div>
+<div class="hv">0 ₽ доставка</div>
+<div><div style="font-size:13px;color:var(--mut)">Покупатель увидит</div><div style="font-size:17px;font-weight:600;line-height:23px">Бесплатная доставка от 1 500 ₽</div></div>
+<div><div style="font-size:13px;color:var(--mut)">Условия для вас</div><div class="s" style="color:var(--body)">Без срока и ограничений</div></div>
+</div>
+<div class="card pad"><div class="ct"><b>Где увидит покупатель</b></div>
+<div class="place"><div class="sq"><i data-lucide="shopping-cart"></i></div><div class="tx"><div class="t" style="font-size:15px">Корзина</div><div class="s" style="white-space:normal">«Ещё 420 ₽ до бесплатной доставки», затем доставка 0 ₽</div></div><span class="lnk">Пример ›</span></div>
+</div>
+<div class="card"><div class="row"><div class="sq"><i data-lucide="send"></i></div><div class="tx"><div class="t">Рассказать покупателям</div><div class="s">Сообщение в Telegram</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div></div>
+<div class="sh"><h4>Результаты</h4><a>30 дней ›</a></div>
+<div class="card pad"><div class="stats"><div class="stat"><small>Заказы с акцией</small><b>37</b></div><div class="stat"><small>Сумма товаров</small><b>58 900 ₽</b></div></div></div>
+</div>
+<div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="btn">Изменить условия</div><div class="btn sec" style="height:44px">Выключить</div></div>
+</div>
+</figure>
+
+<figure>
+<figcaption>15 · «Где увидит покупатель» (2+1)<span>Список реальных мест витрины. Пример корзины — с фото. «На витрине» открывает настоящую карточку товара, пока акция действует.</span></figcaption>
+<div class="ph">
+<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>2+1</h3></div>
+<div class="scr">
+<div class="hero">
+<div class="shh"><div class="sq on"><i data-lucide="gift"></i></div><div class="tx"><div class="t">2+1</div><div class="s">До 31 декабря</div></div><span class="pill pk">Действует</span></div>
+<div class="hv">3 по цене 2</div>
+<div style="font-size:17px;font-weight:600;line-height:23px">3 по цене 2 на томаты на ветке</div>
+</div>
+<div class="card pad"><div class="ct"><b>Где увидит покупатель</b></div>
+<div class="place"><div class="sq"><i data-lucide="package"></i></div><div class="tx"><div class="t" style="font-size:15px">Карточка товара</div><div class="s" style="white-space:normal">Блок «3 по цене 2» и «Добавить ещё 2»</div></div><span class="lnk">На витрине ›</span></div>
+<div class="place"><div class="sq"><i data-lucide="shopping-cart"></i></div><div class="tx"><div class="t" style="font-size:15px">Корзина</div><div class="s" style="white-space:normal">Строка «3 по цене 2 · −200 ₽»</div></div><span class="lnk">Пример ›</span></div>
+</div>
+<div class="card pad"><div class="ct"><b>Пример корзины</b></div>
+<div class="prow" style="border:0"><div class="img" style="background:#FBE3D6"></div><div class="tx"><div class="t" style="font-size:15px">Томаты на ветке</div><div class="s">500 г · 3 шт</div></div><div class="pr" style="color:var(--fg)">600 ₽</div></div>
+<div class="tot d"><span>3 по цене 2</span><span>−200 ₽</span></div>
+<div class="tot f"><span>Итого</span><span>400 ₽</span></div></div>
+</div>
+</div>
+</figure>
+
+<figure>
+<figcaption>16 · «Рассказать покупателям» — существующая рассылка<span>Не новое поле текста, а экран рассылки магазина: предзаполненный текст из фразы, фото (добавляет продавец), кнопка на товар.</span></figcaption>
+<div class="ph">
+<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Рассылка</h3></div>
+<div class="scr" style="padding-bottom:84px">
+<div class="card pad mini">
+<div class="fl" style="margin:0">Фото</div>
+<div style="display:flex;gap:8px"><div style="width:72px;height:72px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--mut)"><i data-lucide="camera"></i></div><div class="s" style="white-space:normal;align-self:center">Добавьте фото — с ним сообщение заметнее</div></div>
+<div class="fl" style="margin:8px 0 0">Заголовок</div><div class="inp">3 по цене 2</div>
+<div class="fl" style="margin:8px 0 0">Текст</div><div class="inp" style="height:auto;border-radius:20px;padding:12px 16px;display:block">Томаты на ветке: 3 по цене 2. До 31 декабря.</div>
+<div class="fl" style="margin:8px 0 0">Кнопка в сообщении</div>
+<div class="radio"><span>Магазин</span><span class="on">Товар</span></div>
+<div class="prow" style="border:0;background:var(--bg);border-radius:16px;padding:8px"><div class="img" style="background:#FBE3D6;width:44px;height:44px"></div><div class="tx"><div class="t" style="font-size:15px">Томаты на ветке</div><div class="s">Откроется карточка товара</div></div></div>
+</div>
+<p class="note" style="margin:0 4px">Экран рассылки — существующий (BroadcastForm), Р7 меняет только предзаполнение: текст из фразы и кнопку на товар.</p>
+</div>
+<div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="btn">Отправить 1 240 покупателям</div></div>
 </div>
 </figure>
 
