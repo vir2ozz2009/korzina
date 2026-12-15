@@ -1,5 +1,7 @@
 import { Eye, Send } from "lucide-react";
+import { useRef } from "react";
 import { Screen } from "../../../../app/shell/Screen";
+import { HttpError } from "../../../../shared/http-error";
 import { formatMinor, fromBasisPoints } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
@@ -13,6 +15,7 @@ import { SellerCashbackEditor, SellerCashbackExample } from "../../../cashback";
 import { SellerEditor, SellerExample } from "../../../favorite-product";
 import { SellerHistory } from "../../../referrals";
 import { ActiveOrders, Forecast } from "../../../regular-orders";
+import { CabinetLogin } from "../CabinetLogin";
 import { mechanics } from "./mechanics";
 import { R7ProgramResults } from "./R7ProgramResults";
 import { R7ProgramSheet } from "./R7ProgramSheet";
@@ -20,6 +23,7 @@ import { MechanicMark } from "./R7Row";
 import { type ProgramProps, useR7Program } from "./useR7Program";
 export function R7ProgramData(props: ProgramProps) {
   const state = useR7Program(props);
+  const tried = useRef(false);
   const {
     pFriend,
     currency,
@@ -50,6 +54,7 @@ export function R7ProgramData(props: ProgramProps) {
     more,
     setMore,
   } = state;
+  const login = q.error instanceof HttpError && q.error.status === 401;
   if (full && data)
     return id === "cashback" ? (
       <SellerCashbackEditor store={store} account={account} program={{ ...pCash, draft: cashTerms }} back={backFull} />
@@ -84,10 +89,12 @@ export function R7ProgramData(props: ProgramProps) {
     <div className="r7-production [--tab-height:0]">
       <Screen
         template="form"
-        header={<Header title={mechanics[id].name} onBack={() => nav.leave("/seller/promotions")} />}
+        header={<Header title={login ? "Вход" : mechanics[id].name} onBack={() => nav.leave("/seller/promotions")} />}
       >
-        {!view || denied || q.isError ? (
-          <Card>
+        {login ? (
+          <CabinetLogin store={store} ready={() => void q.refetch()} automaticLoginAttempted={tried} />
+        ) : !view || denied || q.isError ? (
+          <Card role={denied ? "alert" : undefined}>
             <p>
               {denied
                 ? "Нет доступа к программе"

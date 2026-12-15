@@ -79,9 +79,10 @@ async function readRegistry(store: string, statuses: string[], signal: AbortSign
     prices: [...new Map(prices.map((p) => [p.variantId, p])).values()],
   };
 }
-export function usePromotionRegistry(store: string, account: string) {
+export function usePromotionRegistry(store: string, account: string, enabled = true) {
   return useQuery({
     queryKey: ["seller-promotions", store, account, "list", "r7-registry"],
+    enabled,
     retry: false,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",

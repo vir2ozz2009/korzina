@@ -33,7 +33,7 @@ export function PromoWorkspace({ store, account, permissions, zone, cashbackAllo
   const [error, setError] = useState("");
   const [published, setPublished] = useState<PromoOffer>();
   const base = ["seller-promotions", store, account] as const;
-  const registry = usePromotionRegistry(store, account);
+  const registry = usePromotionRegistry(store, account, !id);
   const detail = useQuery({
     queryKey: [...base, "offer", id],
     queryFn: () => promoRequest<PromoOffer & { currency?: string; timeZone?: string }>(store, `/${id}`),

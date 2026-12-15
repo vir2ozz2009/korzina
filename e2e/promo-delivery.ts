@@ -6,6 +6,7 @@ import type { CartLine } from "../src/shared/contracts/cart";
 import type { PromoOffer, PromoTerms } from "../src/shared/contracts/promo";
 import { checkDeliveryLayout } from "./delivery-layout";
 import { checkDeliveryOrders, stubDeliveryRegular } from "./delivery-orders";
+import { deliveryEditor, stubDeliveryPrograms } from "./promo-delivery-editor";
 
 const items: CartLine[] = [
   {
@@ -58,8 +59,10 @@ export async function checkDelivery(page: Page, store = "test2") {
     name: "Второй магазин",
     promotions: true,
     timeZone: "Europe/Moscow",
-    permissions: ["catalog"],
+    role: "owner",
+    permissions: ["products", "publish", "payments", "orders"],
   };
+  await stubDeliveryPrograms(page);
   const offers: PromoOffer[] = [];
   let lines = items.map((line) => ({ ...line }));
   let revision = 1;
@@ -167,33 +170,26 @@ export async function checkDelivery(page: Page, store = "test2") {
           : { ...offers.find((offer) => offer.id === id), currency: "RUB" },
     });
   });
-  const form = page.getByRole("dialog", { name: "Бесплатная доставка от суммы" });
-  const preview = async () => {
-    await form.getByRole("button", { name: "Посмотреть, как видит покупатель" }).click();
-    await expect(page.getByRole("heading", { name: "Корзина", exact: true })).toBeVisible();
-    await expect(page.locator("details")).not.toHaveAttribute("open", "");
-    await expect(page.getByText("Томаты", { exact: true })).toBeVisible();
-  };
-  await page.goto(`/seller/promotions?store=${store}`);
-  await page.getByRole("button", { name: "Создать акцию" }).click();
-  await page.getByRole("button", { name: /Все виды акций/ }).click();
-  await page.getByRole("button", { name: /Бесплатная доставка от суммы/ }).click();
-  await form.getByLabel("Минимальная сумма товаров").fill("600");
+  const { form, field, preview } = deliveryEditor(page);
+  await page.goto(`/seller/promotions?shop=${store}&store=${store}`);
+  await page.getByRole("tab", { name: "Все", exact: true }).click();
+  await page.locator('[data-mechanic="delivery"]').getByRole("button", { name: "Настроить", exact: true }).click();
+  await field("Сумма заказа", "600");
   await form.screenshot({ animations: "disabled", path: "test-results/a6/automatic-form-390.png" });
   await preview();
   await expect(page.getByText("Доставка бесплатно от суммы заказа", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Закрыть корзину" }).click();
   await page.getByRole("button", { name: "Опубликовать", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Акция", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Назад", exact: true }).click();
-  await page.getByRole("button", { name: "Создать акцию" }).click();
-  await page.getByRole("button", { name: /Все виды акций/ }).click();
-  await page.getByRole("button", { name: /^Промокод / }).click();
-  await form.getByLabel("Название", { exact: true }).fill("Доставка по коду");
-  await form.getByLabel("Код", { exact: true }).fill("SHIP");
-  await form.getByLabel("Выгода", { exact: true }).selectOption("delivery");
-  await form.getByLabel("Минимальная сумма товаров").fill("500");
-  await form.getByLabel("Сколько раз одному покупателю").fill("");
+  await expect(page.getByRole("tab", { name: "Включено · 1", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Все", exact: true }).click();
+  await page.locator('[data-mechanic="code"]').getByRole("button", { name: "Промокод", exact: true }).click();
+  await field("Название для вас", "Доставка по коду", "Название", /Название для вас/);
+  await field("Код", "SHIP");
+  await form.getByRole("button", { name: "Изменить: Выгода", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Доставка", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Готово", exact: true }).click();
+  await field("Сумма заказа", "500", "Сумма заказа", "+ От суммы");
+  await form.getByRole("button", { name: "Убрать: Одному покупателю", exact: true }).click();
   await preview();
   await expect(page.getByRole("button", { name: "SHIP", exact: true })).toBeEnabled();
   await expect(page.getByText("Доставка бесплатно по промокоду", { exact: true })).toBeVisible();
