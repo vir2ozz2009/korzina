@@ -26,11 +26,13 @@ export function SellerCashbackEditor({
   account,
   program: initial,
   permissions,
+  back,
 }: {
   store: string;
   account: string;
   program: CashbackProgram;
   permissions?: Permission[];
+  back?: () => void;
 }) {
   const {
     nav,
@@ -106,8 +108,8 @@ export function SellerCashbackEditor({
   return (
     <Screen
       template="form"
-      after={<SellerTabs store={store} permissions={permissions} />}
-      header={<Header title="Кэшбэк" onBack={() => nav.leave("/seller/promotions")} />}
+      after={!back && <SellerTabs store={store} permissions={permissions} />}
+      header={<Header title="Кэшбэк" onBack={back ?? (() => nav.leave("/seller/promotions"))} />}
       footer={
         <Button
           ref={publishButton}

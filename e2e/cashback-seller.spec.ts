@@ -126,8 +126,7 @@ async function fixture(page: Page) {
 
 test("13.2 seller: promotion entry, draft, independent example, direct publication and pause", async ({ page }) => {
   const state = await fixture(page);
-  await page.goto("/seller/promotions?store=test2");
-  await page.getByRole("button", { name: /Настроить кэшбэк/u }).click();
+  await page.goto("/seller/cashback?store=test2&settings=1");
   await expect(page.getByText("Не действует · ещё не опубликован")).toBeVisible();
   await page.getByLabel("Начислять, %").fill("5");
   await page.getByLabel("Можно списать до, %").fill("20");
@@ -190,7 +189,7 @@ test("13.2 seller: promotion entry, draft, independent example, direct publicati
 
 test("13.2 seller: unknown publication result survives reload and replays the identical key", async ({ page }) => {
   const state = await fixture(page);
-  await page.goto("/seller/cashback?store=test2");
+  await page.goto("/seller/cashback?store=test2&settings=1");
   await page.getByLabel("Начислять, %").fill("5");
   await page.getByLabel("Можно списать до, %").fill("20");
   await page.getByRole("button", { name: "Опубликовать", exact: true }).click();

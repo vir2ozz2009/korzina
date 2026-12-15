@@ -23,7 +23,7 @@ export function ExampleLines({
         const paid = a?.allocations?.find((v) => v.variantId === l.variantId)?.units;
         return (
           <div key={l.variantId} className="favorite-product-row">
-            <Photo image={l.image ?? null} name={l.name} />
+            <Photo image={l.image ?? null} name={l.name} size={64} />
             <div>
               <h3>{l.name}</h3>
               <p className="favorite-muted">

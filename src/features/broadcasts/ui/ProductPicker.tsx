@@ -59,10 +59,10 @@ export function ProductPicker({
           <button
             type="button"
             key={p.id}
-            className="b144-product-row flex min-h-16 w-full items-center gap-3 rounded-md bg-input p-2 text-left [&>img]:size-12 [&>img]:shrink-0 [&>img]:rounded-sm [&>img]:bg-card [&>img]:object-contain [&>span]:grid [&>span]:min-w-0 [&>span]:flex-1 [&>span]:gap-1 [&_strong]:text-body [&_small]:text-body [&_small]:text-muted-foreground [&>svg]:shrink-0"
+            className="b144-product-row flex min-h-16 w-full items-center gap-3 rounded-md bg-input p-2 text-left [&>img]:size-12 [&>img]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:flex-1 [&>span]:gap-1 [&_strong]:text-body [&_small]:text-body [&_small]:text-muted-foreground [&>svg]:shrink-0"
             onClick={() => choose(p)}
           >
-            <ProductImage image={p.image} alt="" className="size-12 shrink-0" />
+            <ProductImage image={p.image} alt="" className="size-12 shrink-0 rounded-md bg-transparent" />
             <span>
               <strong>{p.name}</strong>
               <small>{p.detail}</small>

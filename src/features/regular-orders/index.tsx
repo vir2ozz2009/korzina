@@ -1,6 +1,6 @@
 import { type ComponentProps, lazy, Suspense } from "react";
 
-export { useRegular } from "./api";
+export { useRegular, useRegularSeller, useSaveRegular } from "./api";
 
 const Cart = lazy(() => import("./ui/Buyer").then((m) => ({ default: m.RegularCart })));
 export function RegularCart(props: ComponentProps<typeof Cart>) {
@@ -11,11 +11,5 @@ export function RegularCart(props: ComponentProps<typeof Cart>) {
   );
 }
 
-const Seller = lazy(() => import("./ui/SellerScreen").then((m) => ({ default: m.RegularSellerEntry })));
-export function RegularSellerEntry(props: ComponentProps<typeof Seller>) {
-  return (
-    <Suspense fallback={null}>
-      <Seller {...props} />
-    </Suspense>
-  );
-}
+export const ActiveOrders = lazy(() => import("./ui/SellerReads").then((m) => ({ default: m.ActiveOrders })));
+export const Forecast = lazy(() => import("./ui/SellerReads").then((m) => ({ default: m.Forecast })));

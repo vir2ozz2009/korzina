@@ -10,11 +10,11 @@ export function recalled<I>(scope: string): Attempt<I> | undefined {
 }
 export function observeFavoriteScope(role: "seller" | "buyer", scope: string) {
   try {
-    const k = "korzina:favorite-scope:" + role;
+    const k = `korzina:favorite-scope:${role}`;
     const old = sessionStorage.getItem(k);
     sessionStorage.setItem(k, scope);
     if (old && old !== scope) {
-      clearFavoriteAttempt(role + ":");
+      clearFavoriteAttempt(`${role}:`);
       return true;
     }
   } catch {}

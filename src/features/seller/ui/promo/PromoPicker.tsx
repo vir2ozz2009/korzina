@@ -37,7 +37,9 @@ export function PromoPicker({
       onOpenChange={(open) => {
         if (!open) setStep();
       }}
-      onBack={step && step !== "goals" ? () => setStep("goals") : undefined}
+      onBack={
+        step === "price" ? () => setStep(undefined) : step && step !== "goals" ? () => setStep("goals") : undefined
+      }
     >
       {step === "goals" && (
         <>

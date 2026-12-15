@@ -34,7 +34,7 @@ export function BroadcastScreen() {
   if (current.role !== "owner" && !current.permissions.includes("publish")) {
     clearBroadcastSession();
     return (
-      <Screen template="form" header={<Header title="Рассылка" onBack={() => nav.open("/seller/promotions")} />}>
+      <Screen template="form" header={<Header title="Рассылка" onBack={() => nav.leave("/seller/promotions")} />}>
         <Card>Недостаточно прав</Card>
       </Screen>
     );
@@ -73,10 +73,10 @@ function BroadcastWorkspace({ store, identity, zone }: { store: string; identity
   );
   return (
     <div
-      className="b144-app w-full max-w-(--content-max) mx-auto min-h-dvh b144-canvas w-full min-h-dvh bg-background"
+      className="r7-production r7-broadcast r7-broadcast-space b144-app w-full max-w-(--content-max) mx-auto min-h-dvh b144-canvas w-full min-h-dvh bg-background"
       data-screen="broadcast"
     >
-      <Screen template="form" header={<Header title="Рассылка" onBack={() => nav.open("/seller/promotions")} />}>
+      <Screen template="form" header={<Header title="Рассылка" onBack={() => nav.leave("/seller/promotions")} />}>
         {denied ? (
           <Card>Недостаточно прав</Card>
         ) : (

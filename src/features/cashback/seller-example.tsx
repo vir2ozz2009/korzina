@@ -7,6 +7,7 @@ import { Card } from "../../ui/Card";
 import { Header } from "../../ui/Header";
 import { Input } from "../../ui/Input";
 import { ListItem } from "../../ui/ListItem";
+import { ProductImage } from "../../ui/ProductImage";
 import { Sheet } from "../../ui/Sheet";
 import { useSellerExample } from "./seller-api";
 import { CashbackAmountSheet } from "./ui/CashbackAmountSheet";
@@ -82,16 +83,19 @@ export function SellerCashbackExample({ store, terms, publish, label, busy, back
                 <p>Нет доступных товаров. Добавьте товары в магазине или выберите состав примера.</p>
               )}
               {data.cart.lines.map((line) => (
-                <div key={line.variantId}>
-                  <div className="flex items-start justify-between gap-3 text-body">
-                    <span>
-                      {line.name} · {line.quantity} {line.unit}
-                    </span>
-                    <span className="shrink-0">{money(line.totalMinor ?? 0)}</span>
+                <div key={line.variantId} className="flex items-center gap-3">
+                  <ProductImage image={line.image ?? null} alt={line.name} className="size-16 shrink-0 rounded-md" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3 text-body">
+                      <span>
+                        {line.name} · {line.quantity} {line.unit}
+                      </span>
+                      <span className="shrink-0">{money(line.totalMinor ?? 0)}</span>
+                    </div>
+                    {line.oldPriceMinor && (
+                      <p className="text-small text-muted-foreground">По акции · было {money(line.oldPriceMinor)}</p>
+                    )}
                   </div>
-                  {line.oldPriceMinor && (
-                    <p className="text-small text-muted-foreground">По акции · было {money(line.oldPriceMinor)}</p>
-                  )}
                 </div>
               ))}
             </Card>

@@ -21,7 +21,9 @@ export async function checkPromoReportRevocation(page: Page) {
   await page.route(/\/api\/seller\/promotions(?:\?|$)/, (route) =>
     route.fulfill({ json: { offers: [offer], prices: [], currency: "VND", nextOffset: null } }),
   );
-  await page.route(/\/api\/seller\/promotions\/fixture(?:\?|$)/, (route) => route.fulfill({ json: offer }));
+  await page.route(/\/api\/seller\/promotions\/fixture(?:\?|$)/, (route) =>
+    route.fulfill({ json: { ...offer, currency: "VND", timeZone: "UTC" } }),
+  );
   await page.route(/\/api\/seller\/promotions\/catalog(?:\?|$)/, (route) =>
     route.fulfill({ json: { variants: [], categories: [] } }),
   );

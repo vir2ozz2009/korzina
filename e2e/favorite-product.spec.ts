@@ -4,7 +4,11 @@ import { expect, type Page, test } from "./test";
 test("13.3 продавец сохраняет черновик и публикует из примера", async ({ page }) => {
   const f = await setup(page);
   await page.goto("/seller/promotions?store=test2");
-  await page.getByRole("button", { name: /Настроить программу/u }).click();
+  await page.getByRole("tab", { name: "Все", exact: true }).click();
+  await page.locator('[data-mechanic="favorite"]').getByRole("button", { name: "Любимый товар", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Любимый товар", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Настроить", exact: true }).click();
+  await page.getByRole("button", { name: "Все настройки", exact: true }).click();
   await page.getByLabel("Скидка, %").fill("25");
   await page.getByLabel("Выбранные товары").check();
   await page.getByRole("button", { name: /Выбрать товары · 0/u }).click();
@@ -13,7 +17,7 @@ test("13.3 продавец сохраняет черновик и публик�
   await page.getByRole("button", { name: "Готово · 1" }).click();
   await page.getByRole("button", { name: "Сохранить черновик" }).click();
   await expect(page.getByText(/Черновик сохранён/u)).toBeVisible();
-  await page.reload();
+  await page.goto("/seller/favorite-product?shop=test2&store=test2&settings=1");
   await expect(page.getByLabel("Скидка, %")).toHaveValue("25");
   await page.getByRole("button", { name: "Проверить на примере" }).click();
   await expect(page.getByRole("heading", { name: "Ваш заказ" })).toBeVisible();

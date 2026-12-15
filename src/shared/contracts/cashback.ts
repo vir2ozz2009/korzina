@@ -14,6 +14,16 @@ export const cashbackProgram = z.object({
   published: cashbackTerms.nullable(),
 });
 export type CashbackProgram = z.infer<typeof cashbackProgram>;
+export type CashbackStatistics = {
+  currency: string;
+  balanceMinor: number;
+  creditedMinor: number;
+  spentMinor: number;
+  customers: number;
+  start: number;
+  end: number;
+  asOf: number;
+};
 const cashbackUnit = z.object({
   id: z.string(),
   variantId: z.string(),

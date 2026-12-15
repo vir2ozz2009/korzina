@@ -53,7 +53,7 @@ test("черновик не стирает ввод, сделанный посл
     }
     return route.fallback();
   });
-  await page.goto("/seller/favorite-product?store=test2");
+  await page.goto("/seller/favorite-product?shop=test2&store=test2&settings=1");
   const rate = page.getByLabel("Скидка, %");
   await rate.fill("21");
   await page.getByRole("button", { name: "Сохранить черновик" }).click();
@@ -126,7 +126,7 @@ test("выход из кабинета и обычный визит в друг�
 });
 test("B1-CB-01: пример сохраняет любимый товар и личное предложение в обоих режимах кэшбэка", async ({ page }) => {
   const f = await setup(page);
-  await page.goto("/seller/favorite-product?store=test2");
+  await page.goto("/seller/favorite-product?shop=test2&store=test2&settings=1");
   await page.getByRole("button", { name: "Проверить на примере" }).click();
   await page.getByRole("button", { name: /Доступные предложения/u }).click();
   await page.getByLabel("Моё личное предложение").check();
@@ -185,7 +185,7 @@ test("обе сводки различают замену одного това�
       },
     });
   });
-  await page.goto("/seller/favorite-product?store=test2");
+  await page.goto("/seller/favorite-product?shop=test2&store=test2&settings=1");
   await page.getByRole("button", { name: "Опубликовать новые условия" }).click();
   const check = async () => {
     await expect(page.getByText("Кефир → Гранола", { exact: true })).toBeVisible();
