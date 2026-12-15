@@ -18,7 +18,8 @@ export function installBrowserGuards() {
         return;
       }
       if (href.startsWith("/") && !href.startsWith("//") && !a.hasAttribute("download")) {
-        a.href = showcaseUrl(new URL(href, location.origin), true).href;
+        const target = showcaseUrl(new URL(href, location.origin), true);
+        a.setAttribute("href", target.pathname + target.search);
         return;
       }
       event.preventDefault();

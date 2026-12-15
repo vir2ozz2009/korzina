@@ -75,6 +75,7 @@ it("SELLER-SHOWCASE gates host/environment before shop/session access and emits 
     "shop.korzina.app",
     "preview.workers.dev",
     "demo.korzina.app.evil.example",
+    "demo.korzina.app:8443",
   ])
     expect((await serveHtml(request(host), bindings("demo"))).status).toBe(404);
   for (const environment of ["production", "preview"])

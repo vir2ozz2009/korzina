@@ -14,6 +14,16 @@ beforeEach(() => {
   store.generation = undefined;
   effects.length = 0;
   vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal(
+    "CustomEvent",
+    class extends Event {
+      detail: unknown;
+      constructor(type: string, options: { detail: unknown }) {
+        super(type);
+        this.detail = options.detail;
+      }
+    },
+  );
   vi.stubGlobal("location", { origin: "https://demo.korzina.app" });
   vi.stubGlobal("navigator", {
     locks: { request: (_name: string, operation: () => unknown) => Promise.resolve().then(operation) },
@@ -28,7 +38,11 @@ it("K12 negative control fails each omitted read/write/background adapter while 
       await dispatch(
         store,
         "/api/seller/orders/101/transition",
-        { method: "POST", body: JSON.stringify({ action: "accept", expectedRevision: 0 }) },
+        {
+          method: "POST",
+          headers: { "X-Showcase-Generation": store.read().generation },
+          body: JSON.stringify({ action: "accept", expectedRevision: 0 }),
+        },
         read,
         () => undefined,
       )
@@ -45,7 +59,9 @@ it("orders, catalogue, promotions share one persistent example without rewriting
     const response = await dispatch(
       store,
       `/api/seller/${path}`,
-      body === undefined ? undefined : { method: "POST", body: JSON.stringify(body) },
+      body === undefined
+        ? undefined
+        : { method: "POST", headers: { "X-Showcase-Generation": store.read().generation }, body: JSON.stringify(body) },
     );
     expect(response.ok).toBe(true);
     return response.json() as Promise<{
@@ -102,4 +118,19 @@ it("known excluded effects refuse; unknown read/write/URL stays a defect even af
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("a stale form cannot write even after its tab has read the new generation", async () => {
+  const old = store.read().generation;
+  const next = await store.reset();
+  store.read();
+  const response = await dispatch(store, "/api/seller/orders/101/transition", {
+    method: "POST",
+    headers: { "X-Showcase-Generation": old },
+    body: JSON.stringify({ action: "accept", expectedRevision: 0 }),
+  });
+  expect(response.ok).toBe(false);
+  expect(store.read().generation).toBe(next.generation);
+  expect(store.read().orders[0].stage).toBe("placed");
+  assertNoMissing();
 });

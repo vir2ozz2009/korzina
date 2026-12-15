@@ -6,7 +6,8 @@ import { installPreloadRecovery } from "./preload-recovery";
 import "../styles/main.css";
 
 async function start() {
-  if (sellerShowcase) await (await import("../features/seller-showcase/runtime")).installShowcase();
+  if (import.meta.env.DEV_SCREENS && sellerShowcase)
+    await (await import("../features/seller-showcase/runtime")).installShowcase();
   installPreloadRecovery();
 
   const root = document.getElementById("root");

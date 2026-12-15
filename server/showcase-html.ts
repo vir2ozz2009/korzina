@@ -1,7 +1,7 @@
 export async function showcaseHtml(request: Request, env: Env) {
   const url = new URL(request.url);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (env.APP_ENV === "production" || (!local && (env.APP_ENV !== "demo" || url.hostname !== "demo.korzina.app")))
+  if (env.APP_ENV === "production" || (!local && (env.APP_ENV !== "demo" || url.origin !== "https://demo.korzina.app")))
     return new Response("Не найдено", { status: 404 });
   const response = await env.ASSETS.fetch(new Request(new URL("/", url), { method: "GET" }));
   const page = new HTMLRewriter()

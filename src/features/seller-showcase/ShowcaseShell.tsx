@@ -8,6 +8,7 @@ import { ToastProvider } from "../../app/shell/ToastProvider";
 import { useViewport } from "../../app/shell/useViewport";
 import type { Permission } from "../../shared/contracts/auth";
 import { showcaseUnavailable } from "../../shared/showcase";
+import { ShowcaseBannerContext } from "../../shared/showcase-banner";
 import { FeatureProvider } from "../../shared/useFeature";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
@@ -22,7 +23,7 @@ function supported(path: string) {
     )
   );
 }
-export default function ShowcaseShell() {
+export default function ShowcaseShell({ failure }: { failure?: () => void }) {
   useViewport();
   const router = useRouter();
   const location = useRouterState({ select: (state) => state.location });
@@ -33,6 +34,7 @@ export default function ShowcaseShell() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
   const banner = useRef<HTMLDivElement>(null);
   const home = useCallback(() => router.navigate({ to: "/seller", replace: true, ignoreBlocker: true }), [router]);
   const load = useCallback(async () => {
@@ -40,17 +42,15 @@ export default function ShowcaseShell() {
       const before = currentGeneration.current;
       const value = await store.open();
       currentGeneration.current = value.generation;
-      setGeneration(value.generation);
       setNotice(store.notice);
       setError("");
-      if ((before && before !== value.generation) || store.notice === refreshed) {
-        void router.options.context?.qc.cancelQueries({ predicate: (q) => q.queryKey.includes(shop.slug) }).then(() => {
-          router.options.context?.qc.removeQueries({
-            predicate: (q) => q.queryKey.includes(shop.slug),
-          });
-          void home();
-        });
+      if ((before && before !== value.generation) || (!before && store.notice === refreshed)) {
+        await router.options.context?.qc.cancelQueries({ predicate: (q) => q.queryKey.includes(shop.slug) });
+        router.options.context?.qc.removeQueries({ predicate: (q) => q.queryKey.includes(shop.slug) });
+        setUnavailablePath("");
+        await home();
       } else void router.options.context?.qc.invalidateQueries({ predicate: (q) => q.queryKey.includes(shop.slug) });
+      setGeneration(value.generation);
     } catch (failure) {
       setError((failure as Error).message);
     }
@@ -65,7 +65,8 @@ export default function ShowcaseShell() {
     const storage = (event: StorageEvent) => {
       if (event.key === "korzina:showcase:seller:example") load();
     };
-    const unavailableEntity = () => setUnavailablePath(window.location.pathname.replace(/^\/showcase/u, ""));
+    const unavailableEntity = (event: Event) =>
+      setUnavailablePath((event as CustomEvent<string>).detail.replace(/^\/showcase/u, ""));
     window.addEventListener("showcase:unavailable", unavailableEntity);
     window.addEventListener("focus", load);
     window.addEventListener("storage", storage);
@@ -102,78 +103,90 @@ export default function ShowcaseShell() {
       setGeneration(next.generation);
       setUnavailablePath("");
       setNotice("");
+      setResetFailed(false);
       setError("");
       await home();
     } catch (failure) {
+      setResetFailed(true);
       setNotice((failure as Error).message);
     } finally {
       setBusy(false);
     }
   }
   const unavailable = !supported(location.pathname) || unavailablePath === location.pathname;
-  return (
-    <FeatureProvider
-      shop={{ id: shop.id, features: { cashback: false, favoriteProduct: false, maps: false, promotions: true } }}
+  const bannerContent = (
+    <section
+      className="shrink-0 border-b border-border bg-card px-3 pt-(--safe-top)"
+      aria-label="Демонстрация кабинета"
     >
-      <ToastProvider>
-        <ShopNavigation>
-          <div
-            className="mx-auto min-h-(--app-height) max-w-(--content-max) pb-[calc(var(--seller-tab-height)+var(--safe-bottom))] [--tab-height:var(--seller-tab-height)]"
-            data-seller="true"
-          >
-            <section
-              ref={banner}
-              className="sticky top-0 z-40 border-b border-border bg-card px-3 pt-(--safe-top)"
-              aria-label="Демонстрация кабинета"
+      <div className="flex flex-wrap items-center gap-x-3">
+        <span className="text-small font-semibold">Демонстрация</span>
+        <a
+          className="inline-flex min-h-11 items-center text-small text-primary-text"
+          href="https://t.me/vir2ozz"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Подключить свой магазин
+        </a>
+        <Button variant="ghost" className="ml-auto" disabled={busy} onClick={() => void reset()}>
+          Начать заново
+        </Button>
+      </div>
+      {(notice || error) && (
+        <p className="pb-2 text-small text-muted-foreground" role="status">
+          {error || notice}
+        </p>
+      )}
+      {notice && notice !== restarted && notice !== showcaseUnavailable && !notice.startsWith("Попробуйте") && (
+        <Button variant="ghost" onClick={resetFailed ? () => void reset() : load}>
+          Повторить
+        </Button>
+      )}
+    </section>
+  );
+  return (
+    <ShowcaseBannerContext value={{ banner: bannerContent, generation }}>
+      <FeatureProvider
+        shop={{ id: shop.id, features: { cashback: false, favoriteProduct: false, maps: false, promotions: true } }}
+      >
+        <ToastProvider>
+          <ShopNavigation>
+            <div
+              className="mx-auto min-h-(--app-height) max-w-(--content-max) pl-(--safe-left) pr-(--safe-right) pb-[calc(var(--seller-tab-height)+var(--safe-bottom))] [--tab-height:var(--seller-tab-height)]"
+              data-seller="true"
             >
-              <div className="flex flex-wrap items-center gap-x-3">
-                <span className="text-small font-semibold">Демонстрация</span>
-                <a
-                  className="inline-flex min-h-11 items-center text-small text-primary-text"
-                  href="https://t.me/vir2ozz"
-                  target="_blank"
-                  rel="noopener noreferrer"
+              <div ref={banner} className="sticky top-0 z-40">
+                {bannerContent}
+              </div>
+              {failure ? (
+                <Screen header={<Header title="Демонстрация" />}>
+                  <EmptyState title="Не удалось открыть пример" action="Повторить" onAction={failure} />
+                </Screen>
+              ) : error || !generation ? (
+                <Screen header={<Header title="Демонстрация" />}>
+                  <EmptyState
+                    title={error || "Открываем пример"}
+                    action={error === upgradeError ? "Обновить страницу" : "Повторить"}
+                    onAction={error === upgradeError ? () => window.location.reload() : load}
+                  />
+                </Screen>
+              ) : unavailable ? (
+                <Screen
+                  header={<Header title="Демонстрация" />}
+                  after={<SellerTabs store={shop.slug} permissions={shop.permissions as Permission[]} promotions />}
                 >
-                  Подключить свой магазин
-                </a>
-                <Button variant="ghost" className="ml-auto" disabled={busy} onClick={() => void reset()}>
-                  Начать заново
-                </Button>
-              </div>
-              {(notice || error) && (
-                <p className="pb-2 text-small text-muted-foreground" role="status">
-                  {error || notice}
-                </p>
+                  <EmptyState title={showcaseUnavailable} action="На главную" onAction={() => void home()} />
+                </Screen>
+              ) : (
+                <div key={generation}>
+                  <Outlet />
+                </div>
               )}
-              {notice && notice !== restarted && notice !== showcaseUnavailable && !notice.startsWith("Попробуйте") && (
-                <Button variant="ghost" onClick={load}>
-                  Повторить
-                </Button>
-              )}
-            </section>
-            {error || !generation ? (
-              <Screen header={<Header title="Демонстрация" />}>
-                <EmptyState
-                  title={error || "Открываем пример"}
-                  action={error === upgradeError ? "Обновить страницу" : "Повторить"}
-                  onAction={error === upgradeError ? () => window.location.reload() : load}
-                />
-              </Screen>
-            ) : unavailable ? (
-              <Screen
-                header={<Header title="Демонстрация" />}
-                after={<SellerTabs store={shop.slug} permissions={shop.permissions as Permission[]} promotions />}
-              >
-                <EmptyState title={showcaseUnavailable} action="На главную" onAction={() => void home()} />
-              </Screen>
-            ) : (
-              <div key={generation}>
-                <Outlet />
-              </div>
-            )}
-          </div>
-        </ShopNavigation>
-      </ToastProvider>
-    </FeatureProvider>
+            </div>
+          </ShopNavigation>
+        </ToastProvider>
+      </FeatureProvider>
+    </ShowcaseBannerContext>
   );
 }

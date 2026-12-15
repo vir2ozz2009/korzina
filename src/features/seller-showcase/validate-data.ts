@@ -31,16 +31,21 @@ export function validateData(v: Example): boolean {
       }
     }
     for (const [i, order] of v.orders.entries()) {
-      const { stage, packed, events, revision, readyForPickup, ...rest } = order;
+      const { stage, packed, events, revision, readyForPickup, createdAt, time, ...rest } = order;
       const {
         stage: _stage,
         packed: _packed,
         events: _events,
         revision: _revision,
         readyForPickup: _ready,
+        createdAt: _created,
+        time: _time,
         ...before
       } = initial.orders[i];
       if (
+        !integer(createdAt) ||
+        !time ||
+        !/^\d{4}-\d{2}-\d{2}$/u.test(time.date) ||
         !equal(rest, before) ||
         !integer(revision) ||
         !["placed", "accepted", "ready", "completed"].includes(stage) ||

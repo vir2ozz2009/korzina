@@ -16,7 +16,13 @@ function fresh(): Example {
 function valid(value: unknown): value is Example {
   if (!value || typeof value !== "object") return false;
   const v = value as Example;
-  return v.format === format && typeof v.generation === "string" && Number.isFinite(v.startedAt) && validateData(v);
+  return (
+    v.format === format &&
+    typeof v.generation === "string" &&
+    /^[a-f0-9-]{36}$/u.test(v.generation) &&
+    Number.isFinite(v.startedAt) &&
+    validateData(v)
+  );
 }
 // All commands and reset use the same origin lock. Generation is checked again
 // inside it immediately before the synchronous, atomic localStorage replacement.
@@ -42,13 +48,15 @@ export class ExampleStore {
     }
     if (value && typeof value === "object" && "format" in value && Number(value.format) > format)
       throw new ExampleError(upgradeError);
+    let replaced = false;
     if (!valid(value)) {
+      replaced = true;
       value = fresh();
       this.write(value as Example);
       this.notice = raw ? refreshed : "Попробуйте кабинет — изменения видны только вам";
     }
     const current = value as Example;
-    if (this.generation && this.generation !== current.generation) this.notice = restarted;
+    if (!replaced && this.generation && this.generation !== current.generation) this.notice = restarted;
     this.generation = current.generation;
     return current;
   }

@@ -10,6 +10,18 @@ export async function installShowcase() {
   Object.defineProperty(window, "showcaseEffects", { value: effects });
   installBrowserGuards();
   installResourceGuards();
+  window.addEventListener("showcase:notice", () =>
+    effects.push({ kind: "action", target: "excluded integration", outcome: "refused" }),
+  );
+  if (window.indexedDB) window.indexedDB.open = (name) => missing("storage", `indexedDB:${name}`);
+  if (window.caches) window.caches.open = (name) => Promise.reject(missing("storage", `cache:${name}`));
+  if (navigator.locks) {
+    const request = navigator.locks.request.bind(navigator.locks);
+    navigator.locks.request = ((name: string, ...args: unknown[]) => {
+      if (name !== "korzina:showcase:seller:write") missing("channel", name);
+      return Reflect.apply(request, navigator.locks, [name, ...args]);
+    }) as typeof navigator.locks.request;
+  }
   for (const name of [
     "WebSocket",
     "EventSource",

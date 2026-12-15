@@ -1,6 +1,7 @@
 import { ArrowLeft, X } from "lucide-react";
 import { type ReactNode, type RefObject, useId } from "react";
 import { Drawer } from "vaul";
+import { useShowcaseBanner } from "../shared/showcase-banner";
 import { IconButton } from "./IconButton";
 import { useSheetViewport } from "./useSheetViewport";
 export function SheetContent({
@@ -29,6 +30,7 @@ export function SheetContent({
   children: ReactNode;
 }) {
   const descriptionId = useId();
+  const showcaseBanner = useShowcaseBanner();
   const { sheet, scroller } = useSheetViewport(open);
   return (
     <Drawer.Root
@@ -53,6 +55,7 @@ export function SheetContent({
           aria-describedby={description ? descriptionId : undefined}
           className={`fixed inset-x-0 z-50 mx-auto flex max-w-(--content-max) flex-col bg-card outline-none ${concealed ? "invisible" : ""} ${screen ? "h-(--sheet-viewport-height,100dvh)" : "rounded-t-xl px-5 pt-3 pb-[max(1.25rem,var(--safe-bottom))] shadow-sheet"}`}
         >
+          {showcaseBanner}
           {!form && !screen && <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-pill bg-border" />}
           {header ? (
             <>

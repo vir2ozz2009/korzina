@@ -4,6 +4,7 @@ import { Screen } from "../../../../app/shell/Screen";
 import { sellerHistory } from "../../../../app/shell/tab-history";
 import type { PromoOffer, PromoTerms } from "../../../../shared/contracts/promo";
 import { HttpError } from "../../../../shared/http-error";
+import { useShowcaseGeneration } from "../../../../shared/showcase-banner";
 import { Card } from "../../../../ui/Card";
 import { Header } from "../../../../ui/Header";
 import { useCatalogNav } from "../catalog/navigation";
@@ -19,6 +20,7 @@ import { usePromotionRegistry } from "./r7-data";
 import { validatedPromo } from "./validate";
 import { WorkspaceFrame, type WorkspaceProps } from "./WorkspaceFrame";
 export function PromoWorkspace({ store, account, permissions, zone, cashbackAllowed = false }: WorkspaceProps) {
+  const generation = useRef(useShowcaseGeneration()).current;
   const nav = useCatalogNav(store);
   const id = nav.location.pathname.split("/")[3];
   useEffect(() => sellerHistory.visit(nav.location.href), [nav.location.href]);
@@ -68,7 +70,7 @@ export function PromoWorkspace({ store, account, permissions, zone, cashbackAllo
   };
   const mutation = useMutation({
     mutationFn: ({ path, key, body }: { path: string; key: string; body: unknown }) =>
-      promoRequest<PromoOffer>(store, path, {}, { body, key }),
+      promoRequest<PromoOffer>(store, path, {}, { body, key, generation }),
     networkMode: "always",
     onSuccess: async (offer, { body }) => {
       client.setQueryData([...base, "offer", offer.id], { ...offer, currency });

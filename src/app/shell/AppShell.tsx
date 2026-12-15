@@ -28,12 +28,14 @@ const BuyerOrderUpdates = lazy(() =>
     default: BuyerOrderUpdates,
   })),
 );
-const ShowcaseShell = lazy(() => import("../../features/seller-showcase/ShowcaseShell"));
-export function AppShell() {
-  if (sellerShowcase)
+const ShowcaseShell = import.meta.env.DEV_SCREENS
+  ? lazy(() => import("../../features/seller-showcase/ShowcaseShell"))
+  : null;
+export function AppShell({ failure }: { failure?: () => void } = {}) {
+  if (sellerShowcase && ShowcaseShell)
     return (
       <Suspense fallback={null}>
-        <ShowcaseShell />
+        <ShowcaseShell failure={failure} />
       </Suspense>
     );
   return <OrdinaryShell />;

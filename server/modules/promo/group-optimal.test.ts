@@ -2,10 +2,10 @@ import { expect, it, vi } from "vitest";
 import { cartTotals } from "../../../src/shared/cart-totals";
 import type { CartLine } from "../../../src/shared/contracts/cart";
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
+import { priceOptions } from "../../../src/shared/promo/group-offer";
 import { type Candidate, calculatePromo } from "./calculate";
-import { priceOptions } from "./group-offer";
 
-vi.mock("./group-offer", { spy: true });
+vi.mock("../../../src/shared/promo/group-offer", { spy: true });
 const row = (variantId: string, quantity: number, priceMinor = 100): CartLine => ({
   image: null,
   variantId,

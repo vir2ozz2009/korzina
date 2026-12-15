@@ -1,7 +1,7 @@
 import { sellerOrdersQuery } from "../../shared/contracts/seller-order";
 import { HttpError } from "../../shared/http-error";
 import { showcaseUnavailable } from "../../shared/showcase";
-import { productRow, saveProduct } from "./catalog";
+import { productList, saveProduct } from "./catalog";
 import { orderList, packing, transition, workday } from "./orders";
 import { promotion, statistics } from "./promotions";
 import { zone } from "./seed";
@@ -16,7 +16,7 @@ export const shop = {
   timeZone: zone,
   currency: "RUB",
   promotions: true,
-  storefrontUrl: "/showcase/seller/unavailable",
+  storefrontUrl: "/showcase/seller",
   permissions: ["orders", "assembly", "products", "payments", "publish", "shop_settings"],
 };
 export type Effect = { kind: string; target: string; outcome: "local" | "refused" | "missing" };
@@ -31,7 +31,8 @@ export function assertNoMissing(log = effects) {
 }
 // Explicit routes only. Unknown operations never receive an empty/success response.
 export function read(value: Example, path: string, query: URLSearchParams): unknown | undefined {
-  if (path === "/api/seller/cabinet") return { telegramId: "showcase-person", shops: [shop], current: shop };
+  if (path === "/api/seller/cabinet")
+    return { telegramId: `showcase-${value.generation}`, shops: [shop], current: shop };
   if (path === "/api/seller/orders") {
     const parsed = sellerOrdersQuery.safeParse(Object.fromEntries(query));
     if (!parsed.success) throw new HttpError(400, "Проверьте фильтры", "VALIDATION");
@@ -55,23 +56,7 @@ export function read(value: Example, path: string, query: URLSearchParams): unkn
   const order = path.match(/^\/api\/seller\/orders\/(\d+)$/u);
   if (order) return value.orders.find((o) => o.number === Number(order[1])) ?? unavailable();
   if (path === "/api/seller/catalog/access") return { currency: "RUB", canWrite: true };
-  if (path === "/api/seller/catalog/products")
-    return {
-      products: value.products
-        .filter(
-          (p) =>
-            (!query.get("q") || p.name.toLowerCase().includes((query.get("q") ?? "").toLowerCase())) &&
-            (!query.get("filter") ||
-              query.get("filter") === "all" ||
-              (query.get("filter") === "low_stock" &&
-                p.variants.some((v) => v.stock !== null && v.stock > 0 && v.stock <= 10)) ||
-              (query.get("filter") === "out_of_stock" && p.variants.every((v) => v.stock === 0)) ||
-              query.get("filter") === "uncategorized"),
-        )
-        .map(productRow),
-      nextCursor: null,
-      revision: 0,
-    };
+  if (path === "/api/seller/catalog/products") return productList(value.products, query);
   const product = path.match(/^\/api\/seller\/catalog\/products\/([^/]+)$/u);
   if (product) return value.products.find((p) => p.id === product[1]) ?? unavailable();
   if (/^\/api\/seller\/catalog\/groups\/(categories|brands)$/u.test(path)) return { groups: [], revision: 0 };
@@ -116,30 +101,56 @@ export async function dispatch(
   const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
   const target = `${method} ${url.pathname}`;
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  const route = location.pathname;
+  const expectedGeneration = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).get(
+    "X-Showcase-Generation",
+  );
   try {
     if (url.origin !== location.origin || !url.pathname.startsWith("/api/")) return missing("fetch", target);
     if (excluded(url.pathname, method)) {
       effects.push({ kind: "fetch", target, outcome: "refused" });
       return unavailable();
     }
+    signal?.throwIfAborted();
+    if (
+      method !== "GET" &&
+      !/^\/api\/seller\/(?:orders\/\d+\/transition|catalog\/products\/[^/]+|promotions(?:\/[^/]+)?)$/u.test(
+        url.pathname,
+      )
+    )
+      return missing("fetch", target);
     const enteredGeneration = store.generation;
     const value = await store.open();
-    const generation = enteredGeneration ?? value.generation;
+    signal?.throwIfAborted();
+    const generation =
+      method !== "GET" && !url.pathname.endsWith("/example")
+        ? expectedGeneration
+        : (enteredGeneration ?? value.generation);
     if (generation !== value.generation) throw new Error(restarted);
     const body = method === "GET" ? undefined : JSON.parse(String(init?.body ?? "null"));
     let result: unknown;
     if (method === "GET") result = resolveRead(value, url.pathname, url.searchParams);
     else if (method === "POST" && !url.pathname.startsWith("/api/seller/promotions"))
-      result = await store.command(generation, (v) => resolveWrite(v, url.pathname, body) ?? missing("fetch", target));
+      result = await store.command(generation, (v) => {
+        signal?.throwIfAborted();
+        return resolveWrite(v, url.pathname, body) ?? missing("fetch", target);
+      });
     if (url.pathname.startsWith("/api/seller/promotions")) result = await resolvePromo(store, value, url, method, body);
     if (result === undefined) return missing("fetch", target);
+    signal?.throwIfAborted();
     if (store.read().generation !== generation) throw new Error(restarted);
     effects.push({ kind: "fetch", target, outcome: "local" });
     return Response.json(result);
   } catch (error) {
+    if (signal?.aborted) {
+      effects.push({ kind: "fetch", target, outcome: "local" });
+      throw error;
+    }
     effects.push({ kind: "fetch", target, outcome: "refused" });
     const message = error instanceof Error ? error.message : "Не удалось открыть пример";
-    if (method === "GET" && message === showcaseUnavailable) window.dispatchEvent(new Event("showcase:unavailable"));
+    if (method === "GET" && message === showcaseUnavailable && location.pathname === route)
+      window.dispatchEvent(new CustomEvent("showcase:unavailable", { detail: route }));
     if (message === restarted) window.dispatchEvent(new Event("focus"));
     return Response.json(
       { error: { message, code: error instanceof HttpError ? error.code : "VALIDATION" } },
@@ -153,8 +164,12 @@ function excluded(path: string, method: string) {
     /^\/api\/(?:media(?:\/|$)|seller\/(?:cashback|favorite-product|regular-orders|referrals|broadcasts|personal-offers|customers|money|chat)(?:\/|$))/u.test(
       path,
     ) ||
+    /^\/api\/seller\/orders\/\d+\/(?:time|composition(?:\/(?:quote|pick))?|refund-preview|receipts(?:\/[^/]+)?|live-ticket)$/u.test(
+      path,
+    ) ||
     /^\/api\/seller\/catalog\/products\/[^/]+\/(?:copy|delete)$/u.test(path) ||
     (path === "/api/seller/catalog/products" && method === "POST") ||
+    (path === "/api/seller/catalog/bulk" && method === "POST") ||
     (path === "/api/seller/receiving/pause" && method !== "GET")
   );
 }

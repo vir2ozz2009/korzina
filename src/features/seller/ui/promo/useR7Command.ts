@@ -5,6 +5,7 @@ import type { z } from "zod";
 import type { referralCommand } from "../../../../shared/contracts/referrals";
 import type { regularProgramInput } from "../../../../shared/contracts/regular-orders";
 import { HttpError } from "../../../../shared/http-error";
+import { useShowcaseGeneration } from "../../../../shared/showcase-banner";
 import { programResult, saveProgram } from "../../../referrals";
 import { useSaveRegular } from "../../../regular-orders";
 import { promoRequest } from "./api";
@@ -14,6 +15,7 @@ import { programRequest } from "./r7-data";
 
 type Command = { key: string; path: string; program?: ProgramKey; body: unknown };
 export function useR7Command(store: string, account: string) {
+  const generation = useRef(useShowcaseGeneration()).current;
   const scope = `${store}:${account}`;
   const regular = useSaveRegular(store, account);
   const client = useQueryClient(),
@@ -67,7 +69,7 @@ export function useR7Command(store: string, account: string) {
             next.program === "friends"
               ? await saveProgram(store, next.body as z.infer<typeof referralCommand>, next.key)
               : await programRequest(store, next.program, next.body, next.key);
-      } else result = await promoRequest(store, next.path, {}, { body: next.body, key: next.key });
+      } else result = await promoRequest(store, next.path, {}, { body: next.body, key: next.key, generation });
       attempt.current = undefined;
       storeR7Attempt(scope);
       setUncertain(false);

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { type Browser, expect, type Page } from "@playwright/test";
 
+import { verifyShowcaseBoundaries } from "./showcase-boundaries.ts";
+
 type Effect = { kind: string; target: string; outcome: string };
 const key = "korzina:showcase:seller:example";
 async function snapshot(page: Page) {
@@ -52,7 +54,10 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await expect(page.getByText("Попробуйте кабинет — изменения видны только вам", { exact: true })).toBeVisible();
     assert.equal(new URL(page.url()).search, "");
     const initial = await snapshot(page);
-    await page.getByRole("button", { name: "Заказы", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Кабинет продавца" })
+      .getByRole("button", { name: /Заказы/u })
+      .click();
     await expect(page).toHaveURL(/\/showcase\/seller\/orders/u);
     await go("/orders/101");
     await page.getByRole("button", { name: "Принять", exact: true }).click();
@@ -69,6 +74,7 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await page.getByRole("textbox", { name: "Остаток", exact: true }).fill("7");
     await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect.poll(async () => (await snapshot(page)).products[0].variants[0].priceMinor).toBe(13500);
+    await expect(page).toHaveURL(/\/showcase\/seller\/products$/u);
     assert.equal((await snapshot(page)).orders[0].totalMinor, 24000);
     await go("/products/milk");
     await expect(page.getByRole("textbox", { name: "Цена", exact: true })).toHaveValue("135,00");
@@ -86,7 +92,7 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await expect.poll(async () => (await snapshot(page)).offers.length).toBe(3);
     assert((await snapshot(page)).offers.every((o) => !o.orders));
     await go("/promotions/offer-1");
-    await page.getByRole("button", { name: "Как увидит покупатель", exact: true }).click();
+    await page.getByRole("button", { name: /^Как увидит покупатель/u }).click();
     await expect(page.getByText("Молоко", { exact: true }).first()).toBeVisible();
     for (const path of [
       "/cashback",
@@ -107,10 +113,12 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
     await second.getByRole("textbox", { name: "Цена", exact: true }).fill("140,00");
     await second.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect.poll(async () => (await snapshot(second)).products[0].variants[0].priceMinor).toBe(14000);
+    await expect(second).toHaveURL(/\/showcase\/seller\/products$/u);
     await go("/products/milk");
     await page.getByRole("textbox", { name: "Цена", exact: true }).fill("145,00");
     await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect.poll(async () => (await snapshot(page)).products[0].variants[0].priceMinor).toBe(14500);
+    await expect(page).toHaveURL(/\/showcase\/seller\/products$/u);
     await go("/products/milk");
     await page.getByRole("textbox", { name: "Цена", exact: true }).fill("150,00");
     await second.getByRole("button", { name: "Начать заново", exact: true }).click();
@@ -134,4 +142,5 @@ export async function verifySellerShowcase(browser: Browser, baseURL: string) {
   } finally {
     await context.close();
   }
+  await verifyShowcaseBoundaries(browser, baseURL);
 }

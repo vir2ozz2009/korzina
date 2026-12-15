@@ -1,5 +1,5 @@
 import { cartTotals } from "../../shared/cart-totals";
-import { promoCommand, promoExampleInput } from "../../shared/contracts/promo";
+import { type PromoOffer, promoCommand, promoExampleInput } from "../../shared/contracts/promo";
 import { calendarDate, shopDateTime } from "../../shared/datetime";
 import { HttpError } from "../../shared/http-error";
 import { calculatePromo } from "../../shared/promo/calculate";
@@ -16,19 +16,18 @@ function catalog(value: Example) {
 }
 export async function promotion(store: ExampleStore, value: Example, url: URL, method: string, body: unknown) {
   const path = url.pathname.slice("/api/seller/promotions".length);
+  const offers = value.offers.map(effectiveOffer);
   if (method === "GET") {
     if (!path || path === "/")
       return {
-        offers: value.offers.filter(
-          (o) => !url.searchParams.get("status") || url.searchParams.get("status") === o.status,
-        ),
+        offers: offers.filter((o) => !url.searchParams.get("status") || url.searchParams.get("status") === o.status),
         prices: [],
         currency: "RUB",
         timeZone: zone,
         nextOffset: null,
       };
     if (path === "/catalog") return catalog(value);
-    if (path === "/delivery-policy") return { offer: value.offers.find((o) => o.terms.delivery) ?? null };
+    if (path === "/delivery-policy") return { offer: offers.find((o) => o.terms.delivery) ?? null };
     if (/^\/[^/]+\/report$/u.test(path))
       return {
         orderCount: 0,
@@ -45,7 +44,7 @@ export async function promotion(store: ExampleStore, value: Example, url: URL, m
       };
     if (/^\/[^/]+$/u.test(path))
       return {
-        ...(value.offers.find((o) => o.id === path.slice(1)) ?? unavailable()),
+        ...(offers.find((o) => o.id === path.slice(1)) ?? unavailable()),
         currency: "RUB",
         timeZone: zone,
       };
@@ -182,4 +181,16 @@ export function statistics(value: Example, path: string) {
         incomplete: false,
       })),
     };
+}
+
+function effectiveOffer(offer: PromoOffer): PromoOffer {
+  if (!["active", "scheduled"].includes(offer.status)) return offer;
+  const today = shopDateTime(Date.now(), zone).date;
+  const status =
+    offer.terms.throughDate && offer.terms.throughDate < today
+      ? "ended"
+      : offer.terms.fromDate && offer.terms.fromDate > today
+        ? "scheduled"
+        : "active";
+  return { ...offer, status };
 }

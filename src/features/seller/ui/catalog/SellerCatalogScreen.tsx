@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "../../../../app/shell/Header";
@@ -20,6 +21,15 @@ import { catalogScreenTitle, catalogSections as sections } from "./catalog-scree
 import { useCatalogNav } from "./navigation";
 
 export function SellerCatalogScreen() {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  // During a lazy route transition the outgoing component still renders once.
+  if (
+    !/^\/seller\/(?:reviews|products|product-order|categories|brands|collections|banners|showcase)(?:\/|$)/u.test(path)
+  )
+    return null;
+  return <CatalogScreen />;
+}
+function CatalogScreen() {
   const nav = useCatalogNav();
   const params = nav.location.pathname.split("/");
   const section = sections.find(([name]) => name === params[2]);

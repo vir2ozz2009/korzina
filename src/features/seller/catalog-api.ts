@@ -10,6 +10,7 @@ import type {
 import type { SellerProductPage } from "../../shared/contracts/seller-product-order";
 import { checkResponse } from "../../shared/http-error";
 import { commandHeaders } from "../../shared/shop-api";
+import { useShowcaseGeneration } from "../../shared/showcase-banner";
 import { sellerSessionHeaders } from "./api";
 
 const root = (store: string) => ["seller-catalog", store] as const;
@@ -71,6 +72,7 @@ export function useCatalogGroups(store: string, kind: SellerGroupKind, enabled =
 }
 
 export function useCatalogCommand<T>(store: string) {
+  const generation = useRef(useShowcaseGeneration()).current;
   const queryClient = useQueryClient();
   const attempt = useRef<{ path: string; body: string; key: string } | undefined>(undefined);
   return useMutation({
@@ -84,7 +86,11 @@ export function useCatalogCommand<T>(store: string) {
         {},
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...commandHeaders(attempt.current.key) },
+          headers: {
+            "Content-Type": "application/json",
+            ...commandHeaders(attempt.current.key),
+            ...(generation && { "X-Showcase-Generation": generation }),
+          },
           body,
         },
       );

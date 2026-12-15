@@ -1,12 +1,16 @@
-import { type SellerProduct, sellerProductInput } from "../../shared/contracts/seller-catalog";
+import { type SellerProduct, sellerProductInput, sellerProductQuery } from "../../shared/contracts/seller-catalog";
+import type { SellerProductPage } from "../../shared/contracts/seller-product-order";
 import { HttpError } from "../../shared/http-error";
 import { showcaseUnavailable } from "../../shared/showcase";
-export function productRow(product: SellerProduct) {
+
+function productRow(product: SellerProduct) {
   return {
     ...product,
     image: product.photos[0]?.image ?? null,
     priceMinor: product.variants[0]?.priceMinor ?? null,
-    stock: product.variants.reduce((n, v) => n + (v.stock ?? 0), 0),
+    stock: product.variants.some((v) => v.stock === null)
+      ? null
+      : product.variants.reduce((n, v) => n + (v.stock ?? 0), 0),
     variantCount: product.variants.length,
   };
 }
@@ -53,4 +57,24 @@ export function saveProduct(product: SellerProduct, input: unknown) {
   }
   product.revision += 1;
   return { product, conflicts: [], revision: product.revision };
+}
+
+export function productList(products: SellerProduct[], query: URLSearchParams): SellerProductPage {
+  const parsed = sellerProductQuery.safeParse(Object.fromEntries(query));
+  if (!parsed.success) throw new HttpError(400, "Проверьте фильтры", "VALIDATION");
+  const q = parsed.data;
+  const items = products
+    .filter(
+      (p) =>
+        (!q.q || p.name.toLowerCase().includes(q.q.toLowerCase())) &&
+        (!q.category || p.categoryId === q.category) &&
+        (!q.brand || p.brandId === q.brand) &&
+        (q.filter === "all" ||
+          (q.filter === "low_stock" && p.variants.some((v) => v.stock !== null && v.stock > 0 && v.stock <= 10)) ||
+          (q.filter === "out_of_stock" && p.variants.every((v) => v.stock === 0)) ||
+          (q.filter === "hidden" && p.status === "hidden") ||
+          (q.filter === "uncategorized" && !p.categoryId)),
+    )
+    .map(productRow);
+  return { items, total: items.length, offset: 0, revision: 0, nextCursor: null };
 }
