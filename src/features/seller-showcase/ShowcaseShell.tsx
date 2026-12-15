@@ -27,6 +27,7 @@ export default function ShowcaseShell({ failure }: { failure?: () => void }) {
   useViewport();
   const router = useRouter();
   const location = useRouterState({ select: (state) => state.location });
+  const matchedPath = useRouterState({ select: (state) => state.matches.at(-1)?.pathname ?? "" });
   const store = exampleStore();
   const [generation, setGeneration] = useState("");
   const currentGeneration = useRef("");
@@ -113,7 +114,9 @@ export default function ShowcaseShell({ failure }: { failure?: () => void }) {
       setBusy(false);
     }
   }
-  const unavailable = !supported(location.pathname) || unavailablePath === location.pathname;
+  // During navigation the URL can change before route matches commit. Never mount
+  // the previous excluded screen under the new supported URL.
+  const unavailable = !supported(location.pathname) || !supported(matchedPath) || unavailablePath === location.pathname;
   const bannerContent = (
     <section
       className="shrink-0 border-b border-border bg-card px-3 pt-(--safe-top)"

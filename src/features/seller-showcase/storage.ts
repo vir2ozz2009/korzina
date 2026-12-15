@@ -2,7 +2,7 @@ import { type ExampleData, seed } from "./seed";
 import { validateData } from "./validate-data";
 
 export const exampleKey = "korzina:showcase:seller:example";
-const format = 2;
+const format = 3;
 export type Example = ExampleData & { format: number; generation: string; startedAt: number };
 export const refreshed = "Учебный пример обновлён. Можно попробовать заново";
 export const restarted = "Учебный пример начат заново";
@@ -48,7 +48,8 @@ export class ExampleStore {
     }
     if (value && typeof value === "object" && "format" in value && Number(value.format) > format)
       throw new ExampleError(upgradeError);
-    if (valid(value, 1)) {
+    if (valid(value, 1) || valid(value, 2)) {
+      const legacyFormat = value.format;
       const next = seed(value.startedAt);
       const upgraded: Example = {
         ...value,
@@ -57,11 +58,17 @@ export class ExampleStore {
         orders: [
           ...value.orders.map((order, i) => ({
             ...order,
-            time: {
-              ...order.time,
-              date: order.time?.date ?? next.orders[i].time?.date ?? "",
-              slotId: next.orders[i].time?.slotId,
-            },
+            receiving: next.orders[i].receiving,
+            fulfillment: next.orders[i].fulfillment,
+            readyForPickup: next.orders[i].receiving.mode === "pickup" && order.readyForPickup,
+            time:
+              legacyFormat === 1
+                ? {
+                    ...order.time,
+                    date: order.time?.date ?? next.orders[i].time?.date ?? "",
+                    slotId: next.orders[i].time?.slotId,
+                  }
+                : order.time,
           })),
           ...next.orders.slice(value.orders.length),
         ],

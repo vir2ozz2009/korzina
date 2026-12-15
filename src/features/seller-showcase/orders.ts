@@ -197,7 +197,7 @@ export function transition(order: SellerOrder, input: unknown) {
       if (order.packed.length < order.lines.length && !command.confirmIncomplete)
         throw new HttpError(400, "Отметьте собранные товары", "VALIDATION");
       order.stage = "ready";
-      order.readyForPickup = true;
+      order.readyForPickup = order.receiving.mode === "pickup";
     }
   }
   order.revision += 1;
