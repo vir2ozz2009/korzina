@@ -24,6 +24,11 @@ it("shows a small coherent set of dated, overdue, unpaid and refund cases across
     { number: 107, refundMinor: 24000 },
   ]);
   expect(orderList(value, { tab: "active", day: "2026-12-16" }).orders.map((o) => o.number)).toEqual([108]);
+  expect(
+    orderList(value, { tab: "completed", completedFrom: "2026-12-13", completedTo: "2026-12-13" }).orders.map(
+      (o) => o.number,
+    ),
+  ).toEqual([104]);
   expect(packing(value)).toMatchObject({
     hasTimes: true,
     past: { count: 1, rows: [{ number: 105, day: "2026-12-14" }] },

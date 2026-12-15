@@ -60,8 +60,8 @@ export function orderList(value: Example, query: SellerOrdersQuery) {
       (query.focus || query.day || (query.tab === "completed" ? completed : !completed)) &&
       (!query.method || query.method === o.receiving.mode) &&
       (!query.day || query.day === o.time?.date) &&
-      (!query.completedFrom || summary.receivingAt >= query.completedFrom) &&
-      (!query.completedTo || summary.receivingAt <= query.completedTo) &&
+      (!query.completedFrom || summary.receivingAt.slice(0, 10) >= query.completedFrom) &&
+      (!query.completedTo || summary.receivingAt.slice(0, 10) <= query.completedTo) &&
       focused(o, query.focus) &&
       !query.regular &&
       (!query.debt || o.balance.debtMinor > 0) &&

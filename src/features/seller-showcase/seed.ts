@@ -107,8 +107,13 @@ export function seed(now = Date.now(), version = 2) {
   if (version >= 2) {
     const today = shopDateTime(now, zone).date;
     const times = ["18:00-20:00", "12:00-14:00", "16:00-18:00", "10:00-12:00"];
-    for (const [i, order] of orders.entries())
+    for (const [i, order] of orders.entries()) {
       order.time = { date: calendarDate(today, i === 3 ? -2 : 0), slotId: times[i] };
+      if (i === 3) {
+        order.createdAt = now - 3 * 86400000;
+        order.events[0].createdAt = order.createdAt;
+      }
+    }
     const extra = (number: number, name: string, stage: SellerOrder["stage"], offset: number, slotId: string) => {
       const order: SellerOrder = structuredClone(orders[0]);
       order.number = number;
