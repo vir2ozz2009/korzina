@@ -1,10 +1,18 @@
 # SELLER-SHOWCASE · выпуск в Prod
 
+## Итог выпуска · 15.12.2026
+
+**Выпущено в Prod.** Точный принятый SHA **`f7c3492f9b9e68227aa2ac9208ca8b4231092684`** опубликован штатным `promote`: [Stable release 49589621527 — SUCCESS](https://github.com/vir2ozz2009/korzina/actions/runs/49589621527). Андрей лично одобрил environment `stable-release` этого запуска: GitHub approvals — `approved`, reviewer `vir2ozz2009` / `119418392`; затем сообщил в чате «готово». Preflight и release успешны. «Операция promote подтверждена» — **19:33:32 МСК**, job завершён в 19:33:35 МСК. **Штатный Prod smoke PASS**: HTML SHA и клиентский скрипт console/учебного магазина, идентичность и API магазина проверены workflow; отдельно повторно не запускались.
+
+Read-only Cloudflare подтвердил version **`ecd71ebc-d17a-47d0-b5f9-2ba02cb7056b`**, tag точного SHA, deployment `ad313ac8-8b4f-41f9-b1b7-be1777ba4908`, **100% трафика**. `release_control`: current SHA/version совпадают с Cloudflare, previous **`d40b9f0713600f6ce81a6f3d424c6f8ed8116876`** / `9506cd7b-9928-4d51-8d5d-36d8bb0b84e4`, pending SHA/version **NULL**; SELECT rows_written=0. Предыдущая версия сохранена. HTTP SHA после выпуска подтверждён штатным smoke runner; отдельный локальный HTTP-прогон не повторялся.
+
+Новых миграций нет; обе D1 и четыре R2 новой версии совпадают с исходными стабильными привязками. Данные, настройки, роли, сессии, заказы и медиа не сбрасывались, ресурсы магазинов не пересоздавались; данные Demo в Prod не переносились. Весь принятый состав #991/#992/#993/#996 выпущен. **Закрыто только ожидание Prod SELLER-SHOWCASE.** Прежние доказательства на своих SHA, ограничения физической клавиатуры, запоздалой записи, параллельной обычной корзины, iPhone/Safari/Telegram и остаток других блоков сохранены. Следующий — Андрей, ознакомление с итогом; новых проверок по умолчанию нет.
+
 ## Подготовка выпуска · 15.12.2026
 
-**Принято Андреем на Demo, ждёт Prod.** Кандидат **`f7c3492f9b9e68227aa2ac9208ca8b4231092684`**, [Demo smoke 49584460425 — SUCCESS](https://github.com/vir2ozz2009/korzina/actions/runs/49584460425): scope, ready и обе browser-задачи успешны. [Решение Андрея, Р1–Р3, данные и ограничения](seller-showcase-log.md#принято-на-demo-ждёт-prod--15122026) сохранены без изменения.
+**На момент подготовки: принято Андреем на Demo, ждёт Prod.** Кандидат **`f7c3492f9b9e68227aa2ac9208ca8b4231092684`**, [Demo smoke 49584460425 — SUCCESS](https://github.com/vir2ozz2009/korzina/actions/runs/49584460425): scope, ready и обе browser-задачи успешны. [Решение Андрея, Р1–Р3, данные и ограничения](seller-showcase-log.md#принято-на-demo-ждёт-prod--15122026) сохранены без изменения.
 
-Подготовлен [Stable release 49589621527](https://github.com/vir2ozz2009/korzina/actions/runs/49589621527): `operation=promote`, `sha=f7c3492f9b9e68227aa2ac9208ca8b4231092684`, `demo_run=49584460425`, workflow из main `45f29e85bcdb4e6ef0884a1e1201bd9a5c5950e8`. Preflight SUCCESS: защита выпуска и Demo smoke проверены; точный кандидат собран без секретов Prod, ревизия и размер проверены, артефакт `stable-build-49589621527` сохранён. Job `release` — waiting; pending deployment подтверждает environment `stable-release` и единственного reviewer Андрея (`vir2ozz2009`, ID `119418392`). До публикации требуется личное одобрение Андрея в GitHub environment `stable-release` этого конкретного запуска по [маршруту выпуска](../context/release.md).
+Подготовлен [Stable release 49589621527](https://github.com/vir2ozz2009/korzina/actions/runs/49589621527): `operation=promote`, `sha=f7c3492f9b9e68227aa2ac9208ca8b4231092684`, `demo_run=49584460425`, workflow из main `45f29e85bcdb4e6ef0884a1e1201bd9a5c5950e8`. Preflight SUCCESS: защита выпуска и Demo smoke проверены; точный кандидат собран без секретов Prod, ревизия и размер проверены, артефакт `stable-build-49589621527` сохранён. На этапе подготовки job `release` — waiting; pending deployment подтверждал environment `stable-release` и единственного reviewer Андрея (`vir2ozz2009`, ID `119418392`). До публикации требовалось личное одобрение Андрея в GitHub environment `stable-release` этого конкретного запуска по [маршруту выпуска](../context/release.md); оно получено, итог выше.
 
 ### Состав и исходное состояние
 
@@ -25,7 +33,7 @@ Read-only Cloudflare и `release_control` подтвердили Prod **`d40b9f0
 
 RELEASE-SIMPLE принят 01.12 в предъявленном объёме; остаток PROD-FINISH и прежние ограничения этим выпуском не закрываются. Bootstrap/initialize, контрольный rollback, полный Check/API/E2E и UI-набор Demo повторно не запускались.
 
-Следующий шаг — личное GitHub approval Андрея для запуска выше. После него Разработчик завершает этот же выпуск, подтверждает фактический Prod SHA и штатный smoke и обновляет только выпущенную запись. До подтверждения успеха статус остаётся «ждёт Prod».
+После личного GitHub approval Андрея этот же запуск завершён успешно, фактический Prod SHA и штатный smoke подтверждены; ожидание Prod закрыто, итог выше.
 
 <a id="принято-на-demo-ждёт-prod--15122026"></a>
 [Итог приёмки Demo и ограничения](seller-showcase-log.md#принято-на-demo-ждёт-prod--15122026).
