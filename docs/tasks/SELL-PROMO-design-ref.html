@@ -28,7 +28,7 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 <div class="wrap">
 <h1 class="top">Акции продавца: образец экранов</h1>
 <p class="lead">Справочный макет к описанию <b>SELL-PROMO-design.md</b>. Язык — как у главной продавца и заказов: серый фон, белые карточки 24, жирные заголовки разделов, значки в квадратах, одна розовая кнопка на экран.</p>
-<p class="note">v4, 15.12.2026: один экран для всех механик (14), «Где увидит покупатель» (15), рассылка (16). v3: карточка (6) и редактор (9) — «одно предложение». Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
+<p class="note">v5, 15.12.2026: экран механики короче, со статистикой кэшбэка (14), строки 0/1/2+ без экрана вида (15), рассылка (16). v4 — история. v3: карточка (6) и редактор (9) — «одно предложение». Данные вымышленные. Это образец компоновки и текстов, не холст: интерактива нет.</p>
 
 <style>
 .hdr{display:flex;align-items:center;gap:10px;padding:14px 12px 10px;background:var(--bg)}
@@ -479,48 +479,51 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 .radio span.on{border-color:var(--p);background:var(--ps);color:var(--pst)}
 </style>
 <figure>
-<figcaption>14 · Один экран для любой механики (бесплатная доставка)<span>Тот же шаблон, что у 2+1 и промокода: шапка с фразой, «Где увидит покупатель», «Рассказать», результаты плитками. Шторка — только чтобы поменять число.</span></figcaption>
+<figcaption>14 · Экран механики — короче (кэшбэк)<span>Шапка → результаты → одна карточка «Как увидит покупатель» (где — в подписи) и «Рассказать покупателям» → кнопки. Статистика кэшбэка — из нового запроса только на чтение.</span></figcaption>
 <div class="ph">
-<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Бесплатная доставка</h3><span class="ib"><i data-lucide="ellipsis"></i></span></div>
+<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>Кэшбэк</h3><span class="ib"><i data-lucide="ellipsis"></i></span></div>
 <div class="scr" style="padding-bottom:132px">
 <div class="hero">
-<div class="shh"><div class="sq on"><i data-lucide="truck"></i></div><div class="tx"><div class="t">Бесплатная доставка</div><div class="s">Автоматически</div></div><span class="pill pk">Действует</span></div>
-<div class="hv">0 ₽ доставка</div>
-<div><div style="font-size:13px;color:var(--mut)">Покупатель увидит</div><div style="font-size:17px;font-weight:600;line-height:23px">Бесплатная доставка от 1 500 ₽</div></div>
-<div><div style="font-size:13px;color:var(--mut)">Условия для вас</div><div class="s" style="color:var(--body)">Без срока и ограничений</div></div>
+<div class="shh"><div class="sq on"><i data-lucide="coins"></i></div><div class="tx"><div class="t">Кэшбэк</div><div class="s">Для вошедших покупателей</div></div><span class="pill pk">Действует</span></div>
+<div class="hv">3%</div>
+<div><div style="font-size:13px;color:var(--mut)">Покупатель увидит</div><div style="font-size:17px;font-weight:600;line-height:23px">Вернём 3% кэшбэком, списать можно до 30% заказа</div></div>
 </div>
-<div class="card pad"><div class="ct"><b>Где увидит покупатель</b></div>
-<div class="place"><div class="sq"><i data-lucide="shopping-cart"></i></div><div class="tx"><div class="t" style="font-size:15px">Корзина</div><div class="s" style="white-space:normal">«Ещё 420 ₽ до бесплатной доставки», затем доставка 0 ₽</div></div><span class="lnk">Пример ›</span></div>
-</div>
-<div class="card"><div class="row"><div class="sq"><i data-lucide="send"></i></div><div class="tx"><div class="t">Рассказать покупателям</div><div class="s">Сообщение в Telegram</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div></div>
 <div class="sh"><h4>Результаты</h4><a>30 дней ›</a></div>
-<div class="card pad"><div class="stats"><div class="stat"><small>Заказы с акцией</small><b>37</b></div><div class="stat"><small>Сумма товаров</small><b>58 900 ₽</b></div></div></div>
+<div class="card pad"><div class="stats">
+<div class="stat"><small>На балансах сейчас</small><b>18 450 ₽</b></div>
+<div class="stat"><small>Покупателей с кэшбэком</small><b>214</b></div>
+<div class="stat"><small>Начислено</small><b>6 120 ₽</b></div>
+<div class="stat"><small>Списано</small><b>3 980 ₽</b></div>
+</div></div>
+<div class="card">
+<div class="row"><div class="sq"><i data-lucide="eye"></i></div><div class="tx"><div class="t">Как увидит покупатель</div><div class="s">В корзине и в профиле</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
+<div class="row"><div class="sq"><i data-lucide="send"></i></div><div class="tx"><div class="t">Рассказать покупателям</div><div class="s">Сообщение в Telegram</div></div><span class="chev"><i data-lucide="chevron-right"></i></span></div>
+</div>
 </div>
 <div class="foot" style="position:absolute;left:0;right:0;bottom:0"><div class="btn">Изменить условия</div><div class="btn sec" style="height:44px">Выключить</div></div>
 </div>
 </figure>
 
+
 <figure>
-<figcaption>15 · «Где увидит покупатель» (2+1)<span>Список реальных мест витрины. Пример корзины — с фото. «На витрине» открывает настоящую карточку товара, пока акция действует.</span></figcaption>
+<figcaption>15 · Строки «0 / 1 / 2+» — без экрана вида<span>Ни одной — «Создать». Одна — ведёт себя как одиночная: переключатель и сразу её экран. Несколько — «2 акции ›» и список.</span></figcaption>
 <div class="ph">
-<div class="hdr"><span class="ib"><i data-lucide="arrow-left"></i></span><h3>2+1</h3></div>
+<div class="hdr"><h2>Акции</h2></div>
 <div class="scr">
-<div class="hero">
-<div class="shh"><div class="sq on"><i data-lucide="gift"></i></div><div class="tx"><div class="t">2+1</div><div class="s">До 31 декабря</div></div><span class="pill pk">Действует</span></div>
-<div class="hv">3 по цене 2</div>
-<div style="font-size:17px;font-weight:600;line-height:23px">3 по цене 2 на томаты на ветке</div>
+<div class="seg"><b>Включено · 4</b><b>По целям</b><b class="on">Все</b></div>
+<div class="card">
+<div class="row"><div class="sq"><i data-lucide="package"></i></div><div class="tx"><div class="t">Комбо-набор</div><div class="s">Товары по цене набора</div></div><span class="soft">Создать</span></div>
+<div class="row"><div class="sq on"><i data-lucide="percent"></i></div><div class="tx"><div class="t">Скидка от суммы</div><div class="s"><span class="db">−10%</span>от 500 ₽ · с 20 дек</div></div><div class="sw on"></div></div>
+<div class="row"><div class="sq on"><i data-lucide="gift"></i></div><div class="tx"><div class="t">2+1</div><div class="s">Томаты, кефир</div></div><div class="cnt">2 акции<span class="chev"><i data-lucide="chevron-right"></i></span></div></div>
+<div class="row"><div class="sq"><i data-lucide="percent"></i></div><div class="tx"><div class="t">Скидка на следующий заказ</div><div class="s">На второй заказ</div></div><span class="soft">Создать</span></div>
+<div class="row"><div class="sq"><i data-lucide="badge-percent"></i></div><div class="tx"><div class="t">Личное предложение</div><div class="s">Одному покупателю</div></div><span class="soft">Создать</span></div>
 </div>
-<div class="card pad"><div class="ct"><b>Где увидит покупатель</b></div>
-<div class="place"><div class="sq"><i data-lucide="package"></i></div><div class="tx"><div class="t" style="font-size:15px">Карточка товара</div><div class="s" style="white-space:normal">Блок «3 по цене 2» и «Добавить ещё 2»</div></div><span class="lnk">На витрине ›</span></div>
-<div class="place"><div class="sq"><i data-lucide="shopping-cart"></i></div><div class="tx"><div class="t" style="font-size:15px">Корзина</div><div class="s" style="white-space:normal">Строка «3 по цене 2 · −200 ₽»</div></div><span class="lnk">Пример ›</span></div>
+<p class="note" style="margin:0 4px">Нажатие на «Скидку от суммы» — сразу её экран, без «Выберите созданную акцию».</p>
 </div>
-<div class="card pad"><div class="ct"><b>Пример корзины</b></div>
-<div class="prow" style="border:0"><div class="img" style="background:#FBE3D6"></div><div class="tx"><div class="t" style="font-size:15px">Томаты на ветке</div><div class="s">500 г · 3 шт</div></div><div class="pr" style="color:var(--fg)">600 ₽</div></div>
-<div class="tot d"><span>3 по цене 2</span><span>−200 ₽</span></div>
-<div class="tot f"><span>Итого</span><span>400 ₽</span></div></div>
-</div>
+<div class="tab"><i><i data-lucide="house"></i>Главная</i><i><i data-lucide="package"></i>Заказы</i><i><i data-lucide="boxes"></i>Товары</i><i><i data-lucide="wallet"></i>Деньги</i><i class="on"><i data-lucide="tag"></i>Акции</i><i><i data-lucide="ellipsis"></i>Ещё</i></div>
 </div>
 </figure>
+
 
 <figure>
 <figcaption>16 · «Рассказать покупателям» — существующая рассылка<span>Не новое поле текста, а экран рассылки магазина: предзаполненный текст из фразы, фото (добавляет продавец), кнопка на товар.</span></figcaption>
@@ -535,6 +538,7 @@ figcaption span{display:block;font-weight:400;color:var(--mut);font-size:13px;ma
 <div class="fl" style="margin:8px 0 0">Кнопка в сообщении</div>
 <div class="radio"><span>Магазин</span><span class="on">Товар</span></div>
 <div class="prow" style="border:0;background:var(--bg);border-radius:16px;padding:8px"><div class="img" style="background:#FBE3D6;width:44px;height:44px"></div><div class="tx"><div class="t" style="font-size:15px">Томаты на ветке</div><div class="s">Откроется карточка товара</div></div></div>
+<div class="btn sec" style="height:44px"><i data-lucide="send"></i>Прислать себе в Telegram</div>
 </div>
 <p class="note" style="margin:0 4px">Экран рассылки — существующий (BroadcastForm), Р7 меняет только предзаполнение: текст из фразы и кнопку на товар.</p>
 </div>
