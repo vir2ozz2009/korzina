@@ -4,19 +4,22 @@ export async function showcaseHtml(request: Request, env: Env) {
   if (env.APP_ENV === "production" || (!local && (env.APP_ENV !== "demo" || url.origin !== "https://demo.korzina.app")))
     return new Response("Не найдено", { status: 404 });
   const response = await env.ASSETS.fetch(new Request(new URL("/", url), { method: "GET" }));
+  const html = await response.text();
+  const development = local && /src=["']\/(?:src\/|@vite\/)/u.test(html);
+  const shell = new Response(html, response);
   const page = new HTMLRewriter()
     .on("head", {
       element(element) {
         element.append('<meta name="seller-showcase" content="demo">', { html: true });
       },
     })
-    .transform(response);
+    .transform(shell);
   page.headers.set("Cache-Control", "no-store");
   page.headers.delete("Set-Cookie");
   page.headers.delete("ETag");
   page.headers.set("Referrer-Policy", "no-referrer");
   // Local Vite needs its own module graph/HMR; the public demo has no connections.
-  if (!local)
+  if (!development)
     page.headers.set(
       "Content-Security-Policy",
       [

@@ -5,6 +5,14 @@ export const sellerShowcase =
   typeof document !== "undefined" &&
   showcasePath(location.pathname) &&
   document.querySelector('meta[name="seller-showcase"]')?.getAttribute("content") === "demo";
+// Set the pinned Zod runtime's shared config before importing any contracts.
+// Importing Zod to call config() can itself evaluate a merged contracts chunk
+// and run the CSP-forbidden eval probe. No Zod bytes enter the storefront boot.
+if (sellerShowcase) {
+  const runtime = globalThis as typeof globalThis & { __zod_globalConfig?: { jitless?: boolean } };
+  runtime.__zod_globalConfig ??= {};
+  runtime.__zod_globalConfig.jitless = true;
+}
 export const showcaseUnavailable = "Недоступно в демонстрации";
 export function refuseShowcaseAction() {
   window.dispatchEvent(new CustomEvent("showcase:notice", { detail: showcaseUnavailable }));
