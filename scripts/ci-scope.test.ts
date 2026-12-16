@@ -10,6 +10,18 @@ describe("CI-FAST: выбор проверок закрыт по умолчан�
     for (const file of readdirSync("e2e").filter((file) => file.endsWith(".spec.ts")))
       expect(groups.filter((regex) => regex.test(`e2e/${file}`)).length, file).toBe(1);
   });
+  it("BL-29: две core-группы без потери, дублей или переноса прежнего покрытия", () => {
+    const core = classifyChanges(["unknown.ts"]).matrix.filter(({ name }) => name.startsWith("core-"));
+    expect(core.map(({ name }) => name)).toEqual(["core-catalog", "core-operations"]);
+    const previous =
+      /e2e\/(?!customer-|telegram-back-reload|promo-|purchase\.spec|telegram-login\.spec)[^/]+\.spec\.ts$/;
+    for (const file of [...readdirSync("e2e"), "future-feature.spec.ts", "customer-future.spec.ts"]) {
+      const path = `e2e/${file}`;
+      expect(core.filter(({ files }) => new RegExp(files).test(path)).length, path).toBe(Number(previous.test(path)));
+    }
+    expect(new RegExp(core[0].files).test("e2e/smoke.spec.ts")).toBe(true);
+    expect(new RegExp(core[1].files).test("e2e/made-to-order.spec.ts")).toBe(true);
+  });
   it("документы без runtime", () => {
     expect(classifyChanges(["docs/TESTING.md", "AGENTS.md"])).toEqual({
       mode: "docs",
