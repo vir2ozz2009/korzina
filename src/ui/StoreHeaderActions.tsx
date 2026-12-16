@@ -16,6 +16,7 @@ export function StoreHeaderActions({
           aria-label={chatUnread ? `Сообщения, непрочитанных: ${chatUnread}` : "Сообщения"}
           badge={chatUnread}
           background="card"
+          className="[&>span]:top-0"
           onClick={onChat}
         >
           <MessageSquare size={22} />

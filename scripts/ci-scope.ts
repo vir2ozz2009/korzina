@@ -7,8 +7,12 @@ const uiSuites = {
   "customer-ui": "e2e/(customer-(back|buyer-offers|cart|offer)|telegram-back-reload)\\.spec\\.ts$",
 };
 const uiPattern = new RegExp(Object.values(uiSuites).join("|"));
+// Keep smoke and its required frames together; the remaining core files use the other runner.
+const coreCatalog =
+  "(?:b2-feedback|banner-side|block-one-map|catalog|deployment|product-tile|r5-search|seller-catalog|smoke)\\.spec\\.ts$";
 const suites = {
-  core: "e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec)[^/]+\\.spec\\.ts$",
+  "core-catalog": `e2e/${coreCatalog}`,
+  "core-operations": `e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec|${coreCatalog})[^/]+\\.spec\\.ts$`,
   promo: "e2e/promo-(?!cart-followup|final|personal|visual)[^/]+\\.spec\\.ts$",
   purchase: "e2e/purchase\\.spec\\.ts$",
   telegram: "e2e/telegram-login\\.spec\\.ts$",
