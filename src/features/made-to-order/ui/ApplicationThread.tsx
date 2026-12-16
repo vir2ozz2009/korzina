@@ -18,14 +18,14 @@ export function ApplicationThread({ id, store }: { id: string; store?: string })
   const close = useApplicationCommand<{ expectedRevision: number }, object>(`applications/${id}/close`, store);
   const read = useApplicationCommand<{ through: number }, object>(`applications/${id}/read`, store);
   const [closing, setClosing] = useState(false),
-    [editing, setEditing] = useState(false);
+    [editing, setEditing] = useState(false),
+    [last, setLast] = useState<HTMLDivElement | null>(null);
   const seen = useRef(0),
-    last = useRef<HTMLDivElement>(null),
     own = store ? "seller" : "buyer";
   const latest = data?.entries.at(-1)?.id;
   const mark = read.mutate;
   useEffect(() => {
-    if (!latest || latest <= seen.current || !last.current) return;
+    if (!latest || latest <= seen.current || !last) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -36,9 +36,9 @@ export function ApplicationThread({ id, store }: { id: string; store?: string })
       },
       { threshold: 0.45 },
     );
-    observer.observe(last.current);
+    observer.observe(last);
     return () => observer.disconnect();
-  }, [latest, mark]);
+  }, [latest, mark, last]);
   const orderLink = (number: number) =>
     store
       ? void navigate({ to: "/seller/orders/$number", params: { number: String(number) }, search: { store } })
@@ -146,7 +146,7 @@ export function ApplicationThread({ id, store }: { id: string; store?: string })
                   </div>
                 );
               })}
-            <div ref={last} />
+            <div ref={setLast} />
             {!data.available && <div className="event">Товар недоступен для заказа</div>}
           </div>
           {!data.open ? (
