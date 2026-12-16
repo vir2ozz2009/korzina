@@ -6,12 +6,18 @@ import type { StoreHeaderProps } from "./StoreHeader";
 export function StoreHeaderActions({
   profile,
   onChat,
+  chatUnread,
   onProfile,
-}: Pick<StoreHeaderProps, "profile" | "onChat" | "onProfile">) {
+}: Pick<StoreHeaderProps, "profile" | "onChat" | "chatUnread" | "onProfile">) {
   return (
     <>
       {onChat && (
-        <IconButton aria-label="Сообщения" background="card" onClick={onChat}>
+        <IconButton
+          aria-label={chatUnread ? `Сообщения, непрочитанных: ${chatUnread}` : "Сообщения"}
+          badge={chatUnread}
+          background="card"
+          onClick={onChat}
+        >
           <MessageSquare size={22} />
         </IconButton>
       )}

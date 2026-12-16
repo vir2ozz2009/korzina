@@ -64,6 +64,7 @@ export function useApplicationCommand<T extends object, R>(path: string, store?:
     onSuccess: () => {
       attempt.current = undefined;
       void client.invalidateQueries({ queryKey: applicationKey(store) });
+      if (!store) void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
     },
     onError: () => {
       void client.invalidateQueries({ queryKey: applicationKey(store) });

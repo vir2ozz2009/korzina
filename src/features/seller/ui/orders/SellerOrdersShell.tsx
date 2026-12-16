@@ -22,8 +22,10 @@ export function SellerOrdersShell({
   className,
   r6 = false,
   actions,
+  standalone = false,
 }: {
   title: string;
+  standalone?: boolean;
   r6?: boolean;
   actions?: ReactNode;
   children: (
@@ -54,6 +56,20 @@ export function SellerOrdersShell({
   const back = useBack();
   const login = cabinet.error instanceof HttpError && cabinet.error.status === 401;
   const denied = cabinet.error instanceof HttpError && cabinet.error.status === 403;
+  const current = cabinet.data?.current;
+  const content = current ? (
+    children(
+      current.slug,
+      current.role === "owner" || current.permissions.includes("payments"),
+      cabinet.data?.telegramId ?? "",
+      current.timeZone ?? undefined,
+      current.role === "owner" || current.permissions.includes("orders"),
+      current.role === "owner" || current.permissions.includes("assembly"),
+    )
+  ) : (
+    <EmptyState title="Заказы недоступны" />
+  );
+  if (standalone && current && !cabinet.isError) return <>{content}</>;
   return (
     <Screen
       className={`${className ?? ""} ${r6 ? "r6-canvas" : ""}`}
@@ -98,20 +114,7 @@ export function SellerOrdersShell({
         />
       ) : (
         <QueryBoundary query={cabinet} template="list">
-          {({ current, telegramId }) =>
-            current ? (
-              children(
-                current.slug,
-                current.role === "owner" || current.permissions.includes("payments"),
-                telegramId,
-                current.timeZone ?? undefined,
-                current.role === "owner" || current.permissions.includes("orders"),
-                current.role === "owner" || current.permissions.includes("assembly"),
-              )
-            ) : (
-              <EmptyState title="Заказы недоступны" />
-            )
-          }
+          {() => content}
         </QueryBoundary>
       )}
     </Screen>

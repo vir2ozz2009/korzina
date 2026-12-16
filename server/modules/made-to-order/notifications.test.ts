@@ -96,5 +96,7 @@ it("А-02/10: новая заявка уведомляет только адре
   expect(data.chat_id).toBe("990000333");
   expect(data.text).toBe("Новая заявка: Блинный торт");
   expect(data.text).not.toContain("№");
-  expect(new URL(data.reply_markup.inline_keyboard[0][0].url).searchParams.get("application")).toBe(f.id);
+  expect(data.reply_markup.inline_keyboard[0][0].url).toBeUndefined();
+  expect(new URL(data.reply_markup.inline_keyboard[0][0].web_app.url).searchParams.get("destination")).toBe("seller");
+  expect(new URL(data.reply_markup.inline_keyboard[0][0].web_app.url).searchParams.get("application")).toBe(f.id);
 });

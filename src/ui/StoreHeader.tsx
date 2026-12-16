@@ -12,6 +12,7 @@ export interface StoreHeaderProps {
   onAddress?: () => void;
   onAbout?: () => void;
   onChat?: () => void;
+  chatUnread?: number;
   onProfile?: () => void;
 }
 export function StoreHeader({
@@ -23,6 +24,7 @@ export function StoreHeader({
   onAddress,
   onAbout,
   onChat,
+  chatUnread,
   onProfile,
 }: StoreHeaderProps) {
   const Identity = onAbout ? "button" : "div";
@@ -60,7 +62,7 @@ export function StoreHeader({
       <div className="flex items-center justify-end gap-1">
         {(onChat || onProfile) && (
           <Suspense fallback={null}>
-            <Actions profile={profile} onChat={onChat} onProfile={onProfile} />
+            <Actions profile={profile} onChat={onChat} chatUnread={chatUnread} onProfile={onProfile} />
           </Suspense>
         )}
       </div>

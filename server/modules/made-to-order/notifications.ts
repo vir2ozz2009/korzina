@@ -143,7 +143,11 @@ export async function sendProductMessages(
         text,
         reply_markup: {
           inline_keyboard: [
-            [{ text: row.kind === "restock" ? "Открыть товар" : "Открыть заявку", url: link.toString() }],
+            [
+              row.kind === "restock"
+                ? { text: "Открыть товар", url: link.toString() }
+                : { text: "Открыть заявку", web_app: { url: link.toString() } },
+            ],
           ],
         },
       })) as { message_id?: number };
