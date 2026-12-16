@@ -1,4 +1,5 @@
 import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { RequestMetrics } from "../../metrics";
 import { snapshot } from "../../testing/orders";
@@ -44,5 +45,15 @@ it.each([1, 40])("Р5-Д1: %i переписок — фото из текуще�
     expect(result.chats[0].image).toEqual(snapshot.lines[0].image);
     expect(measured.snapshot()).toMatchObject({ sql: 1, rowsWritten: 0 });
     expect(measured.snapshot().rowsRead).toBeLessThanOrEqual(baseline.snapshot().rowsRead);
+    const current = new RequestMetrics();
+    const photoStorage = current.storage(storage);
+    const latest = orderChatList(photoStorage, { side: "buyer", id: subject }, undefined, "all", Date.now(), {
+      storage: photoStorage,
+      shop: { id: "korzina-demo-lavka" },
+      media: { MEDIA_PUBLIC_URL: env.MEDIA_PUBLIC_URL },
+    });
+    expect(latest.chats).toHaveLength(Math.min(count, 20));
+    expect(latest.chats[0].image).not.toBeNull();
+    expect(current.snapshot()).toMatchObject({ sql: 1, rowsWritten: 0 });
   });
 });

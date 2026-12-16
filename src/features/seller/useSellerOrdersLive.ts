@@ -21,7 +21,9 @@ export function SellerOrderUpdates() {
   const orders = current?.permissions?.includes("orders") ?? false;
   const payments = current?.permissions?.includes("payments") ?? false;
   useSellerOrdersLive(
-    orders || payments || current?.permissions.includes("chat") ? (current?.slug ?? "") : "",
+    orders || payments || current?.permissions.includes("chat") || current?.permissions.includes("products")
+      ? (current?.slug ?? "")
+      : "",
     cabinet.data?.telegramId,
     orders,
     payments,

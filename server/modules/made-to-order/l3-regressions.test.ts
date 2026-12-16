@@ -5,14 +5,14 @@ import { getAuth, postAuth, sellerFixture } from "../../testing/auth";
 import { setupPlatform } from "../../testing/platform";
 import { catalogSql } from "../catalog/testing";
 import { setupCheckout } from "../checkout/testing";
-import { applicationFixture, shop } from "./testing";
+import { applicationFixture, applicationProduct, shop } from "./testing";
 
 beforeAll(async () => {
   await setupPlatform();
   await setupCheckout();
 });
 
-async function purchase() {
+async function purchase(mixed = false) {
   const f = await applicationFixture();
   const offer = await (await f.offer()).json<{ id: string }>();
   const cart = await (
@@ -31,6 +31,20 @@ async function purchase() {
       )
     ).status,
   ).toBe(200);
+  const regular = mixed ? await applicationProduct(false) : undefined;
+  if (regular) {
+    await catalogSql("UPDATE variants SET stock=2 WHERE id=?", regular.variant);
+    const current = await (await getAuth("/api/cart?shop=lavka", f.buyer.headers)).json<Cart>();
+    expect(
+      (
+        await postAuth(
+          "/api/cart?shop=lavka",
+          { variantId: regular.variant, quantity: 1, expectedRevision: current.revision },
+          f.buyer.headers,
+        )
+      ).status,
+    ).toBe(200);
+  }
   const quote = await (await postAuth("/api/quote?shop=lavka", {}, f.buyer.headers)).json<{ quoteRevision: string }>();
   const response = await postAuth(
     "/api/checkout?shop=lavka",
@@ -39,7 +53,7 @@ async function purchase() {
   );
   expect(response.status).toBe(201);
   const order = await response.json<{ number: number }>();
-  return { ...f, usedOffer: offer, quote, order };
+  return { ...f, usedOffer: offer, quote, order, regular };
 }
 
 it("D-MTO-L3-02: закрытая оформлением заявка в основном списке обеих сторон до завершения заказа", async () => {
@@ -112,7 +126,7 @@ type PhotoPayload = {
   chats: { applicationId?: string; image: Photo }[];
 };
 it("BUG-043: нет фото → A → B в уже созданном заказе обеих сторон/корзине/заявке, снимок неизменен", async () => {
-  const f = await purchase(),
+  const f = await purchase(true),
     owner = await sellerFixture(shop);
   const before = await catalogSql(
     "SELECT snapshot,version,payment_status,status FROM orders WHERE number=?",
@@ -150,8 +164,10 @@ it("BUG-043: нет фото → A → B в уже созданном заказ
       id,
       Date.now(),
     );
-    await catalogSql("DELETE FROM product_photos WHERE product_id=?", f.product.id);
-    await catalogSql("INSERT INTO product_photos(product_id,media_id,position) VALUES(?,?,0)", f.product.id, id);
+    for (const productId of [f.product.id, f.regular?.id].filter((value) => value !== undefined)) {
+      await catalogSql("DELETE FROM product_photos WHERE product_id=?", productId);
+      await catalogSql("INSERT INTO product_photos(product_id,media_id,position) VALUES(?,?,0)", productId, id);
+    }
     await imagePaths(id);
     expect(
       await catalogSql("SELECT snapshot,version,payment_status,status FROM orders WHERE number=?", f.order.number),
@@ -160,8 +176,8 @@ it("BUG-043: нет фото → A → B в уже созданном заказ
   // Newly hidden sources cannot expose their new photo through an old order.
   await catalogSql("UPDATE products SET visible=0 WHERE id=?", f.product.id);
   const hidden = await (await getAuth(`/api/orders/${f.order.number}?shop=lavka`, f.buyer.headers)).json<{
-    lines: { image: unknown }[];
+    lines: { productId: string; image: unknown }[];
   }>();
-  expect(hidden.lines[0].image).toBeNull();
+  expect(hidden.lines.find((line) => line.productId === f.product.id)?.image).toBeNull();
   expect((await getAuth(`/api/orders/${f.order.number}?shop=test2`, f.buyer.headers)).status).not.toBe(200);
 });

@@ -4,6 +4,7 @@ import { readSellerSession, type Seller } from "../../auth/roles";
 import { newToken, tokenHash } from "../../auth/tokens";
 import { browserNotificationTopics } from "../../platform/team/notifications";
 import type { ShopEnv } from "../../shop/env";
+import { readsSellerCatalog } from "../seller-catalog/access";
 import { browserOrderCount, browserOrderEvent } from "./browser-notifications";
 import { orderListRevision } from "./list";
 
@@ -14,6 +15,7 @@ function liveTopic(seller: Seller) {
   if (seller.role === "owner" || seller.permissions.includes("orders")) return "orders";
   if (seller.permissions.includes("payments")) return "sales";
   if (seller.permissions.includes("chat")) return "applications";
+  if (readsSellerCatalog(seller)) return "catalog";
   throw new ApiError("FORBIDDEN", "Доступ ограничен");
 }
 
@@ -73,11 +75,10 @@ export async function signalSellerOrders(ctx: DurableObjectState, database: D1Da
         const { session, shop } = socket.deserializeAttachment() as Subscription;
         const seller = await readSellerSession(database, session, shop);
         const topic = liveTopic(seller);
-        const notification = browserOrderEvent(
-          ctx.storage,
-          number,
-          await browserNotificationTopics(database, shop, seller.accountId),
-        );
+        const notification =
+          topic === "catalog"
+            ? undefined
+            : browserOrderEvent(ctx.storage, number, await browserNotificationTopics(database, shop, seller.accountId));
         const message = {
           ...(topic === "orders" ? JSON.parse(data) : { topic }),
           notificationCount: browserOrderCount(ctx.storage, seller),
