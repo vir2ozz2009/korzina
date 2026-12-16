@@ -4,6 +4,7 @@ import { ApiError } from "../../../src/shared/errors";
 import type { Seller } from "../../auth/roles";
 import { cashbackReturnUnits } from "../cashback/returns";
 import { currentCashbackSnapshot } from "../cashback/state";
+import { currentPhotosSql, orderPhotoLinesSql, type PhotoSource, presentOrderPhotos } from "../catalog/current-photos";
 import { type OrderRow, unpackOrder } from "../checkout/buyer-orders";
 import { openOrderRefund } from "../checkout/order-refund";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
@@ -58,7 +59,7 @@ export function withoutSellerPaymentData(order: SellerOrder): SellerOrder {
 export function sellerOrderRow(storage: DurableObjectStorage, number: number) {
   const row = storage.sql
     .exec<OrderRow>(
-      "SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state FROM orders WHERE number=?",
+      `SELECT customer,number,created_at,status,payment_status,version,proof_media_id,snapshot,fulfillment_state,${currentPhotosSql(orderPhotoLinesSql)} AS currentPhotos FROM orders WHERE number=?`,
       number,
     )
     .toArray()[0];
@@ -71,6 +72,7 @@ export function sellerOrder(
   number: number,
   actor: Seller,
   timeZone = defaultShopTimeZone,
+  photos?: PhotoSource,
 ): SellerOrder {
   const row = sellerOrderRow(storage, number);
   const saved = unpackOrder(row);
@@ -166,5 +168,6 @@ export function sellerOrder(
       events: result.events.filter((e) => moneyEvents.has(e.event)),
       permissions: { ...result.permissions, assembly: false, chat: false },
     };
-  return permissions.payments ? result : withoutSellerPaymentData(result);
+  const visible = permissions.payments ? result : withoutSellerPaymentData(result);
+  return photos ? presentOrderPhotos(photos, visible, row.currentPhotos) : visible;
 }

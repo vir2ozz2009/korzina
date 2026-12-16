@@ -7,6 +7,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import { readSeller } from "../../auth/roles";
 import type { ShopEnv } from "../../shop/env";
+import { currentProductPhotos } from "../catalog/current-photos";
 import { mediaPrefix } from "../media/objects";
 import { type ChatActor, chatBuyer, chatSeller } from "../order-chat/access";
 import { application } from "./access";
@@ -36,9 +37,15 @@ function routes(authenticate: (env: ShopEnv["Bindings"], request: Request) => Pr
       ),
       (c) => {
         const q = c.req.valid("query");
-        return c.json(
-          applications(c.env.storage, c.get("actor"), q.cursor, q.product, q.filter === "waiting", q.open === "1"),
+        const result = applications(
+          c.env.storage,
+          c.get("actor"),
+          q.cursor,
+          q.product,
+          q.filter === "waiting",
+          q.open === "1",
         );
+        return c.json({ ...result, items: currentProductPhotos(c.env, result.items) });
       },
     )
     .post("/", authBodyLimit, authCommand, zValidator("json", applicationCreate, validationFailure), (c) =>

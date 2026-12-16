@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { type AnyRoute, createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { cleanup, configure, render } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { createQueryClient } from "../app/query-defaults";
@@ -57,15 +57,16 @@ export async function preloadStorefrontRoutes(...paths: string[]) {
 export async function storefront(
   path: string,
   handler: (url: URL, init?: RequestInit) => Response | Promise<Response>,
+  additionalRoutes: AnyRoute[] = [],
 ) {
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: URL, init?: RequestInit) => handler(new URL(url), init)),
+    vi.fn((url: URL, init?: RequestInit) => handler(new URL(url, location.origin), init)),
   );
   const qc = createQueryClient();
   qc.setDefaultOptions({ queries: { ...qc.getDefaultOptions().queries, retry: false } });
   const router = createRouter({
-    routeTree: root.rootRoute.addChildren(routes.shopRoutes),
+    routeTree: root.rootRoute.addChildren([...routes.shopRoutes, ...additionalRoutes]),
     history: createMemoryHistory({ initialEntries: [path] }),
     context: { qc },
     defaultPendingMinMs: 0,

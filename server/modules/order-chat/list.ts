@@ -1,7 +1,12 @@
 import type { OrderChatList, OrderChatSummary } from "../../../src/shared/contracts/order-chat";
 import { ApiError } from "../../../src/shared/errors";
+import { currentProductPhotos, type PhotoSource } from "../catalog/current-photos";
 import type { ChatActor } from "./access";
 import { labels } from "./labels";
+
+// Grouping does not reopen the application or make its consumed offer purchasable.
+const applicationActive = (alias: string) =>
+  `(${alias}.open=1 OR EXISTS(SELECT 1 FROM orders linked WHERE linked.number=${alias}.current_order AND linked.status NOT IN ('completed','cancelled')))`;
 
 type Row = Omit<OrderChatSummary, "waiting" | "writable" | "image" | "previewSide" | "previewKind"> & {
   waiting: number;
@@ -12,6 +17,8 @@ type Row = Omit<OrderChatSummary, "waiting" | "writable" | "image" | "previewSid
   applicationId: string | null;
   productName: string | null;
   sortKey: string;
+  productId: string | null;
+  variantId: string | null;
 };
 export function orderChatList(
   storage: DurableObjectStorage,
@@ -19,6 +26,7 @@ export function orderChatList(
   cursor?: string,
   filter: "all" | "waiting" = "all",
   now = Date.now(),
+  photos?: PhotoSource,
 ): OrderChatList {
   const buyer = actor.side === "buyer";
   if (buyer && filter !== "all") throw new ApiError("VALIDATION", "Фильтр недоступен");
@@ -46,17 +54,19 @@ export function orderChatList(
     .exec<Row>(
       `WITH summaries AS (
       SELECT NULL AS applicationId,NULL AS productName,printf('o:%015d',c.order_number) AS sortKey,c.order_number AS number,c.stage AS stage,c.method,c.last_at AS lastAt,c.last_preview AS preview,
-        ((SELECT COUNT(*) FROM applications closed WHERE closed.open=0 AND ${buyer ? "closed.customer=? AND" : ""} ${filter === "waiting" ? "closed.last_side<>? AND" : ""} 1)+(SELECT COUNT(*) FROM order_chat closed WHERE ${buyer ? "closed.customer=? AND" : ""} closed.completed_at<=? ${filter === "waiting" ? "AND closed.waiting=1" : ""})) AS closedCount,
+        ((SELECT COUNT(*) FROM applications closed WHERE NOT ${applicationActive("closed")} AND ${buyer ? "closed.customer=? AND" : ""} ${filter === "waiting" ? "closed.last_side<>? AND" : ""} 1)+(SELECT COUNT(*) FROM order_chat closed WHERE ${buyer ? "closed.customer=? AND" : ""} closed.completed_at<=? ${filter === "waiting" ? "AND closed.waiting=1" : ""})) AS closedCount,
         c.${unread} AS unread,c.waiting AS sellerWaiting,
         (c.completed_at IS NULL OR c.completed_at>?) AS writable,
         ${buyer ? "(COALESCE(c.composition_expires_at>?,0) OR c.time_waiting OR c.debt>0)" : "c.waiting"} AS waiting,
-        c.image
+        c.image,
+        (SELECT json_extract(snapshot,'$.lines[0].productId') FROM orders WHERE number=c.order_number) AS productId,
+        (SELECT json_extract(snapshot,'$.lines[0].variantId') FROM orders WHERE number=c.order_number) AS variantId
       FROM order_chat c ${buyer ? "WHERE c.customer=?" : ""}
       UNION ALL
       SELECT a.id AS applicationId,a.name AS productName,'a:'||a.id AS sortKey,NULL AS number,NULL AS stage,NULL AS method,a.last_at AS lastAt,
        a.preview AS preview,
-       ((SELECT count(*) FROM applications closed WHERE closed.open=0 ${buyer ? "AND closed.customer=?" : ""} ${filter === "waiting" ? "AND closed.last_side<>?" : ""})+(SELECT count(*) FROM order_chat closed WHERE ${buyer ? "closed.customer=? AND" : ""} closed.completed_at<=? ${filter === "waiting" ? "AND closed.waiting=1" : ""})) AS closedCount,
-       a.${unread} AS unread,(a.last_side='buyer') AS sellerWaiting,a.open AS writable,(a.last_side='${buyer ? "seller" : "buyer"}') AS waiting,a.image
+       ((SELECT count(*) FROM applications closed WHERE NOT ${applicationActive("closed")} ${buyer ? "AND closed.customer=?" : ""} ${filter === "waiting" ? "AND closed.last_side<>?" : ""})+(SELECT count(*) FROM order_chat closed WHERE ${buyer ? "closed.customer=? AND" : ""} closed.completed_at<=? ${filter === "waiting" ? "AND closed.waiting=1" : ""})) AS closedCount,
+       a.${unread} AS unread,(a.last_side='buyer') AS sellerWaiting,${applicationActive("a")} AS writable,(a.last_side='${buyer ? "seller" : "buyer"}') AS waiting,a.image,a.product_id AS productId,NULL AS variantId
       FROM applications a ${buyer ? "WHERE a.customer=?" : ""}
     ) SELECT * FROM summaries WHERE ${filter === "waiting" ? "waiting=1" : "1"}
       ${after ? "AND (writable,waiting,lastAt,sortKey)<(?,?,?,?)" : ""}
@@ -75,11 +85,26 @@ export function orderChatList(
       ...(after ?? []),
     )
     .toArray();
+  const photoRows = photos
+    ? currentProductPhotos(
+        photos,
+        rows
+          .filter((row) => !!row.productId)
+          .map((row) => ({
+            productId: row.productId as string,
+            variantId: row.variantId ?? undefined,
+            image: row.image ? JSON.parse(row.image) : null,
+          })),
+      )
+    : [];
+  const photoMap = new Map(photoRows.map((row) => [JSON.stringify([row.productId, row.variantId]), row.image]));
   const chats = rows
     .slice(0, 20)
     .map(
       ({
         image,
+        productId,
+        variantId,
         waiting,
         writable,
         sellerWaiting,
@@ -101,7 +126,11 @@ export function orderChatList(
           : {}),
         waiting: !!waiting,
         writable: !!writable,
-        image: image ? JSON.parse(image) : null,
+        image: photoMap.has(JSON.stringify([productId, variantId ?? undefined]))
+          ? (photoMap.get(JSON.stringify([productId, variantId ?? undefined])) ?? null)
+          : image
+            ? JSON.parse(image)
+            : null,
         preview: row.preview.startsWith("message:") ? row.preview.slice(8) : (labels[row.preview] ?? row.preview),
         previewKind: row.preview.startsWith("message:") ? "message" : "event",
         previewSide: row.preview.startsWith("message:") ? (sellerWaiting ? "buyer" : "seller") : "system",

@@ -135,6 +135,6 @@ export function answerChanges(
     if (stage === "cancelled") queueBuyerChange(storage, state, eventId, "composition", now);
     env.changes.order(number);
     if (input.decision === "accept") env.changes.catalog();
-    return { status: 200, body: buyerOrder(state.row) };
+    return { status: 200, body: buyerOrder(state.row, undefined, env) };
   }).body;
 }

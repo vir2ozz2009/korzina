@@ -24,11 +24,12 @@ export function ProductVariantEditor({
   const body = (
     <>
       {!promotion && <h2 className="text-title-3">{editing.value.id ? "Редактировать фасовку" : "Новая фасовка"}</h2>}
-      {!text.madeToOrder && !!editor.baseline?.variants.find((row) => row.id === editing.value.id)?.waitingCount && (
-        <p className="text-label text-primary-text">
-          Ждут {editor.baseline?.variants.find((row) => row.id === editing.value.id)?.waitingCount}
-        </p>
-      )}
+      {!text.madeToOrder &&
+        editor.demand?.variants.find((row) => row.id === editing.value.id)?.waitingCount !== undefined && (
+          <p className="text-label text-primary-text">
+            Ждут {editor.demand?.variants.find((row) => row.id === editing.value.id)?.waitingCount}
+          </p>
+        )}
       <VariantFields
         madeToOrder={editor.text.madeToOrder}
         row={editing.value}
@@ -104,8 +105,8 @@ export function ProductVariants({
     <Card className="space-y-3">
       {variants.length === 1 ? (
         <>
-          {!editor.text.madeToOrder && !!editor.baseline?.variants[0]?.waitingCount && (
-            <p className="text-label text-primary-text">Ждут {editor.baseline.variants[0].waitingCount}</p>
+          {!editor.text.madeToOrder && editor.demand?.variants[0]?.waitingCount !== undefined && (
+            <p className="text-label text-primary-text">Ждут {editor.demand.variants[0].waitingCount}</p>
           )}
           <VariantFields
             madeToOrder={editor.text.madeToOrder}
@@ -125,8 +126,8 @@ export function ProductVariants({
               title={row.name || "Название фасовки"}
               value={editor.text.madeToOrder ? row.guide : row.price}
               subtitle={
-                !editor.text.madeToOrder && editor.baseline?.variants.find((item) => item.id === row.id)?.waitingCount
-                  ? `Ждут ${editor.baseline?.variants.find((item) => item.id === row.id)?.waitingCount}`
+                !editor.text.madeToOrder && editor.demand?.variants.find((item) => item.id === row.id)?.waitingCount
+                  ? `Ждут ${editor.demand?.variants.find((item) => item.id === row.id)?.waitingCount}`
                   : !row.visible
                     ? "Фасовка скрыта"
                     : row.unlimited

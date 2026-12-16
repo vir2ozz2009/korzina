@@ -1,5 +1,6 @@
 import type { CashbackAccount, CashbackProgram, CashbackSelection } from "../../../src/shared/contracts/cashback";
 import type { CommandIdentity } from "../../middleware/idempotency";
+import { currentProductPhotos } from "../catalog/current-photos";
 import { favoriteCartState } from "../favorite-product/cart-context";
 import { projectFavoriteProduct } from "../favorite-product/projection";
 import { automaticPromoWhere, effectivePrice } from "../promo/cart";
@@ -93,10 +94,16 @@ export function readCartState(
     .one();
   const saved = row.quote ? (JSON.parse(row.quote) as SavedQuote) : null;
   const prior = new Map(saved?.lines.map((line) => [line.variantId, line]));
-  const rows = (JSON.parse(row.lines) as Parameters<typeof toLine>[0][]).map((line) => ({
+  const parsedRows = (JSON.parse(row.lines) as Parameters<typeof toLine>[0][]).map((line) => ({
     ...toLine(line, source, prior.get(line.variantId)),
     ...(line.offer ? { offer: line.offer, image: line.image ?? null } : { offer: undefined }),
   }));
+  const offerRows = currentProductPhotos(
+    { storage, shop: { id: source.id }, media: { MEDIA_PUBLIC_URL: source.mediaOrigin } },
+    parsedRows.filter((line) => !!line.offer),
+  );
+  const offerPhotos = new Map(offerRows.map((line) => [line.variantId, line]));
+  const rows = parsedRows.map((line) => offerPhotos.get(line.variantId) ?? line);
   const current = reconcileQuote(
     row.revision,
     row.currency,

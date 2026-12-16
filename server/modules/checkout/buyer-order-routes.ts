@@ -54,11 +54,11 @@ export const buyerOrderRoutes = new Hono<ShopEnv>()
   .get("/active", (c) => activeBuyerOrders(c.env, c.req.raw))
   .get("/", zValidator("query", historyInput, validationFailure), async (c) => {
     const { tab, cursor } = c.req.valid("query");
-    return c.json(buyerOrdersPage(c.env.storage, await subject(c.env, c.req.raw), tab, cursor));
+    return c.json(buyerOrdersPage(c.env.storage, await subject(c.env, c.req.raw), tab, cursor, c.env));
   })
   .get("/:number", params, async (c) => {
     const row = buyerOrderRow(c.env.storage, await subject(c.env, c.req.raw), c.req.valid("param").number);
-    return c.json(buyerOrder(row, c.env.storage));
+    return c.json(buyerOrder(row, c.env.storage, c.env));
   })
   .get("/:number/repeat", params, async (c) =>
     c.json(previewRepeatOrder(c.env, await subject(c.env, c.req.raw), c.req.valid("param").number)),

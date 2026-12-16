@@ -91,14 +91,18 @@ export async function signalSellerOrders(ctx: DurableObjectState, database: D1Da
   );
 }
 
-export async function signalSellerNotificationResults(ctx: DurableObjectState, database: D1Database) {
+export async function signalSellerNotificationResults(
+  ctx: DurableObjectState,
+  database: D1Database,
+  topic: "offers" | "catalog" = "offers",
+) {
   await Promise.all(
     ctx.getWebSockets(liveTag).map(async (socket) => {
       if (socket.readyState !== WebSocket.OPEN) return;
       try {
         const { session, shop } = socket.deserializeAttachment() as Subscription;
         liveTopic(await readSellerSession(database, session, shop));
-        socket.send(JSON.stringify({ topic: "offers" }));
+        socket.send(JSON.stringify({ topic }));
       } catch {
         socket.close(1008, "Access expired");
       }

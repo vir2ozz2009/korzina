@@ -133,7 +133,7 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
   )
   .post("/live-ticket", (c) => sellerLiveTicket(c.env, c.req.raw).then((ticket) => c.json(ticket)))
   .get("/:number", params, (c) =>
-    c.json(sellerOrder(c.env.storage, c.req.valid("param").number, c.get("seller"), c.env.timeZone)),
+    c.json(sellerOrder(c.env.storage, c.req.valid("param").number, c.get("seller"), c.env.timeZone, c.env)),
   )
   .post(
     "/:number/composition/quote",
