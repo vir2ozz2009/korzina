@@ -7,6 +7,7 @@ import { orderPost, orderRequest } from "../../shared/order-http";
 import { sellerSessionEpoch } from "../../shared/seller-session";
 import { shopKey } from "../../shared/shop-api";
 import { ensureShopSession } from "../../shared/shop-session";
+import { buyerChatKey, sellerChatKey } from "../order-changes";
 
 const applicationKey = (store?: string) => (store ? ["seller-applications", store] : ["shop", shopKey, "applications"]);
 export const restockKey = ["shop", shopKey, "restock"];
@@ -64,6 +65,9 @@ export function useApplicationCommand<T extends object, R>(path: string, store?:
     onSuccess: () => {
       attempt.current = undefined;
       void client.invalidateQueries({ queryKey: applicationKey(store) });
+      const chatKey = store ? sellerChatKey(store) : buyerChatKey;
+      void client.invalidateQueries({ queryKey: [...chatKey, "list"] });
+      void client.invalidateQueries({ queryKey: [...chatKey, "badge"] });
       if (!store) void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });
     },
     onError: () => {

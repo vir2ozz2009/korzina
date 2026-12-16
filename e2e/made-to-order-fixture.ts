@@ -3,7 +3,7 @@ import type { ApplicationHistory } from "../src/shared/contracts/made-to-order";
 import { r6Fixture } from "./r6-fixture";
 import type { Page } from "./test";
 
-export async function madeToOrderFixture(page: Page) {
+export async function madeToOrderFixture(page: Page, otherUnread = 0) {
   await r6Fixture(page);
   const cart: Cart = { revision: 0, currency: "RUB", lines: [], count: 0, totalMinor: 0, adjustments: [] };
   const initial = "Нужен торт на день рождения: 2 кг, с ягодами.";
@@ -33,9 +33,12 @@ export async function madeToOrderFixture(page: Page) {
   await page.routeWebSocket(/\/api\/orders\/live\?/, (socket) => {
     buyerSignals.push((data) => socket.send(data));
   });
-  let unread = 0;
+  let unread = 0,
+    historyDelay = 0;
   await page.route(/\/api\/profile(?:\?|$)/, (route) =>
-    route.fulfill({ json: { telegramLinked: true, summary: { unread, waiting: false, offers: 0 } } }),
+    route.fulfill({
+      json: { telegramLinked: true, summary: { unread: otherUnread + unread, waiting: false, offers: 0 } },
+    }),
   );
   await page.route(/\/api\/orders\/chat(?:\?|$)/, (route) =>
     route.fulfill({
@@ -53,6 +56,22 @@ export async function madeToOrderFixture(page: Page) {
             previewKind: "message",
             previewSide: "seller",
           },
+          ...(otherUnread
+            ? [
+                {
+                  number: 47,
+                  stage: "ready",
+                  lastAt: history.lastAt,
+                  preview: "Другое сообщение",
+                  unread: otherUnread,
+                  waiting: true,
+                  writable: true,
+                  image: null,
+                  previewKind: "message",
+                  previewSide: "seller",
+                },
+              ]
+            : []),
         ],
       },
     }),
@@ -98,8 +117,11 @@ export async function madeToOrderFixture(page: Page) {
   await page.route(/\/api\/(seller\/)?applications(?:\/[^?]+)?(?:\?|$)/, async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname;
-    if (request.method() === "GET")
+    if (request.method() === "GET") {
+      if (historyDelay && !path.endsWith("applications"))
+        await new Promise((resolve) => setTimeout(resolve, historyDelay));
       return route.fulfill({ json: path.endsWith("applications") ? { items: [], count: 0, unread: 0 } : history });
+    }
     const body = request.postDataJSON();
     if (path.endsWith("/offer")) {
       unread = 1;
@@ -198,6 +220,9 @@ export async function madeToOrderFixture(page: Page) {
     },
     set unread(value: number) {
       unread = value;
+    },
+    set historyDelay(value: number) {
+      historyDelay = value;
     },
   };
 }
