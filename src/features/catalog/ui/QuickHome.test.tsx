@@ -43,9 +43,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("скрывает одну кнопку, неизвестный баланс и резерв; показывает доступный баланс и подтверждённый regular", () => {
+it("постоянные входы не зависят от баланса; доступный баланс и подтверждённый regular по прежним условиям", () => {
   const view = render(<QuickHome />);
-  expect(screen.queryByRole("region")).toBeNull();
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Заказы",
+    "Любимый товар",
+    "Избранное",
+    "Скидки",
+  ]);
   m.contact.data = { telegramLinked: true };
   m.cash.data = {
     pages: [
@@ -57,14 +62,22 @@ it("скрывает одну кнопку, неизвестный баланс 
   };
   m.regular.data = { program: { active: true }, telegram: true, enabled: false, offer: {}, selection: {} };
   view.rerender(<QuickHome />);
-  expect(screen.queryByRole("region")).toBeNull();
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Заказы",
+    "Любимый товар",
+    "Избранное",
+    "Скидки",
+  ]);
   m.cash.data = {
     pages: [{ program: { status: "active", published: {} }, account: { availableMinor: 1200, currency: "VND" } }],
   };
   view.rerender(<QuickHome />);
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Заказы",
     expect.stringMatching(/Кэшбэк.*1\s200.*₫/u),
     "Любимый товар",
+    "Избранное",
+    "Скидки",
   ]);
   m.regular.data = { program: { active: true }, telegram: true, enabled: true };
   view.rerender(<QuickHome />);
@@ -82,7 +95,12 @@ it("ошибка с кешем сохраняет подтверждённые �
   expect(m.terms.refetch).not.toHaveBeenCalled();
   m.orders.error = new HttpError(403, "Нет доступа");
   view.rerender(<QuickHome />);
-  expect(screen.queryByRole("region")).toBeNull();
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Заказы",
+    "Любимый товар",
+    "Избранное",
+    "Скидки",
+  ]);
   m.orders.error = new Error("offline");
   m.orders.data = undefined;
   view.rerender(<QuickHome />);
@@ -90,22 +108,29 @@ it("ошибка с кешем сохраняет подтверждённые �
   expect(screen.queryByRole("button", { name: "Повторить заказ" })).toBeNull();
 });
 
-it("гость видит только публичные условия и собственное избранное", () => {
+it("гость видит постоянные входы и публичные условия без чужих личных пунктов", () => {
   m.buyer = false;
   m.orders.data = { data: { lastCompletedNumber: 104 } };
   m.favorites.ids = ["milk"];
   render(<QuickHome />);
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Любимый товар", "Избранное"]);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Заказы",
+    "Любимый товар",
+    "Избранное",
+    "Скидки",
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Заказы" }));
+  expect(m.navigate).toHaveBeenCalledWith({ to: "/orders" });
 });
 
-it("А-27: одна новая кнопка показывает ряд и порядок сохранён", () => {
+it("BUGS-NEXT А-01/02: постоянный ряд и прежний порядок условных входов", () => {
   m.buyer = false;
   m.terms.data = undefined;
   m.signals.data = { sale: true, bundles: false };
   const view = render(<QuickHome />);
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Скидки"]);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Заказы", "Избранное", "Скидки"]);
   m.favorites.ids = ["milk"];
   m.signals.data = { sale: true, bundles: true };
   view.rerender(<QuickHome />);
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Избранное", "Скидки", "Наборы"]);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Заказы", "Избранное", "Скидки", "Наборы"]);
 });
