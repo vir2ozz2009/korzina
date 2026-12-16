@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { bootstrap, buyerStorefrontOpen } from "../../app/bootstrap";
 import { queryPolicy } from "../../app/query-defaults";
@@ -68,4 +68,17 @@ export function useOffers(pages: CatalogDocument[]) {
     error: queries.find((query) => query.error)?.error ?? null,
     refetch: () => Promise.all(queries.map((query) => query.refetch())),
   };
+}
+
+export function useBuyerChatBadge() {
+  return useQuery({
+    queryKey: ["shop", shopKey, "profile"],
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await shopApi.api.profile.$get({}, { init: { signal } });
+      await checkResponse(response);
+      return response.json();
+    },
+  }).data?.summary.unread;
 }

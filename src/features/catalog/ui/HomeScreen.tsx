@@ -11,8 +11,7 @@ import { StoreHeader } from "../../../ui/StoreHeader";
 import { useCart } from "../../cart";
 import { HomeMaterialSlots, type HomeMaterialSlotsValue } from "../../materials";
 import { ActiveOrders } from "../../orders";
-import { useProfile } from "../../profile";
-import { useCatalog, useOffers } from "../api";
+import { useBuyerChatBadge, useCatalog, useOffers } from "../api";
 import { VariantsSheet } from "./DeferredVariantsSheet";
 import { HomeView } from "./HomeView";
 import { OrderingBanner } from "./OrderingBanner";
@@ -27,7 +26,7 @@ export function HomeScreen() {
   const items = catalog.data?.pages.flatMap((page) => page.items) ?? [];
   const offers = useOffers(catalog.data?.pages ?? []);
   const cart = useCart();
-  const profile = useProfile();
+  const chatUnread = useBuyerChatBadge();
   const [materialSlots, setMaterialSlots] = useState<HomeMaterialSlotsValue>();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { variants?: string };
@@ -63,7 +62,7 @@ export function HomeScreen() {
             logoShape={bootstrap?.profile?.logo?.shape}
             onAbout={() => void navigate({ to: "/about" })}
             onChat={() => void navigate({ to: "/chats" })}
-            chatUnread={profile.data?.summary.unread}
+            chatUnread={chatUnread}
             onProfile={() => void navigate({ to: "/profile" })}
           />
         }

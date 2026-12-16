@@ -100,3 +100,23 @@ it("А-02/10: новая заявка уведомляет только адре
   expect(new URL(data.reply_markup.inline_keyboard[0][0].web_app.url).searchParams.get("destination")).toBe("seller");
   expect(new URL(data.reply_markup.inline_keyboard[0][0].web_app.url).searchParams.get("application")).toBe(f.id);
 });
+
+it("D-MTO-L1-01: предложение покупателю открывает ту же заявку в Mini App", async () => {
+  const f = await applicationFixture();
+  await catalogSql("INSERT INTO notification_channels(bot,customer,available) VALUES('93110',?,1)", f.buyer.subject);
+  expect((await f.offer()).status).toBe(200);
+  const send = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => Response.json({ ok: true, result: { message_id: 83 } }));
+  vi.stubGlobal("fetch", send);
+  await dispatch();
+  const data = send.mock.calls
+    .map((call) => JSON.parse(String(call[1]?.body)))
+    .find((body) => body.text.startsWith("Предложение цены"));
+  expect(data?.chat_id).toBe(f.buyer.subject.slice("telegram:".length));
+  const button = data.reply_markup.inline_keyboard[0][0];
+  expect(button.url).toBeUndefined();
+  const url = new URL(button.web_app.url);
+  expect(url.searchParams.get("application")).toBe(f.id);
+  expect(url.searchParams.has("destination")).toBe(false);
+});
