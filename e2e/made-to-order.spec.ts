@@ -116,11 +116,9 @@ test("BUG-043: старый заказ обеих сторон загружае�
   const order = () => ({ ...saved, lines: saved.lines.map((line) => ({ ...line, image: photo })) });
   for (const path of [/\/api\/orders\/128(?:\?|$)/, /\/api\/seller\/orders\/128(?:\?|$)/])
     await page.route(path, (route) => route.fulfill({ json: order() }));
-  await page.goto("/?shop=test2");
-  await page.evaluate(() => {
-    const data = JSON.parse(document.getElementById("shop-context")?.textContent ?? "{}");
-    localStorage.setItem(`korzina:${data.id}:buyer`, "1");
-  });
+  // Establish the fixture's buyer marker before every document starts.
+  // An unrelated outgoing home socket must not satisfy the connection wait.
+  await page.addInitScript(() => localStorage.setItem("korzina:korzina-demo-test2:buyer", "1"));
   const loaded = async (path: string) => {
     const image = page.locator("[data-product-photo] img").first();
     await image.scrollIntoViewIfNeeded();
@@ -135,17 +133,20 @@ test("BUG-043: старый заказ обеих сторон загружае�
   };
   for (const role of ["buyer", "seller"] as const) {
     photo = null;
+    const signals = role === "buyer" ? fixture.buyerSignals : sellerSignals;
+    const beforeNavigation = signals.length;
     await page.goto(role === "buyer" ? "/orders/128?shop=test2" : "/seller/orders/128?shop=test2&store=test2");
     await expect(page.locator("[data-product-photo]").first()).toBeVisible();
     await expect(page.locator("[data-product-photo] img")).toHaveCount(0);
+    await expect.poll(() => signals.length).toBeGreaterThan(beforeNavigation);
     for (const path of ["/seed/tomato-photo-400.webp", "/seed/cucumber-400.webp"]) {
       photo = { src: path, srcSet: `${path} 400w`, original: { src: path }, cropPosition: { x: 0.3, y: 0.6 } };
-      const signals = role === "buyer" ? fixture.buyerSignals : sellerSignals;
-      await expect.poll(() => signals.length).toBeGreaterThan(0);
       signals.at(-1)?.(JSON.stringify({ topic: "catalog" }));
       await loaded(path);
+      const beforeReload = signals.length;
       await page.reload();
       await loaded(path);
+      await expect.poll(() => signals.length).toBeGreaterThan(beforeReload);
     }
     expect(saved.lines[0].image).toBeNull();
   }
