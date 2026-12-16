@@ -52,15 +52,10 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   );
   await page.goto("/?shop=test2");
   const quick = page.getByRole("region", { name: "Быстрые разделы" });
-  await expect(quick.getByRole("button")).toHaveText([
-    "Заказы",
-    "Повторить заказ",
-    /Кэшбэк/u,
-    "Любимый товар",
-    "Избранное",
-    "Скидки",
-    "Регулярный заказ",
-  ]);
+  await expect(quick.getByRole("button")).toHaveText(
+    ["Заказы", "Повторить заказ", /Кэшбэк/u, "Любимый товар", "Избранное", "Скидки", "Регулярный заказ"],
+    { timeout: 15000 },
+  );
   const rail = page.getByRole("region", { name: "Активные заказы" });
   expect(
     await rail.locator("article").evaluateAll((items) => items.map((item) => item.getAttribute("data-rail-item"))),

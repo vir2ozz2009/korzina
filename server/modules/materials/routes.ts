@@ -24,6 +24,16 @@ import { materialProducts } from "./products";
 import { materialLinks, productMaterialLinks, readHomeMaterials, readMaterial, readMaterials } from "./read";
 import { changeMaterial, moveMaterial, saveMaterial } from "./write";
 
+function materialValidation(result: {
+  success: boolean;
+  error?: { issues: { path: PropertyKey[]; message: string }[] };
+}) {
+  if (result.success) return;
+  const color = result.error?.issues.find((issue) => ["titleColor", "textColor"].includes(String(issue.path.at(-1))));
+  if (color) throw new ApiError("VALIDATION", "Введите цвет в формате #RRGGBB", { field: color.path.at(-1) });
+  validationFailure(result);
+}
+
 type MaterialEnv = ShopEnv & { Variables: ShopEnv["Variables"] & { seller: Seller } };
 const params = zValidator(
   "param",
@@ -128,7 +138,7 @@ export const materialSellerRoutes = new Hono<MaterialEnv>()
   .post(
     "/:kind/preview",
     params,
-    zValidator("json", z.object({ draft: materialDraft, id: z.string().optional() }), validationFailure),
+    zValidator("json", z.object({ draft: materialDraft, id: z.string().optional() }), materialValidation),
     (c) =>
       c.json(
         previewMaterial(
@@ -146,13 +156,13 @@ export const materialSellerRoutes = new Hono<MaterialEnv>()
     async (c) => c.json(await previewCollectionPage(c.env, c.req.valid("json").draft, c.req.valid("json").input)),
   )
   .use("*", authCommand)
-  .post("/:kind", params, zValidator("json", materialSave, validationFailure), (c) =>
+  .post("/:kind", params, zValidator("json", materialSave, materialValidation), (c) =>
     command(c, () => saveMaterial(c.env, c.get("seller").accountId, c.req.valid("param").kind, c.req.valid("json"))),
   )
   .post("/:kind/order", params, zValidator("json", materialOrderInput, validationFailure), (c) =>
     command(c, () => moveMaterial(c.env, c.req.valid("param").kind, c.req.valid("json"))),
   )
-  .post("/:kind/:id", params, zValidator("json", materialSave, validationFailure), (c) =>
+  .post("/:kind/:id", params, zValidator("json", materialSave, materialValidation), (c) =>
     command(c, () =>
       saveMaterial(c.env, c.get("seller").accountId, c.req.valid("param").kind, c.req.valid("json"), c.req.param("id")),
     ),

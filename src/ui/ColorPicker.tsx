@@ -1,3 +1,4 @@
+import { useBlocker } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { materialHueStyle, materialSwatchStyle } from "../shared/material-color";
 import { Button } from "./Button";
@@ -36,6 +37,14 @@ export function ColorPicker({
   onClose: () => void;
   onInvalid: (v: boolean) => void;
 }) {
+  useBlocker({
+    enableBeforeUnload: false,
+    shouldBlockFn: () => {
+      onInvalid(false);
+      onClose();
+      return true;
+    },
+  });
   const [buffer, setBuffer] = useState(value ?? auto);
   const [parts, setParts] = useState(fromHex(value ?? auto));
 

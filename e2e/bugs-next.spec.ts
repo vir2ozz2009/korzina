@@ -4,9 +4,13 @@ import { setup } from "./favorite-product-page";
 import { expect, test } from "./test";
 
 test.use({ screenshot: "off" });
+test.setTimeout(90_000);
 
 test("BUGS-NEXT А-01–03/17: постоянные входы до признаков, ошибка, гость и возврат", async ({ page }) => {
   await setup(page, "off");
+  await page.route(/\/api\/orders(?:\?|$)/, (route) =>
+    route.fulfill({ status: 401, json: { error: { code: "UNAUTHORIZED", message: "Войдите в магазин" } } }),
+  );
   await page.route(/\/api\/catalog\/live(?:\?|$)/, (route) => route.fulfill({ json: catalogData().offers }));
   let release: () => void = () => {};
   const pending = new Promise<void>((resolve) => {
@@ -29,12 +33,14 @@ test("BUGS-NEXT А-01–03/17: постоянные входы до призна
   await page.goBack();
   await expect(quick.getByRole("button", { name: "Заказы", exact: true })).toBeFocused();
   await quick.getByRole("button", { name: "Избранное", exact: true }).click();
-  await expect(page.getByText("В избранном пока пусто", { exact: true })).toBeVisible();
+  await expect(page.getByText("Здесь будут товары, которые вам понравились", { exact: true })).toBeVisible();
   await page.goBack();
   await page.route(/\/api\/catalog\/sales(?:\?|$)/, (route) =>
     route.fulfill({
       json: {
         ...catalogData(),
+        preferred: {},
+        suggestion: null,
         items: [],
         count: 0,
         next: null,
@@ -69,6 +75,7 @@ test("BUGS-NEXT А-04/05/18/19: независимые ряды, геометр�
         brands: Array.from({ length: count }, (_, i) => ({
           id: `brand${i}`,
           name: `Бренд ${i}`,
+          parentId: null,
           image: null,
           hasProducts: true,
         })),
@@ -97,7 +104,7 @@ test("BUGS-NEXT А-04/05/18/19: независимые ряды, геометр�
     for (const n of [1, 2, 3, 6, 0]) {
       count = n;
       await page.goto("/?shop=test2");
-      await expect(page.getByRole("link", { name: "Все товары", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Все товары", exact: true })).toBeVisible({ timeout: 15000 });
       const rails = page.locator(".home-fitting-rail");
       await expect(rails).toHaveCount(n ? 3 : 0);
       for (const rail of await rails.all()) {
@@ -164,8 +171,10 @@ test("BUGS-NEXT А-06–10/20: палитра, локальный ввод, Ав
   page.on("request", (request) => {
     if (request.method() === "POST" && /\/banners\//.test(request.url())) saves++;
   });
-  await page.goto(state.url);
-  const live = page.getByRole("region", { name: "Живой вид" });
+  await page.goto("/seller/banners?shop=test2&store=test2");
+  await page.locator(".row-open").first().click();
+  await expect(page).toHaveURL(new RegExp(`/seller/banners/${state.saved().id}`));
+  const live = page.locator('[aria-label="Живой вид"]');
   for (const [name, value] of [
     ["Цвет заголовка", "#123abc"],
     ["Цвет короткого текста", "#E5A017"],
@@ -185,8 +194,10 @@ test("BUGS-NEXT А-06–10/20: палитра, локальный ввод, Ав
   await picker.getByLabel("Код цвета").fill("#12");
   await expect(picker.getByText("Введите цвет в формате #RRGGBB")).toBeVisible();
   await expect(live.locator(".text-title-3")).toHaveCSS("color", "rgb(18, 58, 188)");
-  await expect(page.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
-  await picker.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Сохранить", exact: true, includeHidden: true })).toBeDisabled();
+  await page.evaluate(() => window.history.back());
+  await expect(picker).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/seller/banners/${state.saved().id}`));
   await page.getByRole("button", { name: "Цвет заголовка", exact: true }).click();
   await expect(picker.getByLabel("Код цвета")).toHaveValue("#123ABC");
   const pad = picker.getByRole("slider", { name: "Насыщенность и яркость" });

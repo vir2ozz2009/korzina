@@ -62,7 +62,7 @@ export function HomeView({
         {moreProducts}
       </section>
       {brands.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2 pb-6">
           <HomeSectionHeader title="Бренды" href="/brands" />
           <div
             {...brandRail}

@@ -90,11 +90,16 @@ it("BUGS-NEXT А-11/12/14: версия, повтор с тем же телом,
   expect(response.status).toBe(200);
   const first = await response.json<Material>();
   expect(await (await postAuth(url, input, headers)).json()).toEqual(first);
-  expect((await postAuth(url, { ...input, titleColor: "#FFFFFF" }, headers)).status).toBe(409);
+  const changed = await postAuth(url, { ...input, titleColor: "#FFFFFF" }, headers);
+  expect(changed.status, await changed.clone().text()).toBe(409);
   expect((await postAuth(url, input, owner.headers)).status).toBe(409);
   expect((await read(row.id)).titleColor).toBe("#000000");
-  expect((await getAuth(path(`/banners/${row.id}`, "test2"), owner.headers)).status).toBe(403);
+  const foreign = await getAuth(path(`/banners/${row.id}`, "test2"), owner.headers);
+  expect(foreign.status, await foreign.clone().text()).toBe(403);
   const employee = await sellerFixture("korzina-demo-lavka", "employee", []);
+  await env.PLATFORM.prepare("UPDATE memberships SET team_role='manager' WHERE account_id=?")
+    .bind(employee.accountId)
+    .run();
   expect((await postAuth(path("/banners/preview"), { draft: input, id: row.id }, employee.headers)).status).toBe(403);
   await env.PLATFORM.prepare("DELETE FROM memberships WHERE account_id=?").bind(owner.accountId).run();
   expect((await postAuth(url, input, headers)).status).toBe(403);

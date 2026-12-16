@@ -24,6 +24,7 @@ export function BannerFields({
   photoError,
   autoColor,
   onColorInvalid,
+  onPickerOpen,
 }: {
   material: Material;
   patch: (p: Partial<Material>) => void;
@@ -35,6 +36,7 @@ export function BannerFields({
   photoError: boolean;
   autoColor: string;
   onColorInvalid: (invalid: boolean) => void;
+  onPickerOpen: (open: boolean) => void;
 }) {
   const id = useId();
   const [picker, setPicker] = useState<"titleColor" | "textColor">();
@@ -142,7 +144,10 @@ export function BannerFields({
                     className="bn-color-trigger"
                     name={field}
                     aria-label={i ? "Цвет короткого текста" : "Цвет заголовка"}
-                    onClick={() => setPicker(field)}
+                    onClick={() => {
+                      onPickerOpen(true);
+                      setPicker(field);
+                    }}
                   >
                     <span className="bn-swatch" style={materialSwatchStyle(m[field] ?? autoColor)} />
                     <span>{m[field] ?? "Авто"}</span>
@@ -179,7 +184,10 @@ export function BannerFields({
           value={m[picker] ?? null}
           auto={autoColor}
           onChange={(value) => patch({ [picker]: value })}
-          onClose={() => setPicker(undefined)}
+          onClose={() => {
+            onPickerOpen(false);
+            setPicker(undefined);
+          }}
           onInvalid={onColorInvalid}
         />
       )}

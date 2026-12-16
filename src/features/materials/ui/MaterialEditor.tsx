@@ -16,7 +16,6 @@ import { BannerActionFields } from "./BannerActionFields";
 import { CollectionFields } from "./CollectionFields";
 import { MaterialOverlays } from "./MaterialOverlays";
 import { useMaterialEditor } from "./useMaterialEditor";
-
 export function MaterialEditor({
   store,
   account,
@@ -43,16 +42,16 @@ export function MaterialEditor({
   onRefresh?: () => void;
 }) {
   const e = useMaterialEditor({ store, account, kind, initial, onSaved, collectionId });
-  const { draft, patch } = e;
   const [nested, setNested] = useState(false),
+    [colorOpen, setColorOpen] = useState(false),
     [refresh, setRefresh] = useState(false);
   const blocker = useBlocker({
     enableBeforeUnload: e.dirty,
-    shouldBlockFn: () => e.dirty && !nested,
+    shouldBlockFn: () => e.dirty && !nested && !colorOpen,
     withResolver: true,
   });
   const file = useRef<HTMLInputElement>(null);
-  const preview = visual({ ...draft, photo: e.photo });
+  const preview = visual({ ...e.draft, photo: e.photo });
   const title =
     kind === "collections" ? (initial ? "Подборка" : "Новая подборка") : initial ? "Баннер" : "Новый баннер";
   const canPublish = !initial?.published || initial.expired;
@@ -84,9 +83,10 @@ export function MaterialEditor({
             material={preview}
             autoColor={e.autoColor}
             onColorInvalid={e.setColorInvalid}
+            onPickerOpen={setColorOpen}
             patch={(p) => {
-              if (p.photo === "") patch({ photoId: null });
-              else patch(p);
+              if (p.photo === "") e.patch({ photoId: null });
+              else e.patch(p);
             }}
             fits={e.fits}
             count={count}
@@ -97,8 +97,8 @@ export function MaterialEditor({
           />
         ) : (
           <CollectionFields
-            draft={draft}
-            patch={patch}
+            draft={e.draft}
+            patch={e.patch}
             products={e.products.data ?? []}
             onAdd={() => e.setModal("products")}
             onPhoto={() => file.current?.click()}
@@ -122,11 +122,11 @@ export function MaterialEditor({
         />
         {kind === "banners" && (
           <BannerActionFields
-            draft={draft}
-            patch={patch}
+            draft={e.draft}
+            patch={e.patch}
             targetName={e.targetName}
             targetReason={e.targetReason}
-            onTarget={() => e.setModal(draft.action === "product" ? "target-product" : "target-collection")}
+            onTarget={() => e.setModal(e.draft.action === "product" ? "target-product" : "target-collection")}
           />
         )}
         <Button full variant="secondary" icon={<Eye size={20} />} onClick={() => void e.openPreview()}>
