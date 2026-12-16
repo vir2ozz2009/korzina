@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { isBroadcastMigration, retainedBroadcastMigrations } from "./release-broadcast-compatibility.ts";
+import { isAcceptedMtoMigration } from "./release-mto-compatibility.ts";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
 import { isAcceptedProductOrderMigration } from "./release-product-order-compatibility.ts";
 import { isR5Migration } from "./release-r5-compatibility.ts";
@@ -64,7 +65,6 @@ export function assertCompatibleJournals(
       throw new Error("Журнал и файлы миграций не совпадают");
   }
 }
-
 type MigrationContext = { kind: "shop" | "platform"; candidateSha: string; notificationRuntime?: boolean };
 // Reviewed regular-order triggers/index replacement; never authorize arbitrary DDL.
 const regularCandidate = "7e059cfe523156ed9f6c947416fa48fd9aeebf81";
@@ -91,7 +91,6 @@ const partialIndex = new RegExp(
   `^CREATE\\s+INDEX\\s+${identifier}\\s+ON\\s+(${identifier})\\s*\\([\\s\\S]+\\)\\s+WHERE\\s+[\\s\\S]+$`,
   "i",
 );
-
 export function assertCompatibleMigrations(
   previous: Record<string, string>,
   next: Record<string, string>,
@@ -164,7 +163,11 @@ export function assertCompatibleMigrations(
         db.exec(next[name]);
         continue;
       }
-      if (isAcceptedProductOrderMigration(name, next[name], context) || isR5Migration(name, next[name], context)) {
+      if (
+        isAcceptedProductOrderMigration(name, next[name], context) ||
+        isR5Migration(name, next[name], context) ||
+        isAcceptedMtoMigration(name, next[name], context)
+      ) {
         db.exec(next[name]);
         continue;
       }
@@ -217,7 +220,6 @@ export function assertCompatibleMigrations(
 }
 
 import { execFileSync } from "node:child_process";
-
 export function compareMigrationRevisions(previous: string, next: string, cwd: string): void {
   if (!/^[a-f0-9]{40}$/.test(previous) || !/^[a-f0-9]{40}$/.test(next)) throw new Error("Нужны полные SHA миграций");
   const git = (...args: string[]) =>
