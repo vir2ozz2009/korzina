@@ -185,14 +185,22 @@ export function changeCart(
     } else {
       if (input.quantity > 0 && !offered?.available)
         return new ApiError("STOCK_CHANGED", "Товар больше недоступен", { cart: reprice(cart) });
+      if (offered?.offer && input.quantity > 1) throw new ApiError("VALIDATION", "Предложение добавляется целиком");
       const quantity = Math.min(input.quantity, offered?.stock ?? 999);
       const index = cart.lines.findIndex((line) => line.variantId === input.variantId);
       if ((cart.lines[index]?.quantity ?? 0) !== quantity || input.quantity > quantity) {
-        const lines = [...cart.lines];
+        const lines = cart.lines.filter(
+          (line) =>
+            !offered?.offer ||
+            !line.offer ||
+            line.offer.applicationId !== offered.offer.applicationId ||
+            line.variantId === input.variantId,
+        );
         if (quantity && offered) {
           const updated = { ...offered, quantity };
-          if (index === -1) lines.push(updated);
-          else lines[index] = updated;
+          const currentIndex = lines.findIndex((line) => line.variantId === input.variantId);
+          if (currentIndex === -1) lines.push(updated);
+          else lines[currentIndex] = updated;
         } else if (index !== -1) lines.splice(index, 1);
         if (lines.length > 50) throw new ApiError("VALIDATION", "В корзине может быть до 50 разных фасовок");
         const totals = cartTotals(lines);

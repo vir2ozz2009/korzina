@@ -12,6 +12,7 @@ export type VariantDraft = {
   key: string;
   id?: string;
   name: string;
+  guide: string;
   price: string;
   oldPrice: string;
   promoDates?: SellerProductInput["variants"][number]["promoDates"];
@@ -29,6 +30,7 @@ export function variantDraft(currency: string, row?: SellerVariant): VariantDraf
     key: row?.id ?? crypto.randomUUID(),
     id: row?.id,
     name: row?.name ?? "",
+    guide: row?.guideMinor == null ? "" : minorInput(row.guideMinor, currency),
     price: row ? minorInput(row.priceMinor, currency) : "",
     oldPrice: row?.oldPriceMinor == null ? "" : minorInput(row.oldPriceMinor, currency),
     promoStartsAt: row?.promoStartsAt,
@@ -41,20 +43,23 @@ export function variantDraft(currency: string, row?: SellerVariant): VariantDraf
   };
 }
 
-export function variantInput(row: VariantDraft, currency: string) {
-  const priceMinor = parseMinorInput(row.price, currency);
+export function variantInput(row: VariantDraft, currency: string, made = false) {
+  const priceMinor = parseMinorInput(row.price || (made ? "0" : ""), currency);
+  const guideMinor = row.guide ? parseMinorInput(row.guide, currency) : null;
+  if (made && (guideMinor === undefined || guideMinor === 0)) throw new Error("Укажите корректную цену от");
   const oldPriceMinor = row.oldPrice ? parseMinorInput(row.oldPrice, currency) : null;
   if (priceMinor === undefined || oldPriceMinor === undefined) throw new Error("Укажите корректную цену");
-  if (!row.unlimited && (!/^\d+$/u.test(row.stock) || !Number.isSafeInteger(Number(row.stock))))
+  if (!made && !row.unlimited && (!/^\d+$/u.test(row.stock) || !Number.isSafeInteger(Number(row.stock))))
     throw new Error("Укажите остаток целым числом от 0 или выберите «Без лимита»");
   return {
     id: row.id,
     name: row.name,
     priceMinor,
+    guideMinor,
     oldPriceMinor,
     ...(row.promoDates !== undefined && { promoDates: row.promoDates }),
     visible: row.visible,
-    stock: row.unlimited ? null : Number(row.stock),
+    stock: made ? (row.baseline?.stock ?? null) : row.unlimited ? null : Number(row.stock),
     stockBaseline: row.baseline,
     pause: row.pause,
   };
@@ -69,6 +74,7 @@ export function VariantFields({
   error,
   promotion,
   promoHeading,
+  madeToOrder = false,
 }: {
   row: VariantDraft;
   patch: (draft: Partial<VariantDraft>) => void;
@@ -78,6 +84,7 @@ export function VariantFields({
   error?: string;
   promotion?: PricePromoContext;
   promoHeading?: ReactNode;
+  madeToOrder?: boolean;
 }) {
   const [showPause, setShowPause] = useState(false);
   const inSale =
@@ -132,6 +139,19 @@ export function VariantFields({
       )}
     </>
   );
+  if (madeToOrder)
+    return (
+      <>
+        {nameField}
+        <Input
+          label="Цена от"
+          value={row.guide}
+          inputMode="decimal"
+          disabled={disabled}
+          onChange={(event) => patch({ guide: event.target.value })}
+        />
+      </>
+    );
   return (
     <>
       {!promoHeading && nameField}

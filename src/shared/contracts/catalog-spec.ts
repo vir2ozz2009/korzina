@@ -34,6 +34,12 @@ export const catalogSpec = z.object({
       z.object({
         key: key.describe("Стабильный ключ товара и адрес карточки"),
         name: z.string().min(1).describe("Название товара"),
+        madeToOrder: z
+          .boolean()
+          .optional()
+          .describe(
+            "Изготовление на заказ: пожелания в чате, цену предлагает продавец; прежние цены и остатки сохраняются",
+          ),
         description: z.string().describe("Полное описание товара"),
         categoryKey: key.describe("Ключ категории товара"),
         brandKey: key.nullable().describe("Ключ бренда; null, если бренда нет"),
@@ -45,6 +51,13 @@ export const catalogSpec = z.object({
             z.object({
               key: key.describe("Стабильный ключ фасовки (SKU)"),
               name: z.string().min(1).describe("Фасовка: например, 250 г или 1 шт."),
+              guideMinor: minor
+                .positive()
+                .nullable()
+                .optional()
+                .describe(
+                  "Необязательная цена от в минимальных единицах; только для изготовления на заказ; null без ориентира",
+                ),
               priceMinor: minor.describe("Цена целым числом в минимальных единицах валюты"),
               oldPriceMinor: minor.nullable().describe("Старая цена в минимальных единицах; null без скидки"),
               stock: minor.nullable().describe("Доступное количество; null — без учёта остатка"),

@@ -5,12 +5,22 @@ import { ProductImage } from "../../../ui/ProductImage";
 import { Sheet } from "../../../ui/Sheet";
 import { chatPhoto } from "../api";
 
-export function ChatPhoto({ number, mediaId, store }: { number: number; mediaId: string; store?: string }) {
+export function ChatPhoto({
+  number,
+  mediaId,
+  store,
+  applicationId,
+}: {
+  number: number;
+  mediaId: string;
+  store?: string;
+  applicationId?: string;
+}) {
   const [source, setSource] = useState<string>();
   const [open, setOpen] = useState(false);
   const image = useQuery({
-    queryKey: ["chat-photo", store, number, mediaId],
-    queryFn: ({ signal }) => chatPhoto(number, mediaId, store, signal),
+    queryKey: ["chat-photo", store, applicationId ?? number, mediaId],
+    queryFn: ({ signal }) => chatPhoto(number, mediaId, store, signal, applicationId),
     staleTime: 60_000,
     retry: false,
   });

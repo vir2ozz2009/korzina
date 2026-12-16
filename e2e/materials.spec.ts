@@ -97,7 +97,7 @@ test("14.2: вложенная подборка, закрытый просмот
       .getByRole("button", { name: /^Выбрать фасовку:/ })
       .first()
       .click();
-    const variants = publicPage.getByRole("dialog", { name: "Выберите фасовку", exact: true });
+    const variants = publicPage.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/, exact: true });
     await variants
       .getByRole("button", { name: /^Добавить (?!одну штуку)/ })
       .first()

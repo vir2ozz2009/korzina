@@ -9,7 +9,7 @@ import { sellerMoneyRefresh } from "./money-api";
 import { invalidateSellerOrders, sellerOrdersSocket } from "./orders-api";
 
 type OrderUpdate = { topic: "orders"; cursor: number; id?: number };
-type Update = (OrderUpdate | { topic: "sales" | "offers" }) & {
+type Update = (OrderUpdate | { topic: "sales" | "offers" | "applications" }) & {
   notificationCount?: number;
   notification?: { id: string; kind: string; number: number };
 };
@@ -21,7 +21,7 @@ export function SellerOrderUpdates() {
   const orders = current?.permissions?.includes("orders") ?? false;
   const payments = current?.permissions?.includes("payments") ?? false;
   useSellerOrdersLive(
-    orders || payments ? (current?.slug ?? "") : "",
+    orders || payments || current?.permissions.includes("chat") ? (current?.slug ?? "") : "",
     cabinet.data?.telegramId,
     orders,
     payments,
@@ -58,6 +58,7 @@ function useSellerOrdersLive(
       void client.invalidateQueries({ queryKey: ["seller-regular-orders", store] });
       void client.invalidateQueries({ queryKey: ["seller-regular-forecast", store] });
       void client.invalidateQueries({ queryKey: ["seller-catalog", store, "stock-summary"] });
+      void client.invalidateQueries({ queryKey: ["seller-applications", store] });
       if (!orders) return;
       void invalidateSellerOrders(client, store, data?.id, data?.cursor);
       void client.invalidateQueries({
@@ -119,8 +120,13 @@ function useSellerOrdersLive(
       }
       if (data?.topic === "orders" && Number.isSafeInteger(data.cursor)) refresh(data);
       else if (data?.topic === "sales" && payments) void client.invalidateQueries(sales);
-      else if (data?.topic === "offers") void client.invalidateQueries({ queryKey: ["seller-personal-offers", store] });
-      else return;
+      else if (data?.topic === "offers" || data?.topic === "applications") {
+        void client.invalidateQueries({ queryKey: ["seller-applications", store] });
+        void client.invalidateQueries({ queryKey: ["seller-chat", store] });
+        void client.invalidateQueries({ queryKey: ["seller-catalog", store] });
+        void client.invalidateQueries({ queryKey: ["seller-workday", store] });
+        if (data.topic === "offers") void client.invalidateQueries({ queryKey: ["seller-personal-offers", store] });
+      } else return;
       if (broadcast) channel?.postMessage(data);
     };
     channel?.addEventListener("message", (event: MessageEvent<Update | "refresh" | "access">) => {

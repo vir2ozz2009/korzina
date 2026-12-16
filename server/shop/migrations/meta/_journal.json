@@ -414,6 +414,13 @@
       "when": 1797187200000,
       "tag": "0058_r5_chat_read",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1797379200000,
+      "tag": "0059_made_to_order",
+      "breakpoints": true
     }
   ]
 }

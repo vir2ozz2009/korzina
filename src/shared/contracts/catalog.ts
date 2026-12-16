@@ -56,6 +56,10 @@ const groupPromo = z.discriminatedUnion("type", [
 export type CatalogGroupPromo = z.infer<typeof groupPromo>;
 
 const offer = z.object({
+  madeToOrder: z.boolean().optional(),
+  canRestock: z.boolean().optional(),
+  paused: z.boolean().optional(),
+  guideMinor: z.number().int().nullable().optional(),
   rating: ratingContract.optional(),
   id,
   productId: id.nullable(),
@@ -107,6 +111,7 @@ export const shoppingSearchContract = z.object({
 });
 
 export const catalogProductContract = tile.omit({ image: true, variants: true }).extend({
+  madeToOrder: z.boolean().optional(),
   description: z.string(),
   ingredients: z.string().optional(),
   storageNotes: z.string().optional(),
@@ -117,6 +122,9 @@ export const catalogProductContract = tile.omit({ image: true, variants: true })
     z.object({
       id,
       name: z.string(),
+      guideMinor: z.number().int().nullable().optional(),
+      canRestock: z.boolean().optional(),
+      paused: z.boolean().optional(),
       photoId: id.nullable(),
       priceMinor: z.number().int(),
       oldPriceMinor: z.number().int().nullable(),

@@ -30,7 +30,6 @@ export function categoryForWrite(storage: DurableObjectStorage, id: string | nul
   storage.sql.exec("INSERT OR IGNORE INTO categories(id,name,visible) VALUES (?,'',0)", uncategorizedId);
   return uncategorizedId;
 }
-
 function validateVariants(input: SellerProductInput, previous: Map<string, SellerVariant>) {
   const names = new Set<string>();
   const ids = new Set<string>();
@@ -59,13 +58,14 @@ export function stockConflict(
     ...(bought > 0 ? { bought } : {}),
   };
 }
-
 export function saveSellerProduct(env: Shop, accountId: string, input: SellerProductInput, editId?: string) {
   const { storage, shop } = env;
   const before = editId ? sellerProduct(storage, shop.id, editId, env.media.MEDIA_PUBLIC_URL) : undefined;
   if (before) requireRevision(before.revision, input.expectedRevision);
   if (!before && input.expectedRevision !== undefined)
     throw new ApiError("VALIDATION", "Новый товар ещё не имеет ревизии");
+  const mode = input.madeToOrder ?? before?.madeToOrder ?? false;
+  if (mode && !env.features.madeToOrder) throw new ApiError("FORBIDDEN", "На заказ недоступно");
   const id = before?.id ?? crypto.randomUUID();
   const variants = new Map(before?.variants.map((variant) => [variant.id, variant]));
   validateVariants(input, variants);
@@ -85,7 +85,6 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
   const conflicts: SellerStockConflict[] = [];
   const now = Date.now();
   const pause = (value: "tomorrow" | "manual") => pauseUntil(value, now, env.timeZone ?? defaultShopTimeZone);
-
   const changes = input.variants.map((variant, position) => {
     const prior = variant.id ? variants.get(variant.id) : undefined;
     const dates =
@@ -131,7 +130,6 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
         : input.pause
           ? pause(input.pause)
           : (before?.salePause ?? (hasStock ? 0 : null));
-
   const values = [
     input.name,
     input.description,
@@ -159,7 +157,7 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
       id,
     );
   }
-
+  storage.sql.exec("UPDATE products SET made_to_order=? WHERE id=?", Number(mode), id);
   for (const variant of changes) {
     storage.sql.exec(
       `INSERT INTO variants(id,product_id,name,position,price_minor,old_price_minor,visible,stock,sale_pause,promo_starts_at,promo_ends_at)
@@ -177,6 +175,11 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
       variant.salePause,
       variant.dates.start,
       variant.dates.end,
+    );
+    storage.sql.exec(
+      "UPDATE variants SET guide_minor=? WHERE id=?",
+      variant.guideMinor === undefined ? (variants.get(variant.id)?.guideMinor ?? null) : variant.guideMinor,
+      variant.id,
     );
   }
   storage.sql.exec(
@@ -200,7 +203,6 @@ export function saveSellerProduct(env: Shop, accountId: string, input: SellerPro
     revision: catalogVersion(storage),
   };
 }
-
 export function copySellerProduct(env: Shop, id: string, revision: number) {
   const { storage, shop } = env;
   const current = sellerProduct(storage, shop.id, id, env.media.MEDIA_PUBLIC_URL);
@@ -221,6 +223,12 @@ export function copySellerProduct(env: Shop, id: string, revision: number) {
     copy,
     id,
   );
+  storage.sql.exec("UPDATE products SET made_to_order=? WHERE id=?", Number(current.madeToOrder ?? false), copy);
+  storage.sql.exec(
+    "UPDATE variants SET guide_minor=(SELECT guide_minor FROM variants original WHERE original.product_id=? AND original.position=variants.position) WHERE product_id=?",
+    id,
+    copy,
+  );
   storage.sql.exec(
     "INSERT INTO product_photos SELECT ?,position,media_id FROM product_photos WHERE product_id=?",
     copy,
@@ -232,7 +240,6 @@ export function copySellerProduct(env: Shop, id: string, revision: number) {
     revision: catalogVersion(storage),
   };
 }
-
 export function deleteSellerProduct(storage: DurableObjectStorage, id: string) {
   const retired = catalogPhotoIds(storage, id);
   storage.sql.exec("UPDATE materials SET target_name=(SELECT name FROM products WHERE id=?) WHERE target_id=?", id, id);

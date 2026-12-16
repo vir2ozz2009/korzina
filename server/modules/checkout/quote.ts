@@ -29,6 +29,7 @@ export function purchaseSummary(env: Shop, subject: string) {
   const cart = readCart(env.storage, subject, {
     id: env.shop.id,
     mediaOrigin: env.media.MEDIA_PUBLIC_URL,
+    madeToOrder: env.features.madeToOrder,
     promotions: env.features.promotions,
     cashback: env.features.cashback,
     favoriteProduct: env.features.favoriteProduct,
@@ -90,6 +91,7 @@ export function purchaseDraft(
     {
       id: env.shop.id,
       mediaOrigin: env.media.MEDIA_PUBLIC_URL,
+      madeToOrder: env.features.madeToOrder,
       promotions: env.features.promotions,
       cashback: env.features.cashback,
       favoriteProduct: env.features.favoriteProduct,
@@ -105,6 +107,8 @@ export function purchaseDraft(
     },
     inTransaction,
   );
+  if (cart.lines.some((line) => line.offer && !line.available))
+    throw new ApiError("QUOTE_CHANGED", "Предложение изменилось. Откройте чат");
   if (cart.cashbackUnavailable) throw new ApiError("VALIDATION", "Выберите вариант без списания кэшбэка в корзине");
   if (!receiving) throw new ApiError("VALIDATION", "Укажите способ получения");
   const fulfillment = requireFulfillment(settings, receiving, true);
@@ -121,7 +125,7 @@ export function purchaseDraft(
     savings.set(part.variantId, addMinor(savings.get(part.variantId) ?? 0, part.amount));
   const lines = cart.lines
     .filter((line) => line.available && line.quantity > 0)
-    .map(({ variantId, productId, name, unit, quantity, priceMinor, oldPriceMinor, image }) => {
+    .map(({ variantId, productId, name, unit, quantity, priceMinor, oldPriceMinor, image, offer }) => {
       const totalSavingsMinor = savings.get(variantId) ?? 0;
       const promoSavingsMinor = cart.adjustments
         .filter((part) => part.kind !== "cashback")
@@ -129,6 +133,7 @@ export function purchaseDraft(
         .filter((part) => part.variantId === variantId)
         .reduce((sum, part) => addMinor(sum, part.amount), 0);
       return {
+        ...(offer && { offer, lineId: variantId }),
         variantId,
         productId,
         name,

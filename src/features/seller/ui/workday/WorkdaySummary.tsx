@@ -16,6 +16,7 @@ import { HomeToday } from "./HomeToday";
 import { HomeUtility } from "./HomeUtility";
 import type { HomeShop } from "./home-types";
 import { PackingCarousel, useVisibleClock } from "./PackingCarousel";
+import { WorkdayStockNotes } from "./WorkdayStockNotes";
 export function WorkdaySummary({ shop, account }: { shop: HomeShop; account: string }) {
   const store = shop.slug,
     active = shop.status !== "draft";
@@ -110,6 +111,7 @@ export function WorkdaySummary({ shop, account }: { shop: HomeShop; account: str
           <ReceivingPause state={receiving} />
         </div>
       )}
+      <WorkdayStockNotes notes={data?.stockNotes} store={store} />
       <HomeUtility
         shop={shop}
         active={active}

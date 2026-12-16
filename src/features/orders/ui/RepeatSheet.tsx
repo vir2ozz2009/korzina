@@ -58,9 +58,17 @@ export function RepeatSheet({ number, currency, close }: { number: number; curre
                 {line.name}
                 <small className="muted block">
                   {!line.quantity
-                    ? "Товар недоступен"
+                    ? (line.reason ?? "Товар недоступен")
                     : `${line.unit === "1 шт." || line.name.includes(line.unit) ? "" : `${line.unit} · `}${line.quantity < line.requested ? `${line.quantity} из ${line.requested}` : line.quantity} шт.`}
                 </small>
+                {line.reason && line.productId && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => void navigate({ to: "/p/$id", params: { id: line.productId as string } })}
+                  >
+                    Открыть товар
+                  </Button>
+                )}
               </span>
               <span>
                 <strong>{formatMinor(line.priceMinor ?? line.previousMinor, currency)}</strong>

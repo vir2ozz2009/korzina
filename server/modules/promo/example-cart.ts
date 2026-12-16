@@ -131,7 +131,7 @@ export function readExampleCart(
 ) {
   const effective = effectivePrice("v.", promotions, now);
   const rows = env.storage.sql
-    .exec<Omit<Parameters<typeof toLine>[0], "photo"> & { photo: string | null }>(
+    .exec<Omit<Parameters<typeof toLine>[0], "photo" | "image" | "offer"> & { photo: string | null }>(
       `SELECT j.key, v.id AS variantId,p.id AS productId,p.category_id AS categoryId,p.name,v.name AS unit,
       ${effective.price} AS priceMinor,${effective.old} AS oldPriceMinor,v.stock,
       MIN(CAST(json_extract(j.value,'$.quantity') AS INTEGER),COALESCE(NULLIF(v.stock,0),999)) AS quantity,

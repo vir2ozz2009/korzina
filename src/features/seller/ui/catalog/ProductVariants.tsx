@@ -24,7 +24,13 @@ export function ProductVariantEditor({
   const body = (
     <>
       {!promotion && <h2 className="text-title-3">{editing.value.id ? "Редактировать фасовку" : "Новая фасовка"}</h2>}
+      {!text.madeToOrder && !!editor.baseline?.variants.find((row) => row.id === editing.value.id)?.waitingCount && (
+        <p className="text-label text-primary-text">
+          Ждут {editor.baseline?.variants.find((row) => row.id === editing.value.id)?.waitingCount}
+        </p>
+      )}
       <VariantFields
+        madeToOrder={editor.text.madeToOrder}
         row={editing.value}
         promotion={promotion}
         promoHeading={
@@ -97,13 +103,19 @@ export function ProductVariants({
   return (
     <Card className="space-y-3">
       {variants.length === 1 ? (
-        <VariantFields
-          row={variants[0]}
-          promotion={promotion}
-          patch={(patch) => patchVariant(0, patch)}
-          multiple={false}
-          disabled={disabled}
-        />
+        <>
+          {!editor.text.madeToOrder && !!editor.baseline?.variants[0]?.waitingCount && (
+            <p className="text-label text-primary-text">Ждут {editor.baseline.variants[0].waitingCount}</p>
+          )}
+          <VariantFields
+            madeToOrder={editor.text.madeToOrder}
+            row={variants[0]}
+            promotion={promotion}
+            patch={(patch) => patchVariant(0, patch)}
+            multiple={false}
+            disabled={disabled}
+          />
+        </>
       ) : (
         <>
           <h2 className="text-title-3">Фасовки</h2>
@@ -111,15 +123,17 @@ export function ProductVariants({
             <ListItem
               key={row.key}
               title={row.name || "Название фасовки"}
-              value={row.price}
+              value={editor.text.madeToOrder ? row.guide : row.price}
               subtitle={
-                !row.visible
-                  ? "Фасовка скрыта"
-                  : row.unlimited
-                    ? "Без лимита"
-                    : row.stock
-                      ? `${row.stock} шт.`
-                      : undefined
+                !editor.text.madeToOrder && editor.baseline?.variants.find((item) => item.id === row.id)?.waitingCount
+                  ? `Ждут ${editor.baseline?.variants.find((item) => item.id === row.id)?.waitingCount}`
+                  : !row.visible
+                    ? "Фасовка скрыта"
+                    : row.unlimited
+                      ? "Без лимита"
+                      : row.stock
+                        ? `${row.stock} шт.`
+                        : undefined
               }
               onClick={() => setEditing({ index, value: row })}
             />

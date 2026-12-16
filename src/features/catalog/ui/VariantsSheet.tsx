@@ -2,10 +2,14 @@ import { Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { QueryBoundary } from "../../../app/shell/QueryBoundary";
 import { quantityState } from "../../../shared/catalog/quantity";
+import { formatMinor } from "../../../shared/money";
 import { AddToCart } from "../../../ui/AddToCart";
+import { IconButton } from "../../../ui/IconButton";
 import { Price } from "../../../ui/Price";
+import { ProductImage } from "../../../ui/ProductImage";
 import { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
+import { MadeOrderButton, RestockButton, RestockNotice } from "../../made-to-order";
 import { currentInventory } from "../inventory";
 import { useProduct } from "../product-api";
 
@@ -57,7 +61,7 @@ function VariantName({ name }: { name: string }) {
   );
 }
 
-export function VariantsSheet({ id }: { id: string }) {
+export function VariantsSheet({ id, restockLayout = false }: { id: string; restockLayout?: boolean }) {
   const product = useProduct(id),
     cart = useCart(),
     busy = cart.pendingProducts.has(id);
@@ -65,7 +69,7 @@ export function VariantsSheet({ id }: { id: string }) {
   return (
     <QueryBoundary query={product} template="list">
       {(data) => (
-        <div className="b2-variant-rows">
+        <div className={restockLayout ? "made-order stack m-variants" : "b2-variant-rows"}>
           {data.variants.map((variant) => {
             const value = lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
             const state = quantityState(
@@ -93,35 +97,76 @@ export function VariantsSheet({ id }: { id: string }) {
                 data.currency,
               );
             return (
-              <div className="b2-variant-row" key={variant.id}>
-                <div className="b2-variant-label">
-                  <VariantName name={variant.name} />
-                  <small>{state.reason === "Нет в наличии" ? "" : state.reason}</small>
-                </div>
-                <div className="b2-variant-price">
-                  <Price
-                    currency={data.currency}
-                    amountMinor={variant.priceMinor}
-                    oldMinor={variant.oldPriceMinor ?? undefined}
-                    {...favoriteOffer(cart.favoritePrices, id, variant.id).price}
-                    size="label"
+              <div className={restockLayout ? "variant-row" : "b2-variant-row"} key={variant.id}>
+                {restockLayout && (
+                  <ProductImage
+                    image={data.images.find((image) => image.id === variant.photoId) ?? data.images[0] ?? null}
+                    alt={data.name}
+                    className="thumb"
                   />
+                )}
+                <div className={restockLayout ? "grow" : "b2-variant-label"}>
+                  {restockLayout ? (
+                    <>
+                      {" "}
+                      <strong title={variant.name}>{variant.name}</strong>
+                      <small>
+                        {data.madeToOrder
+                          ? variant.guideMinor == null
+                            ? "Цена по договорённости"
+                            : `от ${formatMinor(variant.guideMinor, data.currency)}`
+                          : formatMinor(
+                              favoriteOffer(cart.favoritePrices, id, variant.id).price?.amountMinor ??
+                                variant.priceMinor,
+                              data.currency,
+                            )}
+                      </small>
+                      {!data.madeToOrder && !variant.available && <small>Нет в наличии</small>}
+                    </>
+                  ) : (
+                    <>
+                      <VariantName name={variant.name} />
+                      <small>{state.reason === "Нет в наличии" ? "" : state.reason}</small>
+                    </>
+                  )}
                 </div>
-                <div className="b2-variant-action">
-                  {!variant.available && !value ? (
-                    <span role="status" className="b2-row-unavailable" aria-label="Нет в наличии">
-                      Нет
-                    </span>
+                {!restockLayout && (
+                  <div className="b2-variant-price">
+                    <Price
+                      currency={data.currency}
+                      amountMinor={variant.priceMinor}
+                      oldMinor={variant.oldPriceMinor ?? undefined}
+                      {...favoriteOffer(cart.favoritePrices, id, variant.id).price}
+                      size="label"
+                    />
+                  </div>
+                )}
+                <div className={restockLayout ? "shrink-0" : "b2-variant-action"}>
+                  {data.madeToOrder ? (
+                    <MadeOrderButton
+                      id={id}
+                      name={data.name}
+                      image={data.images[0] ?? null}
+                      disabled={!!variant.paused}
+                      compact
+                    />
+                  ) : !variant.available && !value ? (
+                    restockLayout && variant.canRestock ? (
+                      <RestockButton variantId={variant.id} showNotice={false} />
+                    ) : (
+                      <span role="status" className="b2-row-unavailable">
+                        Нет
+                      </span>
+                    )
                   ) : !value ? (
-                    <button
-                      type="button"
-                      className="b2-row-add"
+                    <IconButton
+                      background="card"
                       aria-label={`Добавить ${variant.name}`}
                       disabled={busy || !cart.query.data || state.max <= 0}
                       onClick={() => change(1)}
                     >
-                      <Plus size={20} />
-                    </button>
+                      {restockLayout ? <span className="plus">+</span> : <Plus size={20} />}
+                    </IconButton>
                   ) : (
                     <AddToCart
                       value={value}
@@ -136,6 +181,7 @@ export function VariantsSheet({ id }: { id: string }) {
               </div>
             );
           })}
+          {restockLayout && <RestockNotice />}
         </div>
       )}
     </QueryBoundary>

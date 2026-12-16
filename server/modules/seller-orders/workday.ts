@@ -5,15 +5,22 @@ import {
   workdayStages,
 } from "../../../src/shared/contracts/workday";
 import { calendarDate, shopDateTime, shopDayStart } from "../../../src/shared/datetime";
+import { documentImage } from "../catalog/images";
+import { stockNotesSql } from "../restock/workday";
 import { orderListRevision } from "./list";
 import { daySelection, focusSelection, localTimestamp } from "./workday-selection";
 
 type Context = { storage: DurableObjectStorage; timeZone: string; now: number };
 
-export function sellerWorkday({ storage, timeZone, now }: Context, money: boolean, previous?: string) {
+export function sellerWorkday(
+  { storage, timeZone, now }: Context,
+  money: boolean,
+  previous?: string,
+  stock?: { shop: string; origin: string },
+) {
   const day = shopDateTime(now, timeZone).date;
   const cutoff = localTimestamp(now, timeZone);
-  const version = (rev: number) => JSON.stringify([rev, timeZone, cutoff, money]);
+  const version = (rev: number) => JSON.stringify([rev, timeZone, cutoff, money, !!stock]);
   if (previous) {
     const current = version(orderListRevision(storage));
     if (previous === current) return { unchanged: true as const, version: current };
@@ -42,7 +49,8 @@ export function sellerWorkday({ storage, timeZone, now }: Context, money: boolea
      )`
          : ""
      }
-     SELECT (SELECT CAST(value AS INTEGER) FROM settings WHERE key='seller_orders_revision') AS rev,
+     SELECT ${stock ? `${stockNotesSql} AS stockNotes,` : ""}
+       (SELECT CAST(value AS INTEGER) FROM settings WHERE key='seller_orders_revision') AS rev,
        COUNT(*) FILTER(WHERE today) AS count,
        ${money ? "SUM(total_minor) FILTER(WHERE today AND stage<>'cancelled') AS totalMinor, SUM(debt_minor) AS debtMinor, COALESCE((SELECT currency FROM catalog_state WHERE id=1),MAX(currency)) AS currency," : ""}
        ${
@@ -69,6 +77,21 @@ export function sellerWorkday({ storage, timeZone, now }: Context, money: boolea
   return {
     rev,
     version: version(rev),
+    ...(stock && {
+      stockNotes: (
+        JSON.parse(String(row.stockNotes ?? "[]")) as {
+          id: string;
+          productId: string;
+          name: string;
+          unit: string;
+          waitingCount: number;
+          image: unknown;
+        }[]
+      ).map((note) => ({
+        ...note,
+        image: documentImage(note.image ? JSON.stringify(note.image) : null, stock.shop, stock.origin),
+      })),
+    }),
     day,
     timeZone,
     count: Number(row.count),

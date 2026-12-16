@@ -43,7 +43,9 @@ const forwarding = createMiddleware<{ Bindings: Env }>(async (c) => {
   const featureSnapshot =
     c.req.path.startsWith("/api/favorite-product") ||
     c.req.path.startsWith("/api/referrals") ||
-    c.req.path.startsWith("/api/regular-orders")
+    c.req.path.startsWith("/api/regular-orders") ||
+    c.req.path.startsWith("/api/applications") ||
+    c.req.path.startsWith("/api/restock")
       ? await readFeatureSnapshot(c.env.PLATFORM, shop.id)
       : undefined;
   const teamPreview = await authorizeBuyerShop(c.req.raw, c.env.PLATFORM, shop);
@@ -83,6 +85,9 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
     const teamPreview = await authorizeBuyerShop(c.req.raw, c.env.PLATFORM, shop);
     return c.json(teamPreview ? { ...shop, teamPreview } : shop);
   })
+  .use("/applications/*", forwarding)
+  .use("/restock/*", forwarding)
+  .use("/seller/applications/*", sellerOrderGateway)
   .use("/auth/*", forwarding)
   .use("/cart", guestCart)
   .use("/cart/*", forwarding)

@@ -36,10 +36,12 @@ const draft = (product: SellerProduct): SellerProductInput => ({
   recommendationIds: product.recommendationIds,
   photos: product.photos.map((photo) => ({ id: photo.id })),
   expectedRevision: product.revision,
-  variants: product.variants.map(({ stockRevision, purchased, salePause: _pause, ...variant }) => ({
-    ...variant,
-    stockBaseline: { stock: variant.stock, revision: stockRevision, purchased },
-  })),
+  variants: product.variants.map(
+    ({ stockRevision, purchased, waitingCount: _waiting, salePause: _pause, ...variant }) => ({
+      ...variant,
+      stockBaseline: { stock: variant.stock, revision: stockRevision, purchased },
+    }),
+  ),
 });
 const target = ({ id, revision }: SellerProduct) => [{ id, revision }];
 

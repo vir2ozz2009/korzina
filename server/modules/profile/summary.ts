@@ -6,9 +6,10 @@ export function profileSummary(storage: DurableObjectStorage, subject: string, t
   const orders = storage.sql
     .exec<{ waiting: number; unread: number }>(
       `SELECT COALESCE(MAX(${buyerWaitingSql}),0) AS waiting,
-       COALESCE(SUM(c.buyer_unread),0) AS unread
+       COALESCE(SUM(c.buyer_unread),0)+(SELECT coalesce(sum(buyer_unread),0) FROM applications WHERE customer=?) AS unread
      FROM orders o LEFT JOIN order_chat c ON c.order_number=o.number WHERE o.customer=?`,
       now,
+      subject,
       subject,
     )
     .one();

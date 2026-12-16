@@ -16,7 +16,7 @@ import {
   signalChangedFavoriteFlags,
 } from "../modules/order-chat/live";
 import { scheduleRegular } from "../modules/regular-orders/reminders";
-import { signalSellerOrders } from "../modules/seller-orders/live";
+import { signalSellerNotificationResults, signalSellerOrders } from "../modules/seller-orders/live";
 import { applyAdminSettings } from "./admin-settings";
 import { ShopChanges } from "./changes";
 import { scheduleCleanup } from "./cleanup";
@@ -135,6 +135,15 @@ export async function handleShopRequest(
     }
     if (changes.orders.size) await schedulePlatformOrders(ctx.storage);
     const wrote = (request.method === "POST" || request.method === "PUT") && metric.rowsWritten > 0;
+    if (wrote && (route.includes("applications") || route.includes("restock"))) {
+      signalBuyerPricing(ctx);
+      ctx.waitUntil(signalSellerNotificationResults(ctx, env.PLATFORM));
+    }
+    if (wrote && (route.includes("applications") || changes.catalogChanged || changes.orders.size)) {
+      const due = Date.now() + 1000,
+        alarm = await storage.getAlarm();
+      if (alarm === null || alarm > due) await storage.setAlarm(due);
+    }
     if (
       changes.pricingCustomer !== undefined ||
       changes.catalogChanged ||

@@ -13,6 +13,7 @@ const liveTag = "seller-orders";
 function liveTopic(seller: Seller) {
   if (seller.role === "owner" || seller.permissions.includes("orders")) return "orders";
   if (seller.permissions.includes("payments")) return "sales";
+  if (seller.permissions.includes("chat")) return "applications";
   throw new ApiError("FORBIDDEN", "Доступ ограничен");
 }
 

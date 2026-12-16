@@ -1,0 +1,100 @@
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { connectStaffChat } from "../../platform/team/bot";
+import { postAuth, sellerFixture } from "../../testing/auth";
+import { setupPlatform } from "../../testing/platform";
+import { botFixtureKey, setShopBot } from "../../testing/shop-bot";
+import { catalogSql, catalogStub } from "../catalog/testing";
+import { sendProductMessages } from "./notifications";
+import { applicationBuyer, applicationFixture, applicationProduct, shop } from "./testing";
+
+beforeAll(setupPlatform);
+beforeEach(async () => {
+  await catalogSql("DELETE FROM product_messages_outbox");
+  await setShopBot(env.PLATFORM, shop, "93110");
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+const dispatch = () =>
+  runInDurableObject(catalogStub(), async (_instance, { storage }) =>
+    sendProductMessages(storage, { ...env, ENCRYPTION_KEY: botFixtureKey }, shop),
+  );
+async function restockFixture() {
+  const product = await applicationProduct(false),
+    buyer = await applicationBuyer();
+  await catalogSql("INSERT INTO notification_channels(bot,customer,available) VALUES('93110',?,1)", buyer.subject);
+  expect(
+    (
+      await postAuth(
+        "/api/restock?shop=lavka",
+        { variantId: product.variant, wave: 0, expectedRevision: 0, selected: true },
+        buyer.headers,
+      )
+    ).status,
+  ).toBe(200);
+  await catalogSql("UPDATE variants SET stock=2 WHERE id=?", product.variant);
+  return { product, buyer };
+}
+it("А-13/14: одна доставка текущим ботом, ссылка на магазин/товар/фасовку", async () => {
+  const f = await restockFixture();
+  const send = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => Response.json({ ok: true, result: { message_id: 81 } }));
+  vi.stubGlobal("fetch", send);
+  await dispatch();
+  await dispatch();
+  expect(send).toHaveBeenCalledTimes(1);
+  const data = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+  expect(data.text).toBe("Привезли: Блинный торт\n1 кг");
+  const url = new URL(data.reply_markup.inline_keyboard[0][0].url);
+  expect(url.searchParams.get("product")).toBe(f.product.id);
+  expect(url.searchParams.get("variant")).toBe(f.product.variant);
+  expect(
+    (await catalogSql("SELECT outcome FROM product_messages_outbox WHERE recipient=?", f.buyer.subject))[0]?.outcome,
+  ).toBe("sent");
+});
+it("А-14: unknown не повторяется; повторное отсутствие и смена бота не дают устаревшее сообщение", async () => {
+  await restockFixture();
+  const send = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Network failed"));
+  vi.stubGlobal("fetch", send);
+  await dispatch();
+  await dispatch();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect((await catalogSql("SELECT outcome FROM product_messages_outbox"))[0]?.outcome).toBe("unknown");
+  const f = await restockFixture();
+  await catalogSql("UPDATE variants SET stock=0 WHERE id=?", f.product.variant);
+  await dispatch();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(
+    (await catalogSql("SELECT outcome FROM product_messages_outbox WHERE recipient=?", f.buyer.subject))[0]?.outcome,
+  ).toBe("superseded");
+  const next = await restockFixture();
+  await setShopBot(env.PLATFORM, shop, "93111");
+  await dispatch();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(
+    (await catalogSql("SELECT outcome FROM product_messages_outbox WHERE recipient=?", next.buyer.subject))[0]?.outcome,
+  ).toBe("failed");
+});
+it("А-02/10: новая заявка уведомляет только адресатов сообщений с chat, без номера заказа", async () => {
+  const owner = await sellerFixture(shop);
+  await env.PLATFORM.prepare("UPDATE accounts SET telegram_id='990000333' WHERE id=?").bind(owner.accountId).run();
+  await connectStaffChat(env.PLATFORM, shop, "93110", "990000333");
+  const f = await applicationFixture();
+  const send = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => Response.json({ ok: true, result: { message_id: 82 } }));
+  vi.stubGlobal("fetch", send);
+  await dispatch();
+  await dispatch();
+  await dispatch();
+  expect(send).toHaveBeenCalledTimes(1);
+  const data = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+  expect(data.chat_id).toBe("990000333");
+  expect(data.text).toBe("Новая заявка: Блинный торт");
+  expect(data.text).not.toContain("№");
+  expect(new URL(data.reply_markup.inline_keyboard[0][0].url).searchParams.get("application")).toBe(f.id);
+});

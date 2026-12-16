@@ -65,13 +65,18 @@ export function readCartState(
       }
       ${source.promotions ? `EXISTS(SELECT 1 FROM promo_offers p WHERE ${automaticPromoWhere(Math.trunc(now))} OR (p.kind='code' AND p.state='published' AND EXISTS(SELECT 1 FROM personal_offer_links pl WHERE pl.offer_id=p.id AND pl.customer=c.customer)))` : "0"} AS has_automatic,
       (SELECT json_group_array(json_object(
-        'variantId',w.variant_id,'productId',p.id,'name',p.name,'unit',v.name,'quantity',w.quantity,
-        'priceMinor',${effective.price},'oldPriceMinor',${effective.old},${source.promotions ? "'categoryId',p.category_id," : ""}${priceWindow}'stock',v.stock,
-        'available',COALESCE(v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL AND (v.stock IS NULL OR v.stock>0),0),
-        'photo',CASE WHEN m.id IS NOT NULL THEN json_object('id',m.id,'edgeColor',m.edge_color,'cropPosition',json(m.crop_position)) END))
+        'variantId',w.variant_id,'productId',coalesce(a.product_id,p.id),'name',coalesce(a.name,p.name),'unit',coalesce(q.description,v.name),'quantity',w.quantity,
+        'offer',CASE WHEN q.id IS NOT NULL AND a.id IS NOT NULL THEN json_object('applicationId',a.id,'offerId',q.id,'description',q.description,'state',CASE WHEN NOT a.open THEN 'closed' WHEN a.offer_id IS NOT q.id OR q.used_order IS NOT NULL THEN 'changed' ELSE 'active' END,'currentAmountMinor',cq.amount_minor,'currentDescription',cq.description) END,
+        'priceMinor',coalesce(q.amount_minor,${effective.price}),'oldPriceMinor',CASE WHEN q.id IS NULL THEN ${effective.old} END,${source.promotions ? "'categoryId',p.category_id," : ""}${priceWindow}'stock',CASE WHEN q.id IS NULL THEN v.stock END,
+        'available',CASE WHEN q.id IS NOT NULL THEN (a.id IS NOT NULL AND a.open=1 AND a.offer_id=q.id AND q.used_order IS NULL AND ${source.madeToOrder === false ? "0" : "1"} AND EXISTS(SELECT 1 FROM products ap WHERE ap.id=a.product_id AND ap.made_to_order=1 AND ap.visible=1 AND ap.published=1 AND ap.sale_pause IS NULL AND ap.has_catalog_offer=1))
+        ELSE COALESCE(NOT v.made_to_order AND v.visible AND v.product_available AND NOT v.product_paused AND v.sale_pause IS NULL AND (v.stock IS NULL OR v.stock>0),0) END,
+        'image',CASE WHEN a.id IS NOT NULL THEN json(a.image) END,'photo',CASE WHEN m.id IS NOT NULL THEN json_object('id',m.id,'edgeColor',m.edge_color,'cropPosition',json(m.crop_position)) END))
       FROM (SELECT json_extract(j.value,'$.variantId') AS variant_id,json_extract(j.value,'$.quantity') AS quantity
             FROM json_each(COALESCE(c.lines,'[]')) j
             UNION ALL ${batch ? "SELECT value,0 FROM json_each(?)" : "SELECT ?,0 WHERE ? != ''"}) w
+      LEFT JOIN application_offers q ON q.id=CASE WHEN substr(w.variant_id,1,6)='offer:' THEN substr(w.variant_id,7) END
+      LEFT JOIN applications a ON a.id=q.application_id AND a.customer=?
+      LEFT JOIN application_offers cq ON cq.id=a.offer_id
       LEFT JOIN variants v ON v.id=w.variant_id LEFT JOIN products p ON p.id=v.product_id
       LEFT JOIN media m ON m.id=COALESCE(v.photo_id, (
         SELECT pp.media_id FROM product_photos pp WHERE pp.product_id=p.id ORDER BY pp.position LIMIT 1
@@ -81,15 +86,17 @@ export function readCartState(
       ...(source.cashback && customer.startsWith("telegram:") ? [customer] : []),
       ...(batch ? [JSON.stringify(variantIds)] : [variantId, variantId]),
       customer,
+      customer,
       `cart:${customer}`,
       identity?.key ?? "",
     )
     .one();
   const saved = row.quote ? (JSON.parse(row.quote) as SavedQuote) : null;
   const prior = new Map(saved?.lines.map((line) => [line.variantId, line]));
-  const rows = (JSON.parse(row.lines) as Parameters<typeof toLine>[0][]).map((line) =>
-    toLine(line, source, prior.get(line.variantId)),
-  );
+  const rows = (JSON.parse(row.lines) as Parameters<typeof toLine>[0][]).map((line) => ({
+    ...toLine(line, source, prior.get(line.variantId)),
+    ...(line.offer ? { offer: line.offer, image: line.image ?? null } : { offer: undefined }),
+  }));
   const current = reconcileQuote(
     row.revision,
     row.currency,

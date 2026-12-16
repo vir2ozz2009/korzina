@@ -168,6 +168,27 @@ export const shopRoutes = [
   buyerOrder,
   buyerChanges,
   buyerEditor,
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/applications/$id",
+    staticData: { template: "feedback", transition: "push", title: "Заявка" },
+    component: lazyRouteComponent(
+      () => import("../features/made-to-order/ui/ApplicationScreens"),
+      "BuyerApplicationScreen",
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/seller/applications/$id",
+    validateSearch: (input): { store?: string } => ({
+      store: typeof input.store === "string" ? input.store : undefined,
+    }),
+    staticData: { template: "feedback", transition: "push", title: "Заявка" },
+    component: lazyRouteComponent(
+      () => import("../features/seller/ui/orders/SellerApplicationScreen"),
+      "SellerApplicationScreen",
+    ),
+  }),
   buyerChatList,
   buyerChat,
   favorites,

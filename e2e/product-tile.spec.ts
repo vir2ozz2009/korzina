@@ -10,13 +10,13 @@ test("14.5t: код фасовок — ошибка, закрытие и пов�
   await page.goto("/?shop=test2");
   const tile = page.locator("article").filter({ hasText: "Гранола с орехами" });
   await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
-  const sheet = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const sheet = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   await expect(sheet.getByText("Не удалось загрузить фасовки")).toBeVisible();
   await page.unroute(chunk);
   await sheet.getByRole("button", { name: "Повторить", exact: true }).click();
   await expect(sheet.getByRole("button", { name: "Добавить одну штуку" })).toBeVisible();
   expect(fixture.calls.filter((call) => call.path === "/api/cart" && call.body)).toEqual([]);
-  await sheet.getByRole("button", { name: "Закрыть выбор фасовки", exact: true }).click();
+  await sheet.getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/, exact: true }).click();
   await expect(tile).toBeVisible();
 });
 
@@ -44,10 +44,10 @@ test("14.5t: плитка → фасовки без записи; количес
   const tile = page.locator("article").filter({ hasText: "Кефир фермерский" });
   const granola = page.locator("article").filter({ hasText: "Гранола с орехами" });
   await granola.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
-  const sheet = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const sheet = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   await expect(sheet).toBeVisible();
   expect(commands).toEqual([]);
-  await sheet.getByRole("button", { name: "Закрыть выбор фасовки", exact: true }).click();
+  await sheet.getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/, exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await tile.getByRole("button", { name: /^Добавить:/ }).click();
   await expect.poll(() => commands.length).toBe(1);
@@ -177,7 +177,7 @@ test("Блок 2: 6 фасовок, длинный вес, смешанное к
   for (const width of [360, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
     await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
-    const popup = page.getByRole("dialog", { name: "Выберите фасовку" });
+    const popup = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
     await expect(popup.locator(".b2-variant-row")).toHaveCount(6);
     await expect.poll(async () => (await popup.boundingBox())?.height ?? 0).toBeGreaterThan(100);
     const bounds = await popup.boundingBox();
@@ -203,14 +203,14 @@ test("Блок 2: 6 фасовок, длинный вес, смешанное к
     await expect(popup).toHaveCount(0);
   }
   await tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" }).click();
-  const popup = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const popup = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   await popup.getByRole("button", { name: /Добавить Гранола/ }).click();
   await expect(popup.locator("output")).toHaveText("1");
   await popup.getByRole("button", { name: "Добавить одну штуку" }).click();
   await expect(popup.locator("output")).toHaveText("2");
   await popup.getByRole("button", { name: "Добавить 600 г" }).click();
   await expect(popup.locator("output")).toHaveText(["2", "1"]);
-  await popup.getByRole("button", { name: "Закрыть выбор фасовки" }).click();
+  await popup.getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/ }).click();
   await expect(tile.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" })).toHaveText("3");
   expect(lines).toEqual([
     { variantId: "g300", quantity: 2 },

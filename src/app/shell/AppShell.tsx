@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, type TouchEvent, useEffect, useRef } from "react";
 import { CartProvider } from "../../features/cart";
 import { FavoritesProvider } from "../../features/favorites";
+import { RestockProvider } from "../../features/made-to-order";
 import { sellerShowcase } from "../../shared/showcase";
 import { FeatureProvider } from "../../shared/useFeature";
 import { Button } from "../../ui/Button";
@@ -51,13 +52,13 @@ function OrdinaryShell() {
     !seller &&
     ((viewer && !bootstrap) ||
       (bootstrap?.status === "draft" && !buyerStorefrontOpen) ||
-      (bootstrap?.status === "paused" && !/^\/(admin|orders|order|profile|chats)(\/|$)/.test(path))) &&
+      (bootstrap?.status === "paused" && !/^\/(admin|orders|order|profile|chats|applications)(\/|$)/.test(path))) &&
     !path.startsWith("/admin");
   const compactCart =
     path.startsWith("/p/") || path === "/favorites" || path === "/profile" || path.startsWith("/profile/");
   const floating =
     !seller &&
-    !["/admin", "/dev", "/cart", "/checkout", "/order", "/orders", "/chats"].some(
+    !["/admin", "/dev", "/cart", "/checkout", "/order", "/orders", "/chats", "/applications"].some(
       (prefix) => path === prefix || path.startsWith(`${prefix}/`),
     );
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -97,57 +98,59 @@ function OrdinaryShell() {
       <ToastProvider>
         <CartProvider enabled={!seller}>
           <FavoritesProvider>
-            <ShopNavigation>
-              <TelegramBridge />
-              <Suspense fallback={null}>
-                {seller ? <SellerOrderUpdates /> : bootstrap && <BuyerOrderUpdates />}
-              </Suspense>
-              <div
-                className={`mx-auto min-h-(--app-height) max-w-(--content-max) overflow-x-clip pt-(--safe-top) pl-(--safe-left) pr-(--safe-right) pb-[calc(var(--tab-height)+var(--safe-bottom))] ${seller ? "[--tab-height:var(--seller-tab-height)]" : ""}`}
-                data-seller={seller}
-                onTouchStart={(event) => {
-                  const touch = event.touches[0];
-                  start.current = touch?.clientX < 24 ? { x: touch.clientX, y: touch.clientY } : null;
-                }}
-                onTouchEnd={endSwipe}
-              >
-                {viewer && (
-                  <header className="border-b border-border bg-card px-(--page-x) pb-2">
-                    <Button
-                      variant="ghost"
-                      className="-ml-3"
-                      icon={<ArrowLeft aria-hidden size={18} />}
-                      onClick={returnToCabinet}
-                    >
-                      Вернуться в кабинет
-                    </Button>
-                    <h1 className="text-title-3">Витрина глазами покупателя</h1>
-                  </header>
-                )}
-                {!seller && buyerStorefrontOpen && (viewer || bootstrap?.teamPreview) && (
-                  <p className="bg-primary-soft px-(--page-x) py-2 text-small font-medium text-primary-text">
-                    Предпросмотр для команды
-                  </p>
-                )}
-                <Transition>
-                  {storefrontClosed ? (
-                    <EmptyState
-                      title={
-                        bootstrap?.status === "paused"
-                          ? "Магазин временно не принимает заказы"
-                          : "Магазин скоро откроется"
-                      }
-                      description="Загляните позже."
-                    />
-                  ) : (
-                    <Outlet />
+            <RestockProvider enabled={!seller}>
+              <ShopNavigation>
+                <TelegramBridge />
+                <Suspense fallback={null}>
+                  {seller ? <SellerOrderUpdates /> : bootstrap && <BuyerOrderUpdates />}
+                </Suspense>
+                <div
+                  className={`mx-auto min-h-(--app-height) max-w-(--content-max) overflow-x-clip pt-(--safe-top) pl-(--safe-left) pr-(--safe-right) pb-[calc(var(--tab-height)+var(--safe-bottom))] ${seller ? "[--tab-height:var(--seller-tab-height)]" : ""}`}
+                  data-seller={seller}
+                  onTouchStart={(event) => {
+                    const touch = event.touches[0];
+                    start.current = touch?.clientX < 24 ? { x: touch.clientX, y: touch.clientY } : null;
+                  }}
+                  onTouchEnd={endSwipe}
+                >
+                  {viewer && (
+                    <header className="border-b border-border bg-card px-(--page-x) pb-2">
+                      <Button
+                        variant="ghost"
+                        className="-ml-3"
+                        icon={<ArrowLeft aria-hidden size={18} />}
+                        onClick={returnToCabinet}
+                      >
+                        Вернуться в кабинет
+                      </Button>
+                      <h1 className="text-title-3">Витрина глазами покупателя</h1>
+                    </header>
                   )}
-                </Transition>
-                {floating && !keyboardOpen && buyerStorefrontOpen && (
-                  <ShopActions compact={compactCart} search={path !== "/search"} />
-                )}
-              </div>
-            </ShopNavigation>
+                  {!seller && buyerStorefrontOpen && (viewer || bootstrap?.teamPreview) && (
+                    <p className="bg-primary-soft px-(--page-x) py-2 text-small font-medium text-primary-text">
+                      Предпросмотр для команды
+                    </p>
+                  )}
+                  <Transition>
+                    {storefrontClosed ? (
+                      <EmptyState
+                        title={
+                          bootstrap?.status === "paused"
+                            ? "Магазин временно не принимает заказы"
+                            : "Магазин скоро откроется"
+                        }
+                        description="Загляните позже."
+                      />
+                    ) : (
+                      <Outlet />
+                    )}
+                  </Transition>
+                  {floating && !keyboardOpen && buyerStorefrontOpen && (
+                    <ShopActions compact={compactCart} search={path !== "/search"} />
+                  )}
+                </div>
+              </ShopNavigation>
+            </RestockProvider>
           </FavoritesProvider>
         </CartProvider>
       </ToastProvider>

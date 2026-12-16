@@ -16,8 +16,8 @@ test("Блок 2: нажатие фасовок без окантовки, кл�
   await page.goto("/?shop=test2");
   const trigger = page.getByRole("button", { name: "Выбрать фасовку: Гранола с орехами" });
   await trigger.click();
-  const close = page.getByRole("button", { name: "Закрыть выбор фасовки" });
-  const dialog = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const close = page.getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/ });
+  const dialog = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   await expect(dialog.locator("[aria-busy=true]")).toBeVisible();
   await expect(close).toBeFocused();
   loadProduct();
@@ -101,8 +101,8 @@ test("Р5-V1: фасовки и крестик остаются у товара 
   await trigger.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Выберите фасовку" });
-  const close = page.getByRole("button", { name: "Закрыть выбор фасовки" });
+  const dialog = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
+  const close = page.getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/ });
   await expect(dialog).toBeVisible();
   const origin = await trigger.boundingBox();
   await page.mouse.move(388, 600);

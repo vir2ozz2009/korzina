@@ -1,22 +1,18 @@
-import { ChevronRight, MessageCircle, X } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { Screen } from "../../../app/shell/Screen";
-import { quantityState } from "../../../shared/catalog/quantity";
 import type { CartLine } from "../../../shared/contracts/cart";
-import { favoriteLine } from "../../../shared/favorite-line";
-import { formatMinor, multiplyMinor } from "../../../shared/money";
-import { beforeRegularDiscount } from "../../../shared/regular-orders";
+import { formatMinor } from "../../../shared/money";
 import { Card } from "../../../ui/Card";
 import { Header } from "../../../ui/Header";
 import { IconButton } from "../../../ui/IconButton";
-import { ProductRow } from "../../../ui/ProductRow";
 import { CartDeliveryTotals } from "./CartDeliveryTotals";
-import { CartGiftHints, CartGroupDetails, CartGroupPromos } from "./CartGroupPromos";
+import { CartGroupDetails, CartGroupPromos } from "./CartGroupPromos";
 import { CartNotice } from "./CartNotice";
+import { CartProductLine } from "./CartProductLine";
 import { CartPromotion } from "./CartPromotion";
 import type { CartViewProps } from "./cart-view-types";
 import { PreviewCartPromotion } from "./PreviewCartPromotion";
 import { useCartDetails } from "./useCartDetails";
-
 export function CartView({
   cart,
   query,
@@ -53,76 +49,17 @@ export function CartView({
   const unavailable = cart?.lines.filter((line) => !line.available) ?? [];
   const promoBlocked = checking || query.isError || !!pendingProducts?.size;
   function row(line: CartLine, currency: string) {
-    const pending = pendingProducts?.has(line.productId) ?? false;
-    const previous = line.oldPriceMinor;
-    const amount = multiplyMinor(line.priceMinor, line.quantity);
-    const savings =
-      cart?.adjustments
-        .filter((item) => item.source !== "regular")
-        .flatMap((item) => item.allocations ?? [])
-        .filter((part) => part.variantId === line.variantId)
-        .reduce((sum, part) => sum + part.amount, 0) ?? 0;
-    const gift = line.available
-      ? cart?.adjustments.flatMap((item) =>
-          (item.allocations ?? [])
-            .filter((part) => part.variantId === line.variantId && part.gifts)
-            .map((part) => ({ item, count: part.gifts ?? 0 })),
-        )
-      : undefined;
-    const giftCount = gift?.reduce((sum, part) => sum + part.count, 0) ?? 0;
     return (
-      <li key={line.variantId} tabIndex={-1} data-favorite-return-row className="c34-product-row flex-wrap gap-y-0">
-        <ProductRow
-          variant="cart"
-          minQuantity={0}
-          name={line.name}
-          unit={line.unit}
-          image={line.image}
-          quantity={line.quantity}
-          max={Math.min(999, line.stock ?? 999)}
-          currency={currency}
-          amountMinor={
-            line.available
-              ? beforeRegularDiscount(line.totalMinor ?? amount, line.variantId, cart?.adjustments)
-              : amount
-          }
-          oldMinor={previous != null ? multiplyMinor(previous, line.quantity) : savings ? amount : undefined}
-          priceReason={
-            cart?.favoriteProduct?.activeProductId === line.productId
-              ? (cart.adjustments.find(
-                  (a) =>
-                    a.kind === "promotion" &&
-                    a.allocations?.some((part) => part.variantId === line.variantId && part.amount > 0),
-                )?.label ?? (line.oldPriceMinor && line.oldPriceMinor > line.priceMinor ? "Цена по акции" : undefined))
-              : undefined
-          }
-          {...favoriteLine(line, cart?.adjustments, currency)}
-          note={quantityState(line, line.quantity).reason || undefined}
-          unavailable={!line.available}
-          disabled={checking || pending || query.isError}
-          removeDisabled={checking || pending}
-          onChange={(quantity) => change(line, quantity, currency, quantity === 0)}
-          onRemove={() => change(line, 0, currency, true)}
-          onOpen={openLine ? () => openLine(line) : undefined}
-        />
-        {giftCount > 0 && gift?.[0] && (
-          <button
-            type="button"
-            className="mt-2 basis-full inline-flex min-h-11 items-center gap-1 rounded-pill bg-status-success px-3 text-small font-semibold text-status-success-foreground"
-            onClick={(event) => details.open(gift[0].item.sourceId, event.currentTarget, line.variantId)}
-          >
-            {giftCount} в подарок <ChevronRight size={14} aria-hidden />
-          </button>
-        )}
-        <CartGiftHints
-          hints={line.available && !pending ? cart?.promo?.groupHints : undefined}
-          variantId={line.variantId}
-          blocked={promoBlocked}
-          add={addPromoItems}
-        />
-      </li>
+      <CartProductLine
+        key={line.variantId}
+        line={line}
+        currency={currency}
+        context={{ cart, checking, pendingProducts, change, openLine, query, addPromoItems }}
+        details={details}
+      />
     );
   }
+
   return (
     <Screen
       template="checkout"
@@ -164,11 +101,16 @@ export function CartView({
       {cart && currency && cart.lines.length > 0 && (
         <section className="c34-cart space-y-3">
           {before}
-          <Card className="c34-products ro-cart-context">
-            {available.length > 0 && (
-              <ul className="ro-preview space-y-3">{available.map((line) => row(line, currency))}</ul>
-            )}
-          </Card>
+          {cart.lines.some((line) => line.offer) && (
+            <ul className="space-y-3">{cart.lines.filter((line) => line.offer).map((line) => row(line, currency))}</ul>
+          )}
+          {available.some((line) => !line.offer) && (
+            <Card className="c34-products ro-cart-context">
+              <ul className="ro-preview space-y-3">
+                {available.filter((line) => !line.offer).map((line) => row(line, currency))}
+              </ul>
+            </Card>
+          )}
           <Card className="c34-benefits b1-benefits">
             <CartGroupPromos
               cart={cart}
@@ -219,10 +161,12 @@ export function CartView({
           </Card>
           {cashbackSummary}
           {regular}
-          {unavailable.length > 0 && (
+          {unavailable.some((line) => !line.offer) && (
             <Card size="lg">
               <h2 className="text-title-3">Сейчас нет в наличии</h2>
-              <ul className="space-y-4">{unavailable.map((line) => row(line, currency))}</ul>
+              <ul className="space-y-4">
+                {unavailable.filter((line) => !line.offer).map((line) => row(line, currency))}
+              </ul>
             </Card>
           )}
         </section>

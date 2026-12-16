@@ -1,12 +1,15 @@
 import type { SellerGroup, SellerProduct, SellerProductInput } from "../../../../shared/contracts/seller-catalog";
+import { useFeature } from "../../../../shared/useFeature";
 import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { ListItem } from "../../../../ui/ListItem";
 import { Radio } from "../../../../ui/Radio";
+import { Switch } from "../../../../ui/Switch";
 import { catalogStatus } from "./CatalogProductsChrome";
 
 export function initialProductText(product?: SellerProduct, category?: string, brand?: string) {
   return {
+    madeToOrder: product?.madeToOrder ?? false,
     name: product?.name ?? "",
     description: product?.description ?? "",
     ingredients: product?.ingredients ?? "",
@@ -28,6 +31,7 @@ export function ProductTextFields({
   onBrand,
   disabled,
   error,
+  waitingCount,
 }: {
   draft: ReturnType<typeof initialProductText>;
   update: (patch: Partial<ReturnType<typeof initialProductText>>) => void;
@@ -37,42 +41,58 @@ export function ProductTextFields({
   onBrand: () => void;
   disabled: boolean;
   error?: string;
+  waitingCount?: number;
 }) {
+  const madeEnabled = useFeature("madeToOrder");
   return (
-    <Card className="space-y-3">
-      <Input
-        label="Название"
-        value={draft.name}
-        maxLength={150}
-        disabled={disabled}
-        error={error}
-        onChange={(event) => update({ name: event.target.value })}
-      />
-      {(
-        [
-          ["description", "Описание", 2500],
-          ["ingredients", "Состав", 1200],
-          ["storageNotes", "Хранение", 1200],
-        ] as const
-      ).map(([field, label, length]) => (
-        <label className="block space-y-1 text-label" key={field}>
-          {label}
-          <textarea
-            value={draft[field]}
-            maxLength={length}
+    <>
+      <Card className="space-y-3">
+        <Input
+          label="Название"
+          value={draft.name}
+          maxLength={150}
+          disabled={disabled}
+          error={error}
+          onChange={(event) => update({ name: event.target.value })}
+        />
+        {!!waitingCount && <p className="text-label text-primary-text">Ждут {waitingCount}</p>}
+        {(
+          [
+            ["description", "Описание", 2500],
+            ["ingredients", "Состав", 1200],
+            ["storageNotes", "Хранение", 1200],
+          ] as const
+        ).map(([field, label, length]) => (
+          <label className="block space-y-1 text-label" key={field}>
+            {label}
+            <textarea
+              value={draft[field]}
+              maxLength={length}
+              disabled={disabled}
+              className="block w-full min-h-20 resize-none rounded-xl bg-input px-3 py-2 text-body disabled:opacity-40"
+              onChange={(event) => update({ [field]: event.target.value })}
+            />
+          </label>
+        ))}
+        <ListItem
+          title="Категория"
+          value={category?.name ?? "Без категории"}
+          onClick={disabled ? undefined : onCategory}
+        />
+        <ListItem title="Бренд" value={brand?.name ?? "Без бренда"} onClick={disabled ? undefined : onBrand} />
+      </Card>{" "}
+      {madeEnabled && (
+        <Card className="made-order m-made-toggle">
+          <Switch
+            label="На заказ"
+            checked={draft.madeToOrder}
             disabled={disabled}
-            className="block w-full min-h-20 resize-none rounded-xl bg-input px-3 py-2 text-body disabled:opacity-40"
-            onChange={(event) => update({ [field]: event.target.value })}
+            onChange={(event) => update({ madeToOrder: event.target.checked })}
           />
-        </label>
-      ))}
-      <ListItem
-        title="Категория"
-        value={category?.name ?? "Без категории"}
-        onClick={disabled ? undefined : onCategory}
-      />
-      <ListItem title="Бренд" value={brand?.name ?? "Без бренда"} onClick={disabled ? undefined : onBrand} />
-    </Card>
+          <p className="muted">Покупатель опишет пожелания, цену предложите в чате</p>
+        </Card>
+      )}
+    </>
   );
 }
 

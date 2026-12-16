@@ -1,4 +1,4 @@
-export { sellerSessionHeaders, useCabinet, useEnterCabinet } from "./api";
+export { sellerSessionEpoch, sellerSessionHeaders, useCabinet, useEnterCabinet } from "./api";
 export { useCatalogProducts } from "./catalog-api";
 export { CabinetLogin } from "./ui/CabinetLogin";
 export type { CatalogFrame } from "./ui/catalog/CatalogEditorFrame";

@@ -70,8 +70,20 @@ export function useChatBadge(store: string) {
   });
 }
 
-export async function chatPhoto(number: number, mediaId: string, store: string | undefined, signal: AbortSignal) {
-  return (await orderRequest(`${base(store)}/${number}/photos/${mediaId}`, store, { signal })).blob();
+export async function chatPhoto(
+  number: number,
+  mediaId: string,
+  store: string | undefined,
+  signal: AbortSignal,
+  applicationId?: string,
+) {
+  return (
+    await orderRequest(
+      `${applicationId ? `applications/${applicationId}` : `${base(store)}/${number}`}/photos/${mediaId}`,
+      store,
+      { signal },
+    )
+  ).blob();
 }
 
 export function useChatUnread(number: number, enabled: boolean) {

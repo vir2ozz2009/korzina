@@ -22,6 +22,14 @@ type SellerRefundSummary = {
   cashCount: number;
 };
 export type SellerWorkday = {
+  stockNotes?: {
+    id: string;
+    productId: string;
+    name: string;
+    unit: string;
+    waitingCount: number;
+    image: CatalogImage | null;
+  }[];
   rev: number;
   version: string;
   day: string;

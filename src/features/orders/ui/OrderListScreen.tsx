@@ -14,6 +14,7 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { ProductImage } from "../../../ui/ProductImage";
 import { StatusPill } from "../../../ui/StatusPill";
 import { ContactSheet, PhoneExit, startContactLogin } from "../../contact";
+import { ApplicationList, useApplications } from "../../made-to-order";
 import { useBuyerOrders } from "../api";
 import { buyerStageLabel } from "./active-orders";
 import { RepeatSheet } from "./RepeatSheet";
@@ -21,6 +22,7 @@ import { RepeatSheet } from "./RepeatSheet";
 export function OrderListScreen() {
   const [login, setLogin] = useState(false);
   const [repeat, setRepeat] = useState<OrderSummary>();
+  const applications = useApplications();
   const active = useBuyerOrders("active");
   const completed = useBuyerOrders("completed");
   const navigate = useNavigate();
@@ -115,10 +117,13 @@ export function OrderListScreen() {
         </>
       ) : (
         <div className="page r5-orders" data-r5-orders>
+          <ApplicationList />
           {group(active, "Активные", false)}
           {group(completed, "Завершённые", true)}
           {active.isSuccess &&
             completed.isSuccess &&
+            applications.isSuccess &&
+            !applications.data.pages.some((page) => page.items.length) &&
             !active.data.pages.some((p) => p.orders.length) &&
             !completed.data.pages.some((p) => p.orders.length) && (
               <EmptyState title="Заказов пока нет" action="В магазин" onAction={() => void navigate({ to: "/" })} />

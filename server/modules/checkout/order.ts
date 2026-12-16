@@ -13,6 +13,7 @@ import { removeOrderedLines } from "../cart/service";
 import { encodeCashbackJson } from "../cashback/encoding";
 import { reserveCashback } from "../cashback/ledger";
 import { reserveTime } from "../fulfillment/availability";
+import { consumeApplicationOffers, validateApplicationQuote } from "../made-to-order/purchase";
 import { consumePromotion } from "../promo/cart";
 import { regularPurchase } from "../regular-orders/service";
 import { orderSnapshot } from "./order-snapshot";
@@ -92,6 +93,7 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
   return executeCommand(storage, env.db, `checkout:${subject}`, command, () => {
     if (!acceptsCheckout(env)) throw new ApiError("SHOP_CLOSED", "Магазин временно не принимает заказы");
     const previous = loadQuote(storage, subject, input.quoteRevision, now);
+    validateApplicationQuote(storage, subject, previous, env.features.madeToOrder);
     const draft = () => {
       try {
         return purchaseDraft(env, subject, actor.kind, now, false, true);
@@ -161,6 +163,7 @@ export function placeOrder(env: Shop, actor: Actor, input: CheckoutCommand, comm
         }),
       )
       .one();
+    consumeApplicationOffers(storage, subject, order, number);
     if (order.cashback) {
       reserveCashback(storage, subject, number, order.cashback, order.currency);
       storage.sql.exec(

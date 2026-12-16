@@ -3,10 +3,12 @@ import { bootstrap } from "../../../app/bootstrap";
 import type { StorefrontProduct } from "../../../shared/catalog/model";
 import { packCount, selectOffer } from "../../../shared/catalog/offer";
 import { quantityState } from "../../../shared/catalog/quantity";
+import { formatMinor } from "../../../shared/money";
 import { ratingNumber } from "../../../shared/rating";
 import type { useCart } from "../../cart";
 import { favoriteOffer } from "../../favorite-product";
 import { FavoriteButton } from "../../favorites";
+import { MadeOrderButton, RestockButton } from "../../made-to-order";
 import { currentInventory } from "../inventory";
 import type { HomeViewProps } from "./HomeView";
 
@@ -45,9 +47,27 @@ export function toTiles({
       lines.find((line) => line.variantId === variant.id),
     );
     const favorite = favoriteOffer(cart.favoritePrices, product.id, variant.id);
+    const made = product.variants.some((item) => item.madeToOrder);
+    const guides = product.variants.flatMap((item) => (item.guideMinor == null ? [] : [item.guideMinor]));
     return {
-      badges: bundle ? ["В наборе"] : [],
-      promotion: gift ? `${gift.buy + gift.gift} по цене ${gift.buy}` : undefined,
+      purchaseAction: made
+        ? createElement(MadeOrderButton, {
+            id: product.id,
+            name: product.name,
+            image: product.image,
+            compact: true,
+            disabled: !product.variants.some((item) => item.available),
+          })
+        : !multiple && variant.canRestock
+          ? createElement(RestockButton, { variantId: variant.id, compact: true })
+          : undefined,
+      priceLabel: made
+        ? guides.length
+          ? `от ${formatMinor(Math.min(...guides), currency)}`
+          : "Цена по договорённости"
+        : undefined,
+      badges: !made && bundle ? ["В наборе"] : [],
+      promotion: !made && gift ? `${gift.buy + gift.gift} по цене ${gift.buy}` : undefined,
       id: product.id,
       action: createElement(FavoriteButton, { id: product.id }),
       rating:
@@ -57,19 +77,20 @@ export function toTiles({
       name: product.name,
       image: product.image,
       href: `/p/${encodeURIComponent(product.id)}${search.size ? `?${search}` : ""}`,
-      unit: variant.name,
+      unit: made ? "На заказ" : variant.name,
       quantityKey: variant.id,
       unknown: !cart.query.data,
       available: multiple ? product.variants.some((v) => v.available) : inventory.available,
       error: cart.mutation.isError && cart.mutation.variables?.line.productId === product.id,
-      variants: multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
-      from: !manual && offer.from,
-      stock: multiple || inventory.stock === null ? undefined : Math.max(0, inventory.stock - value),
-      quantityReason: !multiple ? quantityState(inventory, value, lines.length).reason : undefined,
+      variants:
+        !made && multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
+      from: !manual && multiple,
+      stock: made || multiple || inventory.stock === null ? undefined : Math.max(0, inventory.stock - value),
+      quantityReason: !made && !multiple ? quantityState(inventory, value, lines.length).reason : undefined,
       amountMinor: variant.priceMinor,
       oldMinor: variant.oldPriceMinor ?? undefined,
-      ...(!publicPrice && favorite.price),
-      favoriteLabel: favorite.selected ? "Любимый" : undefined,
+      ...(!made && !publicPrice && favorite.price),
+      favoriteLabel: !made && favorite.selected ? "Любимый" : undefined,
       currency,
       cart: {
         value,

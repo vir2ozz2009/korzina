@@ -75,6 +75,9 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
         { storage: c.env.storage, timeZone, now: Date.now() },
         seller.role === "owner" || seller.permissions.includes("payments"),
         c.req.valid("query").version,
+        seller.role === "owner" || seller.permissions.includes("stock")
+          ? { shop: c.env.shop.id, origin: c.env.media.MEDIA_PUBLIC_URL }
+          : undefined,
       ),
     );
   })

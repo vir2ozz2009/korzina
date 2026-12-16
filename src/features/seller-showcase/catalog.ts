@@ -6,6 +6,7 @@ import { showcaseUnavailable } from "../../shared/showcase";
 function productRow(product: SellerProduct) {
   return {
     ...product,
+    waitingCount: product.madeToOrder ? 0 : Math.max(0, ...product.variants.map((v) => v.waitingCount ?? 0)),
     image: product.photos[0]?.image ?? null,
     priceMinor: product.variants[0]?.priceMinor ?? null,
     stock: product.variants.some((v) => v.stock === null)
@@ -18,6 +19,7 @@ export function saveProduct(product: SellerProduct, input: unknown) {
   const parsed = sellerProductInput.safeParse(input);
   if (!parsed.success) throw new HttpError(400, "Проверьте цену и остаток", "VALIDATION");
   const data = parsed.data;
+  product.madeToOrder = data.madeToOrder ?? product.madeToOrder;
   const sameFields = [
     "name",
     "description",
@@ -52,6 +54,8 @@ export function saveProduct(product: SellerProduct, input: unknown) {
     throw new HttpError(400, showcaseUnavailable, "VALIDATION");
   for (const [index, v] of data.variants.entries()) {
     product.variants[index].priceMinor = v.priceMinor;
+    product.variants[index].guideMinor = v.guideMinor ?? null;
+    if (v.stock === null || v.stock > 0) product.variants[index].waitingCount = 0;
     product.variants[index].stock = v.stock;
     product.variants[index].stockRevision += 1;
   }

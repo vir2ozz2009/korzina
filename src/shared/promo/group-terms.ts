@@ -3,6 +3,7 @@ import type { PromoTerms } from "../contracts/promo";
 import { ApiError } from "../errors";
 
 export function inScope(terms: PromoTerms, line: CartLine) {
+  if (line.offer && !terms.delivery) return false;
   const { scope, group } = terms;
   if (group?.type === "bundle") return group.components.some(({ variantId }) => variantId === line.variantId);
   if (scope.type === "all") return true;

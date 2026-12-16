@@ -11,9 +11,10 @@ import { mediaJsonSql } from "../catalog/queries";
 import { uncategorizedId } from "../catalog/sale-pause";
 import { ratingFrom } from "../reviews/read";
 
-type Row = Omit<SellerProductRow, "image" | "status" | "rating"> & {
+type Row = Omit<SellerProductRow, "image" | "status" | "rating" | "madeToOrder"> & {
   image: string | null;
   status: SellerProductStatus;
+  madeToOrder: number;
   reviewsEnabled: number;
   ratingCount: number;
   ratingSum: number;
@@ -22,14 +23,15 @@ const statusSql = `CASE WHEN NOT p.visible OR NOT p.published OR NOT p.has_catal
  WHEN p.available_price IS NULL THEN 'unavailable' ELSE 'selling' END`;
 const filters = {
   all: "1",
-  out_of_stock: `(p.sale_pause IS NOT NULL OR NOT EXISTS(SELECT 1 FROM variants v
+  out_of_stock: `NOT p.made_to_order AND (p.sale_pause IS NOT NULL OR NOT EXISTS(SELECT 1 FROM variants v
     WHERE v.product_id=p.id AND v.visible=1 AND v.sale_pause IS NULL AND (v.stock>0 OR v.stock IS NULL)))`,
   low_stock: `p.sale_pause IS NULL AND EXISTS(SELECT 1 FROM variants v WHERE v.product_id=p.id AND v.visible=1
     AND v.sale_pause IS NULL AND v.stock BETWEEN 1 AND 5)`,
   hidden: "(NOT p.visible OR NOT p.published OR NOT p.has_catalog_offer)",
   uncategorized: "p.category_id='__uncategorized__'",
 };
-const summary = `SELECT (SELECT name FROM variants WHERE product_id=p.id ORDER BY position,id LIMIT 1) AS unit, rs.enabled AS reviewsEnabled,coalesce(rt.count,0) AS ratingCount,coalesce(rt.sum,0) AS ratingSum,p.id,p.name,p.revision,p.sale_pause AS salePause,${statusSql} AS status,
+const summary = `SELECT p.made_to_order AS madeToOrder,
+ p.waiting_count AS waitingCount, (SELECT name FROM variants WHERE product_id=p.id ORDER BY position,id LIMIT 1) AS unit, rs.enabled AS reviewsEnabled,coalesce(rt.count,0) AS ratingCount,coalesce(rt.sum,0) AS ratingSum,p.id,p.name,p.revision,p.sale_pause AS salePause,${statusSql} AS status,
   (SELECT min(v.price_minor) FROM variants v WHERE v.product_id=p.id) AS priceMinor,
   (SELECT count(*) FROM variants v WHERE v.product_id=p.id) AS variantCount,
   (SELECT min(v.stock) FROM variants v WHERE v.product_id=p.id AND v.visible=1 AND v.stock>0) AS stock,
@@ -137,6 +139,7 @@ export function sellerProducts(
     .map(({ image, reviewsEnabled, ratingCount, ratingSum, ...row }) => ({
       rating: ratingFrom(Boolean(reviewsEnabled), ratingCount, ratingSum),
       ...row,
+      madeToOrder: !!row.madeToOrder,
       image: documentImage(image, shopId, origin),
     }));
   return {
@@ -156,12 +159,13 @@ export function sellerProduct(
   id: string,
   origin: string,
 ): SellerProduct {
-  type ProductRow = Omit<SellerProduct, "variants" | "photos" | "recommendationIds" | "rating"> & {
+  type ProductRow = Omit<SellerProduct, "variants" | "photos" | "recommendationIds" | "rating" | "madeToOrder"> & {
+    madeToOrder: number;
     recommendationIds: string;
   };
   const [product] = storage.sql
     .exec<ProductRow>(
-      `SELECT p.id,p.name,p.description,p.ingredients,p.storage_notes AS storageNotes,
+      `SELECT p.made_to_order AS madeToOrder,p.waiting_count AS waitingCount,p.id,p.name,p.description,p.ingredients,p.storage_notes AS storageNotes,
     NULLIF(p.category_id,?) AS categoryId,p.brand_id AS brandId,p.recommendations,p.recommendation_ids AS recommendationIds,
     p.revision,p.sale_pause AS salePause,${statusSql} AS status FROM products p WHERE p.id=?`,
       uncategorizedId,
@@ -172,7 +176,7 @@ export function sellerProduct(
   const variants = storage.sql
     .exec<Omit<SellerVariant, "visible"> & { visible: number }>(
       `
-    SELECT id,name,price_minor AS priceMinor,old_price_minor AS oldPriceMinor,promo_starts_at AS promoStartsAt,promo_ends_at AS promoEndsAt,visible,stock,stock_revision AS stockRevision,
+    SELECT guide_minor AS guideMinor,waiting_count AS waitingCount,id,name,price_minor AS priceMinor,old_price_minor AS oldPriceMinor,promo_starts_at AS promoStartsAt,promo_ends_at AS promoEndsAt,visible,stock,stock_revision AS stockRevision,
     purchased,sale_pause AS salePause FROM variants WHERE product_id=? ORDER BY position,id`,
       id,
     )
@@ -194,7 +198,13 @@ export function sellerProduct(
       const photo = documentImage(image, shopId, origin);
       return photo ? [{ id, image: photo }] : [];
     });
-  return { ...product, recommendationIds: JSON.parse(product.recommendationIds), variants, photos };
+  return {
+    ...product,
+    madeToOrder: !!product.madeToOrder,
+    recommendationIds: JSON.parse(product.recommendationIds),
+    variants,
+    photos,
+  };
 }
 
 // The same product predicates as the catalogue; one aggregate, no product pages.

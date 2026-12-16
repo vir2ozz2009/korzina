@@ -5,6 +5,9 @@ import * as schema from "../../shop/schema";
 import { buyerMergeSteps } from "./merge";
 
 const exceptions = {
+  applications:
+    "Заявки создаются только Telegram-покупателю; гостевых заявок нет и перенос между Telegram-аккаунтами не поддерживается.",
+  application_events: "Авторы сообщений сохраняются как бизнес-история; гость не может писать в заявку.",
   broadcasts:
     "Инициатор рассылки — продавец, не покупатель. Снимок Telegram-чатов фиксируется при старте; merge не создаёт адресатов и повторных доставок.",
   regular_subscriptions:

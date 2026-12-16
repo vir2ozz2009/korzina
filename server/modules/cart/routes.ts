@@ -19,6 +19,7 @@ export const cartRoutes = new Hono<ShopEnv>()
         codesCursor: c.req.query("codesCursor"),
         id: c.env.shop.id,
         mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
+        madeToOrder: c.env.features.madeToOrder,
         promotions: c.env.features.promotions,
         cashback: c.env.features.cashback,
         favoriteProduct: c.env.features.favoriteProduct,
@@ -70,6 +71,7 @@ export const cartRoutes = new Hono<ShopEnv>()
       {
         id: c.env.shop.id,
         mediaOrigin: c.env.media.MEDIA_PUBLIC_URL,
+        madeToOrder: c.env.features.madeToOrder,
         promotions: c.env.features.promotions,
         cashback: c.env.features.cashback,
         favoriteProduct: c.env.features.favoriteProduct,

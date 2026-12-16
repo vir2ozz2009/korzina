@@ -121,7 +121,7 @@ it("§9.3: счётчик фасовок открывает окно, закон
     return base(url);
   });
   fireEvent.click(await screen.findByRole("button", { name: /2 фасовки/ }));
-  const sheet = within(await screen.findByRole("dialog", { name: "Выберите фасовку" }));
+  const sheet = within(await screen.findByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ }));
   const minus = await sheet.findByRole("button", { name: "Убрать одну штуку" });
   expect((sheet.getByRole("button", { name: "Добавить одну штуку" }) as HTMLButtonElement).disabled).toBe(true);
   expect((minus as HTMLButtonElement).disabled).toBe(false);
