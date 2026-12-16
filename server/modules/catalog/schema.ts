@@ -46,6 +46,8 @@ export const brands = sqliteTable(
 export const products = sqliteTable(
   "products",
   {
+    waitingCount: integer("waiting_count").notNull().default(0),
+    madeToOrder: integer("made_to_order", { mode: "boolean" }).notNull().default(false),
     stockNotices: text("stock_notices"),
     storefrontPosition: integer("storefront_position").notNull().default(0),
     id: text("id").primaryKey(),
@@ -114,6 +116,9 @@ export const productPhotos = sqliteTable(
 export const variants = sqliteTable(
   "variants",
   {
+    waitingCount: integer("waiting_count").notNull().default(0),
+    madeToOrder: integer("made_to_order", { mode: "boolean" }).notNull().default(false),
+    guideMinor: integer("guide_minor"),
     id: text("id").primaryKey(),
     ratingCount: integer("rating_count").notNull().default(0),
     ratingSum: integer("rating_sum").notNull().default(0),

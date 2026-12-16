@@ -7,7 +7,7 @@ import { bundlePartsJson, groupOfferJson } from "../promo/group-catalog";
 export function liveQuery(ids: string[], promotions = false, now = Date.now(), categoryScope = false) {
   const price = effectivePrice("v.", promotions, now);
   return {
-    sql: `SELECT v.rating_count AS ratingCount, v.rating_sum AS ratingSum, v.id, v.product_id AS productId, ${price.price} AS priceMinor,
+    sql: `SELECT v.made_to_order AS madeToOrder,v.guide_minor AS guideMinor,v.rating_count AS ratingCount, v.rating_sum AS ratingSum, v.id, v.product_id AS productId, ${price.price} AS priceMinor,
   ${price.old} AS oldPriceMinor, v.stock, v.visible, v.product_available AS productAvailable, (v.product_paused OR v.sale_pause IS NOT NULL) AS paused
   ${categoryScope ? " ,(SELECT category_id FROM products WHERE id=v.product_id) AS categoryId" : ""}
   FROM variants v
@@ -80,12 +80,12 @@ export const documentCountQuery = (input: CatalogPageInput, hide = false) => bui
 
 export const productQuery = (promotions = false, now = Date.now()) => {
   const price = effectivePrice("", promotions, now);
-  return `SELECT p.id, p.name, p.description, p.ingredients, p.storage_notes AS storageNotes, p.recommendations,
+  return `SELECT p.made_to_order AS madeToOrder,p.id, p.name, p.description, p.ingredients, p.storage_notes AS storageNotes, p.recommendations,
   p.recommendation_ids AS recommendationIds, p.sale_pause AS salePause, p.category_id AS categoryId,
   p.brand_id AS brandId, (SELECT name FROM brands WHERE id=p.brand_id AND visible=1) AS brandName, s.version AS catalogVersion, s.currency, s.hide_out_of_stock AS hideOutOfStock,
   (SELECT json_group_array(json_object('id',id,'name',name,'priceMinor',${price.price},
-    'oldPriceMinor',${price.old},'stock',stock,'photoId',photo_id,'paused',sale_pause IS NOT NULL))
-    FROM (SELECT id,name,price_minor,old_price_minor,promo_starts_at,promo_ends_at,stock,photo_id,sale_pause FROM variants
+    'guideMinor',guide_minor,'oldPriceMinor',${price.old},'stock',stock,'photoId',photo_id,'paused',sale_pause IS NOT NULL))
+    FROM (SELECT id,name,guide_minor,price_minor,old_price_minor,promo_starts_at,promo_ends_at,stock,photo_id,sale_pause FROM variants
       WHERE product_id=p.id AND visible=1 ORDER BY position,id)) AS variants
   ${promotions ? `, ${groupOfferJson(now)}, ${bundlePartsJson(now)}` : ""}
   FROM products p CROSS JOIN catalog_state s

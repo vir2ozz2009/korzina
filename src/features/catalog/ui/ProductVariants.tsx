@@ -14,6 +14,7 @@ export function ProductVariants({
   prices,
   productId,
   currency,
+  madeToOrder = false,
 }: {
   variants: ReturnType<typeof catalogProductContract.parse>["variants"];
   selected: string;
@@ -21,6 +22,7 @@ export function ProductVariants({
   prices: ReturnType<typeof useCart>["favoritePrices"];
   productId: string;
   currency: string;
+  madeToOrder?: boolean;
 }) {
   const chips = useRef<HTMLFieldSetElement>(null),
     navigate = useNavigate();
@@ -44,8 +46,12 @@ export function ProductVariants({
           <Chip
             key={item.id}
             selected={item.id === selected}
-            className={!item.available ? "b2-missing" : ""}
-            aria-label={`${item.name} · ${formatMinor(price, currency)}${!item.available ? " · нет" : ""}`}
+            className={!madeToOrder && !item.available ? "b2-missing" : ""}
+            aria-label={
+              madeToOrder
+                ? item.name
+                : `${item.name} · ${formatMinor(price, currency)}${!item.available ? " · нет" : ""}`
+            }
             onClick={() =>
               void navigate({
                 to: ".",
@@ -58,11 +64,13 @@ export function ProductVariants({
             <span className="b2-pack-name" title={item.name}>
               {item.name}
             </span>
-            <span className="b2-pack-price">
-              {" "}
-              · {formatMinor(price, currency)}
-              {!item.available ? " · нет" : ""}
-            </span>
+            {!madeToOrder && (
+              <span className="b2-pack-price">
+                {" "}
+                · {formatMinor(price, currency)}
+                {!item.available ? " · нет" : ""}
+              </span>
+            )}
             {item.id !== selected && quantity > 0 && (
               <span role="status" className="b2-variant-number" aria-label={`${quantity} в корзине`}>
                 {quantity}

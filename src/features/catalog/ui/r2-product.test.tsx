@@ -64,7 +64,7 @@ it.each([120000, 160000, 20000, 18000])(
     expect(output.textContent?.replace(/\s/g, "")).toBe(
       `2шт.·500г${totalMinor.toLocaleString("ru-RU")}₫`.replace(/\s/g, ""),
     );
-    expect(screen.queryByRole("group", { name: "Фасовки" })).toBeNull();
+    expect(screen.queryByRole("group", { name: /^(?:Фасовки|Выберите фасовку)$/ })).toBeNull();
     expect(screen.getByText("· 500 г")).toBeTruthy();
   },
 );
@@ -94,7 +94,7 @@ it("Т-01–03: две фасовки, смешанная корзина, пов
   });
   const tile = await screen.findByRole("article");
   fireEvent.click(await within(tile).findByRole("button", { name: "Выбрать фасовку: Томаты" }));
-  const dialog = await screen.findByRole("dialog", { name: "Выберите фасовку" });
+  const dialog = await screen.findByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   fireEvent.click(await within(dialog).findByRole("button", { name: "Добавить 500 г" }));
   await within(dialog).findByLabelText("В корзине");
   fireEvent.click(within(dialog).getByRole("button", { name: "Добавить одну штуку" }));
@@ -105,7 +105,7 @@ it("Т-01–03: две фасовки, смешанная корзина, пов
   fireEvent.click(within(dialog).getByRole("button", { name: "Добавить 1 кг" }));
   await waitFor(() => expect(cart.count).toBe(3));
   expect(cart.lines.map((line) => line.quantity)).toEqual([2, 1]);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть выбор фасовки" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: /^Закрыть(?: выбор фасовки)?$/ }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const choose = within(tile).getByRole("button", { name: "Выбрать фасовку: Томаты" });
   expect(choose.textContent).toBe("3");

@@ -151,7 +151,17 @@ export default function ShowcaseShell({ failure }: { failure?: () => void }) {
   return (
     <ShowcaseBannerContext value={{ banner: bannerContent, generation }}>
       <FeatureProvider
-        shop={{ id: shop.id, features: { cashback: false, favoriteProduct: false, maps: false, promotions: true } }}
+        shop={{
+          id: shop.id,
+          features: {
+            cashback: false,
+            madeToOrder: true,
+            restockAsk: true,
+            favoriteProduct: false,
+            maps: false,
+            promotions: true,
+          },
+        }}
       >
         <ToastProvider>
           <ShopNavigation>

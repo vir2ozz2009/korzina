@@ -13,6 +13,7 @@ type Line = {
   product: string | null;
   variant: string | null;
   name: string;
+  image: string | null;
   unit: string;
   quantity: number;
   day: string;
@@ -20,7 +21,7 @@ type Line = {
 };
 const columns = `i.number,i.name AS customer,json_extract(o.snapshot,'$.time.slotId') AS window,
  li.value->>'productId' AS product,li.value->>'variantId' AS variant,
- li.value->>'name' AS name,li.value->>'unit' AS unit,li.value->>'quantity' AS quantity,
+ li.value->>'image' AS image,li.value->>'name' AS name,li.value->>'unit' AS unit,li.value->>'quantity' AS quantity,
  substr(i.receiving_at,1,10) AS day,json_extract(o.snapshot,'$.receiving.mode') AS method`;
 const unpacked = `JOIN json_each(o.snapshot,'$.lines') li ON i.packed<i.lines AND NOT EXISTS (
  SELECT 1 FROM json_each(o.fulfillment_state,'$.packed') p WHERE p.value=COALESCE(li.value->>'lineId',li.value->>'variantId'))`;
@@ -29,9 +30,9 @@ const pastWhere =
 function addRow(rows: Map<string, SellerPackingRow>, line: Line) {
   if (!line.product || !line.variant) return;
   const key = JSON.stringify([line.product, line.variant]);
-  const row = rows.get(key) ?? {
+  const row: SellerPackingRow = rows.get(key) ?? {
     productId: line.product,
-    image: null,
+    image: line.image ? JSON.parse(line.image) : null,
     variantId: line.variant,
     name: line.name,
     variant: line.unit,
@@ -158,7 +159,8 @@ export function sellerPacking(
       )
       .toArray();
     const images = new Map(photos.map((p) => [p.id, documentImage(p.image, media.shopId, media.origin)]));
-    for (const row of allRows) row.image = images.get(row.variantId) ?? null;
+    for (const row of allRows)
+      row.image = row.variantId.startsWith("offer:") ? row.image : (images.get(row.variantId) ?? null);
   }
   return {
     rev,

@@ -6,19 +6,22 @@ import type { DeliveryContext } from "../promo/delivery-calculation";
 
 export type SavedLine = Pick<
   CartLine,
-  "variantId" | "productId" | "name" | "unit" | "priceMinor" | "quantity" | "available"
+  "variantId" | "productId" | "name" | "unit" | "priceMinor" | "quantity" | "available" | "offer"
 >;
 export type SavedQuote = {
   lines: SavedLine[];
   review?: CartReview;
   favorite?: { state: Cart["favoriteProduct"]; payable: number; goodsMinor?: number };
 };
-type LiveLine = Omit<CartLine, "image" | "productId" | "available"> & {
+type LiveLine = Omit<CartLine, "image" | "productId" | "available" | "offer"> & {
   productId: string | null;
   available: 0 | 1;
+  image?: CartLine["image"];
+  offer?: CartLine["offer"];
   photo: { id: string; edgeColor: string | null; cropPosition: CropPosition | null } | null;
 };
 export type CartSource = {
+  madeToOrder?: boolean;
   codesCursor?: string;
   id: string;
   mediaOrigin: string;
@@ -45,6 +48,7 @@ export function toLine(live: LiveLine, source: CartSource, saved?: SavedLine): C
       stock: 0,
       available: false,
       image: null,
+      ...(saved?.offer && { offer: saved.offer }),
     };
   const { photo, ...line } = live;
   return {
@@ -74,6 +78,10 @@ export function reconcileQuote(revision: number, currency: string, lines: CartLi
       if (repriced) issue.oldPriceMinor ??= prior.priceMinor;
       if (quantity !== line.quantity) issue.remaining = quantity;
       issue.unavailable = !line.available;
+      if (line.offer) {
+        issue.offerChanged = true;
+        issue.applicationId = line.offer.applicationId;
+      }
       issues.set(line.variantId, issue);
     }
     return { ...line, quantity };
@@ -104,7 +112,7 @@ export function savedQuote(cart: Cart): SavedQuote {
       },
     }),
     lines: cart.lines.map(
-      ({ variantId, productId, name, unit, priceMinor, catalogPriceMinor, quantity, available }) => ({
+      ({ variantId, productId, name, unit, priceMinor, catalogPriceMinor, quantity, available, offer }) => ({
         variantId,
         productId,
         name,
@@ -112,6 +120,7 @@ export function savedQuote(cart: Cart): SavedQuote {
         priceMinor: catalogPriceMinor ?? priceMinor,
         quantity,
         available,
+        ...(offer && { offer }),
       }),
     ),
   };

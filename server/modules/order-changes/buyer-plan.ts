@@ -55,6 +55,7 @@ export function planBuyerComposition(env: ShopEnv["Bindings"], state: ChangeStat
   const seen = new Set<string>();
   const lines = input.edits.map<CompositionLine>((edit) => {
     const before = edit.kind === "quantity" ? byId.get(edit.lineId) : byVariant.get(edit.variantId);
+    if (before?.offer && edit.quantity !== 0) throw new ApiError("VALIDATION", "Предложение можно удалить целиком");
     if (edit.kind === "quantity" && !before) throw new ApiError("VALIDATION", "Позиция заказа недоступна");
     let id = before ? orderLineKey(before) : edit.kind === "add" ? edit.variantId : edit.lineId;
     if (!before && byId.has(id)) {

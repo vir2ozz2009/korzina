@@ -41,7 +41,16 @@ export const cartCommandInput = z.union([
 ]);
 export type CartCommandInput = z.infer<typeof cartCommandInput>;
 const money = z.number().int();
+export const offerLine = z.object({
+  applicationId: z.string(),
+  offerId: z.string(),
+  description: z.string(),
+  state: z.enum(["active", "changed", "closed", "unavailable"]).optional(),
+  currentAmountMinor: z.number().int().nullable().optional(),
+  currentDescription: z.string().nullable().optional(),
+});
 const cartLine = z.object({
+  offer: offerLine.optional(),
   variantId: z.string(),
   productId: z.string(),
   name: z.string(),
@@ -178,6 +187,8 @@ const cartIssue = z.object({
   oldPriceMinor: money.optional(),
   remaining: z.number().int().nonnegative().optional(),
   unavailable: z.boolean().optional(),
+  offerChanged: z.boolean().optional(),
+  applicationId: z.string().optional(),
 });
 const cartReview = z.object({
   beforeMinor: money,

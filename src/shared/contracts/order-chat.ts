@@ -5,11 +5,7 @@ import type { ChangeSide } from "./order-changes";
 const position = z.coerce.number().int().positive();
 export const chatHistoryInput = z.object({ before: position.optional(), after: position.optional() });
 const chatListInput = z.object({
-  cursor: z
-    .string()
-    .regex(/^\d\.\d\.\d+\.\d+$/u)
-    .max(70)
-    .optional(),
+  cursor: z.string().max(600).optional(),
 });
 export const chatFilterInput = chatListInput.extend({ filter: z.enum(["all", "waiting"]).default("all") });
 export const chatReadInput = z.strictObject({ through: z.number().int().positive() });
@@ -51,4 +47,16 @@ export type OrderChatSummary = {
   previewKind: "message" | "event";
   previewSide: ChangeSide | "system";
 };
-export type OrderChatList = { chats: OrderChatSummary[]; cursor?: string; closedCount?: number; unread?: number };
+export type ApplicationChatSummary = Omit<OrderChatSummary, "number" | "stage" | "method"> & {
+  applicationId: string;
+  productName: string;
+  number?: never;
+  stage?: never;
+  method?: never;
+};
+export type OrderChatList = {
+  chats: (OrderChatSummary | ApplicationChatSummary)[];
+  cursor?: string;
+  closedCount?: number;
+  unread?: number;
+};

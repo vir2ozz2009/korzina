@@ -28,6 +28,9 @@ export function planComposition(env: ShopEnv["Bindings"], state: ChangeState, in
   const seen = new Set<string>();
   let immediateLines = snapshot.lines.length;
   const lines = edits.map<CompositionLine>((edit) => {
+    const sourceLine = edit.kind === "add" ? undefined : byId.get(edit.lineId);
+    if (sourceLine?.offer && edit.kind === "unavailable" && edit.quantity !== 0)
+      throw new ApiError("VALIDATION", "Предложение можно удалить целиком");
     const id = edit.kind === "add" ? `add:${edit.variantId}` : edit.lineId;
     if (seen.has(id)) throw new ApiError("VALIDATION", "Позиция отмечена несколько раз");
     seen.add(id);

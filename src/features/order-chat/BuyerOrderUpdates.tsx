@@ -47,6 +47,10 @@ export function BuyerOrderUpdates() {
     };
     function received(signal: Signal, broadcast: boolean) {
       if (lifetime.signal.aborted) return;
+      if (signal?.topic === "pricing" || signal?.topic === "orders") {
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "applications"] });
+        void client.invalidateQueries({ queryKey: ["shop", shopKey, "restock"] });
+      }
       if (signal?.topic === "pricing") {
         window.dispatchEvent(new Event("korzina:pricing"));
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "regular-orders"] });

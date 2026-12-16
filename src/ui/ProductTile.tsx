@@ -14,6 +14,8 @@ export interface ProductTileProps extends PriceProps {
   cart: AddToCartProps;
   rating?: string;
   action?: ReactNode;
+  purchaseAction?: ReactNode;
+  priceLabel?: ReactNode;
   stock?: number | null;
   readOnly?: boolean;
   favoriteLabel?: string;
@@ -39,6 +41,8 @@ export function ProductTile({
   cart,
   rating,
   action,
+  purchaseAction,
+  priceLabel,
   stock,
   readOnly,
   variants,
@@ -101,7 +105,9 @@ export function ProductTile({
             {rating}
           </span>
         )}
+        {!readOnly && purchaseAction && <div className="absolute bottom-3 right-3">{purchaseAction}</div>}
         {!readOnly &&
+          !purchaseAction &&
           (!unavailable || cart.value > 0 || !!cart.onChooseVariant) &&
           (unknown ? (
             <span className="t145-unknown" role="status" aria-label="Количество ещё загружается">
@@ -125,7 +131,9 @@ export function ProductTile({
           ))}
       </div>
       <div className="t145-copy">
-        {unavailable ? (
+        {priceLabel ? (
+          <div className="t145-price">{priceLabel}</div>
+        ) : unavailable ? (
           <div className="t145-unavailable">Нет в наличии</div>
         ) : (
           <div className="t145-price">

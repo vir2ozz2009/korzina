@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { bootstrap } from "../../app/bootstrap";
-import { buyerStorefrontHeaders } from "../../app/cabinet-storefront";
 import type { BuyerOrder } from "../../shared/contracts/buyer-order";
 import type {
   CompositionAnswer,
@@ -11,34 +9,16 @@ import type {
 } from "../../shared/contracts/order-changes";
 import type { AvailabilityDay, MethodSchedule } from "../../shared/contracts/receiving-time";
 import type { PaymentOption } from "../../shared/contracts/seller-payments";
-import { checkResponse, errorKind, HttpError } from "../../shared/http-error";
-import { commandHeaders, shopKey } from "../../shared/shop-api";
-import { sellerSessionHeaders } from "../seller";
+import { errorKind, HttpError } from "../../shared/http-error";
+import { orderPost, orderRequest } from "../../shared/order-http";
+import { shopKey } from "../../shared/shop-api";
 
 export const buyerChangeOrdersKey = ["shop", shopKey, "buyer-orders"] as const;
 const sellerChangeOrdersKey = (store: string) => ["seller-orders", store] as const;
 export const buyerChatKey = ["shop", shopKey, "order-chat"] as const;
 export const sellerChatKey = (store: string) => ["seller-chat", store] as const;
 
-export async function orderRequest(path: string, store?: string, init: RequestInit = {}) {
-  const url = new URL(`/api/${store ? "seller/" : ""}${path}`, location.origin);
-  const shop = bootstrap?.slug ?? new URLSearchParams(location.search).get("shop");
-  if (store) url.searchParams.set("store", store);
-  else if (shop) url.searchParams.set("shop", shop);
-  const headers = new Headers(init.headers);
-  for (const [key, value] of Object.entries(store ? sellerSessionHeaders() : buyerStorefrontHeaders()))
-    headers.set(key, value);
-  const response = await fetch(url, { ...init, headers, cache: "no-store" });
-  await checkResponse(response);
-  return response;
-}
-export function orderPost(path: string, body: object, store?: string, key?: string) {
-  return orderRequest(path, store, {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json", ...commandHeaders(key) },
-  });
-}
+export { orderPost, orderRequest } from "../../shared/order-http";
 
 function useOrderCommand<T extends object, Result = unknown>(path: string, number: number, store?: string) {
   const client = useQueryClient();

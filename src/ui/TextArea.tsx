@@ -6,8 +6,15 @@ export function TextArea({
   value,
   defaultValue,
   onChange,
+  hideLabel = false,
+  counterFrom = 0,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  error?: string;
+  hideLabel?: boolean;
+  counterFrom?: number;
+}) {
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [length, setLength] = useState(String(defaultValue ?? "").length);
@@ -21,9 +28,11 @@ export function TextArea({
   useLayoutEffect(() => {
     if (value !== undefined) resize();
   }, [value, resize]);
+  const currentLength = value !== undefined ? String(value).length : length;
+  const showHint = !!error || (!!maxLength && currentLength >= counterFrom);
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-label">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "block text-label"}>
         {label}
       </label>
       <textarea
@@ -40,15 +49,17 @@ export function TextArea({
           onChange?.(event);
         }}
         aria-invalid={!!error}
-        aria-describedby={maxLength || error ? `${id}-hint` : undefined}
+        aria-describedby={showHint ? `${id}-hint` : undefined}
         className="max-h-32 min-h-20 w-full resize-none rounded-lg bg-input p-4 text-body focus:text-body-lg disabled:opacity-40 placeholder:text-placeholder"
       />
-      <p
-        id={`${id}-hint`}
-        className={`text-small ${error ? "text-status-danger-foreground" : "text-muted-foreground"}`}
-      >
-        {error ?? (maxLength ? `${value !== undefined ? String(value).length : length} / ${maxLength}` : "")}
-      </p>
+      {showHint && (
+        <p
+          id={`${id}-hint`}
+          className={`text-small ${error ? "text-status-danger-foreground" : "text-muted-foreground"}`}
+        >
+          {error ?? (maxLength ? `${value !== undefined ? String(value).length : length} / ${maxLength}` : "")}
+        </p>
+      )}
     </div>
   );
 }

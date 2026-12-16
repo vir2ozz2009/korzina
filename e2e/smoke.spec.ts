@@ -66,7 +66,7 @@ test("витрина своего магазина → фасовка/корзи
   await page.evaluate(() => window.scrollTo(0, 0));
   const first = page.locator("article").first();
   await first.getByRole("button", { name: /^Выбрать фасовку:/ }).click();
-  const variants = page.getByRole("dialog", { name: "Выберите фасовку" });
+  const variants = page.getByRole("dialog", { name: /^(?:Фасовки|Выберите фасовку)$/ });
   // Remote preview can spend several seconds on the first deferred chunks.
   await expect(variants).toBeVisible({ timeout: 10_000 });
   let releaseFirst = () => {};
@@ -82,7 +82,9 @@ test("витрина своего магазина → фасовка/корзи
     await route.continue();
   });
   // This variant has room for the later quantity changes even when demo stock is low on the first pack.
-  const tomatoPack = variants.locator(".b2-variant-row").filter({ has: page.getByText("500 г", { exact: true }) });
+  const tomatoPack = variants
+    .locator(".b2-variant-row, .variant-row")
+    .filter({ has: page.getByText("500 г", { exact: true }) });
   await tomatoPack.getByRole("button", { name: "Добавить 500 г", exact: true }).click();
   await expect.poll(() => revisions.length).toBe(1);
   await page.goBack();

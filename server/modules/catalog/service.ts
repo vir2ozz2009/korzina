@@ -1,18 +1,14 @@
-import type { CatalogOffer, CatalogPageInput, CatalogTile } from "../../../src/shared/contracts/catalog";
+import { readLive } from "./live";
+
+export { readLive } from "./live";
+
+import type { CatalogPageInput, CatalogTile } from "../../../src/shared/contracts/catalog";
 import { ApiError } from "../../../src/shared/errors";
 import { readHomeSections } from "../../shop/home-sections";
-import { catalogGroupPromos, groupOfferJson } from "../promo/group-catalog";
-import { ratingFrom } from "../reviews/read";
+import { catalogGroupPromos } from "../promo/group-catalog";
 import { catalogImage, documentImage } from "./images";
 import { readNavigation } from "./navigation";
-import {
-  documentCountQuery,
-  documentQuery,
-  liveQuery,
-  matchingDocumentQuery,
-  photosSql,
-  productQuery,
-} from "./queries";
+import { documentCountQuery, documentQuery, matchingDocumentQuery, photosSql, productQuery } from "./queries";
 import { readRecommendations } from "./recommendations";
 
 type Row = Record<string, SqlStorageValue>;
@@ -33,17 +29,6 @@ type Variant = {
   photoId: string | null;
 };
 
-type LiveRow = Row & { categoryId?: string; reviewsEnabled: number; ratingCount: number; ratingSum: number } & Omit<
-    CatalogOffer,
-    "available" | "visible"
-  > & {
-    productId: string;
-    priceMinor: number;
-    visible: number;
-    productAvailable: number;
-    paused: number;
-  };
-
 function asTiles(rows: TileRow[], shopId: string, origin = ""): CatalogTile[] {
   return rows.map(({ photo, variants, ...row }) => ({
     id: row.id,
@@ -54,7 +39,6 @@ function asTiles(rows: TileRow[], shopId: string, origin = ""): CatalogTile[] {
     variants: JSON.parse(variants),
   }));
 }
-
 export function readFavoriteTiles(storage: DurableObjectStorage, shopId: string, ids: string[], promotions = false) {
   const query = matchingDocumentQuery({ limit: ids.length }, ids);
   const rows = ids.length ? storage.sql.exec<TileRow>(query.sql, ...query.params).toArray() : [];
@@ -67,7 +51,6 @@ export function readFavoriteTiles(storage: DurableObjectStorage, shopId: string,
   );
   return { items, offers: offers.items, currency: offers.currency };
 }
-
 export function readDocument(
   storage: DurableObjectStorage,
   input: CatalogPageInput,
@@ -103,66 +86,6 @@ export function readDocument(
     next: rows.length > input.limit ? (items.at(-1)?.id ?? null) : null,
   };
 }
-
-export function readLive(storage: DurableObjectStorage, ids: string[], includeSoldOut = false, promotions = false) {
-  const now = Date.now();
-  const state = storage.sql
-    .exec<{
-      currency: string;
-      hideOutOfStock: number;
-      catalogVersion: number;
-      reviewsEnabled: number;
-      groupOffers?: string;
-    }>(
-      `SELECT reviews_enabled AS reviewsEnabled,currency,hide_out_of_stock AS hideOutOfStock,version AS catalogVersion
-      ${promotions ? `, ${groupOfferJson(now)}` : ""} FROM catalog_state WHERE id=1`,
-    )
-    .one();
-  const groupPromos =
-    state.groupOffers && state.groupOffers !== "[]"
-      ? catalogGroupPromos(storage, state.groupOffers, now, state.currency)
-      : undefined;
-  const query = liveQuery(ids, promotions, now, state.groupOffers?.includes('"type":"categories"'));
-  const rows = ids.length ? storage.sql.exec<LiveRow>(query.sql, ...query.params).toArray() : [];
-  const offers = new Map(rows.map((row) => [row.id, row]));
-  return {
-    catalogVersion: state.catalogVersion,
-    currency: state.currency,
-    hideOutOfStock: Boolean(state.hideOutOfStock),
-    // Tombstones remove deleted SKUs from an older public snapshot without retaining stale prices.
-    items: ids.map((id): CatalogOffer => {
-      const row = offers.get(id);
-      if (!row)
-        return {
-          id,
-          productId: null,
-          priceMinor: null,
-          oldPriceMinor: null,
-          stock: null,
-          visible: false,
-          available: false,
-        };
-      const available = Boolean(
-        row.visible && row.productAvailable && !row.paused && (row.stock === null || row.stock > 0),
-      );
-      return {
-        ...(row.productAvailable &&
-          (!state.hideOutOfStock || available) && {
-            rating: ratingFrom(Boolean(state.reviewsEnabled), row.ratingCount, row.ratingSum),
-          }),
-        id: row.id,
-        productId: row.productId,
-        priceMinor: row.priceMinor,
-        oldPriceMinor: row.oldPriceMinor,
-        stock: row.stock,
-        available,
-        ...(groupPromos && { groupPromos: groupPromos({ ...row, available }, row.productId ?? "", row.categoryId) }),
-        visible: Boolean(row.visible && row.productAvailable && (includeSoldOut || !state.hideOutOfStock || available)),
-      };
-    }),
-  };
-}
-
 export function readProduct(
   storage: DurableObjectStorage,
   id: string,
@@ -176,6 +99,7 @@ export function readProduct(
       Row & {
         id: string;
         name: string;
+        madeToOrder: number;
         description: string;
         ingredients: string;
         storageNotes: string;
@@ -200,10 +124,12 @@ export function readProduct(
       ? catalogGroupPromos(storage, row.groupOffers, now, row.currency, JSON.parse(row.bundleParts ?? "[]"))
       : undefined;
   const variants = (JSON.parse(row.variants) as (Variant & { paused: number })[]).map(({ paused, ...v }) => {
-    const available = row.salePause === null && !paused && (v.stock === null || v.stock > 0);
+    const available = row.salePause === null && !paused && (!!row.madeToOrder || v.stock === null || v.stock > 0);
     return {
       ...v,
       available,
+      canRestock: !row.madeToOrder && v.stock === 0 && row.salePause === null && !paused && !row.hideOutOfStock,
+      paused: row.salePause !== null || !!paused,
       ...(groupPromos && { groupPromos: groupPromos({ ...v, available }, row.id, row.categoryId) }),
     };
   });
@@ -220,6 +146,7 @@ export function readProduct(
     }>(photosSql, id)
     .toArray();
   return {
+    ...(row.madeToOrder && { madeToOrder: true }),
     id: row.id,
     name: row.name,
     description: row.description,

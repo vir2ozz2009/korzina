@@ -90,6 +90,16 @@ export function workday(value: Example): SellerWorkday {
   return {
     rev: value.orders.reduce((n, o) => n + o.revision, 0),
     version: JSON.stringify(value.orders.map((o) => o.revision)),
+    stockNotes: value.products
+      .filter((p) => !p.madeToOrder && p.variants.some((v) => v.stock === 0))
+      .map((p) => ({
+        id: p.id,
+        productId: p.id,
+        name: p.name,
+        unit: p.variants[0].name,
+        waitingCount: p.waitingCount ?? 0,
+        image: p.photos[0]?.image ?? null,
+      })),
     day: today,
     timeZone: zone,
     count: orders.length,

@@ -14,7 +14,6 @@ import { AddToCart } from "../../../ui/AddToCart";
 import { Button } from "../../../ui/Button";
 import { Gallery } from "../../../ui/Gallery";
 import { IconButton } from "../../../ui/IconButton";
-import { Price } from "../../../ui/Price";
 import { ProductTile } from "../../../ui/ProductTile";
 import { useCart, useCartRecalculating } from "../../cart";
 import { favoriteOffer, ProductFavorite } from "../../favorite-product";
@@ -25,6 +24,8 @@ import { currentInventory } from "../inventory";
 import { useProduct } from "../product-api";
 import { VariantsSheet } from "./DeferredVariantsSheet";
 import { ProductGroupOffers } from "./ProductGroupOffers";
+import { ProductPricing } from "./ProductPricing";
+import { ProductPurchaseAction } from "./ProductPurchaseAction";
 import { ProductVariants } from "./ProductVariants";
 import { shareProduct } from "./share-product";
 import { toTiles } from "./toTiles";
@@ -116,20 +117,9 @@ export function ProductScreen() {
             <h1 className="text-title-1">{data?.name}</h1>
             {data && variant && (
               <>
-                <div className="b2-product-pricing">
-                  <div className={`b2-price-line ${!variant.available && !value ? "b2-unavailable-price" : ""}`}>
-                    <Price
-                      currency={data.currency}
-                      amountMinor={variant.priceMinor}
-                      oldMinor={variant.oldPriceMinor ?? undefined}
-                      {...favorite.price}
-                      size="display"
-                    />
-                    <span className="b2-unit">· {variant.name}</span>
-                  </div>
-                  {!variant.available && !value && <p className="b2-unavailable">Нет в наличии</p>}
-                </div>
+                <ProductPricing data={data} variant={variant} value={value} favorite={favorite} />
                 <ProductVariants
+                  madeToOrder={data.madeToOrder}
                   variants={data.variants}
                   selected={variant.id}
                   lines={cart.confirmedCart?.lines ?? []}
@@ -137,7 +127,9 @@ export function ProductScreen() {
                   productId={id}
                   currency={data.currency}
                 />
-                {(variant.available || value > 0) && stock?.reason && <p className="b2-stock">{stock.reason}</p>}
+                {!data.madeToOrder && (variant.available || value > 0) && stock?.reason && (
+                  <p className="b2-stock">{stock.reason}</p>
+                )}
                 <div className="b2-meta">
                   {data.brandId && data.brandName && (
                     <Link to="/b/$id" params={{ id: data.brandId }}>
@@ -146,24 +138,26 @@ export function ProductScreen() {
                   )}
                   <ProductReviews id={id} />
                 </div>
-                <div className="b2-offers">
-                  <ProductFavorite
-                    id={id}
-                    variant={variant.id}
-                    selected={favorite.selected}
-                    reason={
-                      cart.confirmedCart?.adjustments.find((a) =>
-                        a.allocations?.some((part) => part.variantId === variant.id && part.amount > 0),
-                      )?.label ?? favorite.reason
-                    }
-                  />
-                  <ProductGroupOffers
-                    offers={variant.groupPromos ?? []}
-                    currency={data.currency}
-                    variantId={variant.id}
-                    max={stock?.max ?? 0}
-                  />
-                </div>
+                {!data.madeToOrder && (
+                  <div className="b2-offers">
+                    <ProductFavorite
+                      id={id}
+                      variant={variant.id}
+                      selected={favorite.selected}
+                      reason={
+                        cart.confirmedCart?.adjustments.find((a) =>
+                          a.allocations?.some((part) => part.variantId === variant.id && part.amount > 0),
+                        )?.label ?? favorite.reason
+                      }
+                    />
+                    <ProductGroupOffers
+                      offers={variant.groupPromos ?? []}
+                      currency={data.currency}
+                      variantId={variant.id}
+                      max={stock?.max ?? 0}
+                    />
+                  </div>
+                )}
               </>
             )}
             <div className="b2-details" id="product-details">
@@ -191,10 +185,11 @@ export function ProductScreen() {
         }
         buyBar={
           data &&
-          variant &&
-          (variant.available || value > 0) && (
+          variant && (
             <div className="b2-buy-bar">
-              {updating ? (
+              {data.madeToOrder || (!variant.available && !value) ? (
+                <ProductPurchaseAction data={data} variant={variant} choose={() => setVariantSheet(id)} />
+              ) : updating ? (
                 <div className="b2-buy-process" role="status">
                   {uncertain && !busy ? "Результат ещё неизвестен" : "Обновляем…"}
                 </div>

@@ -20,12 +20,25 @@ export function validateData(v: Example): boolean {
       return false;
     for (const [i, p] of v.products.entries()) {
       const baseline = initial.products[i];
-      const { variants, revision, ...fields } = p;
-      const { variants: before, revision: _revision, ...original } = baseline;
+      const { variants, revision, madeToOrder, ...fields } = p;
+      const { variants: before, revision: _revision, madeToOrder: _mode, ...original } = baseline;
+      if (madeToOrder !== undefined && typeof madeToOrder !== "boolean") return false;
       if (!integer(revision) || !equal(fields, original) || variants.length !== before.length) return false;
       for (const [j, variant] of variants.entries()) {
-        const { priceMinor, stock, stockRevision, ...rest } = variant;
-        const { priceMinor: _price, stock: _stock, stockRevision: _stockRevision, ...old } = before[j];
+        const { priceMinor, guideMinor, stock, stockRevision, waitingCount, ...rest } = variant;
+        const {
+          priceMinor: _price,
+          guideMinor: _guide,
+          waitingCount: _waiting,
+          stock: _stock,
+          stockRevision: _stockRevision,
+          ...old
+        } = before[j];
+        if (
+          (guideMinor != null && (!integer(guideMinor) || !guideMinor)) ||
+          (waitingCount !== undefined && !integer(waitingCount))
+        )
+          return false;
         if (!integer(priceMinor) || (stock !== null && !integer(stock)) || !integer(stockRevision) || !equal(rest, old))
           return false;
       }

@@ -27,7 +27,7 @@ export function replacementOffers(env: Shop, ids: string[], ordinary = false) {
          WHERE pp.product_id=p.id AND m.ready=1 AND m.status='attached'
          ORDER BY (pp.media_id=v.photo_id) DESC,pp.position LIMIT 1) AS photo
      FROM variants v JOIN products p ON p.id=v.product_id
-     WHERE v.id IN (SELECT value FROM json_each(?)) AND v.visible=1
+     WHERE v.id IN (SELECT value FROM json_each(?)) AND NOT v.made_to_order AND v.visible=1
        AND v.product_available=1 AND v.product_paused=0 AND v.sale_pause IS NULL`,
       JSON.stringify(ids),
     )

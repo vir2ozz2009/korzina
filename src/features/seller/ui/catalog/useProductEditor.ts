@@ -78,7 +78,7 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
       setError("Включите хотя бы одну фасовку");
       return;
     }
-    if (status === "selling" && !stocked) {
+    if (status === "selling" && !stocked && !text.madeToOrder) {
       setModal("quantity");
     } else if (status === "unavailable" && stocked && text.status !== "unavailable") setModal("pause");
     else {
@@ -118,7 +118,7 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
         showVariantNameError(unnamed, "Укажите название фасовки", rows);
         return;
       }
-      const pack = rows.map((row) => variantInput(row, currency));
+      const pack = rows.map((row) => variantInput(row, currency, text.madeToOrder));
       setError("");
       saving.current = true;
       save.mutate(

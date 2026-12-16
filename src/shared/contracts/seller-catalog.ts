@@ -28,6 +28,7 @@ export type SellerProductQuery = z.input<typeof sellerProductQuery>;
 const sellerPhotoInput = z.strictObject({ id, cropPosition: cropPositionContract.optional() });
 export type SellerPhotoInput = z.infer<typeof sellerPhotoInput>;
 const variantInput = z.strictObject({
+  guideMinor: integer.positive().nullable().optional(),
   id: id.optional(),
   name: z.string().trim().max(120),
   priceMinor: integer,
@@ -42,6 +43,7 @@ const variantInput = z.strictObject({
   pause: z.union([saleDuration, z.literal("resume")]).optional(),
 });
 export const sellerProductInput = z.strictObject({
+  madeToOrder: z.boolean().optional(),
   expectedRevision: integer.optional(),
   name: z.string().trim().min(1).max(150),
   description: z.string().max(2500),
@@ -95,6 +97,8 @@ export const sellerCatalogId = z.object({ id });
 export type SellerProductStatus = z.infer<typeof status>;
 type SellerPhoto = Pick<CatalogTile, "id"> & { image: CatalogImage };
 export type SellerVariant = {
+  guideMinor?: number | null;
+  waitingCount?: number;
   id: string;
   name: string;
   priceMinor: number;
@@ -108,6 +112,8 @@ export type SellerVariant = {
   salePause: number | null;
 };
 export type SellerProductRow = {
+  madeToOrder?: boolean;
+  waitingCount?: number;
   rating?: Rating;
   unit?: string;
   id: string;

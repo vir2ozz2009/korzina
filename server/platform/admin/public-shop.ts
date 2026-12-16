@@ -24,5 +24,14 @@ export const publicShop = new Hono<{ Bindings: Env }>().get("/:id", async (c) =>
     }
     url.searchParams.set("store", row.slug);
   }
+  const application = c.req.query("application"),
+    productId = c.req.query("product");
+  if (application && /^[a-zA-Z0-9_-]{1,120}$/u.test(application))
+    url.pathname = `${c.req.query("destination") === "seller" ? "/seller" : ""}/applications/${encodeURIComponent(application)}`;
+  else if (c.req.query("destination") !== "seller" && productId && /^[a-zA-Z0-9_-]{1,120}$/u.test(productId)) {
+    url.pathname = `/p/${encodeURIComponent(productId)}`;
+    const variant = c.req.query("variant");
+    if (variant && /^[a-zA-Z0-9_-]{1,120}$/u.test(variant)) url.searchParams.set("variant", variant);
+  }
   return c.redirect(url.href, 302);
 });

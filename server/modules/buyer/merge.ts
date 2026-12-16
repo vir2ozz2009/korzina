@@ -6,6 +6,7 @@ import { persistCart, readCartState } from "../cart/service";
 import { mergeCashback } from "../cashback/merge";
 import { mergeFavoriteProduct } from "../favorite-product/merge";
 import { readReceiving, writeReceiving } from "../fulfillment/service";
+import { mergeRestock } from "../restock/service";
 import { mergeReviews } from "../reviews/merge";
 
 function mergeCartLines(storage: DurableObjectStorage, guest: string, account: string, source: CartSource) {
@@ -145,6 +146,7 @@ function transferOrdersAndReceipts(storage: DurableObjectStorage, from: string, 
 }
 
 export const buyerMergeSteps = [
+  { tables: ["restock_asks"], run: mergeRestock },
   { tables: ["carts"], run: mergeCart },
   { tables: ["product_reviews"], run: mergeReviews },
   { tables: ["buyer_favorites"], run: mergeBuyerFavorites },

@@ -12,7 +12,7 @@ export function readContact(storage: DurableObjectStorage, subject: string, kind
   const [row] = storage.sql
     .exec<{ phone: string | null }>("SELECT phone FROM carts WHERE customer=?", subject)
     .toArray();
-  return { phone: row?.phone ?? null, telegramLinked: kind === "telegram" };
+  return { draftOwner: subject, phone: row?.phone ?? null, telegramLinked: kind === "telegram" };
 }
 
 export function savePhone(storage: DurableObjectStorage, subject: string, kind: string, input: string) {

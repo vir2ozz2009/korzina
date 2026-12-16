@@ -1,3 +1,11 @@
+export {
+  applicationEvents,
+  applicationOffers,
+  applications,
+  productMessagesOutbox,
+} from "../modules/made-to-order/schema";
+export { restockAsks, restockWaves } from "../modules/restock/schema";
+
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export { broadcastReceipts, broadcasts } from "../modules/broadcasts/schema";

@@ -31,7 +31,14 @@ it("HTML изолирует тему витрины от кабинета, не 
     status: "active",
     plan: "base",
     createdAt: 0,
-    features: { favoriteProduct: true, cashback: false, maps: true, promotions: false },
+    features: {
+      madeToOrder: true,
+      restockAsk: true,
+      favoriteProduct: true,
+      cashback: false,
+      maps: true,
+      promotions: false,
+    },
     theme: { preset: "herb" },
   };
   const shell = () =>

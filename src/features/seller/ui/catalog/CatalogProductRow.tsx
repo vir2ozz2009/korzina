@@ -76,6 +76,7 @@ export function CatalogProductRow({
       )}
       <ProductListText {...productCopy(row, currency)} onOpen={selecting ? undefined : onOpen}>
         {marks}
+        {!!row.waitingCount && <span className="text-caption text-muted-foreground">Ждут {row.waitingCount}</span>}
       </ProductListText>
       {selecting ? (
         <span className={`selection-circle ${selected ? "checked" : ""}`} aria-hidden>

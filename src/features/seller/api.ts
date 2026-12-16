@@ -3,6 +3,7 @@ import { clearCustomerSources } from "../../app/shell/customer-navigation";
 import { api } from "../../shared/api";
 import { clearChatDrafts } from "../../shared/chat-drafts";
 import { checkResponse } from "../../shared/http-error";
+import { advanceSellerSessionEpoch, sellerSessionHeaders, setSellerSession } from "../../shared/seller-session";
 import { commandHeaders, shopApi } from "../../shared/shop-api";
 import { refuseShowcaseAction, sellerShowcase } from "../../shared/showcase";
 import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product";
@@ -10,10 +11,8 @@ import { clearFavoriteAttempt, observeFavoriteScope } from "../favorite-product"
 import { sellerOrderRevisions, sellerOrderSearch } from "./order-search";
 
 const cabinetKey = ["seller", "cabinet"] as const;
-// Cross-site Telegram Web frames cannot use the ordinary browser session cookie.
-let embeddedSession: string | undefined;
-export const sellerSessionHeaders = (): Record<string, string> =>
-  embeddedSession ? { Authorization: `Bearer ${embeddedSession}` } : {};
+
+export { sellerSessionEpoch, sellerSessionHeaders } from "../../shared/seller-session";
 
 function clearCashbackCommands() {
   try {
@@ -74,10 +73,11 @@ export function useEnterCabinet() {
       if (embedded) {
         const { token } = await response.json();
         if (!token) throw new Error("Не удалось открыть сессию кабинета");
-        embeddedSession = token;
+        setSellerSession(token);
       }
     },
     onSuccess: async () => {
+      advanceSellerSessionEpoch();
       (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
@@ -95,7 +95,14 @@ export function useEnterCabinet() {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
-      for (const root of ["seller-orders", "seller-catalog", "seller-settings", "seller-chat", "seller-sales"]) {
+      for (const root of [
+        "seller-orders",
+        "seller-catalog",
+        "seller-settings",
+        "seller-chat",
+        "seller-applications",
+        "seller-sales",
+      ]) {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
@@ -119,11 +126,12 @@ export function useSellerLogout() {
       await checkResponse(response);
     },
     onSuccess: async () => {
+      advanceSellerSessionEpoch();
       (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
       clearFavoriteAttempt("seller:");
-      embeddedSession = undefined;
+      setSellerSession(undefined);
       sellerOrderSearch.clear();
       sellerOrderRevisions.clear();
       clearChatDrafts();
@@ -137,6 +145,10 @@ export function useSellerLogout() {
         await client.cancelQueries({ queryKey: [root] });
         client.removeQueries({ queryKey: [root] });
       }
+      await client.cancelQueries({ queryKey: ["chat-photo"] });
+      client.removeQueries({ queryKey: ["chat-photo"] });
+      await client.cancelQueries({ queryKey: ["seller-applications"] });
+      client.removeQueries({ queryKey: ["seller-applications"] });
       await client.cancelQueries({ queryKey: ["seller-chat"] });
       client.removeQueries({ queryKey: ["seller-chat"] });
       client.removeQueries({ queryKey: ["chat-photo"] });

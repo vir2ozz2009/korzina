@@ -23,6 +23,7 @@ import { receivingRoutes } from "../modules/fulfillment/routes";
 import { sellerReceivingRoutes } from "../modules/fulfillment/seller-routes";
 import { resolveFulfillment } from "../modules/fulfillment/service";
 import { storefrontReceiving } from "../modules/fulfillment/storefront-receiving";
+import { buyerApplicationRoutes, sellerApplicationRoutes } from "../modules/made-to-order/routes";
 import { materialPublicRoutes, materialSellerRoutes } from "../modules/materials/routes";
 import { mediaRoutes } from "../modules/media/routes";
 import { buyerChatRoutes, sellerChatRoutes } from "../modules/order-chat/routes";
@@ -31,6 +32,7 @@ import { profileRoutes } from "../modules/profile/routes";
 import { sellerPromoRoutes } from "../modules/promo/routes";
 import { referralBuyerRoutes, referralSellerRoutes } from "../modules/referrals/routes";
 import { regularBuyerRoutes, regularSellerRoutes } from "../modules/regular-orders/routes";
+import { restockRoutes } from "../modules/restock/routes";
 import { reviewsBuyerRoutes, reviewsPublicRoutes, reviewsSellerRoutes } from "../modules/reviews/routes";
 import { sellerCatalogRoutes } from "../modules/seller-catalog/routes";
 import { sellerMoneyRoutes } from "../modules/seller-money/routes";
@@ -67,6 +69,9 @@ export function shopRoutes() {
           features: c.env.features,
         });
       })
+      .route("/applications", buyerApplicationRoutes)
+      .route("/seller/applications", sellerApplicationRoutes)
+      .route("/restock", restockRoutes)
       .route("/auth", customerAuth)
       .route("/cart", cartRoutes)
       .route("/cashback", cashbackBuyerRoutes)

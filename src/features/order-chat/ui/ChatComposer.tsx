@@ -5,14 +5,27 @@ import { errorKind } from "../../../shared/http-error";
 import { Button } from "../../../ui/Button";
 import { IconButton } from "../../../ui/IconButton";
 import { Input } from "../../../ui/Input";
+import { useApplicationMessage } from "../../made-to-order";
 import { useUpload } from "../../media";
 import { sellerSessionHeaders } from "../../seller";
 import { useSendChat } from "../api";
 
-export function ChatComposer({ number, store, draftKey }: { number: number; store?: string; draftKey: string }) {
+export function ChatComposer({
+  number,
+  store,
+  draftKey,
+  applicationId,
+}: {
+  number: number;
+  store?: string;
+  draftKey: string;
+  applicationId?: string;
+}) {
   const [draft, setDraft] = useState(() => readChatDraft(draftKey));
   const upload = useUpload(!!store, store ? { store, headers: sellerSessionHeaders() } : undefined);
-  const send = useSendChat(number, store);
+  const orderSend = useSendChat(number, store);
+  const appSend = useApplicationMessage(applicationId ?? "", store);
+  const send = applicationId ? appSend : orderSend;
   const fileInput = useRef<HTMLInputElement>(null);
   const current = useRef<{ file: File; key: string; controller: AbortController }>(undefined);
   useEffect(() => () => current.current?.controller.abort(), []);
