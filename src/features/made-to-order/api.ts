@@ -8,8 +8,7 @@ import { sellerSessionEpoch } from "../../shared/seller-session";
 import { shopKey } from "../../shared/shop-api";
 import { ensureShopSession } from "../../shared/shop-session";
 
-export const applicationKey = (store?: string) =>
-  store ? ["seller-applications", store] : ["shop", shopKey, "applications"];
+const applicationKey = (store?: string) => (store ? ["seller-applications", store] : ["shop", shopKey, "applications"]);
 export const restockKey = ["shop", shopKey, "restock"];
 async function contextResult<T>(request: () => Promise<Response>, store?: string): Promise<T> {
   const epoch = buyerSessionEpoch(),

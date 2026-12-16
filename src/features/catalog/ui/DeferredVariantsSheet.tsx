@@ -50,10 +50,10 @@ export function VariantsSheet({ id, onClose }: { id: string; onClose?: () => voi
   });
   const content = (
     <>
-      {Content && restockLayout !== undefined ? (
+      {Content && (restockLayout !== undefined || product.isError) ? (
         <Content id={id} restockLayout={restockLayout} />
       ) : (
-        <div className="b2-variant-rows">
+        <div className="b2-variant-rows" aria-busy={!failed || undefined}>
           <div className="b2-variant-row">
             <div className="b2-variant-label">
               <small role="status">{failed ? "Не удалось загрузить фасовки" : "Загрузка…"}</small>
