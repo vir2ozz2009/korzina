@@ -6,6 +6,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import type { ShopEnv } from "../../shop/env";
 import { readCustomer } from "../auth/service";
+import { presentOrderPhotos } from "../catalog/current-photos";
 import { readPricingCustomer } from "../favorite-product/cart-context";
 import { bindReceipt, placeOrder, readOrder } from "./order";
 import { createQuote, purchaseSummary } from "./quote";
@@ -52,5 +53,5 @@ export const purchaseRoutes = new Hono<ShopEnv>()
     const actor = await authenticated(c.env, c.req.raw);
     const number = Number(c.req.param("number"));
     if (!Number.isSafeInteger(number) || number <= 0) throw new ApiError("NOT_FOUND", "Заказ недоступен");
-    return c.json(readOrder(c.env.storage, actor.subject, number));
+    return c.json(presentOrderPhotos(c.env, readOrder(c.env.storage, actor.subject, number)));
   });

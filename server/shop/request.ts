@@ -135,9 +135,9 @@ export async function handleShopRequest(
     }
     if (changes.orders.size) await schedulePlatformOrders(ctx.storage);
     const wrote = (request.method === "POST" || request.method === "PUT") && metric.rowsWritten > 0;
-    if (wrote && (route.includes("applications") || route.includes("restock"))) {
+    if (wrote && (route.includes("applications") || route.includes("restock") || changes.catalogChanged)) {
       signalBuyerPricing(ctx);
-      ctx.waitUntil(signalSellerNotificationResults(ctx, env.PLATFORM));
+      ctx.waitUntil(signalSellerNotificationResults(ctx, env.PLATFORM, changes.catalogChanged ? "catalog" : "offers"));
     }
     if (wrote && (route.includes("applications") || changes.catalogChanged || changes.orders.size)) {
       const due = Date.now() + 1000,
@@ -149,7 +149,7 @@ export async function handleShopRequest(
       changes.catalogChanged ||
       (wrote && /^\/api\/seller\/(promotions|receiving|payments)(\/|$)/u.test(route))
     )
-      signalBuyerPricing(ctx, changes.pricingCustomer);
+      signalBuyerPricing(ctx, changes.pricingCustomer, changes.catalogChanged ? "catalog" : "pricing");
     if (!changes.placed && (changes.orders.size || changes.catalogChanged || changes.settingsChanged || wrote))
       await scheduleCleanup(ctx.storage);
     if (

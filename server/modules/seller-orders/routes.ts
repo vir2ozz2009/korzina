@@ -19,6 +19,7 @@ import { refundImage } from "../checkout/refund-details";
 import { proposeChanges, quoteChanges } from "../order-changes/composition";
 import { pickReplacements } from "../order-changes/pick";
 import { changeTime, timeAvailability } from "../order-changes/time";
+import { readsSellerCatalog } from "../seller-catalog/access";
 import { ensureSalesProjection } from "../seller-sales/projection";
 import { browserOrderCount } from "./browser-notifications";
 import { changeSellerOrder, permitted } from "./command";
@@ -40,9 +41,10 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
       return upgradeSellerOrders(c.env.object, c.env, c.req.raw);
     const seller = await readSeller(c.req.raw, c.env.platform, c.env.shop.id);
     const paymentPath = /\/orders\/[1-9]\d*(?:\/(?:receipts\/[0-9a-f-]+|transition))?$/.test(c.req.path);
+    const livePath = c.req.path.endsWith("/live-ticket") || c.req.path.endsWith("/badge");
     const canSubscribe =
-      (c.req.path.endsWith("/live-ticket") || c.req.path.endsWith("/badge") || paymentPath) &&
-      seller.permissions.includes("payments");
+      (livePath && (seller.permissions.includes("chat") || readsSellerCatalog(seller))) ||
+      ((livePath || paymentPath) && seller.permissions.includes("payments"));
     if (seller.role !== "owner" && !seller.permissions.includes("orders") && !canSubscribe)
       throw new ApiError("FORBIDDEN", "Нет доступа к заказам");
     c.set("seller", seller);
@@ -133,7 +135,7 @@ export const sellerOrderRoutes = new Hono<SellerOrderEnv>()
   )
   .post("/live-ticket", (c) => sellerLiveTicket(c.env, c.req.raw).then((ticket) => c.json(ticket)))
   .get("/:number", params, (c) =>
-    c.json(sellerOrder(c.env.storage, c.req.valid("param").number, c.get("seller"), c.env.timeZone)),
+    c.json(sellerOrder(c.env.storage, c.req.valid("param").number, c.get("seller"), c.env.timeZone, c.env)),
   )
   .post(
     "/:number/composition/quote",

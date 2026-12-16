@@ -87,7 +87,7 @@ export function ProductEditor({
       ) : (
         <>
           <ProductTextFields
-            waitingCount={baseline?.waitingCount}
+            waitingCount={!text.madeToOrder ? initial?.waitingCount : undefined}
             draft={text}
             update={patchText}
             category={categories.data?.groups.find((row) => row.id === text.categoryId)}

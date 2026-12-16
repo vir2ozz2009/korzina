@@ -203,7 +203,7 @@ export function changeSellerOrder(
       }
     }
     env.changes.order(number);
-    return { status: 200, body: sellerOrder(storage, number, actor, env.timeZone) };
+    return { status: 200, body: sellerOrder(storage, number, actor, env.timeZone, env) };
   }).body;
   // A replay may contain a response from before the current member lost payments.
   return actor.role === "owner" || actor.permissions.includes("payments") ? result : withoutSellerPaymentData(result);

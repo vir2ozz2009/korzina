@@ -51,6 +51,6 @@ export function chooseTopUp(
     state.work.topUpPayment = option;
     writeOrderChange(storage, state, customer, "order.topUpMethod", { methodId: option.id }, Date.now());
     env.changes.order(number);
-    return { status: 200, body: buyerOrder(state.row) };
+    return { status: 200, body: buyerOrder(state.row, undefined, env) };
   }).body;
 }

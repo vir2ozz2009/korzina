@@ -1,4 +1,5 @@
 import { madeToOrderFixture } from "./made-to-order-fixture";
+import { r6Detail } from "./r6-data";
 import { expect, test } from "./test";
 
 test("MADE-TO-ORDER / RESTOCK-ASK: заявка → цена → корзина и просьба о поступлении", async ({ page }) => {
@@ -93,4 +94,60 @@ test("MADE-TO-ORDER / RESTOCK-ASK: заявка → цена → корзина 
     "aria-pressed",
     "false",
   );
+});
+
+test("BUG-043: старый заказ обеих сторон загружает новое фото live и после reload", async ({ page }) => {
+  test.setTimeout(45_000);
+  const fixture = await madeToOrderFixture(page);
+  const sellerSignals: ((data: string) => void)[] = [];
+  await page.routeWebSocket(/\/api\/seller\/orders\/live\?/, (socket) => {
+    sellerSignals.push((data) => socket.send(data));
+    socket.send(JSON.stringify({ topic: "orders", cursor: 7 }));
+  });
+  let photo: (typeof r6Detail.lines)[number]["image"] = null;
+  const saved = {
+    ...r6Detail,
+    version: 7,
+    canCancel: true,
+    canReplaceProof: false,
+    compositionAccess: { allowed: false },
+    lines: [r6Detail.lines[0]],
+  };
+  const order = () => ({ ...saved, lines: saved.lines.map((line) => ({ ...line, image: photo })) });
+  for (const path of [/\/api\/orders\/128(?:\?|$)/, /\/api\/seller\/orders\/128(?:\?|$)/])
+    await page.route(path, (route) => route.fulfill({ json: order() }));
+  // Establish the fixture's buyer marker before every document starts.
+  // An unrelated outgoing home socket must not satisfy the connection wait.
+  await page.addInitScript(() => localStorage.setItem("korzina:korzina-demo-test2:buyer", "1"));
+  const loaded = async (path: string) => {
+    const image = page.locator("[data-product-photo] img").first();
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((img) => ({
+          loaded: (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+          src: (img as HTMLImageElement).currentSrc,
+        })),
+      )
+      .toMatchObject({ loaded: true, src: expect.stringContaining(path) });
+  };
+  for (const role of ["buyer", "seller"] as const) {
+    photo = null;
+    const signals = role === "buyer" ? fixture.buyerSignals : sellerSignals;
+    const beforeNavigation = signals.length;
+    await page.goto(role === "buyer" ? "/orders/128?shop=test2" : "/seller/orders/128?shop=test2&store=test2");
+    await expect(page.locator("[data-product-photo]").first()).toBeVisible();
+    await expect(page.locator("[data-product-photo] img")).toHaveCount(0);
+    await expect.poll(() => signals.length).toBeGreaterThan(beforeNavigation);
+    for (const path of ["/seed/tomato-photo-400.webp", "/seed/cucumber-400.webp"]) {
+      photo = { src: path, srcSet: `${path} 400w`, original: { src: path }, cropPosition: { x: 0.3, y: 0.6 } };
+      signals.at(-1)?.(JSON.stringify({ topic: "catalog" }));
+      await loaded(path);
+      const beforeReload = signals.length;
+      await page.reload();
+      await loaded(path);
+      await expect.poll(() => signals.length).toBeGreaterThan(beforeReload);
+    }
+    expect(saved.lines[0].image).toBeNull();
+  }
 });

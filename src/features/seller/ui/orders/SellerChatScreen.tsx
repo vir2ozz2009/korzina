@@ -1,11 +1,12 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useMatch } from "@tanstack/react-router";
 import { ChatInbox, ChatThread } from "../../../order-chat";
 import { SellerOrdersShell } from "./SellerOrdersShell";
 
 export function SellerChatScreen() {
-  const path = useRouterState({ select: (state) => state.location.pathname });
+  const match = useMatch({ strict: false });
+  const path = match.pathname;
   const inbox = path === "/seller/inbox";
-  const number = Number(path.split("/").at(-2));
+  const number = Number("number" in match.params ? match.params.number : undefined);
   return (
     <SellerOrdersShell
       title="Сообщения"

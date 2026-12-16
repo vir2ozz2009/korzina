@@ -63,7 +63,7 @@ export function saveRefundDetails(
       now,
     );
     env.changes.order(number);
-    return { status: 200, body: buyerOrder({ ...row, fulfillment_state, version: row.version + 1 }) };
+    return { status: 200, body: buyerOrder({ ...row, fulfillment_state, version: row.version + 1 }, undefined, env) };
   }).body;
 }
 

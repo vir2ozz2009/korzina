@@ -28,7 +28,16 @@ function routes(authenticate: (env: ShopEnv["Bindings"], request: Request) => Pr
       await next();
     })
     .get("/", zValidator("query", chatFilterInput, validationFailure), (c) =>
-      c.json(orderChatList(c.env.storage, c.get("actor"), c.req.valid("query").cursor, c.req.valid("query").filter)),
+      c.json(
+        orderChatList(
+          c.env.storage,
+          c.get("actor"),
+          c.req.valid("query").cursor,
+          c.req.valid("query").filter,
+          Date.now(),
+          c.env,
+        ),
+      ),
     )
     .get("/badge", (c) => {
       const actor = c.get("actor");

@@ -208,6 +208,7 @@ export function useProductEditor(store: string, currency: string, canWrite: bool
   return {
     nav,
     baseline,
+    demand: initial,
     text,
     variants,
     setVariants,

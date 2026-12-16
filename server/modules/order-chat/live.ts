@@ -120,9 +120,13 @@ export function signalBuyerOrders(ctx: DurableObjectState, number: number, defer
 }
 
 // This signal carries no customer data or price. Clients reread through normal authorization.
-export function signalBuyerPricing(ctx: DurableObjectState, customer?: string | null) {
+export function signalBuyerPricing(
+  ctx: DurableObjectState,
+  customer?: string | null,
+  topic: "pricing" | "catalog" = "pricing",
+) {
   for (const socket of ctx.getWebSockets(customer ? accountTag(customer) : liveTag))
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ topic: "pricing" }));
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ topic }));
 }
 
 export function favoriteFlags(enabled: boolean, reset = 0) {

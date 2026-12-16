@@ -1,8 +1,7 @@
 import type { SellerPackingList, SellerPackingRow, SellerPastOrder } from "../../../src/shared/contracts/workday";
 import { shopDateTime } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
-import { documentImage } from "../catalog/images";
-import { mediaJsonSql } from "../catalog/queries";
+import { currentProductPhotos } from "../catalog/current-photos";
 import { orderListRevision } from "./list";
 import { daySelection } from "./workday-selection";
 
@@ -148,19 +147,13 @@ export function sellerPacking(
   resultWindows.sort((a, b) => Number(b.passed) - Number(a.passed) || Number(!a.id) - Number(!b.id));
   const allRows = [...resultWindows.flatMap((w) => w.rows), ...(past?.rows.flatMap((o) => o.rows) ?? [])];
   if (media && allRows.length) {
-    const ids = [...new Set(allRows.map((r) => r.variantId))];
-    const photos = storage.sql
-      .exec<{ id: string; image: string | null }>(
-        `SELECT v.id,
-      (SELECT ${mediaJsonSql} FROM product_photos pp JOIN media m ON m.id=pp.media_id
-       WHERE pp.product_id=v.product_id AND m.ready=1 AND m.status='attached' ORDER BY (pp.media_id=v.photo_id) DESC,pp.position LIMIT 1) AS image
-      FROM variants v WHERE v.id IN (SELECT value FROM json_each(?))`,
-        JSON.stringify(ids),
-      )
-      .toArray();
-    const images = new Map(photos.map((p) => [p.id, documentImage(p.image, media.shopId, media.origin)]));
-    for (const row of allRows)
-      row.image = row.variantId.startsWith("offer:") ? row.image : (images.get(row.variantId) ?? null);
+    const photos = currentProductPhotos(
+      { storage, shop: { id: media.shopId }, media: { MEDIA_PUBLIC_URL: media.origin } },
+      allRows,
+    );
+    allRows.forEach((row, index) => {
+      row.image = photos[index].image;
+    });
   }
   return {
     rev,

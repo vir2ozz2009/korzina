@@ -55,7 +55,7 @@ export function ProductTextFields({
           error={error}
           onChange={(event) => update({ name: event.target.value })}
         />
-        {!!waitingCount && <p className="text-label text-primary-text">Ждут {waitingCount}</p>}
+        {waitingCount !== undefined && <p className="text-label text-primary-text">Ждут {waitingCount}</p>}
         {(
           [
             ["description", "Описание", 2500],

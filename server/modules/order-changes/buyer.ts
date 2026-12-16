@@ -64,7 +64,7 @@ export function saveBuyerComposition(
       { by: "buyer", changeId: state.work.composition.id, lines: plan.lines, totals: plan.totals },
       now,
     );
-    return { status: 200, body: buyerOrder(state.row, storage) };
+    return { status: 200, body: buyerOrder(state.row, storage, env) };
   });
   env.changes.order(number);
   env.changes.catalog();

@@ -9,7 +9,7 @@ import { buyerChangeOrdersKey, buyerChatKey, orderRequest } from "../order-chang
 
 type Signal =
   | { topic: "orders"; id?: number; cursor?: number; notification?: string; notificationId?: string }
-  | { topic: "pricing" };
+  | { topic: "pricing" | "catalog" };
 export function BuyerOrderUpdates() {
   const client = useQueryClient();
   const contact = useContact(false);
@@ -47,12 +47,23 @@ export function BuyerOrderUpdates() {
     };
     function received(signal: Signal, broadcast: boolean) {
       if (lifetime.signal.aborted) return;
-      if (signal?.topic === "pricing" || signal?.topic === "orders") {
+      if (signal?.topic === "pricing" || signal?.topic === "catalog" || signal?.topic === "orders") {
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "applications"] });
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "restock"] });
       }
-      if (signal?.topic === "pricing") {
+      if (signal?.topic === "pricing" || signal?.topic === "catalog") {
         window.dispatchEvent(new Event("korzina:pricing"));
+        if (signal.topic === "catalog") {
+          refresh();
+          void client.invalidateQueries({ queryKey: ["shop", shopKey, "order"] });
+          void client.invalidateQueries({
+            queryKey: ["shop", shopKey],
+            predicate: ({ queryKey }) =>
+              ["catalog", "product", "product-list", "catalog-search", "offers", "favorites"].includes(
+                String(queryKey[2]),
+              ),
+          });
+        }
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "regular-orders"] });
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "referrals"] });
         void client.invalidateQueries({ queryKey: ["shop", shopKey, "profile"] });

@@ -73,13 +73,17 @@ export function cancelBuyerOrder(
     env.changes.order(number);
     return {
       status: 200,
-      body: buyerOrder({
-        ...row,
-        snapshot: encodeCashbackJson(snapshot),
-        fulfillment_state,
-        status: "cancelled",
-        version: row.version + 1,
-      }),
+      body: buyerOrder(
+        {
+          ...row,
+          snapshot: encodeCashbackJson(snapshot),
+          fulfillment_state,
+          status: "cancelled",
+          version: row.version + 1,
+        },
+        undefined,
+        env,
+      ),
     };
   }).body;
 }
@@ -134,7 +138,7 @@ export function replaceBuyerProof(
         now + 86_400_000,
       );
       env.changes.order(number);
-      return { status: 200, body: buyerOrder({ ...row, fulfillment_state, version: row.version + 1 }) };
+      return { status: 200, body: buyerOrder({ ...row, fulfillment_state, version: row.version + 1 }, undefined, env) };
     }
     if (row.proof_media_id)
       storage.sql.exec(
@@ -151,7 +155,11 @@ export function replaceBuyerProof(
     env.changes.order(number);
     return {
       status: 200,
-      body: buyerOrder({ ...row, payment_status: "pending_review", proof_media_id: mediaId, version: row.version + 1 }),
+      body: buyerOrder(
+        { ...row, payment_status: "pending_review", proof_media_id: mediaId, version: row.version + 1 },
+        undefined,
+        env,
+      ),
     };
   }).body;
 }

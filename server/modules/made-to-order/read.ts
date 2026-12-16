@@ -5,6 +5,7 @@ import type {
 } from "../../../src/shared/contracts/made-to-order";
 import { ApiError } from "../../../src/shared/errors";
 import type { ShopEnv } from "../../shop/env";
+import { currentProductPhotos } from "../catalog/current-photos";
 import type { ChatActor } from "../order-chat/access";
 import {
   type ApplicationRow,
@@ -46,7 +47,7 @@ export function applicationHistory(
       )
       .toArray().length;
   return {
-    ...applicationSummary(row, actor.side),
+    ...currentProductPhotos(env, [applicationSummary(row, actor.side)])[0],
     initialText: row.initialText,
     ...(row.offerId && {
       currentOffer: env.storage.sql
