@@ -20,7 +20,14 @@ export function fixtureStore(path: string, cart: ReturnType<typeof sampleCart>, 
     return {};
   }
   if (path === "/api/profile")
-    return { name: "Мария", telegramLinked: linked, phone: null, sellerCabinet: false, platformAdmin: false };
+    return {
+      name: "Мария",
+      telegramLinked: linked,
+      phone: null,
+      sellerCabinet: false,
+      platformAdmin: false,
+      summary: { unread: 0, waiting: false, offers: 0 },
+    };
   if (path === "/api/profile/offers" || path === "/api/profile/public-offers") return { items: [], nextCursor: null };
   if (path === "/api/seller/cabinet") return { telegramId: "fixture", current: shop, shops: [shop] };
   if (path === "/api/seller/promotions") return { offers: [], prices: [], currency, nextOffset: null };

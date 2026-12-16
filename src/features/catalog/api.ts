@@ -1,9 +1,11 @@
-import { infiniteQueryOptions, useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { bootstrap, buyerStorefrontOpen } from "../../app/bootstrap";
 import { queryPolicy } from "../../app/query-defaults";
+import { telegramLaunch } from "../../app/telegram/launch";
 import { checkResponse } from "../../shared/http-error";
 import { shopApi, shopKey } from "../../shared/shop-api";
+import { hasBuyerMarker } from "../../shared/shop-session";
 import { resolveDocumentImage } from "./document-images";
 import { offerPages, offersQuery } from "./offers";
 
@@ -68,4 +70,18 @@ export function useOffers(pages: CatalogDocument[]) {
     error: queries.find((query) => query.error)?.error ?? null,
     refetch: () => Promise.all(queries.map((query) => query.refetch())),
   };
+}
+
+export function useBuyerChatBadge() {
+  return useQuery({
+    queryKey: ["shop", shopKey, "profile"],
+    enabled: hasBuyerMarker() || !!telegramLaunch,
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await shopApi.api.profile.$get({}, { init: { signal } });
+      await checkResponse(response);
+      return response.json();
+    },
+  }).data?.summary.unread;
 }
