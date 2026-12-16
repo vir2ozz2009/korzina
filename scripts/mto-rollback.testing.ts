@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 export const mtoPreviousSha = "fdf8f1ce3135f30b5f064640be71fdf6654f5931";
 export const mtoCandidateSha = "a98d8a95dd5628ec70dadd3b9613667738b5e13a";
 export const mtoMigration = "0059_made_to_order.sql";
-export const mtoGit = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" });
+const mtoGit = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" });
 export const oldMtoSource = (path: string) => mtoGit("show", `${mtoPreviousSha}:server/modules/${path}.ts`);
 export function mtoFiles(sha: string, kind = "shop") {
   const directory = `server/${kind}/migrations/`;
