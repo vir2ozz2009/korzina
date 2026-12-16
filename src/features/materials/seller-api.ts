@@ -62,7 +62,7 @@ export function useMaterialProducts(store: string, ids: string[]) {
 export function useInvalidateMaterials(store: string) {
   const client = useQueryClient();
   return () => {
-    void client.invalidateQueries({ queryKey: root(store) });
+    const refreshed = client.invalidateQueries({ queryKey: root(store) });
     if (bootstrap?.slug === store)
       void client.invalidateQueries({
         queryKey: ["shop"],
@@ -70,6 +70,7 @@ export function useInvalidateMaterials(store: string) {
           ["materials-home", "collections", "collection"].includes(String(queryKey[2])) ||
           (queryKey[2] === "product-list" && String(queryKey[3]).startsWith("collection:")),
       });
+    return refreshed;
   };
 }
 
