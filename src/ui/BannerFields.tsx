@@ -1,11 +1,12 @@
 import { Image } from "lucide-react";
+import { useId, useState } from "react";
+import { materialSwatchStyle } from "../shared/material-color";
 import { BannerBackgroundPicker } from "./BannerBackgroundPicker";
 import { bannerViewOf } from "./BannerCard";
 import { Button } from "./Button";
 import { Card } from "./Card";
-import { Input } from "./Input";
+import { ColorPicker } from "./ColorPicker";
 import type { BannerView, MaterialVisual as Material } from "./material";
-import { TextArea } from "./TextArea";
 
 const choices: [BannerView, string][] = [
   ["side", "Фото сбоку"],
@@ -21,6 +22,8 @@ export function BannerFields({
   error,
   count,
   photoError,
+  autoColor,
+  onColorInvalid,
 }: {
   material: Material;
   patch: (p: Partial<Material>) => void;
@@ -30,7 +33,11 @@ export function BannerFields({
   error: string;
   count: (s: string) => number;
   photoError: boolean;
+  autoColor: string;
+  onColorInvalid: (invalid: boolean) => void;
 }) {
+  const id = useId();
+  const [picker, setPicker] = useState<"titleColor" | "textColor">();
   const view = bannerViewOf(m),
     imageOnly = view === "image";
   return (
@@ -115,32 +122,45 @@ export function BannerFields({
         )}
       </Card>
       {!imageOnly && (
-        <Card className="banner-text-field">
-          <Input
-            name="title"
-            label="Заголовок"
-            value={m.title}
-            onChange={(e) =>
-              patch({
-                title: e.target.value,
-              })
-            }
-            hint={`${count(m.title)} / 30`}
-            error={count(m.title) > 30 ? "Не больше 30 символов" : error === "Введите заголовок" ? error : undefined}
-          />
-          <TextArea
-            name="text"
-            label="Короткий текст"
-            placeholder="Необязательно"
-            value={m.text}
-            onChange={(e) =>
-              patch({
-                text: e.target.value,
-              })
-            }
-            error={count(m.text) > 60 ? "Не больше 60 символов" : undefined}
-          />
-          <p className="text-small text-muted-foreground">{count(m.text)} / 60</p>
+        <Card className="banner-text-field bn-text-fields">
+          {(["titleColor", "textColor"] as const).map((field, i) => {
+            const text = i ? m.text : m.title;
+            const limit = i ? 60 : 30;
+            const label = i ? "Короткий текст" : "Заголовок";
+            const fieldError =
+              count(text) > limit
+                ? `Не больше ${limit} символов`
+                : !i && error === "Введите заголовок"
+                  ? error
+                  : undefined;
+            return (
+              <div key={field} className="bn-text-field">
+                <div className="bn-label-row">
+                  <label htmlFor={`${id}-${field}`}>{label}</label>
+                  <button
+                    type="button"
+                    className="bn-color-trigger"
+                    name={field}
+                    aria-label={i ? "Цвет короткого текста" : "Цвет заголовка"}
+                    onClick={() => setPicker(field)}
+                  >
+                    <span className="bn-swatch" style={materialSwatchStyle(m[field] ?? autoColor)} />
+                    <span>{m[field] ?? "Авто"}</span>
+                  </button>
+                </div>
+                <textarea
+                  id={`${id}-${field}`}
+                  name={i ? "text" : "title"}
+                  rows={i ? 2 : 1}
+                  value={text}
+                  aria-invalid={!!fieldError}
+                  aria-describedby={`${id}-${field}-hint`}
+                  onChange={(e) => patch({ [i ? "text" : "title"]: e.target.value })}
+                />
+                <small id={`${id}-${field}-hint`}>{fieldError ?? `${count(text)} / ${limit}`}</small>
+              </div>
+            );
+          })}
           {!fits && (
             <p
               role="alert"
@@ -151,6 +171,17 @@ export function BannerFields({
             </p>
           )}
         </Card>
+      )}
+      {picker && (
+        <ColorPicker
+          key={picker}
+          title={picker === "titleColor" ? "Цвет заголовка" : "Цвет короткого текста"}
+          value={m[picker] ?? null}
+          auto={autoColor}
+          onChange={(value) => patch({ [picker]: value })}
+          onClose={() => setPicker(undefined)}
+          onInvalid={onColorInvalid}
+        />
       )}
     </>
   );

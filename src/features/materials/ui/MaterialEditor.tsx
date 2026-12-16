@@ -56,33 +56,34 @@ export function MaterialEditor({
   const title =
     kind === "collections" ? (initial ? "Подборка" : "Новая подборка") : initial ? "Баннер" : "Новый баннер";
   const canPublish = !initial?.published || initial.expired;
-  const cancel = () => {
-    if (e.dirty) e.setLeave(() => onCancel);
-    else onCancel();
-  };
   const url = new URL(`/collections/${encodeURIComponent(initial?.id ?? "")}`, storefront);
   const storeUrl = new URL(storefront);
   if (storeUrl.searchParams.has("shop")) url.searchParams.set("shop", storeUrl.searchParams.get("shop") ?? store);
   const body = (
     <div className="form14 -mx-3 -mt-3 space-y-3 p-3">
       {initial && (
-        <div>
-          <StatusPill tone={initial.status === "Показывается" ? "success" : "neutral"}>{initial.status}</StatusPill>
-        </div>
+        <StatusPill tone={initial.status === "Показывается" ? "success" : "neutral"}>{initial.status}</StatusPill>
       )}
       <section className="form-live pb-2 [&>.collection-tile]:mx-auto [&>.collection-tile]:w-26" aria-label="Живой вид">
         {kind === "banners" ? (
           <div className={bannerRail} data-single={e.bannerCount === 1}>
-            <BannerCard material={preview} onOpen={() => void e.openPreview()} onFitChange={e.setFits} />
+            <BannerCard
+              material={preview}
+              onOpen={() => void e.openPreview()}
+              onFitChange={e.setFits}
+              onAutoColorChange={e.setAutoColor}
+            />
           </div>
         ) : (
           <CollectionCard material={preview} />
         )}
       </section>
-      <fieldset disabled={e.busy} className="min-w-0 space-y-3">
+      <fieldset disabled={e.busy || e.colorInvalid} className="min-w-0 space-y-3">
         {kind === "banners" ? (
           <BannerFields
             material={preview}
+            autoColor={e.autoColor}
+            onColorInvalid={e.setColorInvalid}
             patch={(p) => {
               if (p.photo === "") patch({ photoId: null });
               else patch(p);
@@ -232,18 +233,18 @@ export function MaterialEditor({
         full={!canPublish}
         className="flex-1 px-3"
         variant={canPublish ? "secondary" : "primary"}
-        disabled={e.busy}
+        disabled={e.busy || e.colorInvalid}
         loading={e.command.isPending}
         onClick={() => e.save(false)}
       >
         Сохранить
       </Button>
       {canPublish && (
-        <Button className="flex-1 px-3" disabled={e.busy} onClick={() => e.save(true)}>
+        <Button className="flex-1 px-3" disabled={e.busy || e.colorInvalid} onClick={() => e.save(true)}>
           Опубликовать
         </Button>
       )}
     </div>,
-    { title, onBack: cancel },
+    { title, onBack: () => (e.dirty ? e.setLeave(() => onCancel) : onCancel()) },
   );
 }

@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import type { Material } from "../../../shared/contracts/materials";
 import { BannerCard } from "../../../ui/BannerCard";
 import { CollectionCard } from "../../../ui/CollectionCard";
+import { HomeSectionHeader } from "../../../ui/HomeSectionHeader";
 import { bannerRail, collectionRail } from "../../../ui/material-classes";
 import { SectionHeader } from "../../../ui/SectionHeader";
+import { useFittingRail } from "../../../ui/useFittingRail";
 import { visual } from "../model";
 
 export function BannerRail({
@@ -58,11 +60,16 @@ export function BannerRail({
 }
 export function CollectionRail({ items, onOpen }: { items: Material[]; onOpen?: (m: Material) => void }) {
   const navigate = useNavigate();
+  const rail = useFittingRail(items.length);
   if (!items.length) return null;
   return (
     <section className="space-y-2">
-      <SectionHeader title="Подборки" href={onOpen ? undefined : "/collections"} />
-      <div className={collectionRail}>
+      {onOpen ? <SectionHeader title="Подборки" /> : <HomeSectionHeader title="Подборки" href="/collections" />}
+      <div
+        {...rail}
+        data-scroll-restoration-id="home-collections"
+        className={`${collectionRail} ${onOpen ? "" : "home-fitting-rail"}`}
+      >
         {items.map((m) => (
           <CollectionCard
             key={m.id}

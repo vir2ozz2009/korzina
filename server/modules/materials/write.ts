@@ -24,6 +24,8 @@ export function saveMaterial(env: Shop, actor: string, kind: MaterialKind, input
   let targetName = "";
   const data = {
     ...input,
+    titleColor: input.titleColor === undefined ? (before?.titleColor ?? null) : input.titleColor,
+    textColor: input.textColor === undefined ? (before?.textColor ?? null) : input.textColor,
     products: kind === "collections" ? input.products : [],
     action: kind === "collections" ? ("none" as const) : input.action,
     targetId: kind === "banners" && input.action !== "none" ? input.targetId : null,

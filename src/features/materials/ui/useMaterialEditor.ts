@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Material, MaterialDraft, MaterialKind } from "../../../shared/contracts/materials";
 import { materialDraft } from "../../../shared/contracts/materials";
 import { HttpError } from "../../../shared/http-error";
+import { defaultMaterialTextColor } from "../../../shared/material-color";
 import { useUpload } from "../../media";
 import { sellerSessionHeaders } from "../../seller";
 import { useMaterialCommand } from "../command";
@@ -32,6 +33,8 @@ export function useMaterialEditor({
   onSaved: (m: Material) => void;
   collectionId?: string;
 }) {
+  const [autoColor, setAutoColor] = useState(defaultMaterialTextColor);
+  const [colorInvalid, setColorInvalid] = useState(false);
   const original = useRef(
     materialDraft.parse(
       initial ?? { ...emptyMaterial(), ...(collectionId && { action: "collection", targetId: collectionId }) },
@@ -199,6 +202,10 @@ export function useMaterialEditor({
     (products.error instanceof HttpError && [401, 403].includes(products.error.status));
   const message = error || commandError?.message;
   return {
+    autoColor,
+    setAutoColor,
+    colorInvalid,
+    setColorInvalid,
     draft,
     patch,
     photo: displayedPhoto,

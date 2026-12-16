@@ -53,10 +53,12 @@ test("14.5q: ленты, прежние переходы, фокус регул�
   await page.goto("/?shop=test2");
   const quick = page.getByRole("region", { name: "Быстрые разделы" });
   await expect(quick.getByRole("button")).toHaveText([
+    "Заказы",
     "Повторить заказ",
     /Кэшбэк/u,
     "Любимый товар",
     "Избранное",
+    "Скидки",
     "Регулярный заказ",
   ]);
   const rail = page.getByRole("region", { name: "Активные заказы" });

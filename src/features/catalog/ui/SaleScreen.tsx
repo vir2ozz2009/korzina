@@ -94,7 +94,7 @@ export function SaleScreen() {
         {!tiles.length && (
           <div className="col-span-2">
             <EmptyState
-              title={active ? "По этим фильтрам ничего не найдено" : "Скидки закончились"}
+              title={active ? "По этим фильтрам ничего не найдено" : "Сейчас скидок нет"}
               action={active ? "Сбросить фильтры" : "В каталог"}
               onAction={() => (active ? apply({}) : void navigate({ to: "/categories" }))}
             />

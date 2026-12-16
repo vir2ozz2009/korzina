@@ -2,6 +2,7 @@ import { ChevronRight, ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { bannerBackgroundStyle } from "../shared/banner-background";
 import { bannerPhotoSize, pictureGeometry } from "../shared/material-art";
+import { computedMaterialColor, materialTextStyle } from "../shared/material-color";
 import type { BannerView, MaterialVisual as Material } from "./material";
 import { useMaterialProfile } from "./useMaterialProfile";
 export const bannerViewOf = (m: Material): BannerView => m.bannerView || (m.photoOrigin === "upload" ? "full" : "side");
@@ -11,11 +12,13 @@ export function BannerCard({
   onOpen,
   onFitChange,
   decoration = false,
+  onAutoColorChange,
 }: {
   material: Material;
   onOpen?: () => void;
   onFitChange?: (fits: boolean) => void;
   decoration?: boolean;
+  onAutoColorChange?: (color: string) => void;
 }) {
   const host = useRef<HTMLElement | null>(null),
     copy = useRef<HTMLSpanElement | null>(null),
@@ -69,6 +72,12 @@ export function BannerCard({
   const geometry = pictureGeometry(photoSize.width, photoSize.height, p, m.crop);
   const linked = m.action !== "none";
   const style = effective === "side" ? bannerBackgroundStyle(m.bannerBackground) : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these render inputs change the inherited automatic CSS color.
+  useLayoutEffect(() => {
+    const node = copy.current;
+    if (!node || !onAutoColorChange) return;
+    onAutoColorChange(computedMaterialColor(node));
+  }, [onAutoColorChange, effective, m.bannerBackground]);
   const children = (
     <>
       {hasPhoto && (
@@ -94,11 +103,15 @@ export function BannerCard({
           ref={copy}
           className={`material-copy absolute right-3 bottom-3 left-3 flex flex-col gap-1 whitespace-pre-wrap font-normal [overflow-wrap:anywhere] ${effective === "side" ? "right-auto w-[calc(56%_-_1.75rem)]" : ""} ${effective === "full" ? "text-primary-foreground [text-shadow:var(--material-banner-shadow)]" : ""}`}
         >
-          <span ref={title} className={`text-title-3 ${effective === "full" ? "font-bold" : ""}`}>
+          <span
+            ref={title}
+            style={materialTextStyle(m.titleColor)}
+            className={`text-title-3 ${effective === "full" ? "font-bold" : ""}`}
+          >
             {m.title || "Заголовок баннера"}
           </span>
           {m.text && (
-            <span ref={body} className="text-material-banner">
+            <span ref={body} style={materialTextStyle(m.textColor)} className="text-material-banner">
               {m.text}
             </span>
           )}

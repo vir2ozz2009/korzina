@@ -3,6 +3,8 @@ import type { Material, MaterialDraft } from "../../shared/contracts/materials";
 import type { MaterialVisual } from "../../ui/material";
 export const emptyMaterial = (): MaterialDraft => ({
   title: "",
+  titleColor: null,
+  textColor: null,
   text: "",
   products: [],
   photoId: null,

@@ -16,8 +16,15 @@ export const materialCrop = z.object({
   y: z.number().min(0).max(1),
   scale: z.number().min(0.1).max(3).default(1),
 });
+export const materialTextColor = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, "Введите цвет в формате #RRGGBB")
+  .transform((value) => value.toUpperCase())
+  .nullable();
 export const materialDraft = z.object({
   title,
+  titleColor: materialTextColor.optional(),
+  textColor: materialTextColor.optional(),
   text: z
     .string()
     .trim()
@@ -68,6 +75,8 @@ export const materialPageInput = z.object({
   q: z.string().trim().max(180).optional(),
 });
 export const materialContract = materialDraft.extend({
+  titleColor: materialTextColor.default(null),
+  textColor: materialTextColor.default(null),
   bannerBackground: bannerBackground.catch("white"),
   id,
   kind: materialKind,

@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Button } from "../../ui/Button";
 import { Checkbox } from "../../ui/Checkbox";
 import { ChipGroup } from "../../ui/ChipGroup";
+import { ColorPicker } from "../../ui/ColorPicker";
 import { Input } from "../../ui/Input";
 import { InputWithAction } from "../../ui/InputWithAction";
 import { KitSection } from "../../ui/KitSection";
@@ -13,6 +15,8 @@ import { TextArea } from "../../ui/TextArea";
 import { demoOptions } from "./kit-mock";
 import { PhotoPickerKit } from "./PhotoPickerKit";
 export function InputsKit({ notify }: { notify: (message: string) => void }) {
+  const [color, setColor] = useState<string | null>(null);
+  const [colorOpen, setColorOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [value, setValue] = useState("");
   const [text, setText] = useState("");
@@ -21,6 +25,21 @@ export function InputsKit({ notify }: { notify: (message: string) => void }) {
   return (
     <div className="space-y-3">
       <PhotoPickerKit />
+      <KitSection title="Цвет текста">
+        <Button variant="secondary" onClick={() => setColorOpen(true)}>
+          {color ?? "Авто"}
+        </Button>
+        {colorOpen && (
+          <ColorPicker
+            title="Цвет заголовка"
+            value={color}
+            auto="#292929"
+            onChange={setColor}
+            onClose={() => setColorOpen(false)}
+            onInvalid={() => {}}
+          />
+        )}
+      </KitSection>
       <KitSection title="Поля ввода">
         <Input
           label="Ваше имя"

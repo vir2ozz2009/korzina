@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Heart, Package, Percent, Repeat2, Star, Wallet } from "lucide-react";
+import { CalendarDays, Heart, Package, Percent, Repeat2, ShoppingBag, Star, Wallet } from "lucide-react";
 import { bootstrap } from "../../../app/bootstrap";
 import { cabinetStorefront } from "../../../app/cabinet-storefront";
 import { telegramLaunch } from "../../../app/telegram/launch";
@@ -10,7 +10,6 @@ import { buyerOrderSearch } from "../../../shared/shop-api";
 import { hasBuyerMarker } from "../../../shared/shop-session";
 import { Button } from "../../../ui/Button";
 import { QuickChip } from "../../../ui/QuickChip";
-import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useHomeRail } from "../../../ui/useHomeRail";
 import { useCashbackBalance } from "../../cashback";
 import { useContact } from "../../contact";
@@ -35,14 +34,13 @@ export function QuickHome() {
     signals.isError || (signals.data?.validUntil != null && Date.now() >= signals.data.validUntil)
       ? undefined
       : signals.data;
-  const pendingSignals = signals.isPending || (signals.isFetching && !freshSignals);
-  const newQuick = !!(freshSignals && (freshSignals.sale || freshSignals.bundles));
   const navigate = useNavigate();
   const allowed = (q: { error: unknown }) => errorKind(q.error) !== "access";
   const last = buyer && allowed(orders) ? orders.data?.data.lastCompletedNumber : undefined;
   const cash = linked && bootstrap?.features.cashback && allowed(balance) ? balance.data?.pages[0] : undefined;
   const recurring = linked && allowed(regular) ? regular.data : undefined;
   const choices = [
+    { id: "orders", label: "Заказы", icon: <ShoppingBag size={18} />, open: () => void navigate({ to: "/orders" }) },
     last && {
       id: "repeat",
       label: "Повторить заказ",
@@ -75,13 +73,13 @@ export function QuickHome() {
         icon: <Star size={18} />,
         open: () => void navigate({ to: "/profile/favorite-product" }),
       },
-    !!favorites?.ids.length && {
+    {
       id: "favorites",
       label: "Избранное",
       icon: <Heart size={18} />,
       open: () => void navigate({ to: "/favorites" }),
     },
-    freshSignals?.sale && {
+    {
       id: "sale",
       label: "Скидки",
       icon: <Percent size={18} />,
@@ -115,32 +113,24 @@ export function QuickHome() {
     `quick:${buyerSessionEpoch()}`,
     choices.map((c) => c.id),
   );
-  if (!enabled || (choices.length < 2 && !newQuick && !pendingSignals && !failed.length && !favorites?.failed))
-    return null;
+  if (!enabled) return null;
   return (
     <section className="q145-quick" aria-label="Быстрые разделы">
-      {pendingSignals && (
-        <div aria-busy="true">
-          <SkeletonBlock className="h-11 w-24 rounded-pill" />
-        </div>
-      )}
-      {(choices.length >= 2 || newQuick) && (
-        <div {...rail} className="q145-rail">
-          {choices.map((c) => (
-            <QuickChip
-              key={c.id}
-              id={c.id}
-              icon={c.icon}
-              onClick={() => {
-                beforeOpen(c.id);
-                c.open();
-              }}
-            >
-              {c.label}
-            </QuickChip>
-          ))}
-        </div>
-      )}
+      <div {...rail} className="q145-rail">
+        {choices.map((c) => (
+          <QuickChip
+            key={c.id}
+            id={c.id}
+            icon={c.icon}
+            onClick={() => {
+              beforeOpen(c.id);
+              c.open();
+            }}
+          >
+            {c.label}
+          </QuickChip>
+        ))}
+      </div>
       {(!!failed.length || favorites?.failed) && (
         <div role="alert" className="q145-error">
           <span>Не удалось обновить</span>

@@ -62,6 +62,8 @@ export function materialOf(row: MaterialRow, shopId: string, now = Date.now(), o
     status = "Не показывается: подборка скрыта или пуста";
   return {
     ...data,
+    titleColor: data.titleColor ?? null,
+    textColor: data.textColor ?? null,
     bannerBackground: bannerBackground.safeParse(data.bannerBackground).data ?? "white",
     id: row.id,
     kind: row.kind,

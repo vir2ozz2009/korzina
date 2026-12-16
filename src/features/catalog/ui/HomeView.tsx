@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import type { CatalogCategorySize } from "../../../shared/contracts/catalog";
 import { BrandTile } from "../../../ui/BrandTile";
 import { CategoryCard } from "../../../ui/CategoryCard";
+import { HomeSectionHeader } from "../../../ui/HomeSectionHeader";
 import { ProductTile, type ProductTileProps } from "../../../ui/ProductTile";
 import type { ProductImageValue } from "../../../ui/product-image";
-import { SectionHeader } from "../../../ui/SectionHeader";
+import { useFittingRail } from "../../../ui/useFittingRail";
 
 export interface HomeViewProps {
   onAllProducts?: () => void;
@@ -29,16 +30,19 @@ export function HomeView({
   onAllProducts,
   allProductsHref,
 }: HomeViewProps) {
+  const categoryRail = useFittingRail(categories.length);
+  const brandRail = useFittingRail(brands.length);
   return (
     <div className="home14 home-cat space-y-3">
       {banners}
       {quick}
       {categories.length > 0 && (
         <section className="space-y-2">
-          <SectionHeader title="Категории" href="/categories" />
+          <HomeSectionHeader title="Категории" href="/categories" />
           <nav
+            {...categoryRail}
             data-scroll-restoration-id="home-categories"
-            className="category-rail flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [container-type:inline-size] [&::-webkit-scrollbar]:hidden [&>.category-card]:w-[calc((100%_-_2rem)/4.4)]"
+            className="home-fitting-rail category-rail flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [container-type:inline-size] [&::-webkit-scrollbar]:hidden [&>.category-card]:w-[calc((100%_-_2rem)/4.4)]"
             aria-label="Категории"
           >
             {categories.map((category) => (
@@ -49,7 +53,7 @@ export function HomeView({
       )}
       {collections}
       <section className="space-y-3">
-        <SectionHeader title="Товары" href={allProductsHref} onClick={onAllProducts} />
+        <HomeSectionHeader title="Товары" href={allProductsHref} onClick={onAllProducts} />
         <div className="grid grid-cols-2 gap-3">
           {products.map(({ id, ...product }) => (
             <ProductTile key={id} {...product} />
@@ -59,8 +63,12 @@ export function HomeView({
       </section>
       {brands.length > 0 && (
         <section className="space-y-2">
-          <SectionHeader title="Бренды" href="/brands" />
-          <div className="is-brand flex gap-2 overflow-x-auto">
+          <HomeSectionHeader title="Бренды" href="/brands" />
+          <div
+            {...brandRail}
+            data-scroll-restoration-id="home-brands"
+            className="home-fitting-rail is-brand flex gap-2 overflow-x-auto"
+          >
             {brands.map((brand) => (
               <BrandTile
                 key={brand.id}

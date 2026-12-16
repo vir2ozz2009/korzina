@@ -12,6 +12,8 @@ export function sideBanner(p = sidePhotos[0]): Material {
   return {
     ...materialDraft.parse({ title: p.title, text: "Для вашего утра", photoId: p.id }),
     id: p.id,
+    titleColor: null,
+    textColor: null,
     kind: "banners",
     version: 0,
     published: true,

@@ -69,6 +69,8 @@ export function previewMaterial(
   if (photoId && !image) throw new ApiError("VALIDATION", "Фото недоступно");
   const material: Material = {
     ...draft,
+    titleColor: draft.titleColor === undefined ? (before?.titleColor ?? null) : draft.titleColor,
+    textColor: draft.textColor === undefined ? (before?.textColor ?? null) : draft.textColor,
     id: editId ?? "preview",
     kind,
     version: before?.version ?? 0,
