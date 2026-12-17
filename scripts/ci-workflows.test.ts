@@ -163,3 +163,14 @@ it("BL-30: full Vitest keeps both API shards and every configured project; scope
   expect(job).toContain("run: npm run test:related");
   expect(job).toContain("timeout-minutes: 6");
 });
+
+it("BL-30: local full coverage uses both shards, scoped uses one, keeping limits and failure propagation", () => {
+  const job = check.slice(check.indexOf("  local:\n"), check.indexOf("  check:\n"));
+  expect(job).toContain(`mode == 'full' && '["1/2","2/2"]' || '["1/1"]'`);
+  expect(job).toContain(`--shard="$LOCAL_SHARD"`);
+  expect(job).toContain(`LOCAL_SHARD: \${{ matrix.shard }}`);
+  expect(job).toContain("fail-fast: false");
+  expect(job).toContain("timeout-minutes: 4");
+  expect(job).toContain("timeout-minutes: 6");
+  expect(job).toContain(`name: pr-browser-result-local-\${{ strategy.job-index }}`);
+});

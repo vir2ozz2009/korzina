@@ -18,6 +18,8 @@
 
 [Check 9777c24a](https://github.com/vir2ozz2009/korzina/actions/runs/50090186007): оба API-шарда, fast/builds/local, каталог/purchase и пять UI-групп PASS. App: таймаут screen 1800 мс и зависимое загрязнение DOM; после ограничения app двумя воркерами весь набор локально PASS — 160 файлов / 615 тестов, 73,8 с, без повышения лимита. Promo: после сброса маршрутов в delivery-orders оставался настоящий запрос seller/cashback (401); восстановлена существующая stubDeliveryPrograms, финальная проверка errors=[] сохранена, адресно PASS. Core-operations: таймауты закрытия контекстов shop-settings/workday (2 fail / 4 pass), доступен один адресный повтор после нового Check. Автоматические таймауты и утверждения не ослаблены.
 
+[Check c48e9eac](https://github.com/vir2ozz2009/korzina/actions/runs/50091851109): все проверки, кроме local/gate, PASS, включая оба API-шарда, app с двумя воркерами, все UI и все remote-группы. Local сообщил 8 PASS за 4,0 мин, но шаг достиг прежнего лимита 4 мин; это FAILURE, не зелёный Check. Полный local разделён на 1/2 и 2/2, scoped остаётся 1/1; лимиты 4/6 мин, все тесты и gate сохранены.
+
 ### Исходный блокер CI и доказательства
 
 - Проверенный код: `44332433e1703c9de55d5746a382f0fa00c5f5f8`; [полный Check](https://github.com/vir2ozz2009/korzina/actions/runs/50078813710), попытки 1–3. Fast/Knip, Vitest, обе сборки, local, обе UI-группы, каталог, purchase и promo — PASS. Telegram после одного адресного повтора — PASS.
