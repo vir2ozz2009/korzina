@@ -35,12 +35,18 @@ export function useSheetViewport(enabled: boolean) {
     update();
     viewport.addEventListener("resize", schedule);
     viewport.addEventListener("scroll", schedule);
+    // Keyboard dismissal can expose restored metrics on layout resize or blur
+    // without a further visualViewport event. Do not retain the keyboard inset.
+    window.addEventListener("resize", schedule);
     content.addEventListener("focusin", schedule);
+    content.addEventListener("focusout", schedule);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", schedule);
       viewport.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
       content.removeEventListener("focusin", schedule);
+      content.removeEventListener("focusout", schedule);
       panel.style.removeProperty("--sheet-viewport-bottom");
       panel.style.removeProperty("--sheet-viewport-height");
     };
