@@ -87,14 +87,19 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
   await expect.poll(() => starts).toBe(1);
   await expect(open).toHaveAttribute("href", telegramUrl());
   expect(context.pages()).toHaveLength(1);
+  const initialTelegram = telegramUrl();
   await page.clock.fastForward(61_000);
-  await expect.poll(() => starts).toBe(2);
-  await expect(open).toHaveAttribute("href", telegramUrl());
+  // A stale cabinet read can remount the prompt and cancel a preparation request.
+  // Check the usable replacement link, rather than counting cancelled HTTP requests.
+  await expect.poll(() => starts).toBeGreaterThan(1);
+  await expect(open).not.toHaveAttribute("href", initialTelegram);
+  await expect.poll(async () => (await open.getAttribute("href")) === telegramUrl()).toBe(true);
+  const activeTelegram = telegramUrl();
   expect(context.pages()).toHaveLength(1);
   const opened = context.waitForEvent("page");
   await open.click();
   const telegramTab = await opened;
-  await expect(telegramTab).toHaveURL(telegramUrl());
+  await expect(telegramTab).toHaveURL(activeTelegram);
   await expect(page).toHaveURL(originalUrl);
   await expect(open).toBeVisible();
   if (seller) {
