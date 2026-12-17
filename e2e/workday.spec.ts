@@ -71,7 +71,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
       })
       .toMatchObject({
         recipient: "990000001",
-        text: expect.stringMatching(new RegExp(`^Магазин\nЗаказ №${order.number}\nНовый заказ\n`)),
+        text: expect.stringMatching(new RegExp(`^Магазин\nЗаказ №${order.number}\n🟡 Новый заказ\n`)),
       });
     const cabinet = await seller.newPage();
     await cabinet.goto("/seller?store=test2");

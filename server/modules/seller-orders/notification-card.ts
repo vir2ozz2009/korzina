@@ -1,9 +1,11 @@
 import { defaultShopTimeZone, formatShopDay } from "../../../src/shared/datetime";
-import { formatMinor } from "../../../src/shared/money";
 import { unpackOrder } from "../checkout/buyer-orders";
-import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
+import { orderWorkflow } from "../checkout/order-workflow";
 import { buyerEvent } from "./buyer-notification-event";
 import { type Button, type CardContext, chatSummary, type Notice, rowFor, saveAction } from "./notification-model";
+import { reminderCurrent } from "./notification-reminders";
+import { morningCard, paymentSummary } from "./notification-summary";
+import { colleagueEvent, telegramEvent } from "./notification-text";
 
 export { buyerEvent } from "./buyer-notification-event";
 export { type Button, type CardContext, type Notice, rowFor, saveAction } from "./notification-model";
@@ -18,7 +20,7 @@ export function orderCard(
   actorName?: string,
 ) {
   const row = rowFor(storage, event.order_number ?? 0);
-  if (!row) return undefined;
+  if (!row || !reminderCurrent(storage, event, now)) return undefined;
   const snapshot = unpackOrder(row),
     work = orderWorkflow(row);
   const buyer = !!event.recipient,
@@ -37,18 +39,19 @@ export function orderCard(
     } else if (step === "receipt") target.searchParams.set("receipt", "1");
     return { text, web_app: { url: target.href } };
   };
+  if (event.kind === "reminder.morning") return morningCard(row, context, link("Открыть заказ"));
   let result = buyer ? buyerEvent(storage, event, row, now, context.zone) : undefined;
   let buttons: Button[] = [];
   if (!buyer) {
     let title = "",
       sound = false;
-    if (event.kind === "new" && row.status !== "placed") return undefined;
-    if (event.kind === "new") {
-      title = "Новый заказ";
+    if ((event.kind === "new" || event.kind === "reminder.accept") && row.status !== "placed") return undefined;
+    if (event.kind === "new" || event.kind === "reminder.accept") {
+      title = event.kind === "new" ? "Новый заказ" : `Заказ №${row.number} ждёт принятия`;
       sound = true;
-    } else if (event.kind === "receipt") {
+    } else if (event.kind === "receipt" || event.kind === "reminder.receipt") {
       if (row.payment_status !== "pending_review" && work.topUp?.status !== "pending_review") return undefined;
-      title = "Новый чек на проверке";
+      title = event.kind === "receipt" ? "Новый чек на проверке" : `Чек по заказу №${row.number} ждёт проверки`;
       sound = true;
     } else if (event.kind === "chat") {
       title = chatSummary(storage, event) ?? "";
@@ -73,13 +76,16 @@ export function orderCard(
       }
       if (event.kind.startsWith("time."))
         title = work.timeChange?.status === "pending" ? "Покупатель просит другое время" : "Покупателю подходит время";
-    } else if (event.actor)
-      title = `${event.kind === "order.accept" ? "Принял" : /cancel/.test(event.kind) ? "Отменил" : /Refund/.test(event.kind) ? "Возврат отметил" : /Payment|Transfer/.test(event.kind) ? "Оплату подтвердил" : "Изменил"}: ${actorName ?? "Сотрудник"}`;
+    } else if (event.actor) title = colleagueEvent(event.kind, actorName);
     if (!title) return undefined;
-    if (event.kind === "new" || event.kind === "receipt") {
+    if (event.kind === "new" || event.kind === "receipt" || event.kind.startsWith("reminder.")) {
       if ((row.payment_status === "pending_review" || work.topUp?.status === "pending_review") && money)
         buttons = [link("Проверить чек", "receipt"), link("Открыть")];
-      else if (event.kind === "new" && row.status === "placed" && permissions.includes("orders"))
+      else if (
+        (event.kind === "new" || event.kind === "reminder.accept") &&
+        row.status === "placed" &&
+        permissions.includes("orders")
+      )
         buttons = [
           {
             text: "Принять",
@@ -106,10 +112,10 @@ export function orderCard(
       text: [
         context.name,
         `Заказ №${row.number}`,
-        event.kind === "new" ? "Чек на проверке" : result.title,
-        `${formatMinor(snapshot.totalMinor, snapshot.currency)} · Чек на проверке`,
+        telegramEvent(event.kind === "new" ? "Новый чек на проверке" : result.title),
+        ...paymentSummary(row, true),
       ].join("\n"),
-      reply_markup: { inline_keyboard: [buttons.length ? buttons.slice(0, 2) : [link("Проверить чек", "receipt")]] },
+      reply_markup: { inline_keyboard: [buttons.length ? buttons.slice(0, 2) : [link("Открыть")]] },
       sound: result.sound,
       revision: row.version,
     };
@@ -161,11 +167,8 @@ export function orderCard(
         ),
       );
   } else if (!buttons.length) buttons = [link(result.step === "chat" ? "Ответить" : "Открыть", result.step)];
-  const summary = [context.name, `Заказ №${row.number}`, result.title];
-  if (money)
-    summary.push(
-      `${formatMinor(snapshot.totalMinor, snapshot.currency)} · ${row.payment_status === "confirmed" ? "Оплата подтверждена" : row.payment_status === "pending_review" ? "Чек на проверке" : "Не оплачен"}`,
-    );
+  const summary = [context.name, `Заказ №${row.number}`, telegramEvent(result.title)];
+  if (money) summary.push(...paymentSummary(row, false));
   const zone = context.zone ?? defaultShopTimeZone;
   summary.push(
     [
@@ -176,11 +179,7 @@ export function orderCard(
       .filter(Boolean)
       .join(" · "),
   );
-  if (!buyer && money) {
-    const balance = orderBalance(orderFinance(work, snapshot, row.payment_status), snapshot.totalMinor, row.status);
-    if (balance.debtMinor) summary.push(`К доплате · ${formatMinor(balance.debtMinor, snapshot.currency)}`);
-    if (balance.refundMinor) summary.push(`К возврату · ${formatMinor(balance.refundMinor, snapshot.currency)}`);
-  }
+  if (!buyer && money) summary.push(...paymentSummary(row, true).slice(1));
   const place =
     snapshot.receiving.mode === "pickup" && snapshot.fulfillment.mode === "pickup"
       ? snapshot.fulfillment.pickup.address
@@ -193,7 +192,7 @@ export function orderCard(
     if (snapshot.lines.length > 5) summary.push(`Ещё ${snapshot.lines.length - 5} поз.`);
   }
   if (summary.join("\n").length > 3500 && (event.kind.startsWith("composition") || event.kind.startsWith("time"))) {
-    summary[2] = event.kind.startsWith("time") ? "Подойдёт другое время?" : "Магазин предлагает замену";
+    summary[2] = telegramEvent(event.kind.startsWith("time") ? "Подойдёт другое время?" : "Магазин предлагает замену");
     buttons = [link("Посмотреть", event.kind.startsWith("time") ? "time" : "changes")];
   }
   return {

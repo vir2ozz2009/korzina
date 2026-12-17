@@ -16,7 +16,7 @@ function localEpoch(formatter: Intl.DateTimeFormat, epoch: number) {
   );
 }
 
-function intervalStart(formatter: Intl.DateTimeFormat, date: string, start: string) {
+export function intervalStart(formatter: Intl.DateTimeFormat, date: string, start: string) {
   const wallTime = Date.parse(`${date}T${start}:00Z`);
   // Probe both sides of a possible DST transition and keep the earliest matching instant.
   const probes = [wallTime - day, wallTime, wallTime + day];

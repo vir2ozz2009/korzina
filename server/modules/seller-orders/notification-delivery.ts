@@ -1,9 +1,10 @@
 import type { AuthSecrets } from "../../auth/config";
 import { TelegramRequestError, telegramApi } from "../../auth/telegram-api";
 import { staffBot } from "../../platform/team/bot";
-import { staffRecipientPermissions } from "../../platform/team/notifications";
+import { staffRecipientPermissions, staffRecipients } from "../../platform/team/notifications";
 import { ensureLegacyNotification } from "./notification-compatibility";
-import { type Delivery, type NotificationBody, notificationSide as side } from "./notification-model";
+import { type Delivery, type NotificationBody, rowFor, notificationSide as side, topicFor } from "./notification-model";
+import { reminderCurrent } from "./notification-reminders";
 export async function deliverNotification(
   storage: DurableObjectStorage,
   env: Env & AuthSecrets,
@@ -16,12 +17,24 @@ export async function deliverNotification(
   now: number,
   permissions: string[],
 ) {
+  const started = Date.now();
   if ((await staffBot(env.PLATFORM, shop))?.id !== bot.id) return;
   if (
     side(event) === "seller" &&
     JSON.stringify(await staffRecipientPermissions(env.PLATFORM, shop, bot.id, event.chat)) !==
       JSON.stringify(permissions)
   )
+    return;
+  for (const notice of accepted.filter((notice) => notice.kind.startsWith("reminder.") && !notice.recipient)) {
+    if (!(await staffRecipients(env.PLATFORM, shop, bot.id, event.chat, topicFor(notice))).includes(event.chat)) return;
+  }
+  const checkedAt = now + Math.max(0, Date.now() - started);
+  if (!accepted.every((notice) => reminderCurrent(storage, notice, checkedAt))) return;
+  if (event.kind === "reminder.morning") {
+    const row = rowFor(storage, event.order_number ?? 0);
+    if (row?.customer !== `telegram:${event.chat}` || !JSON.parse(row.snapshot).telegramLinked) return;
+  }
+  if (event.order_number && side(event) !== "regular" && rowFor(storage, event.order_number)?.version !== body.revision)
     return;
   const sql = storage.sql,
     recipient = event.chat,
@@ -38,7 +51,7 @@ export async function deliverNotification(
           )
           .toArray()[0]
       : undefined;
-  const edit = !!card && !body.sound;
+  const edit = !!card && !body.sound && !body.newCard;
   if (edit && card.revision > body.revision) {
     for (const e of accepted)
       sql.exec(

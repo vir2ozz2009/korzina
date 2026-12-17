@@ -15,7 +15,14 @@ import {
   notificationSide as side,
   topicFor,
 } from "./notification-model";
+import {
+  finishReminderWaits,
+  prepareReminderNotice,
+  prepareReminders,
+  reminderCurrent,
+} from "./notification-reminders";
 import { renderNotifications } from "./notification-render";
+import { recordReceiptWaits } from "./notification-waits";
 import { expandStockNotices } from "./stock-notification";
 
 async function audience(storage: DurableObjectStorage, env: Env, shop: string, bot: string, event: Notice) {
@@ -32,7 +39,15 @@ async function audience(storage: DurableObjectStorage, env: Env, shop: string, b
       ]
     : recipients;
 }
-async function allowed(storage: DurableObjectStorage, env: Env, shop: string, bot: string, event: Delivery) {
+async function allowed(
+  storage: DurableObjectStorage,
+  env: Env,
+  shop: string,
+  bot: string,
+  event: Delivery,
+  now: number,
+) {
+  if (!reminderCurrent(storage, event, now)) return false;
   if (event.recipient) {
     if (event.kind === "promo") return true; // The promo sender rechecks consent, channel and offer below.
     if (event.kind === "regular")
@@ -59,6 +74,18 @@ export async function sendWorkdayNotifications(
   now: number,
 ) {
   const sql = storage.sql;
+  const moreReceipts = recordReceiptWaits(storage);
+  if (moreReceipts) await storage.setAlarm(now + 1000);
+  await prepareReminders(storage, now);
+  for (const event of sql
+    .exec<Notice>(
+      `SELECT * FROM workday_notice e WHERE kind LIKE 'reminder.%' AND due_at<=? AND expires_at>? AND
+    (expanded=0 OR EXISTS(SELECT 1 FROM workday_notice_delivery d WHERE d.event=e.id AND (d.outcome IS NULL OR d.outcome='queued'))) ORDER BY due_at LIMIT 100`,
+      now,
+      now,
+    )
+    .toArray())
+    prepareReminderNotice(storage, event, now);
   const moreStock = expandStockNotices(storage);
   if (moreStock) await storage.setAlarm(now + 1000);
   // Terminal identities survive expiry: a restored/late producer cannot revive a send with unknown outcome.
@@ -72,6 +99,7 @@ export async function sendWorkdayNotifications(
     now,
   );
   cleanupNotificationRecords(storage, now);
+  finishReminderWaits(storage);
   const pending = sql
     .exec<Notice>(
       "SELECT * FROM workday_notice WHERE expanded=0 AND kind<>'broadcast' AND expires_at>? AND due_at<=? ORDER BY rowid LIMIT 40",
@@ -146,7 +174,7 @@ export async function sendWorkdayNotifications(
   for (const entries of groups.values()) {
     const accepted: Delivery[] = [];
     for (const event of entries) {
-      const permit = (!event.bot || event.bot === bot.id) && (await allowed(storage, env, shop, bot.id, event));
+      const permit = (!event.bot || event.bot === bot.id) && (await allowed(storage, env, shop, bot.id, event, now));
       const own =
         side(event) === "seller" &&
         event.actor &&
@@ -186,6 +214,7 @@ export async function sendWorkdayNotifications(
     }
     await deliverNotification(storage, env, shop, bot, token, accepted, event, body, now, permissions);
   }
+  finishReminderWaits(storage);
   await scheduleNotifications(storage, now);
   return queue.length > 0;
 }
@@ -201,7 +230,7 @@ async function scheduleNotifications(storage: DurableObjectStorage, now: number,
       ...(missingChannel ? [] : [now + 1000, now + 1000]),
     )
     .one().due;
-  if (next !== null) {
+  if (next !== null && next < Number.MAX_SAFE_INTEGER) {
     const current = await storage.getAlarm();
     if (current === null || current > Math.max(now + 1000, next)) await storage.setAlarm(Math.max(now + 1000, next));
   }

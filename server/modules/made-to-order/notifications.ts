@@ -102,6 +102,10 @@ export async function sendProductMessages(
       productId?: string;
       first?: number;
       offer?: number;
+      event?: string;
+      text?: string;
+      order?: number;
+      seller?: number;
     };
     if (
       row.kind === "restock" &&
@@ -124,10 +128,24 @@ export async function sendProductMessages(
       link.searchParams.set("application", row.source);
       if (seller) link.searchParams.set("destination", "seller");
     }
+    const name = await env.PLATFORM.withSession("first-primary")
+      .prepare("SELECT name FROM shops WHERE id=?")
+      .bind(shop)
+      .first<string>("name");
+    const snippet = Array.from(details.text || "Фото");
     const text =
-      row.kind === "restock"
+      `${name ?? "Магазин"}\n` +
+      (row.kind === "restock"
         ? `Привезли: ${details.name}${details.unit ? `\n${details.unit}` : ""}`
-        : `${details.first ? "Новая заявка" : details.offer ? "Предложение цены" : "Сообщение по заявке"}: ${details.name}`;
+        : details.event === "ordered"
+          ? `Оформлен заказ №${details.order}`
+          : details.event === "closed"
+            ? `${details.seller ? "Заявка отменена" : "Заявка закрыта"}: ${details.name}`
+            : details.event === "cancelled"
+              ? `Заявка отменена: ${details.name}`
+              : details.offer
+                ? `Предложение цены: ${details.name}`
+                : `💬 ${details.first ? "Новая заявка" : "Сообщение по заявке"}: ${details.name}\n${snippet.slice(0, 200).join("")}${snippet.length > 200 ? "…" : ""}`);
     // Claim before I/O: an unknown network outcome is never automatically retried.
     if (
       !storage.sql.exec(
@@ -145,7 +163,7 @@ export async function sendProductMessages(
           inline_keyboard: [
             [
               row.kind === "restock"
-                ? { text: "Открыть товар", url: link.toString() }
+                ? { text: "Открыть товар", web_app: { url: link.toString() } }
                 : { text: "Открыть заявку", web_app: { url: link.toString() } },
             ],
           ],

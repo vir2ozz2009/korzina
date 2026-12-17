@@ -139,7 +139,10 @@ export async function handleShopRequest(
       signalBuyerPricing(ctx);
       ctx.waitUntil(signalSellerNotificationResults(ctx, env.PLATFORM, changes.catalogChanged ? "catalog" : "offers"));
     }
-    if (wrote && (route.includes("applications") || changes.catalogChanged || changes.orders.size)) {
+    if (
+      wrote &&
+      (route.includes("applications") || changes.catalogChanged || changes.orders.size || changes.settingsChanged)
+    ) {
       const due = Date.now() + 1000,
         alarm = await storage.getAlarm();
       if (alarm === null || alarm > due) await storage.setAlarm(due);
