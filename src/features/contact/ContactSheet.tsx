@@ -6,7 +6,6 @@ export function ContactSheet({
   watchOrder,
   mode,
   resume,
-  autoStart,
   close,
 }: {
   watchOrder?: number;
@@ -38,7 +37,6 @@ export function ContactSheet({
       }}
     >
       <LoginContent
-        autoStart={autoStart}
         watchOrder={watchOrder}
         initial={mode}
         resume={resume}

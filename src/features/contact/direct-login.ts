@@ -1,30 +1,25 @@
 import { telegramLaunch } from "../../app/telegram/launch";
 import { buyerSessionEpoch } from "../../shared/buyer-session-epoch";
 import { type ContactLoginMode, saveTelegramAttempt, telegramReturnPath } from "../../shared/telegram-browser-attempt";
-import { telegramWindow } from "../../shared/telegram-window";
 import { startBrowserLogin } from "./telegram-login";
 
 export function createContactOpening(mode: ContactLoginMode, watchOrder?: number) {
   const context = `${telegramReturnPath()}:${buyerSessionEpoch()}`;
   const controller = new AbortController();
-  let popup: ReturnType<typeof telegramWindow> | undefined;
   const result = (async () => {
-    popup = telegramWindow();
     const attempt = await startBrowserLogin(controller.signal, watchOrder);
     if (controller.signal.aborted || context !== `${telegramReturnPath()}:${buyerSessionEpoch()}`)
       throw new DOMException("Отменено", "AbortError");
     saveTelegramAttempt("contact", { ...attempt, mode });
-    popup.open(attempt.url);
     return attempt;
   })();
   // The sheet is lazy; attach a rejection handler before React loads it.
-  void result.catch(() => popup?.close());
+  void result.catch(() => {});
   const current = {
     context,
     result,
     cancel: () => {
       controller.abort();
-      popup?.close();
       if (opening === current) opening = undefined;
     },
   };

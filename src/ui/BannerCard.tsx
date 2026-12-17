@@ -133,7 +133,7 @@ export function BannerCard({
       )}
     </>
   );
-  const className = `banner-card banner3 banner3-${effective} relative isolate block h-40 w-full shrink-0 snap-start overflow-hidden rounded-xl bg-background text-left ${hasPhoto ? "has-photo border-0 text-primary-foreground" : "border border-border text-foreground"}`;
+  const className = `banner-card banner3 banner3-${effective} relative isolate block h-40 w-full shrink-0 snap-start snap-always last:snap-end overflow-hidden rounded-xl bg-background text-left ${hasPhoto ? "has-photo border-0 text-primary-foreground" : "border border-border text-foreground"}`;
   return linked && onOpen && !decoration ? (
     <button
       ref={(node) => {

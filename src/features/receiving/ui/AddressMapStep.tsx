@@ -58,29 +58,25 @@ export function AddressMapStep({
     if (mapAddress && rejected && result.reason === "outside") rememberOutside(mapAddress);
   }, [mapAddress, rejected, rememberOutside, result]);
 
-  const waitingForName = !useTypedAddress && name.isPending;
+  const waitingForName = !useTypedAddress && name.isFetching;
   const needsText = useTypedAddress || !mapAddress;
   const finalAddress = needsText ? typedAddress.trim() : mapAddress;
   return (
     <section className="b1-map space-y-3">
       <p className="text-meta text-muted-foreground">Коснитесь нужного места или переместите метку.</p>
-      {center ? (
-        <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
-          <AddressMapPreview
-            key={mapAttempt}
-            full
-            center={center}
-            point={point}
-            select={(next) => {
-              if (!pending) pick(next);
-            }}
-            onStatus={setMapStatus}
-          />
-        </Suspense>
-      ) : (
-        <p className="text-meta">Укажите адрес или определите свою позицию</p>
-      )}
-      {center && mapStatus !== "ready" && (
+      <Suspense fallback={<SkeletonBlock className="h-44 rounded-xl" />}>
+        <AddressMapPreview
+          key={mapAttempt}
+          full
+          center={center}
+          point={point}
+          select={(next) => {
+            if (!pending) pick(next);
+          }}
+          onStatus={setMapStatus}
+        />
+      </Suspense>
+      {mapStatus !== "ready" && (
         <div role="status" className="text-meta">
           {mapStatus === "loading"
             ? "Загружаем карту…"
@@ -114,13 +110,13 @@ export function AddressMapStep({
       )}
       {!!point && <AddressReviewStatus check={check} currency={currency} />}
       {point && mapAddress && <p className="text-label break-words">{mapAddress}</p>}
+      {point && waitingForName && (
+        <p role="status" className="text-meta">
+          Ищем адрес по точке…
+        </p>
+      )}
       {accepted && point && (
         <>
-          {waitingForName && (
-            <p role="status" className="text-meta">
-              Ищем адрес по точке…
-            </p>
-          )}
           {!waitingForName && needsText && (
             <>
               {!useTypedAddress && <p className="text-meta">Добавьте улицу, дом или ориентир для курьера.</p>}

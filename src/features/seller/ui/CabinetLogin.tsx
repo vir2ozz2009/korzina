@@ -5,14 +5,15 @@ import { useToast } from "../../../app/shell/ToastProvider";
 import { loadTelegram } from "../../../app/telegram/adapter";
 import { telegramLaunch } from "../../../app/telegram/launch";
 import { readTelegramAttempt, saveTelegramAttempt } from "../../../shared/telegram-browser-attempt";
-import { telegramWindow } from "../../../shared/telegram-window";
+import { useTelegramAttemptExpiry } from "../../../shared/useTelegramAttemptExpiry";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
+import { TelegramLoginLink } from "../../../ui/TelegramLoginLink";
 import { useEnterCabinet } from "../api";
 import { finishCabinetLogin, startCabinetLogin } from "../browser-login";
 
 type Exchange = Awaited<ReturnType<typeof startCabinetLogin>>;
-const message = (error: unknown) => (error instanceof Error ? error.message : "Не удалось открыть Telegram");
+const message = (error: unknown) => (error instanceof Error ? error.message : "Не удалось подготовить вход");
 
 export function CabinetLogin({
   store,
@@ -31,14 +32,22 @@ export function CabinetLogin({
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   const startRequest = useRef<AbortController | undefined>(undefined);
-  const popupRef = useRef<ReturnType<typeof telegramWindow> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      startRequest.current?.abort();
-      popupRef.current?.close();
-    },
-    [],
-  );
+  const mountGeneration = useRef(0);
+  const completed = useRef(false);
+  useEffect(() => {
+    const generation = ++mountGeneration.current;
+    return () => {
+      queueMicrotask(() => {
+        if (mountGeneration.current === generation) startRequest.current?.abort();
+      });
+    };
+  }, []);
+
+  useTelegramAttemptExpiry(exchange, () => {
+    saveTelegramAttempt("seller");
+    setExchange(undefined);
+    setError("");
+  });
 
   useEffect(() => {
     if (!exchange) return;
@@ -47,6 +56,7 @@ export function CabinetLogin({
     void finishCabinetLogin(exchange, signal)
       .then(() => {
         if (signal.aborted) return;
+        completed.current = true;
         saveTelegramAttempt("seller");
         setExchange(undefined);
         notify("Вы вошли через Telegram");
@@ -56,7 +66,7 @@ export function CabinetLogin({
         if (signal.aborted) return;
         saveTelegramAttempt("seller");
         setExchange(undefined);
-        setError(message(error));
+        setError(Date.now() >= exchange.expiresAt ? "" : message(error));
       });
     return () => request.abort();
   }, [exchange, notify, ready]);
@@ -67,12 +77,7 @@ export function CabinetLogin({
     setStarting(true);
     const request = new AbortController();
     startRequest.current = request;
-    let popup: ReturnType<typeof telegramWindow> | undefined;
     try {
-      if (!telegramLaunch) {
-        popup = telegramWindow();
-        popupRef.current = popup;
-      }
       if (telegramLaunch) {
         const telegram = await loadTelegram();
         if (!telegram?.initData) throw new Error("Откройте кабинет из Telegram");
@@ -80,16 +85,11 @@ export function CabinetLogin({
         if (!request.signal.aborted) ready();
       } else {
         const attempt = await startCabinetLogin(request.signal, loginStore);
-        if (request.signal.aborted) {
-          popup?.close();
-          return;
-        }
+        if (request.signal.aborted) return;
         saveTelegramAttempt("seller", attempt);
-        popup?.open(attempt.url);
         setExchange(attempt);
       }
     } catch (error) {
-      popup?.close();
       if (!request.signal.aborted) setError(message(error));
     } finally {
       if (!request.signal.aborted) {
@@ -99,10 +99,13 @@ export function CabinetLogin({
     }
   }, [enter, loginStore, ready]);
   useEffect(() => {
-    if (!telegramLaunch || automaticLoginAttempted.current) return;
-    automaticLoginAttempted.current = true;
+    if (completed.current || exchange || starting || error) return;
+    if (telegramLaunch) {
+      if (automaticLoginAttempted.current) return;
+      automaticLoginAttempted.current = true;
+    }
     void start();
-  }, [automaticLoginAttempted, start]);
+  }, [automaticLoginAttempted, exchange, starting, error, start]);
 
   return (
     <Card size="lg" className="space-y-5">
@@ -110,35 +113,12 @@ export function CabinetLogin({
       {error && <p role="alert">{error}</p>}
       {exchange ? (
         <>
-          <h2 className="text-title-2">Подтвердите вход в Telegram</h2>
-          <div className="grid gap-2">
-            <Button
-              full
-              size="lg"
-              icon={<Send size={18} />}
-              onClick={() => {
-                saveTelegramAttempt("seller", exchange);
-                window.location.assign(exchange.url);
-              }}
-            >
-              Открыть Telegram
-            </Button>
-            <Button
-              full
-              variant="secondary"
-              onClick={() => {
-                popupRef.current?.close();
-                saveTelegramAttempt("seller");
-                setExchange(undefined);
-              }}
-            >
-              Отмена
-            </Button>
-          </div>
+          <p role="status">Завершите вход в Telegram и вернитесь сюда</p>
+          <TelegramLoginLink url={exchange.url} onClick={() => saveTelegramAttempt("seller", exchange)} />
         </>
       ) : (
         <Button full size="lg" icon={<Send size={18} />} loading={starting} onClick={() => void start()}>
-          {error === "Ссылка для входа истекла" ? "Начать заново" : "Войти через Telegram"}
+          {error ? "Повторить вход" : "Войти через Telegram"}
         </Button>
       )}
     </Card>
