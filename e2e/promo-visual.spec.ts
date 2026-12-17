@@ -144,6 +144,20 @@ for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 737 });
     const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
     const form = page.getByRole("dialog", { name: "Скидка от суммы" });
+    const saveDraft = async () => {
+      const saved = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/seller/promotions/weekend" &&
+          response.request().method() === "POST" &&
+          response.ok(),
+      );
+      await page
+        .getByRole("dialog", { name: "Сводка акции" })
+        .getByRole("button", { name: "Сохранить черновик", exact: true })
+        .click();
+      await saved;
+      await expect(form).not.toBeVisible();
+    };
     await page.goto("/seller/promotions/weekend?store=test2");
     await click("Изменить условия");
     await expect(form.getByLabel("Способ применения")).toHaveCount(0);
@@ -168,11 +182,7 @@ for (const width of [360, 390]) {
       .getByRole("button", { name: "Готово", exact: true })
       .click();
     await form.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
-    await page
-      .getByRole("dialog", { name: "Сводка акции" })
-      .getByRole("button", { name: "Сохранить черновик", exact: true })
-      .click();
-    await expect(form).not.toBeVisible();
+    await saveDraft();
     expect(state.saved().terms.scope).toEqual({ type: "categories", ids: ["berries"] });
     expect(state.saved().terms.throughDate).toBe("2026-12-31");
     state.useRubles();
@@ -187,11 +197,7 @@ for (const width of [360, 390]) {
     await expect(fixed).toHaveAccessibleDescription("₽");
     await benefit.getByRole("button", { name: "Готово", exact: true }).click();
     await form.getByRole("button", { name: /Проверить и (опубликовать|сохранить)/ }).click();
-    await page
-      .getByRole("dialog", { name: "Сводка акции" })
-      .getByRole("button", { name: "Сохранить черновик", exact: true })
-      .click();
-    await expect(form).not.toBeVisible();
+    await saveDraft();
     expect(state.saved().terms.discount).toEqual({ type: "fixed", value: 1234 });
 
     await page.goto("/seller/promotions?store=test2");
