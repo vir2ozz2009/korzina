@@ -15,6 +15,7 @@ import {
   notificationSide as side,
   topicFor,
 } from "./notification-model";
+import { notificationQueue } from "./notification-queue";
 import {
   finishReminderWaits,
   prepareReminderNotice,
@@ -140,13 +141,7 @@ export async function sendWorkdayNotifications(
       }
     });
   }
-  const queue = sql
-    .exec<Delivery>(
-      `SELECT e.*,d.recipient AS chat,d.attempts,d.bot FROM workday_notice_delivery d JOIN workday_notice e ON e.id=d.event WHERE e.legacy_event IS NULL AND e.kind<>'broadcast' AND (d.outcome IS NULL OR d.outcome='queued') AND d.due_at<=? AND e.expires_at>? ORDER BY d.due_at,e.rowid LIMIT 100`,
-      now,
-      now,
-    )
-    .toArray();
+  const queue = notificationQueue(storage, now);
   const metadata = await env.PLATFORM.withSession("first-primary")
     .prepare("SELECT slug,name,status FROM shops WHERE id=?")
     .bind(shop)

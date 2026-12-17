@@ -19,7 +19,7 @@ CREATE INDEX notification_waits_order ON notification_waits(order_number);
 -- with their consumption in the background, without adding writes to checkout.
 INSERT INTO settings(key,value) SELECT 'notify_min_order_start',COALESCE(max(number),0) FROM orders;
 --> statement-breakpoint
-INSERT INTO settings(key,value) SELECT 'notify_min_receipt_cursor',COALESCE(max(rowid),0) FROM workday_notice;
+INSERT INTO settings(key,value) SELECT 'notify_min_receipt_cursor',COALESCE(max(rowid),0) FROM workday_notice WHERE kind='receipt';
 --> statement-breakpoint
 CREATE TRIGGER notify_min_order_changed AFTER UPDATE OF status,payment_status,proof_media_id,fulfillment_state,snapshot ON orders BEGIN
  UPDATE notification_waits SET state='done',due_at=NULL WHERE order_number=NEW.number AND state<>'done' AND (

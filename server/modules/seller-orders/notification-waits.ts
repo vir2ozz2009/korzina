@@ -57,7 +57,7 @@ export function recordOrderWaits(storage: DurableObjectStorage, number: number, 
   if (snapshot.telegramLinked && /^telegram:\d+$/u.test(order.customer)) {
     const change = storage.sql
       .exec<{ created_at: number }>(
-        "SELECT created_at FROM buyer_order_events WHERE order_number=? AND event LIKE 'time.%' ORDER BY id DESC LIMIT 1",
+        "SELECT created_at FROM buyer_order_events WHERE order_number=? AND event='time.accepted' ORDER BY id DESC LIMIT 1",
         number,
       )
       .toArray()[0];

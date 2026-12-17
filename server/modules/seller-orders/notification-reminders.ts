@@ -19,7 +19,7 @@ type Wait = {
 };
 const dayMs = 86_400_000;
 const waitColumns = "id,kind,order_number,token,created_at,assigned_at,day,due_at,eligible_at,state";
-export function reminderZone(storage: DurableObjectStorage) {
+function reminderZone(storage: DurableObjectStorage) {
   return storage.sql.exec<{ zone: string }>(`SELECT ${shopTimeZoneSql} AS zone`).one().zone;
 }
 export function nextReminderOpening(storage: DurableObjectStorage, at: number): number | null {

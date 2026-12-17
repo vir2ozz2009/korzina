@@ -3,6 +3,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { setupPlatform } from "../../testing/platform";
 import { catalogStub } from "../catalog/testing";
 import { notificationSecrets, notificationShop, telegramMock } from "./notification.testing";
+import { notificationQueue } from "./notification-queue";
 import { reminderNow as now, reminderFixture, reminderOrder } from "./notification-reminders.testing";
 import { recordReceiptWaits } from "./notification-waits";
 import { sendWorkdayNotifications } from "./workday-notifications";
@@ -129,5 +130,50 @@ it("А-20: unknown не повторяется после рестарта/уб�
     await send(storage, now + 1100000);
     await send(storage, now + 86400001);
     expect(mock.fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+it("А-22: ожидания и новые чеки читаются по индексам; уборка сохраняет терминальную идентичность", async () => {
+  const f = await reminderFixture(),
+    mock = telegramMock();
+  await runInDurableObject(catalogStub(), async (_, { storage }) => {
+    reminderOrder(storage, f.number);
+    const plans = [
+      "EXPLAIN QUERY PLAN SELECT id FROM notification_waits WHERE state IN ('waiting','queued') AND due_at<=1 ORDER BY due_at LIMIT 40",
+      "EXPLAIN QUERY PLAN SELECT id FROM workday_notice WHERE kind='receipt' AND rowid>1 ORDER BY rowid LIMIT 40",
+    ];
+    expect(JSON.stringify(storage.sql.exec(plans[0]).toArray())).toContain("notification_waits_due");
+    expect(JSON.stringify(storage.sql.exec(plans[1]).toArray())).toContain("notification_receipt_cursor");
+    await send(storage, now + 900000);
+    await send(storage, now + 86400001);
+    expect(
+      storage.sql.exec("SELECT state,created_at,token FROM notification_waits WHERE kind='reminder.accept'").one(),
+    ).toMatchObject({ state: "done", created_at: 0, token: null });
+    await send(storage, now + 86410000);
+    expect(mock.requests.filter((r) => r.method === "sendMessage")).toHaveLength(1);
+  });
+});
+
+it("А-14/20: граница порции не разделяет две причины одного получателя", async () => {
+  await reminderFixture();
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    for (let i = 1; i <= 101; i++) {
+      const number = i < 100 ? i : 1000;
+      storage.sql.exec(
+        "INSERT INTO workday_notice(id,kind,order_number,created_at,expires_at,expanded) VALUES(?,'reminder.accept',?,?,?,1)",
+        `batch:${i}`,
+        number,
+        now,
+        now + 86400000,
+      );
+      storage.sql.exec(
+        "INSERT INTO workday_notice_delivery(event,recipient,due_at) VALUES(?,'990000444',?)",
+        `batch:${i}`,
+        now,
+      );
+    }
+    const queue = notificationQueue(storage, now);
+    expect(queue).toHaveLength(101);
+    expect(queue.filter((event) => event.order_number === 1000)).toHaveLength(2);
   });
 });

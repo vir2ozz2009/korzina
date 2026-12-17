@@ -23,6 +23,7 @@ export function orderCard(
   if (!row || !reminderCurrent(storage, event, now)) return undefined;
   const snapshot = unpackOrder(row),
     work = orderWorkflow(row);
+  if (!event.recipient && !permissions.includes("orders") && !permissions.includes("payments")) return undefined;
   const buyer = !!event.recipient,
     money = buyer || permissions.includes("payments");
   const url = new URL(buyer ? context.buyerUrl : context.sellerUrl);
