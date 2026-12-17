@@ -15,6 +15,8 @@ export async function notificationFixture() {
     number,
   );
   await catalogSql("DELETE FROM workday_notice");
+  await catalogSql("DELETE FROM notification_waits");
+  await catalogSql("UPDATE settings SET value=0 WHERE key='notify_min_receipt_cursor'");
   await catalogSql("DELETE FROM notification_cards");
   return { bot, number, customer };
 }

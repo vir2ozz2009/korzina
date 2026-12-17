@@ -1,21 +1,29 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-// These files use controlled API fixtures. Mixed integration specs stay on preview.
+// Controlled API fixtures run locally. Telegram also exercises local-only staff invites.
+const buyerOperations = "(?:cashback|favorite-product(?:-boundaries)?|quick-home|sheet-viewport)\\.spec\\.ts$";
+const sellerOperations =
+  "(?:banner-snap|banner-side|bugs-next|material-reopen|cashback-(?:refund|seller)|r6-seller-orders(?:-return)?|r7-promotions|made-to-order)\\.spec\\.ts$";
+const telegram = "e2e/telegram-login\\.spec\\.ts$";
 const uiSuites = {
+  "telegram-ui": telegram,
+  "promo-operations-ui": "e2e/promo-(batch-personal|detail-personal|example-personal|groups|recovery)\\.spec\\.ts$",
+  "buyer-operations-ui": `e2e/${buyerOperations}`,
+  "seller-operations-ui": `e2e/${sellerOperations}`,
   "promo-ui": "e2e/promo-(cart-followup|final|personal|visual)\\.spec\\.ts$",
   "customer-ui": "e2e/(customer-(back|buyer-offers|cart|offer)|telegram-back-reload)\\.spec\\.ts$",
 };
 const uiPattern = new RegExp(Object.values(uiSuites).join("|"));
 // Keep smoke and its required frames together; the remaining core files use the other runner.
 const coreCatalog =
-  "(?:b2-feedback|banner-side|block-one-map|catalog|deployment|product-tile|r5-search|seller-catalog|smoke)\\.spec\\.ts$";
+  "(?:b2-feedback|block-one-map|catalog|deployment|product-tile|r5-search|seller-catalog|smoke)\\.spec\\.ts$";
 const suites = {
   "core-catalog": `e2e/${coreCatalog}`,
-  "core-operations": `e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec|${coreCatalog})[^/]+\\.spec\\.ts$`,
-  promo: "e2e/promo-(?!cart-followup|final|personal|visual)[^/]+\\.spec\\.ts$",
+  "core-operations": `e2e/(?!customer-|telegram-back-reload|purchase\\.spec|${Object.values(uiSuites)
+    .map((files) => files.slice(4))
+    .join("|")}|${coreCatalog})[^/]+\\.spec\\.ts$`,
   purchase: "e2e/purchase\\.spec\\.ts$",
-  telegram: "e2e/telegram-login\\.spec\\.ts$",
 };
 const localSpecs = ["e2e/catalog.spec.ts", "e2e/seller-catalog.spec.ts", "e2e/workday.spec.ts"];
 const isolated = [{ prefix: "src/features/seller/ui/sales/", files: "e2e/shop-settings\\.spec\\.ts$" }];
@@ -40,6 +48,7 @@ export function classifyChanges(paths: string[], deleted = false) {
       (uiPattern.test(path) ? ui : selected).add(`${path.replaceAll(".", "\\.")}$`);
     else full = true;
   }
+  const builtUi = [...ui].filter((files) => files !== telegram);
   return {
     mode: full ? "full" : "scoped",
     local: full || runtime.some((path) => localSpecs.includes(path)),
@@ -48,10 +57,11 @@ export function classifyChanges(paths: string[], deleted = false) {
       .map((path) => `${path.replaceAll(".", "\\.")}$`)
       .join("|"),
     ui: full
-      ? Object.entries(uiSuites).map(([name, files]) => ({ name, files }))
-      : ui.size
-        ? [{ name: "affected-ui", files: [...ui].join("|") }]
-        : [],
+      ? Object.entries(uiSuites).map(([name, files]) => ({ name, files, built: name !== "telegram-ui" }))
+      : [
+          ...(builtUi.length ? [{ name: "affected-ui", files: builtUi.join("|"), built: true }] : []),
+          ...(ui.has(telegram) ? [{ name: "telegram-ui", files: telegram, built: false }] : []),
+        ],
     builds: full || runtime.some((path) => !path.startsWith("e2e/")),
     matrix: full
       ? Object.entries(suites).map(([name, files]) => ({ name, files }))

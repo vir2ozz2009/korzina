@@ -10,17 +10,70 @@ describe("CI-FAST: выбор проверок закрыт по умолчан�
     for (const file of readdirSync("e2e").filter((file) => file.endsWith(".spec.ts")))
       expect(groups.filter((regex) => regex.test(`e2e/${file}`)).length, file).toBe(1);
   });
-  it("BL-29: две core-группы без потери, дублей или переноса прежнего покрытия", () => {
-    const core = classifyChanges(["unknown.ts"]).matrix.filter(({ name }) => name.startsWith("core-"));
+  it("BL-29/30: прежние core-сценарии сохранены ровно один раз, моки отделены от интеграции", () => {
+    const full = classifyChanges(["unknown.ts"]);
+    const core = full.matrix.filter(({ name }) => name.startsWith("core-"));
+    const operations = [
+      ...core,
+      ...full.ui.filter(({ name }) => ["buyer-operations-ui", "seller-operations-ui"].includes(name)),
+    ];
     expect(core.map(({ name }) => name)).toEqual(["core-catalog", "core-operations"]);
     const previous =
       /e2e\/(?!customer-|telegram-back-reload|promo-|purchase\.spec|telegram-login\.spec)[^/]+\.spec\.ts$/;
     for (const file of [...readdirSync("e2e"), "future-feature.spec.ts", "customer-future.spec.ts"]) {
       const path = `e2e/${file}`;
-      expect(core.filter(({ files }) => new RegExp(files).test(path)).length, path).toBe(Number(previous.test(path)));
+      expect(operations.filter(({ files }) => new RegExp(files).test(path)).length, path).toBe(
+        Number(previous.test(path)),
+      );
     }
     expect(new RegExp(core[0].files).test("e2e/smoke.spec.ts")).toBe(true);
-    expect(new RegExp(core[1].files).test("e2e/made-to-order.spec.ts")).toBe(true);
+    for (const file of ["materials", "shop-settings", "workday", "future-feature", "promo-future"])
+      expect(new RegExp(core[1].files).test(`e2e/${file}.spec.ts`), file).toBe(true);
+    expect(new RegExp(core[1].files).test("e2e/made-to-order.spec.ts")).toBe(false);
+  });
+  it.each([
+    "banner-snap",
+    "banner-side",
+    "bugs-next",
+    "material-reopen",
+    "cashback-refund",
+    "cashback-seller",
+    "cashback",
+    "favorite-product-boundaries",
+    "favorite-product",
+    "quick-home",
+    "r6-seller-orders-return",
+    "r6-seller-orders",
+    "r7-promotions",
+    "made-to-order",
+    "sheet-viewport",
+  ])("BL-30: %s с API-фикстурами проверяется локально, включая scoped diff", (name) => {
+    const path = `e2e/${name}.spec.ts`;
+    const full = classifyChanges(["unknown.ts"]);
+    expect(full.ui.filter(({ files }) => new RegExp(files).test(path))).toHaveLength(1);
+    expect(full.matrix.some(({ files }) => new RegExp(files).test(path))).toBe(false);
+    const scoped = classifyChanges([path]);
+    expect(scoped.ui.some(({ files }) => new RegExp(files).test(path))).toBe(true);
+    expect(scoped.matrix.some(({ files }) => new RegExp(files).test(path))).toBe(false);
+    expect(scoped.matrix.some(({ files }) => new RegExp(files).test("e2e/deployment.spec.ts"))).toBe(true);
+  });
+  it.each([
+    "telegram-login",
+    "promo-batch-personal",
+    "promo-detail-personal",
+    "promo-example-personal",
+    "promo-groups",
+    "promo-recovery",
+  ])("BL-30: %s сохраняет покрытие локально в нужном серверном режиме", (name) => {
+    const path = `e2e/${name}.spec.ts`;
+    for (const changes of [[path], [path, "e2e/cashback.spec.ts"], ["unknown.ts"]]) {
+      const scope = classifyChanges(changes);
+      const groups = scope.ui.filter(({ files }) => new RegExp(files).test(path));
+      expect(groups).toHaveLength(1);
+      expect(groups[0].built).toBe(name !== "telegram-login");
+      expect(scope.matrix.some(({ files }) => new RegExp(files).test(path))).toBe(false);
+      expect(scope.matrix.some(({ files }) => new RegExp(files).test("e2e/deployment.spec.ts"))).toBe(true);
+    }
   });
   it("документы без runtime", () => {
     expect(classifyChanges(["docs/TESTING.md", "AGENTS.md"])).toEqual({

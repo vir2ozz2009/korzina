@@ -1,4 +1,5 @@
 import type { PromoTerms } from "../../../src/shared/contracts/promo";
+import { defaultShopTimeZone, formatOfferPeriod } from "../../../src/shared/datetime";
 import { formatMinor } from "../../../src/shared/money";
 import type { CardContext, Notice } from "../seller-orders/notification-card";
 import { saveAction } from "../seller-orders/notification-card";
@@ -123,7 +124,7 @@ export function promoDelivery(
     ...(terms.discount.type === "percent" && terms.discount.capMinor
       ? [`Не больше ${formatMinor(terms.discount.capMinor, offer.currency)}`]
       : []),
-    terms.throughDate ? `До ${terms.throughDate}` : "Без срока",
+    formatOfferPeriod(null, terms.throughDate, context.zone ?? defaultShopTimeZone, now).replace(/ включительно$/u, ""),
     terms.personalLimit === 1 ? "На один заказ" : "На каждый заказ",
     ...(terms.code ? [`Код: ${terms.code}`] : []),
   ];

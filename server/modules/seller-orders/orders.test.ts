@@ -220,7 +220,7 @@ it("§3.5: «Новый заказ» отделяет сумму от даты, 
         number,
       );
       const message = telegramMessage(storage, "https://demo.korzina.app", shop, event, now);
-      expect(message.text).toContain(`Заказ №${number}\nНовый заказ\n49\u00a0000\u00a0₫`);
+      expect(message.text).toContain(`Заказ №${number}\n🟡 Новый заказ\n49\u00a0000\u00a0₫`);
       expect(message.text).toContain(deliveryLine);
       expect(message.text).toContain("Томаты · 500 г × 1");
     }

@@ -54,11 +54,11 @@ export function applicationEvent(
     Number(actor.side !== "seller"),
     id,
   );
-  if (actor.side !== "system")
+  if (actor.side !== "system" || kind === "ordered")
     storage.sql.exec(
       `INSERT INTO product_messages_outbox(id,recipient,kind,source,details,due_at,created_at)
      SELECT ?,CASE WHEN ?='buyer' THEN '*' ELSE customer END,'application',id,
-     json_object('name',name,'first',?,'offer',?,'seller',?),?,? FROM applications WHERE id=?`,
+     json_object('name',name,'first',?,'offer',?,'seller',?,'event',?,'text',?,'order',?),?,? FROM applications WHERE id=?`,
       `application:${event}`,
       actor.side,
       Number(
@@ -69,6 +69,9 @@ export function applicationEvent(
       ),
       Number(kind === "offer"),
       Number(actor.side === "buyer"),
+      kind,
+      details.text || "Фото",
+      details.order ?? null,
       now,
       now,
       id,

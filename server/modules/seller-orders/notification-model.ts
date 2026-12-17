@@ -32,7 +32,11 @@ export type Button = { text: string; web_app?: { url: string }; url?: string; ca
 export function topicFor(event: Notice): NotificationTopic {
   if (event.kind === "stock") return "lowStock";
   if (event.kind === "chat") return "messages";
-  if (event.kind === "receipt" || /Payment|Proof|Transfer|Refund|DeliveryFee|waiveDue/.test(event.kind))
+  if (
+    event.kind === "receipt" ||
+    event.kind === "reminder.receipt" ||
+    /Payment|Proof|Transfer|Refund|DeliveryFee|waiveDue/.test(event.kind)
+  )
     return "paymentsAndReceipts";
   if (/cancel/.test(event.kind)) return "cancellations";
   return "newOrders";
@@ -88,6 +92,7 @@ export type NotificationBody = {
   text: string;
   reply_markup?: { inline_keyboard: Button[][] };
   sound: boolean;
+  newCard?: boolean;
   revision: number;
 };
 export function notificationSide(event: Notice) {

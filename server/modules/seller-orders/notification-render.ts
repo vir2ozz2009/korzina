@@ -34,26 +34,26 @@ export async function renderNotifications(
     kind = side(event);
   const permissions = kind === "seller" ? await staffRecipientPermissions(env.PLATFORM, shop, bot.id, recipient) : [];
   let body:
-    | { text: string; reply_markup?: { inline_keyboard: Button[][] }; sound: boolean; revision: number }
+    | {
+        text: string;
+        reply_markup?: { inline_keyboard: Button[][] };
+        sound: boolean;
+        newCard?: boolean;
+        revision: number;
+      }
     | undefined;
   try {
     if (kind === "promo") body = promoDelivery(storage, context, event, bot.id, now);
-    else if (kind === "regular")
-      body =
-        status === "active"
-          ? {
-              ...regularMessage(
-                storage,
-                { recipient, order_number: event.order_number ?? 0 },
-                context.zone ?? "UTC",
-                new URL(context.buyerUrl),
-                now,
-              ),
-              sound: true,
-              revision: 0,
-            }
-          : undefined;
-    else if (event.kind === "stock") {
+    else if (kind === "regular" && status === "active") {
+      const message = regularMessage(
+        storage,
+        { recipient, order_number: event.order_number ?? 0 },
+        context.zone ?? "UTC",
+        new URL(context.buyerUrl),
+        now,
+      );
+      body = { ...message, text: `${context.name}\n${message.text}`, sound: true, revision: 0 };
+    } else if (event.kind === "stock") {
       const variant = sql
         .exec<{ stock: number | null; visible: number; name: string; stockRevision: number }>(
           "SELECT v.stock,(v.visible AND p.visible AND p.published) AS visible,p.name,v.stock_revision AS stockRevision FROM variants v JOIN products p ON p.id=v.product_id WHERE v.id=? AND v.product_id=?",
@@ -71,7 +71,7 @@ export async function renderNotifications(
         const buttons: Button[] = [{ text: "Изменить остаток", web_app: { url: url.href } }];
         if (variant.stock === 0 && permissions.includes("products"))
           buttons.push({
-            text: "Скрыть товар",
+            text: "Скрыть с витрины",
             callback_data: saveAction(
               storage,
               bot.id,
@@ -85,7 +85,7 @@ export async function renderNotifications(
             ),
           });
         body = {
-          text: `${context.name}\n${variant.stock === 0 ? "Закончился" : "Заканчивается"}: ${variant.name} · ${event.variant}${variant.stock ? `, осталось ${variant.stock} шт.` : "\nСкрыть товар — убрать все его фасовки с витрины"}`,
+          text: `${context.name}\n🟡 ${variant.stock === 0 ? "Закончился" : "Заканчивается"}: ${variant.name} · ${event.variant}${variant.stock ? `, осталось ${variant.stock} шт.` : ""}`,
           reply_markup: { inline_keyboard: [buttons] },
           sound: true,
           revision: event.revision,
@@ -110,6 +110,16 @@ export async function renderNotifications(
       if (last) event = last.event;
       if (body) {
         body.sound = rendered.some((r) => r.card.sound);
+        const reminders = rendered.filter((r) => r.event.kind.startsWith("reminder."));
+        if (reminders.length && !reminders.some((r) => r.event.kind === "reminder.morning")) {
+          const tasks = [...new Set(reminders.map((r) => r.card.text.split("\n")[2]))];
+          const lines = body.text.split("\n");
+          lines.splice(2, 1, ...new Set([...tasks, lines[2]]));
+          body.reply_markup = (
+            reminders.find((r) => r.event.kind === "reminder.receipt") ?? reminders[0]
+          ).card.reply_markup;
+          body.text = lines.join("\n");
+        }
         const returns = rendered
           .map((r) => r.card.text.split("\n").find((line) => line.startsWith("Вернули ")))
           .filter((x): x is string => !!x && !body?.text.includes(x));

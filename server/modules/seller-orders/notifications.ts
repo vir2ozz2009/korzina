@@ -6,6 +6,7 @@ import { scheduleRegular } from "../regular-orders/reminders";
 import { sendBuyerChatNotifications } from "./buyer-chat-notification";
 import { signalSellerNotificationResults } from "./live";
 import { type Notice, orderCard } from "./notification-card";
+import { recordOrderWaits } from "./notification-waits";
 import { sendWorkdayNotifications } from "./workday-notifications";
 
 export async function expandNewOrders(
@@ -21,6 +22,7 @@ export async function expandNewOrders(
     .toArray();
   storage.transactionSync(() => {
     for (const order of orders) {
+      recordOrderWaits(storage, order.number, order.created);
       if (order.created + 86_400_000 <= now) continue;
       storage.sql.exec(
         "INSERT OR IGNORE INTO workday_notice(id,kind,order_number,created_at,expires_at,revision) VALUES(?,'new',?,?,?,?)",

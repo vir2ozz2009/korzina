@@ -13,7 +13,7 @@ import {
 import { saveAction } from "../seller-orders/notification-model";
 import { sendWorkdayNotifications } from "../seller-orders/workday-notifications";
 import { issuePersonalOffer } from "./issue";
-import { promoAvailability, promoResult } from "./notification";
+import { promoAvailability, promoDelivery, promoResult } from "./notification";
 
 beforeAll(setupPlatform);
 afterEach(() => {
@@ -67,5 +67,62 @@ it("ДО-22–24: default on, независимая выдача, провер�
     );
     expect(promoAvailability(storage, customer, bot.id)).toBe("покупатель отказался от скидок");
     expect(storage.sql.exec("SELECT COUNT(*) AS n FROM workday_notice WHERE kind='promo'").one().n).toBe(2);
+  });
+});
+
+it("NOTIFY-MIN А-01: дата срока словами, год по текущему времени магазина, без изменения предложения", async () => {
+  const { bot, customer } = await notificationFixture();
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    storage.sql.exec("DELETE FROM promo_preferences WHERE customer=?", customer);
+    storage.sql.exec(
+      "INSERT OR REPLACE INTO notification_channels(bot,customer,available) VALUES(?,?,1)",
+      bot.id,
+      customer,
+    );
+    const recipientId = storage.sql
+      .exec<{ id: string }>("SELECT id FROM customer_refs WHERE subject=?", customer)
+      .one().id;
+    const offer = storage.transactionSync(() =>
+      issuePersonalOffer(
+        storage,
+        {
+          recipientId,
+          goal: "next",
+          kind: "automatic",
+          discount: { type: "percent", value: 1000 },
+          scope: { type: "all" },
+          minimumMinor: 0,
+          throughDate: "2030-12-31",
+        },
+        "actor",
+        undefined,
+        bot.id,
+      ),
+    );
+    const event = storage.sql
+      .exec<import("../seller-orders/notification-model").Notice>(
+        "SELECT * FROM workday_notice WHERE id=?",
+        `promo:${offer.id}`,
+      )
+      .one();
+    const now = Date.parse("2029-12-31T18:30:00Z");
+    const context = {
+      shop: notificationShop,
+      name: "Магазин",
+      sellerUrl: new URL("https://demo.korzina.app/seller"),
+      buyerUrl: new URL("https://demo.korzina.app"),
+      reviews: false,
+    };
+    expect(promoDelivery(storage, { ...context, zone: "Asia/Ho_Chi_Minh" }, event, bot.id, now)?.text).toContain(
+      "До 31 декабря\n",
+    );
+    expect(promoDelivery(storage, { ...context, zone: "Europe/Moscow" }, event, bot.id, now)?.text).toContain(
+      "До 31 декабря 2030\n",
+    );
+    expect(
+      storage.sql
+        .exec("SELECT json_extract(terms,'$.throughDate') AS through FROM promo_offers WHERE id=?", offer.id)
+        .one().through,
+    ).toBe("2030-12-31");
   });
 });

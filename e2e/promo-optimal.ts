@@ -70,6 +70,8 @@ export async function checkOptimalBundles(page: Page) {
       { confirmed: false, completed: 0, exactUsed: false },
       (terms) => promoLabel(terms, String),
     );
+  // Cart commands establish a guest before POST; keep the fixture independent of the local backend.
+  await page.route(/\/api\/auth\/guest(?:\?|$)/, (route) => route.fulfill({ json: {} }));
   await page.route(/\/api\/(cart|checkout\/summary|receiving|auth\/contact)(\/|\?|$)/, (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;

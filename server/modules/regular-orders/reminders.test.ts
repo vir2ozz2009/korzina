@@ -66,6 +66,7 @@ it("T11/13/16/17: safe transport retry keeps one grant; callback checks identity
     ).toBe(1);
     await sendOrderNotifications(storage, { ...env, ENCRYPTION_KEY: botFixtureKey }, now + 60000);
     expect(calls).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(calls.mock.calls[1]?.[1]?.body)).text.split("\n")[0]).toBe("Демо-магазин");
     expect(subscription(storage, f.subject)?.offer_id).toBe(offer);
     expect(
       storage.sql

@@ -136,6 +136,41 @@ it("UI builds independently so setup can overlap builds and smoke", () => {
   const ui = check.slice(check.indexOf("  ui:\n"), check.indexOf("  local:\n"));
   expect(ui).toContain("needs: scope");
   expect(ui).not.toContain("needs: [scope, builds]");
-  expect(ui).toContain("run: npm run build");
+  expect(ui).toContain("run: npm run build\n        if: matrix.suite.built");
+  expect(ui).toContain(`E2E_BUILT: \${{ matrix.suite.built && '1' || '0' }}`);
   expect(check).toContain("node scripts/check-asset-guard.ts");
+});
+
+it("BL-30: full Vitest keeps both API shards and every configured project; scoped keeps related", () => {
+  const job = check.slice(check.indexOf("  vitest:\n"), check.indexOf("  builds:\n"));
+  const fullJson = job.match(/mode == 'full' && '(\[[^']+\])'/)?.[1];
+  const relatedJson = job.match(/\|\| '(\[[^']+\])'/)?.[1];
+  expect(fullJson).toBeTruthy();
+  expect(JSON.parse(relatedJson ?? "null")).toEqual([{ name: "related", args: "" }]);
+  const full = JSON.parse(fullJson ?? "[]") as { name: string; args: string }[];
+  expect(full.filter(({ args }) => args.includes("--project api"))).toEqual([
+    { name: "api-1", args: "--project api --shard=1/2" },
+    { name: "api-2", args: "--project api --shard=2/2" },
+  ]);
+  const projects = readFileSync("vitest.config.ts", "utf8").matchAll(/name: "([a-z0-9-]+)"/g);
+  const selected = full.flatMap(({ args }) => [...args.matchAll(/--project ([a-z0-9-]+)/g)].map((match) => match[1]));
+  expect([...new Set(selected)].sort()).toEqual([...projects].map((match) => match[1]).sort());
+  expect(full.filter(({ name }) => name === "app").map(({ args }) => args)).toEqual([
+    "--project unit --project screens --project l1-drill --project l2-drill --maxWorkers=2",
+  ]);
+  expect(job).toContain("fail-fast: false");
+  expect(job).toContain("run: npx vitest run $VITEST_ARGS");
+  expect(job).toContain("run: npm run test:related");
+  expect(job).toContain("timeout-minutes: 6");
+});
+
+it("BL-30: local full coverage uses both shards, scoped uses one, keeping limits and failure propagation", () => {
+  const job = check.slice(check.indexOf("  local:\n"), check.indexOf("  check:\n"));
+  expect(job).toContain(`mode == 'full' && '["1/2","2/2"]' || '["1/1"]'`);
+  expect(job).toContain(`--shard="$LOCAL_SHARD"`);
+  expect(job).toContain(`LOCAL_SHARD: \${{ matrix.shard }}`);
+  expect(job).toContain("fail-fast: false");
+  expect(job).toContain("timeout-minutes: 4");
+  expect(job).toContain("timeout-minutes: 6");
+  expect(job).toContain(`name: pr-browser-result-local-\${{ strategy.job-index }}`);
 });
