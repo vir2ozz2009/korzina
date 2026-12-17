@@ -32,12 +32,24 @@ test("истёкшая сессия покупателя и продавца д�
   await page.getByRole("button", { name: "Войти через Telegram" }).click();
   await expect(page.getByRole("dialog").last()).toContainText("Telegram");
   await page.route(/\/api\/seller\/favorite-product(?:\?|$)/u, (route) => route.fulfill({ status, json: denied }));
+  await page.route(/\/api\/seller\/cabinet\/start(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        exchange: "seller_fixture",
+        expiresAt: Date.now() + 300_000,
+        url: "https://t.me/KorzinaFixtureBot?start=seller_fixture",
+      },
+    }),
+  );
+  await page.route(/\/api\/seller\/cabinet\/finish(?:\?|$)/, (route) =>
+    route.fulfill({ status: 202, json: { pending: true } }),
+  );
   await page.goto("/seller/favorite-product?store=test2");
-  await expect(page.getByRole("button", { name: "Войти через Telegram" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Войти через Telegram" })).toBeVisible();
   status = 403;
   await page.reload();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Войти через Telegram" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Войти через Telegram" })).toHaveCount(0);
 });
 test("черновик не стирает ввод, сделанный после отправки", async ({ page }) => {
   await setup(page);
