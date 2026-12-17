@@ -92,7 +92,8 @@ export async function geocodeAddress(
     new TextEncoder().encode(`${shopId}\n${normalized.type}\n${value}`),
   );
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const key = new Request(`https://geocoding.invalid/v3/${submittedSearch ? "submitted/" : ""}${hash}`);
+  const version = normalized.type === "reverse" ? "v4" : "v3";
+  const key = new Request(`https://geocoding.invalid/${version}/${submittedSearch ? "submitted/" : ""}${hash}`);
   const cached = await cache.match(key);
   if (cached) return resultsInput.parse(await cached.json());
   const photonAllowed = await permit("photon");
@@ -115,7 +116,7 @@ export async function geocodeAddress(
       } catch {
         failed = true;
       }
-    } else if (submittedSearch) {
+    } else {
       throw new ApiError("RATE_LIMITED", "Повторите проверку чуть позже");
     }
   }

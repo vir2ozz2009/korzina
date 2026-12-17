@@ -228,3 +228,23 @@ it("D12 · после сбоя подсказок проверяет ручно�
     vi.unstubAllGlobals();
   }
 });
+
+it("не кеширует пустой адрес при занятом Nominatim; повтор снова запрашивает провайдера", async () => {
+  const cache = await caches.open("reverse-throttled");
+  const input = { type: "reverse" as const, point: center };
+  const request = vi.fn<typeof fetch>(async (url) =>
+    String(url).includes("photon")
+      ? Response.json({ features: [] })
+      : Response.json({ display_name: "Nhà hát", ...center }),
+  );
+  await expect(
+    geocodeAddress("one", input, cache, async (provider) => provider === "photon", { request }),
+  ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(await geocodeAddress("one", input, cache, async () => true, { request })).toEqual([
+    { ...center, address: "Nhà hát" },
+  ]);
+  expect(request).toHaveBeenCalledTimes(3);
+  await geocodeAddress("one", input, cache, async () => false, { request });
+  expect(request).toHaveBeenCalledTimes(3);
+});

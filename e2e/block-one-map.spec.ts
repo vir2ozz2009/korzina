@@ -4,7 +4,7 @@ const pixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRz8AAAAASUVORK5CYII=",
   "base64",
 );
-async function openMap(page: Page, tileFailure = false) {
+async function openMap(page: Page, tileFailure = false, world = false) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", {
       value: {
@@ -32,7 +32,7 @@ async function openMap(page: Page, tileFailure = false) {
       json: {
         revision: 1,
         mapsEnabled: true,
-        delivery: { mode: "text", payee: "shop", mapCenter: { lat: 10.77, lon: 106.7 } },
+        delivery: { mode: "text", payee: "shop", ...(!world && { mapCenter: { lat: 10.77, lon: 106.7 } }) },
         receiving: null,
         savedAddresses: [],
         requiredDetails: [],
@@ -96,4 +96,41 @@ test("BUG-036: total tile failure has a working retry; denial does not disable t
   await map.click({ position: { x: 140, y: 110 } });
   await expect(map.locator(".leaflet-marker-icon")).toBeVisible();
   await expect(page.getByRole("button", { name: "Ввести адрес вручную", exact: true })).toBeEnabled();
+});
+
+test("карта без центра доступна до геопозиции; первый адрес восстанавливается после двух временных отказов", async ({
+  page,
+}) => {
+  await openMap(page, false, true);
+  const map = page.getByRole("region", { name: "Карта доставки" });
+  await expect(map.locator(".leaflet-tile-loaded").first()).toBeVisible();
+  expect(await map.locator(".leaflet-tile").first().getAttribute("src")).toContain("/2/");
+  let attempts = 0;
+  const started: number[] = [];
+  await page.route(/\/api\/receiving\/geocode(?:\?|$)/, (route) => {
+    started.push(Date.now());
+    attempts++;
+    return route.fulfill(
+      attempts < 3
+        ? {
+            status: attempts === 1 ? 429 : 503,
+            json: { error: { code: attempts === 1 ? "RATE_LIMITED" : "GEOCODER_UNAVAILABLE" } },
+          }
+        : { json: { results: [{ address: "Адрес после геопозиции", lat: 10.77, lon: 106.7 }] } },
+    );
+  });
+  await page.getByRole("button", { name: "Определить мою позицию", exact: true }).click();
+  await page.evaluate(() =>
+    (window as unknown as { mapLocationSuccess: PositionCallback }).mapLocationSuccess({
+      coords: { latitude: 10.77, longitude: 106.7 },
+    } as GeolocationPosition),
+  );
+  await expect(page.getByText("Ищем адрес по точке…")).toBeVisible();
+  await expect.poll(() => attempts).toBe(2);
+  await expect(page.getByText("Ищем адрес по точке…")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Продолжить", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Адрес после геопозиции", { exact: true })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: "Продолжить", exact: true })).toBeEnabled();
+  expect(started[1] - started[0]).toBeGreaterThanOrEqual(2100);
+  expect(started[2] - started[1]).toBeGreaterThanOrEqual(4300);
 });

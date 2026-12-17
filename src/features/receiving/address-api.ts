@@ -46,7 +46,12 @@ export function usePointName(point: Point | undefined) {
   return useQuery({
     queryKey: [...addressKey, "reverse", point],
     enabled: !!point,
-    retry: false,
+    retry: (failures, error) =>
+      failures < 2 &&
+      error instanceof HttpError &&
+      (error.code === "RATE_LIMITED" || error.code === "GEOCODER_UNAVAILABLE"),
+    retryDelay: (attempt) => 2200 * (attempt + 1),
+    refetchOnWindowFocus: false,
     staleTime: 30_000,
     queryFn: ({ signal }) => {
       if (!point) return [];

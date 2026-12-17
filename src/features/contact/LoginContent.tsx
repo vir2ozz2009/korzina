@@ -9,8 +9,10 @@ import {
   saveTelegramAttempt,
   type TelegramBrowserAttempt,
 } from "../../shared/telegram-browser-attempt";
+import { useTelegramAttemptExpiry } from "../../shared/useTelegramAttemptExpiry";
 import { Button } from "../../ui/Button";
 import { SkeletonBlock } from "../../ui/SkeletonBlock";
+import { TelegramLoginLink } from "../../ui/TelegramLoginLink";
 import { storeCashbackAttempt } from "../cashback";
 import { clearFavoriteAttempt } from "../favorite-product";
 import { useContact } from "./api";
@@ -25,10 +27,8 @@ export function LoginContent({
   setMergeTitle,
   setPhoneTitle,
   watchOrder,
-  autoStart,
 }: {
   watchOrder?: number;
-  autoStart?: boolean;
   initial: ContactLoginMode;
   resume?: TelegramBrowserAttempt;
   close: () => void;
@@ -116,10 +116,17 @@ export function LoginContent({
   const beginLogin = useEffectEvent(begin);
   const started = useRef(false);
   useEffect(() => {
-    if ((direct || autoStart) && !resume && !started.current && !phone) {
+    if (!resume && !started.current && !phone) {
       void beginLogin();
     }
-  }, [autoStart, resume, phone, direct]);
+  }, [resume, phone]);
+
+  useTelegramAttemptExpiry(merge || phone ? undefined : attempt, () => {
+    finishRequest.current?.abort();
+    saveTelegramAttempt("contact");
+    setAttempt(undefined);
+    void beginLogin();
+  });
 
   useEffect(() => {
     if (!attempt || phone) return;
@@ -138,7 +145,8 @@ export function LoginContent({
         if (signal.aborted) return;
         saveTelegramAttempt("contact");
         setAttempt(undefined);
-        setMessage(error instanceof Error ? error.message : "Попробуйте ещё раз");
+        if (Date.now() >= current.expiresAt) void beginLogin();
+        else setMessage(error instanceof Error ? error.message : "Попробуйте ещё раз");
       }
     }
     void finish(attempt);
@@ -149,7 +157,7 @@ export function LoginContent({
     return (
       <div className="space-y-2">
         <p>Перенесём заказы, адреса и избранное в профиль Telegram.</p>
-        {opening && <p role="status">Открываем Telegram…</p>}
+        {opening && <p role="status">Готовим вход…</p>}
         {message && <p role="alert">{message}</p>}
         <Button
           full
@@ -188,20 +196,15 @@ export function LoginContent({
   }
   return (
     <div className="space-y-2 text-center">
-      {opening && <p role="status">Открываем Telegram…</p>}
+      {opening && <p role="status">Готовим вход…</p>}
       {message && <p role="alert">Не удалось войти. {message}</p>}
       {attempt ? (
         <>
           <p role="status">Завершите вход в Telegram и вернитесь сюда</p>
-          <a
-            href={attempt.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-label text-primary-strong underline"
+          <TelegramLoginLink
+            url={attempt.url}
             onClick={() => saveTelegramAttempt("contact", { ...attempt, mode: initial })}
-          >
-            Открыть Telegram
-          </a>
+          />
         </>
       ) : (
         <Button full loading={opening} icon={<Send size={16} />} onClick={() => void begin()}>

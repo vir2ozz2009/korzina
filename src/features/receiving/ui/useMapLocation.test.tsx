@@ -43,3 +43,16 @@ it("bounds a silent native request to 15 seconds; retry and unmount ignore obsol
   native.mock.calls[1][0]({ coords: { latitude: 1, longitude: 2 } } as GeolocationPosition);
   expect(select).not.toHaveBeenCalled();
 });
+
+it("keeps the configured center after denied location; choosing a point moves the center", () => {
+  const native = nativeLocation(),
+    select = vi.fn();
+  const initial = { lat: 10, lon: 20 };
+  const { result } = renderHook(() => useMapLocation(initial, select, false));
+  expect(result.current.center).toEqual(initial);
+  act(() => result.current.locate());
+  act(() => native.mock.calls[0][1]?.({ code: 1 } as GeolocationPositionError));
+  expect(result.current.center).toEqual(initial);
+  act(() => result.current.pick({ lat: 30, lon: 40 }));
+  expect(result.current.center).toEqual({ lat: 30, lon: 40 });
+});

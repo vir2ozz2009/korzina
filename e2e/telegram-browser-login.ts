@@ -12,8 +12,10 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
   const seller = role === "seller";
   const routePath = seller ? "/seller?shop=test2" : "/profile?shop=test2";
   const authPath = seller ? "/api/seller/cabinet" : "/api/auth/telegram";
-  const exchange = `${seller ? "seller" : "purchase"}_${"a".repeat(48)}`;
-  const telegram = `https://t.me/KorzinaFixtureBot?start=${exchange}`;
+  let exchange = `${seller ? "seller" : "purchase"}_${"a".repeat(48)}`;
+  const telegramUrl = () => `https://t.me/KorzinaFixtureBot?start=${exchange}`;
+  let starts = 0;
+  await page.clock.install();
   let confirmed = false;
   let signedIn = false;
   let completions = 0;
@@ -29,10 +31,15 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
   });
 
   // Represent Telegram's HTTPS fallback without contacting the bot or writing to demo data.
-  await context.route(telegram, (route) => route.fulfill({ contentType: "text/html", body: "Telegram" }));
-  await context.route(new RegExp(`${authPath}/start(?:\\?|$)`), (route) => {
+  await context.route("https://t.me/KorzinaFixtureBot?*", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Telegram" }),
+  );
+  await context.route(new RegExp(`${authPath}/start(?:\\?|$)`), async (route) => {
     expect(route.request().postDataJSON()).toEqual({ returnPath: routePath, ...(seller && { store: "test2" }) });
-    return route.fulfill({ json: { exchange, expiresAt: Date.now() + 60_000, url: telegram } });
+    starts++;
+    exchange = `${seller ? "seller" : "purchase"}_${String(starts).repeat(48)}`;
+    const now = await page.evaluate(() => Date.now());
+    return route.fulfill({ json: { exchange, expiresAt: now + 60_000, url: telegramUrl() } });
   });
   await context.route(new RegExp(`${authPath}/finish(?:\\?|$)`), (route) => {
     expect(route.request().postDataJSON()).toEqual({ exchange });
@@ -75,12 +82,20 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
 
   await page.goto(routePath);
   const originalUrl = page.url();
+  if (!seller) await page.getByRole("button", { name: "Войти", exact: true }).click();
+  const open = page.getByRole("link", { name: "Войти через Telegram", exact: true });
+  await expect.poll(() => starts).toBe(1);
+  await expect(open).toHaveAttribute("href", telegramUrl());
+  expect(context.pages()).toHaveLength(1);
+  await page.clock.fastForward(61_000);
+  await expect.poll(() => starts).toBe(2);
+  await expect(open).toHaveAttribute("href", telegramUrl());
+  expect(context.pages()).toHaveLength(1);
   const opened = context.waitForEvent("page");
-  await page.getByRole("button", { name: seller ? "Войти через Telegram" : "Войти", exact: true }).click();
+  await open.click();
   const telegramTab = await opened;
-  await expect(telegramTab).toHaveURL(telegram);
+  await expect(telegramTab).toHaveURL(telegramUrl());
   await expect(page).toHaveURL(originalUrl);
-  const open = page.getByRole(seller ? "button" : "link", { name: "Открыть Telegram" });
   await expect(open).toBeVisible();
   if (seller) {
     await page.reload();
@@ -96,7 +111,7 @@ export async function checkBrowserLogin(page: Page, baseURL: string | undefined,
       await returned.goto(`${routePath}#telegram-return`);
       await expect.poll(() => staleContactRequested).toBe(true);
     }
-    const resumedLink = returned.getByRole(seller ? "button" : "link", { name: "Открыть Telegram" });
+    const resumedLink = returned.getByRole("link", { name: "Войти через Telegram", exact: true });
     await expect(resumedLink).toBeVisible();
     confirmed = true;
     await signalReturn(returned);

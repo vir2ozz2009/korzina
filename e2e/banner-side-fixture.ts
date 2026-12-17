@@ -40,9 +40,9 @@ export async function sideHome(page: Page, rows: () => Material[]) {
   await page.route(/\/api\/catalog\/document(?:\?|$)/, (route) => route.fulfill({ json: document }));
   await page.route(/\/api\/materials\/home(?:\?|$)/, (route) => route.fulfill({ json: home(rows()) }));
 }
-export async function sideEditor(page: Page) {
+export async function sideEditor(page: Page, siblings: Material[] = []) {
   let saved = sideBanner(sidePhotos[1]);
-  await sideHome(page, () => [saved]);
+  await sideHome(page, () => [saved, ...siblings]);
   const shop = {
     id: "fixture",
     slug: "test2",
@@ -59,7 +59,7 @@ export async function sideEditor(page: Page) {
   );
   await page.route(/\/api\/seller\/materials\//, (route) => {
     const { pathname } = new URL(route.request().url());
-    if (pathname.endsWith("/home")) return route.fulfill({ json: home([saved]) });
+    if (pathname.endsWith("/home")) return route.fulfill({ json: home([saved, ...siblings]) });
     if (pathname.endsWith("/products")) return route.fulfill({ json: [] });
     if (pathname.includes("/links/")) return route.fulfill({ json: { links: [], linksVersion: "[]" } });
     if (route.request().method() === "POST") {
@@ -69,7 +69,7 @@ export async function sideEditor(page: Page) {
         return route.fulfill({
           json: {
             material,
-            home: home([material]),
+            home: home([material, ...siblings]),
             catalog: { ...document, offers },
             products: { ...document, offers },
           },

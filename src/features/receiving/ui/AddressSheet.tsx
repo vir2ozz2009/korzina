@@ -169,7 +169,7 @@ export function AddressSheet({
         )}
         {view === "map" && data.mapsEnabled && (
           <AddressMapStep
-            initialCenter={data.delivery?.mapCenter}
+            initialCenter={data.delivery?.mapCenter ?? data.pickup?.point}
             address={draft.address}
             useTypedAddress={!!draft.address}
             point={point ?? draft.point}

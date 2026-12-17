@@ -85,7 +85,8 @@ export function useMapLocation(initialPoint: Point | undefined, select: (point: 
     cancel();
     setLocating(false);
     setLocationError("");
-    select(point);
+    setCenter(point);
+    onSelect.current(point);
   }
 
   return { center, locating, locationError, locate: () => start(true), pick };
