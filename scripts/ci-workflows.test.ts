@@ -156,7 +156,7 @@ it("BL-30: full Vitest keeps both API shards and every configured project; scope
   const selected = full.flatMap(({ args }) => [...args.matchAll(/--project ([a-z0-9-]+)/g)].map((match) => match[1]));
   expect([...new Set(selected)].sort()).toEqual([...projects].map((match) => match[1]).sort());
   expect(full.filter(({ name }) => name === "app").map(({ args }) => args)).toEqual([
-    "--project unit --project screens --project l1-drill --project l2-drill",
+    "--project unit --project screens --project l1-drill --project l2-drill --maxWorkers=2",
   ]);
   expect(job).toContain("fail-fast: false");
   expect(job).toContain("run: npx vitest run $VITEST_ARGS");

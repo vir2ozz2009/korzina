@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { checkDeliveryLayout } from "./delivery-layout";
+import { stubDeliveryPrograms } from "./promo-delivery-editor";
 
 export async function stubDeliveryRegular(page: Page) {
   await page.route(/\/api\/favorite-product(?:\/[^?]+)?(?:\?|$)/, (route) =>
@@ -27,6 +28,7 @@ export async function stubDeliveryRegular(page: Page) {
 export async function checkDeliveryOrders(page: Page, store: string) {
   await page.goto("about:blank");
   await page.unrouteAll({ behavior: "wait" });
+  await stubDeliveryPrograms(page);
   await page.route(/\/api\/orders\/chat\/\d+\/unread(?:\?|$)/u, (route) => route.fulfill({ json: { count: 0 } }));
   await page.routeWebSocket(/\/api\/seller\/orders\/live(?:\?|$)/, () => {});
   const shop = {

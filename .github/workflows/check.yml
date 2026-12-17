@@ -76,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[{"name":"api-1","args":"--project api --shard=1/2"},{"name":"api-2","args":"--project api --shard=2/2"},{"name":"app","args":"--project unit --project screens --project l1-drill --project l2-drill"}]' || '[{"name":"related","args":""}]') }}
+        suite: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[{"name":"api-1","args":"--project api --shard=1/2"},{"name":"api-2","args":"--project api --shard=2/2"},{"name":"app","args":"--project unit --project screens --project l1-drill --project l2-drill --maxWorkers=2"}]' || '[{"name":"related","args":""}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
