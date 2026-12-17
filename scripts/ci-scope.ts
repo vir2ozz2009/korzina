@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
 // These files use controlled API fixtures. Mixed integration specs stay on preview.
+const buyerOperations = "(?:cashback|favorite-product(?:-boundaries)?|quick-home|sheet-viewport)\\.spec\\.ts$";
+const sellerOperations =
+  "(?:banner-snap|bugs-next|material-reopen|cashback-(?:refund|seller)|r6-seller-orders(?:-return)?|r7-promotions|made-to-order)\\.spec\\.ts$";
 const uiSuites = {
+  "buyer-operations-ui": `e2e/${buyerOperations}`,
+  "seller-operations-ui": `e2e/${sellerOperations}`,
   "promo-ui": "e2e/promo-(cart-followup|final|personal|visual)\\.spec\\.ts$",
   "customer-ui": "e2e/(customer-(back|buyer-offers|cart|offer)|telegram-back-reload)\\.spec\\.ts$",
 };
@@ -12,7 +17,7 @@ const coreCatalog =
   "(?:b2-feedback|banner-side|block-one-map|catalog|deployment|product-tile|r5-search|seller-catalog|smoke)\\.spec\\.ts$";
 const suites = {
   "core-catalog": `e2e/${coreCatalog}`,
-  "core-operations": `e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec|${coreCatalog})[^/]+\\.spec\\.ts$`,
+  "core-operations": `e2e/(?!customer-|telegram-back-reload|promo-|purchase\\.spec|telegram-login\\.spec|${buyerOperations}|${sellerOperations}|${coreCatalog})[^/]+\\.spec\\.ts$`,
   promo: "e2e/promo-(?!cart-followup|final|personal|visual)[^/]+\\.spec\\.ts$",
   purchase: "e2e/purchase\\.spec\\.ts$",
   telegram: "e2e/telegram-login\\.spec\\.ts$",
