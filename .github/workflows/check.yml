@@ -73,6 +73,10 @@ jobs:
     if: needs.scope.outputs.mode == 'full' || needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[{"name":"api-1","args":"--project api --shard=1/2"},{"name":"api-2","args":"--project api --shard=2/2"},{"name":"app","args":"--project unit --project screens --project l1-drill --project l2-drill"}]' || '[{"name":"related","args":""}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,7 +86,9 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx vitest run
+      - run: npx vitest run $VITEST_ARGS
+        env:
+          VITEST_ARGS: ${{ matrix.suite.args }}
         if: needs.scope.outputs.mode == 'full'
       - run: npm run test:related
         if: needs.scope.outputs.mode == 'scoped'
@@ -182,7 +188,7 @@ jobs:
       matrix:
         suite: ${{ fromJSON(needs.scope.outputs.ui) }}
     env:
-      E2E_BUILT: '1'
+      E2E_BUILT: ${{ matrix.suite.built && '1' || '0' }}
       CI_BROWSER_REPORT: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -193,6 +199,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run build
+        if: matrix.suite.built
       - run: npm run platform:setup -- --local --seed
       - run: npm run test:e2e -- "$SMOKE_FILES"
         timeout-minutes: 5
