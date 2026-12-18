@@ -1,6 +1,6 @@
 import { type MethodSchedule, type Preparation, weekdays } from "../../../../shared/contracts/receiving-time";
 import type { ReceivingHours } from "../../../../shared/contracts/seller-receiving";
-import { clockMinutes, preparationMinutes, splitHours } from "../../../../shared/receiving-hours";
+import { clockMinutes, preparationMinutes, splitHours, workingDayHours } from "../../../../shared/receiving-hours";
 import type { ReceivingHoursData } from "../../settings-api";
 
 export const labels = { mon: "Пн", tue: "Вт", wed: "Ср", thu: "Чт", fri: "Пт", sat: "Сб", sun: "Вс" };
@@ -26,14 +26,7 @@ function initialHours(settings?: ReceivingHours, schedule?: MethodSchedule): Hou
   const days = Object.fromEntries(
     mondayFirst.map((day) => {
       const periods = source ? (source.days[day] ?? []) : [defaultRange];
-      if (!periods.length) return [day, []];
-      const start = periods.map((period) => period.start).sort()[0];
-      const end =
-        periods
-          .map((period) => period.end)
-          .sort()
-          .at(-1) ?? defaultRange.end;
-      return [day, [{ start, end }]];
+      return [day, workingDayHours(periods)];
     }),
   );
   const capacity = ranges[0]?.capacity;

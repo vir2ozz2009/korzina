@@ -26,6 +26,20 @@ export const clockMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Nu
 export const clockTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
+// General working hours shown by the hours form, including legacy slot schedules.
+export function workingDayHours(periods: { start: string; end: string }[]) {
+  if (!periods.length) return [];
+  return [
+    {
+      start: periods.map((p) => p.start).sort()[0],
+      end: periods
+        .map((p) => p.end)
+        .sort()
+        .at(-1) as string,
+    },
+  ];
+}
+
 export function splitHours({ start, end }: { start: string; end: string }, step: number) {
   const from = clockMinutes(start);
   const to = clockMinutes(end);

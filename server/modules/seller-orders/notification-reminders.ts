@@ -1,8 +1,8 @@
-import type { Schedule } from "../../../src/shared/contracts/receiving-time";
 import { calendarDate, shopDateTime, shopDayStart } from "../../../src/shared/datetime";
 import { shopTimeZoneSql } from "../../shop/time-zone";
 import { orderWorkflow } from "../checkout/order-workflow";
 import { intervalStart, scheduleClock, scheduledPeriods } from "../fulfillment/schedule";
+import { readWorkingHours } from "../fulfillment/working-hours";
 import { type Notice, rowFor } from "./notification-model";
 
 type Wait = {
@@ -23,10 +23,7 @@ function reminderZone(storage: DurableObjectStorage) {
   return storage.sql.exec<{ zone: string }>(`SELECT ${shopTimeZoneSql} AS zone`).one().zone;
 }
 export function nextReminderOpening(storage: DurableObjectStorage, at: number): number | null {
-  const saved = storage.sql
-    .exec<{ value: string }>("SELECT value FROM settings WHERE key='receiving_schedule'")
-    .toArray()[0];
-  const hours = saved ? (JSON.parse(saved.value) as Schedule).delivery : undefined;
+  const hours = readWorkingHours(storage);
   if (!hours || !Object.values(hours.days).some((periods) => periods.length)) return null;
   const clock = scheduleClock(reminderZone(storage), at);
   // closedDates is bounded to 366 dates; a weekly opening must occur within 373 days.
