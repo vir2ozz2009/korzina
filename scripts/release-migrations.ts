@@ -1,8 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { isBroadcastMigration, retainedBroadcastMigrations } from "./release-broadcast-compatibility.ts";
 import { isAcceptedMtoMigration } from "./release-mto-compatibility.ts";
 import { notificationMigrationDigests, notificationRuntimeMatches } from "./release-notification-compatibility.ts";
+import { isAcceptedNotifyMinMigration } from "./release-notify-min-compatibility.ts";
 import { isAcceptedProductOrderMigration } from "./release-product-order-compatibility.ts";
 import { isR5Migration } from "./release-r5-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
@@ -18,7 +20,6 @@ const createUniqueIndex = new RegExp(
   `^CREATE\\s+UNIQUE\\s+INDEX\\s+${identifier}\\s+ON\\s+(${identifier})\\s*\\(\\s*${identifier}(?:\\s*,\\s*${identifier})*\\s*\\)$`,
   "i",
 );
-// Deliberately excludes expressions, CURRENT_TIMESTAMP and column constraints.
 const constant =
   "(?:[-+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:e[-+]?[0-9]+)?|NULL|TRUE|FALSE|'(?:[^']|'')*'|X'(?:[a-f0-9]{2})*')";
 const addColumn = new RegExp(
@@ -119,7 +120,6 @@ export function assertCompatibleMigrations(
       ([name, digest]) =>
         typeof next[name] === "string" && createHash("sha256").update(next[name]).digest("hex") === digest,
     );
-  // Only a throwaway empty schema is used. This never opens a production DB.
   const db = new DatabaseSync(":memory:");
   try {
     for (const name of previousFiles.sort()) db.exec(previous[name]);
@@ -166,7 +166,8 @@ export function assertCompatibleMigrations(
       if (
         isAcceptedProductOrderMigration(name, next[name], context) ||
         isR5Migration(name, next[name], context) ||
-        isAcceptedMtoMigration(name, next[name], context)
+        isAcceptedMtoMigration(name, next[name], context) ||
+        isAcceptedNotifyMinMigration(name, next[name], context)
       ) {
         db.exec(next[name]);
         continue;
@@ -218,8 +219,6 @@ export function assertCompatibleMigrations(
     db.close();
   }
 }
-
-import { execFileSync } from "node:child_process";
 export function compareMigrationRevisions(previous: string, next: string, cwd: string): void {
   if (!/^[a-f0-9]{40}$/.test(previous) || !/^[a-f0-9]{40}$/.test(next)) throw new Error("Нужны полные SHA миграций");
   const git = (...args: string[]) =>
