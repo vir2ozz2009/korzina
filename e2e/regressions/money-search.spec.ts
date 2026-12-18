@@ -1,6 +1,5 @@
 import { expect, type Page, type Request } from "@playwright/test";
 import { defaultParseSearch } from "@tanstack/react-router";
-import { periodLabel } from "../../src/features/seller/ui/sales/dates";
 import { anywhere, cabinet, configure, hours, placeOrder, resume, test, transition } from "./fixture";
 
 const operations = "/api/seller/money/operations";
@@ -112,19 +111,19 @@ test(
         .getAttribute("content")
         .catch(() => null);
       mark("build", { revision });
-      await seller.getByRole("button", { name: "Период", exact: true }).click();
+      await seller.getByRole("button", { name: /^Период:/u }).click();
       await seller.getByRole("button", { name: "Последние 30 дней", exact: true }).click();
       const { from, to } = Object.fromEntries(new URL(seller.url()).searchParams);
       expect(from).toBeTruthy();
       expect(to).toBeTruthy();
       expect(from).not.toBe(to);
-      const date = seller.getByText(periodLabel({ from, to }), { exact: true });
+      const date = seller.getByRole("button", { name: "Период: Последние 30 дней", exact: true });
       const rows = seller.getByText(orderLabel);
       await expect(rows.first()).toBeVisible();
       const order = (await rows.first().textContent())?.match(orderLabel)?.[1];
       if (!order) throw new Error("Нет номера учебного заказа");
       const origin = await seller.evaluate(() => performance.timeOrigin);
-      const search = seller.getByRole("textbox", { name: label });
+      const search = seller.getByRole("searchbox", { name: label });
       const error = seller.getByRole("alert").filter({ hasText: "Нет соединения" });
       const retry = error.getByRole("button", { name: "Повторить", exact: true });
       const matches = (request: Request) => {

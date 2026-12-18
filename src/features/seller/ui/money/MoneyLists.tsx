@@ -92,7 +92,9 @@ export function MoneyOperations({
         {choosePeriod}
         {method && <p className="text-caption text-muted-foreground">Поступления · {methods[method]}</p>}
       </div>
-      <SearchField label="Номер заказа или точная сумма" value={term} onChange={search} maxLength={40} />
+      <search>
+        <SearchField label="Номер заказа или точная сумма" value={term} onChange={search} maxLength={40} />
+      </search>
       <QueryBoundary query={query} template="list">
         {({ pages }) => (
           <div>

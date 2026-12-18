@@ -1,7 +1,7 @@
 import { expect, test } from "./test";
 
 export function registerSellerCapsuleTests() {
-  test("SELL-MONEY-MORE: капсула, резерв, слои, редактор и клавиатура", async ({ page, baseURL }) => {
+  test("SELL-MONEY-MORE: капсула, резерв, слои, редактор и клавиатура @home-cart", async ({ page, baseURL }) => {
     test.setTimeout(60_000);
     test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Изолированная локальная сессия");
     await page.context().request.post("/__e2e/test2/seller");

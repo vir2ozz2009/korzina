@@ -20,13 +20,13 @@ export function useViewport() {
     resize();
     viewport?.addEventListener("resize", resize);
     window.addEventListener("resize", resize);
-    telegram?.onEvent("viewportChanged", resize);
+    telegram?.onEvent?.("viewportChanged", resize);
     document.addEventListener("focusin", resize);
     document.addEventListener("focusout", resize);
     return () => {
       viewport?.removeEventListener("resize", resize);
       window.removeEventListener("resize", resize);
-      telegram?.offEvent("viewportChanged", resize);
+      telegram?.offEvent?.("viewportChanged", resize);
       document.removeEventListener("focusin", resize);
       document.removeEventListener("focusout", resize);
     };

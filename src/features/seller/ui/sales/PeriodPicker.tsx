@@ -154,12 +154,14 @@ export function PeriodPicker({
                     : undefined
               }
             />
-            <Button full variant="secondary" onClick={() => setOpen(false)}>
-              Отмена
-            </Button>
             <Button full type="submit">
               Применить
             </Button>
+            {money && (
+              <Button full variant="secondary" onClick={() => setOpen(false)}>
+                Отмена
+              </Button>
+            )}
           </form>
         )}
       </Sheet>

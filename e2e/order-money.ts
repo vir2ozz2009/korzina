@@ -117,8 +117,8 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
     await buyer.reload({ waitUntil: "domcontentloaded" });
     await expect(buyer.getByText("Деньги возвращены", { exact: true })).toBeVisible();
     await seller.goto(moneyRoot, { waitUntil: "domcontentloaded" });
-    await seller.getByRole("button", { name: "Операции", exact: true }).click();
-    await seller.getByRole("textbox", { name: "Номер заказа или точная сумма" }).fill(`№${order.number}`);
+    await seller.getByRole("button", { name: "Все операции", exact: true }).click();
+    await seller.getByRole("searchbox", { name: "Номер заказа или точная сумма" }).fill(`№${order.number}`);
     await expect(seller.getByRole("button", { name: new RegExp(`Возврат Заказ №${order.number}`, "u") })).toHaveCount(
       2,
     );

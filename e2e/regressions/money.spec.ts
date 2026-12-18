@@ -1,5 +1,4 @@
 import { expect } from "@playwright/test";
-import { periodLabel } from "../../src/features/seller/ui/sales/dates";
 import { cabinet, test } from "./fixture";
 
 for (const { path, api, content } of [
@@ -18,8 +17,8 @@ for (const { path, api, content } of [
     const loaded = seller.getByText(content).first();
     await expect(loaded).toBeVisible();
     const documentStart = await seller.evaluate(() => performance.timeOrigin);
-    const period = seller.getByRole("button", { name: "Период", exact: true });
-    const sheet = seller.getByRole("dialog", { name: "Период", exact: true });
+    const period = seller.getByRole("button", { name: /^Период:/u });
+    const sheet = seller.getByRole("dialog", { name: "За период", exact: true });
     await period.click();
     await expect(sheet).toBeVisible();
 
@@ -35,7 +34,7 @@ for (const { path, api, content } of [
       const to = selected.searchParams.get("to");
       if (!from || !to) throw new Error("В URL нет выбранного периода");
       expect(from).not.toBe(to);
-      const dates = seller.getByText(periodLabel({ from, to }), { exact: true });
+      const dates = seller.getByRole("button", { name: "Период: Последние 7 дней", exact: true });
       await expect(dates).toBeVisible();
 
       await context.setOffline(false);

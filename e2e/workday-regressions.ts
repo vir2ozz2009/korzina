@@ -110,13 +110,13 @@ export async function checkShopHeaders(page: Page) {
   const tabs = page.getByRole("navigation", { name: "Кабинет продавца" });
   const logo = (name: string) => page.locator("header").getByRole("img", { name, exact: true });
   await page.goto("/seller?shop=test2&store=workday-draft");
-  await tabs.getByRole("button", { name: "Заказы", exact: true }).click();
+  await tabs.getByRole("button", { name: /^Заказы(?:,|$)/u }).click();
   await expect(page).toHaveURL(/store=workday-draft/);
   await expect(page.getByRole("heading", { name: "Заказы", exact: true })).toBeVisible();
   await tabs.getByRole("button", { name: "Главная" }).click();
   await page.getByRole("button", { name: "Выбрать магазин" }).click();
   await page.getByRole("button", { name: /Первый магазин/ }).click();
-  await tabs.getByRole("button", { name: "Заказы", exact: true }).click();
+  await tabs.getByRole("button", { name: /^Заказы(?:,|$)/u }).click();
   await expect(page).toHaveURL(/store=test2/);
   await expect(logo("Черновик магазина")).toHaveCount(0);
   await tabs.getByRole("button", { name: "Главная" }).click();

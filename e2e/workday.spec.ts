@@ -162,7 +162,7 @@ test("Блок 9 · ближайшее получение, рабочий ден
       await expect(cabinet.getByRole("button", { name: /К получению сейчас|Ближайшая задача/u })).toHaveCount(0);
       await expect(cabinet.getByRole("button", { name: /Проверить чеки/u })).toBeVisible();
       await cabinet.screenshot({ path: "test-results/block11-seller-money-390.png", animations: "disabled" });
-      await cabinet.getByRole("button", { name: "Операции", exact: true }).click();
+      await cabinet.getByRole("button", { name: "Все операции", exact: true }).click();
       await expect(cabinet.getByRole("heading", { name: "Операции", exact: true })).toBeVisible();
       await expect(
         cabinet.getByRole("button", { name: new RegExp(`Поступление.*Заказ №${order.number}`, "u") }),
