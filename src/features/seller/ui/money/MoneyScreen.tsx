@@ -50,6 +50,7 @@ function MoneyView({ session, view, group }: { session: Session; view: keyof typ
   const timeZone = session.timeZone ?? defaultShopTimeZone;
   const select = (forPath: "/seller/money" | "/seller/money/operations") => (
     <PeriodPicker
+      money
       period={parsed.success ? parsed.data : periodPreset(timeZone, 1, false)}
       timeZone={timeZone}
       apply={(dates) =>

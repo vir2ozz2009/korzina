@@ -1,10 +1,14 @@
+import { useEffect, useRef } from "react";
 import type { SellerProduct } from "../../../../shared/contracts/seller-catalog";
-import { Button } from "../../../../ui/Button";
-import { Card } from "../../../../ui/Card";
+import { errorKind, HttpError } from "../../../../shared/http-error";
+import { StatusPill } from "../../../../ui/StatusPill";
+import { CatalogConflict } from "./CatalogConflict";
 import { CatalogEditorFrame, type CatalogFrame } from "./CatalogEditorFrame";
-import { CatalogPhotos } from "./CatalogPhotos";
+import { CatalogPhotoSection } from "./CatalogPhotoSection";
 import { CatalogProductDelete } from "./CatalogProductDelete";
+import { catalogStatus } from "./CatalogProductsChrome";
 import { GroupPicker } from "./GroupPicker";
+import { ProductEditorActions } from "./ProductEditorActions";
 import { ProductStatusFields, ProductTextFields } from "./ProductFields";
 import { ProductRecommendations } from "./ProductRecommendations";
 import { ProductSalePrompt } from "./ProductSalePrompt";
@@ -24,6 +28,7 @@ export function ProductEditor({
   initial,
   frame,
   promoZone,
+  reload,
 }: {
   store: string;
   currency: string;
@@ -32,11 +37,13 @@ export function ProductEditor({
   initial?: SellerProduct;
   frame: CatalogFrame;
   promoZone?: string;
+  reload?: () => Promise<SellerProduct | undefined>;
 }) {
   const editor = useProductEditor(store, currency, canWrite, initial);
   const {
     nav,
     baseline,
+    setBaseline,
     text,
     setVariants,
     editing,
@@ -60,6 +67,13 @@ export function ProductEditor({
     confirmStock,
     copyProduct,
   } = editor;
+  const retrySave = useRef(saveProduct);
+  retrySave.current = saveProduct;
+  useEffect(() => {
+    if (save.error && errorKind(save.error) === "retry")
+      toast("Не удалось сохранить", { label: "Повторить", run: () => retrySave.current() });
+  }, [save.error, toast]);
+  const conflict = save.error instanceof HttpError && save.error.code === "VERSION_CONFLICT";
   const promotion = promoZone ? editor.pricePreview(promoZone) : undefined;
   return (
     <CatalogEditorFrame
@@ -69,6 +83,7 @@ export function ProductEditor({
       dirty={dirty && !editing}
       busy={busy}
       onSave={saveProduct}
+      canSave={canWrite && !editing}
       header={
         editing && promotion
           ? {
@@ -79,11 +94,32 @@ export function ProductEditor({
                 else editor.setEditing(undefined);
               },
             }
-          : undefined
+          : {
+              title: text.name.trim() || (baseline ? "Товар" : "Новый товар"),
+              status: baseline ? (
+                <StatusPill
+                  tone={
+                    baseline.status === "selling"
+                      ? "success"
+                      : baseline.status === "unavailable"
+                        ? "warning"
+                        : "neutral"
+                  }
+                >
+                  {catalogStatus[baseline.status]}
+                </StatusPill>
+              ) : undefined,
+            }
       }
     >
       {editing ? (
-        <ProductVariantEditor editor={editor} canWrite={canWrite} editing={editing} promotion={promotion} />
+        <ProductVariantEditor
+          currency={currency}
+          editor={editor}
+          canWrite={canWrite}
+          editing={editing}
+          promotion={promotion}
+        />
       ) : (
         <>
           <ProductTextFields
@@ -97,9 +133,7 @@ export function ProductEditor({
             onBrand={() => setModal("brands")}
             error={error === "Введите название" ? error : undefined}
           />
-          <Card className="space-y-3">
-            <CatalogPhotos photos={photos} disabled={disabled} />
-          </Card>
+          <CatalogPhotoSection photos={photos} disabled={disabled} name={text.name} />
           <ProductVariants editor={editor} canWrite={canWrite} currency={currency} promotion={promotion} />
           <ProductStatusFields
             draft={text}
@@ -109,43 +143,32 @@ export function ProductEditor({
             update={patchText}
           />
           {baseline && (
-            <>
-              {baseline.status !== "hidden" && text.status !== "hidden" && (
-                <Button
-                  full
-                  variant="secondary"
-                  onClick={() => {
-                    window.open(
-                      new URL(`/p/${encodeURIComponent(baseline.id)}`, storefront),
-                      "_blank",
-                      "noopener,noreferrer",
-                    );
-                  }}
-                >
-                  Посмотреть на витрине
-                </Button>
-              )}
-              {canWrite && (
-                <Button full variant="secondary" disabled={busy || dirty} onClick={copyProduct}>
-                  Копировать товар
-                </Button>
-              )}
-              {canWrite && (
-                <Button
-                  full
-                  variant="ghost"
-                  className="text-status-danger-foreground"
-                  disabled={busy}
-                  onClick={() => setModal("delete")}
-                >
-                  Удалить товар
-                </Button>
-              )}
-            </>
+            <ProductEditorActions
+              baseline={baseline}
+              draftStatus={text.status}
+              canWrite={canWrite}
+              busy={busy}
+              dirty={dirty}
+              storefront={storefront}
+              copy={copyProduct}
+              remove={() => setModal("delete")}
+            />
           )}
         </>
       )}
-      {!partial && (error || save.error) && (
+      {conflict && (
+        <CatalogConflict
+          busy={busy}
+          refresh={async () => {
+            const current = await reload?.();
+            if (current) {
+              setBaseline(current);
+              save.reset();
+            }
+          }}
+        />
+      )}
+      {!partial && !conflict && (error || (save.error && errorKind(save.error) !== "retry")) && (
         <p role="alert" className="text-status-danger-foreground">
           {error || saveMessage}
         </p>

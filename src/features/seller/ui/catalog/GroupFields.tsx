@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { SellerGroup, SellerGroupInput, SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
-import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
 import { Switch } from "../../../../ui/Switch";
-import { CatalogPhotos, useCatalogPhotos } from "./CatalogPhotos";
+import { Section } from "../SellerSections";
+import { CatalogPhotoSection } from "./CatalogPhotoSection";
+import { useCatalogPhotos } from "./CatalogPhotos";
 
 export function useGroupDraft(store: string, group: SellerGroup | undefined, parentId: string | null) {
   const [name, setName] = useState(group?.name ?? "");
@@ -33,7 +34,7 @@ export function GroupFields({
   const category = kind === "categories";
   return (
     <>
-      <Card className="space-y-3">
+      <Section title="Основное">
         <Input
           label="Название"
           value={draft.name}
@@ -48,20 +49,13 @@ export function GroupFields({
           disabled={disabled}
           onChange={(event) => draft.setVisible(event.target.checked)}
         />
-      </Card>
-      <Card className="space-y-3">
-        <CatalogPhotos
-          photos={draft.photos}
-          disabled={disabled}
-          single
-          label={category ? "Фото категории" : "Логотип бренда"}
-        />
-        {!draft.photos.items.length && (
-          <p className="text-meta text-muted-foreground">
-            {category ? "Фото первого товара" : "Инициалы вместо логотипа"}
-          </p>
-        )}
-      </Card>
+      </Section>
+      <CatalogPhotoSection
+        photos={draft.photos}
+        disabled={disabled}
+        name={draft.name}
+        kind={category ? "category" : "brand"}
+      />
     </>
   );
 }

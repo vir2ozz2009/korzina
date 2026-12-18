@@ -76,7 +76,7 @@ test("Блок 6: товар с новой категорией сохраняе
     await expect(row).toHaveAttribute("data-product-status", "hidden");
     expect((await storefront()).status()).toBe(404);
     await page.getByRole("button", { name: "Ещё", exact: true }).click();
-    await page.getByRole("button", { name: "Витрина", exact: true }).click();
+    await page.getByRole("button", { name: "Настроить витрину", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Витрина" })).toBeVisible();
     await checkCategorySettings(page, await buyer.newPage());
     const editor = await browser.newContext({
@@ -107,7 +107,7 @@ async function checkProductEditor(seller: BrowserContext, product: { id: string;
   const save = page.getByRole("button", { name: "Сохранить", exact: true });
   await test.step("06 · повторное открытие берёт сохранённый режим и ревизию", async () => {
     await productRow.click();
-    await expect(page.getByRole("radio", { name: "Автоматически" })).toBeChecked();
+    await expect(page.getByRole("button", { name: /Рекомендации Автоматически/ })).toBeVisible();
     const detail = `**/api/seller/catalog/products/${product.id}?*`;
     let releaseRefresh = () => {};
     const refresh = new Promise<void>((resolve) => {
@@ -119,12 +119,14 @@ async function checkProductEditor(seller: BrowserContext, product: { id: string;
     });
     try {
       const manual = page.getByRole("radio", { name: "Выбрать вручную" });
+      await page.getByRole("button", { name: /Рекомендации Автоматически/ }).click();
       await manual.check();
       await save.click();
       await productRow.click();
-      await expect(manual.or(page.locator('main [aria-busy="true"]')).first()).toBeAttached();
+      await expect(page.locator(".smm-editor").or(page.locator('main [aria-busy="true"]')).first()).toBeAttached();
       releaseRefresh();
-      await expect(manual).toBeChecked({ timeout: 2000 });
+      await expect(page.getByRole("button", { name: /Рекомендации Выбрать вручную/ })).toBeVisible({ timeout: 2000 });
+      await page.getByRole("button", { name: /Рекомендации Выбрать вручную/ }).click();
       await page.getByRole("radio", { name: "Выключены" }).check();
       await save.click();
       await expect(productRow).toBeVisible();
@@ -140,7 +142,7 @@ async function checkProductEditor(seller: BrowserContext, product: { id: string;
     const variantName = page.getByRole("textbox", { name: "Название фасовки" });
     await expect(page.getByRole("textbox", { name: "Цена", exact: true })).toBeVisible();
     await expect(variantName).toHaveCount(0);
-    await page.getByRole("button", { name: "Фасовка", exact: true }).click();
+    await page.getByRole("button", { name: "Добавить фасовку", exact: true }).click();
     await page.getByLabel("Цена без скидки", { exact: true }).fill("30000");
     await page.getByLabel("Цена со скидкой", { exact: true }).fill("25000");
     await page.getByRole("switch", { name: "Без лимита" }).check();

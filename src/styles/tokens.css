@@ -67,7 +67,8 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --tab-height: 0px;
-  --seller-tab-height: 64px;
+  --seller-capsule-height: 60px;
+  --seller-tab-height: calc(var(--seller-capsule-height) + max(12px, var(--safe-bottom)) + 12px);
   --floating-bottom: max(12px, env(safe-area-inset-bottom, 0px));
   --mosaic-gap: 8px;
   --mosaic-peek: 3.3;

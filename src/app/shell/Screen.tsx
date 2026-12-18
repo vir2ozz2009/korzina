@@ -30,7 +30,7 @@ export function Screen({
       !state.empty);
   return (
     <section
-      className={`flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--tab-height)_-_var(--safe-bottom))] flex-col ${className}`}
+      className={`flex min-h-[calc(var(--app-height)_-_var(--safe-top)_-_var(--screen-bottom-space,calc(var(--tab-height)_+_var(--safe-bottom))))] flex-col ${className}`}
     >
       <div
         className={

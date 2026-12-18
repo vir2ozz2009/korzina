@@ -1,10 +1,11 @@
+import { Boxes, Tags } from "lucide-react";
 import type { SellerGroup, SellerProduct, SellerProductInput } from "../../../../shared/contracts/seller-catalog";
 import { useFeature } from "../../../../shared/useFeature";
-import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
-import { ListItem } from "../../../../ui/ListItem";
-import { Radio } from "../../../../ui/Radio";
+import { Select } from "../../../../ui/Select";
 import { Switch } from "../../../../ui/Switch";
+import { TextArea } from "../../../../ui/TextArea";
+import { Row, Section } from "../SellerSections";
 import { catalogStatus } from "./CatalogProductsChrome";
 
 export function initialProductText(product?: SellerProduct, category?: string, brand?: string) {
@@ -45,54 +46,55 @@ export function ProductTextFields({
 }) {
   const madeEnabled = useFeature("madeToOrder");
   return (
-    <>
-      <Card className="space-y-3">
-        <Input
-          label="Название"
-          value={draft.name}
-          maxLength={150}
+    <Section title="Основное">
+      <Input
+        label="Название"
+        value={draft.name}
+        maxLength={150}
+        disabled={disabled}
+        error={error}
+        onChange={(event) => update({ name: event.target.value })}
+      />
+      {(
+        [
+          ["description", "Описание", 2500],
+          ["ingredients", "Состав", 1200],
+          ["storageNotes", "Хранение", 1200],
+        ] as const
+      ).map(([field, label, length]) => (
+        <TextArea
+          key={field}
+          label={label}
+          value={draft[field]}
+          maxLength={length}
           disabled={disabled}
-          error={error}
-          onChange={(event) => update({ name: event.target.value })}
+          onChange={(event) => update({ [field]: event.target.value })}
         />
-        {waitingCount !== undefined && <p className="text-label text-primary-text">Ждут {waitingCount}</p>}
-        {(
-          [
-            ["description", "Описание", 2500],
-            ["ingredients", "Состав", 1200],
-            ["storageNotes", "Хранение", 1200],
-          ] as const
-        ).map(([field, label, length]) => (
-          <label className="block space-y-1 text-label" key={field}>
-            {label}
-            <textarea
-              value={draft[field]}
-              maxLength={length}
-              disabled={disabled}
-              className="block w-full min-h-20 resize-none rounded-xl bg-input px-3 py-2 text-body disabled:opacity-40"
-              onChange={(event) => update({ [field]: event.target.value })}
-            />
-          </label>
-        ))}
-        <ListItem
-          title="Категория"
-          value={category?.name ?? "Без категории"}
-          onClick={disabled ? undefined : onCategory}
-        />
-        <ListItem title="Бренд" value={brand?.name ?? "Без бренда"} onClick={disabled ? undefined : onBrand} />
-      </Card>{" "}
+      ))}
       {madeEnabled && (
-        <Card className="made-order m-made-toggle">
+        <div>
           <Switch
             label="На заказ"
             checked={draft.madeToOrder}
             disabled={disabled}
             onChange={(event) => update({ madeToOrder: event.target.checked })}
           />
-          <p className="muted">Покупатель опишет пожелания, цену предложите в чате</p>
-        </Card>
+          <p className="text-small text-muted-foreground">Покупатель опишет пожелания, цену предложите в чате</p>
+          {waitingCount !== undefined && <p className="text-label text-primary-text">Ждут {waitingCount}</p>}
+        </div>
       )}
-    </>
+      {!madeEnabled && waitingCount !== undefined && (
+        <p className="text-label text-primary-text">Ждут {waitingCount}</p>
+      )}
+      <Row
+        title="Категория"
+        Icon={Boxes}
+        value={category?.name ?? "Без категории"}
+        disabled={disabled}
+        onClick={onCategory}
+      />
+      <Row title="Бренд" Icon={Tags} value={brand?.name ?? "Без бренда"} disabled={disabled} onClick={onBrand} />
+    </Section>
   );
 }
 
@@ -110,46 +112,39 @@ export function ProductStatusFields({
   update: (patch: Partial<ReturnType<typeof initialProductText>>) => void;
 }) {
   return (
-    <Card className="space-y-3">
-      <fieldset>
-        <legend className="text-label">Статус товара</legend>
-        {(Object.keys(catalogStatus) as SellerProductInput["status"][]).map((status) => (
-          <Radio
-            key={status}
-            name="product-status"
-            label={catalogStatus[status]}
-            checked={draft.status === status}
+    <>
+      <Section title="Продажа">
+        <div className="smm-sale">
+          <Select
+            label="Статус товара"
+            value={draft.status}
+            options={Object.entries(catalogStatus).map(([value, label]) => ({ value, label }))}
             disabled={disabled}
-            onChange={() => changeStatus(status)}
+            onChange={(value) => changeStatus(value as SellerProductInput["status"])}
           />
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend className="text-label">Рекомендации</legend>
-        {(
-          [
-            ["auto", "Автоматически"],
-            ["manual", "Выбрать вручную"],
-            ["off", "Выключены"],
-          ] as const
-        ).map(([value, label]) => (
-          <Radio
-            key={value}
-            name="recommendations"
-            label={label}
-            checked={draft.recommendations === value}
-            disabled={disabled}
-            onChange={() => update({ recommendations: value })}
-          />
-        ))}
-      </fieldset>
-      {draft.recommendations === "manual" && (
-        <ListItem
-          title="Подобрать товары"
-          value={`${draft.recommendationIds.length} из 10`}
-          onClick={disabled ? undefined : onRecommendations}
+        </div>
+      </Section>
+      <Section title="Рекомендации">
+        <Select
+          label="Рекомендации"
+          value={draft.recommendations}
+          disabled={disabled}
+          options={[
+            { value: "auto", label: "Автоматически" },
+            { value: "manual", label: "Выбрать вручную" },
+            { value: "off", label: "Выключены" },
+          ]}
+          onChange={(value) => update({ recommendations: value as typeof draft.recommendations })}
         />
-      )}
-    </Card>
+        {draft.recommendations === "manual" && (
+          <Row
+            title="Подобрать товары"
+            value={`${draft.recommendationIds.length} из 10`}
+            disabled={disabled}
+            onClick={onRecommendations}
+          />
+        )}
+      </Section>
+    </>
   );
 }

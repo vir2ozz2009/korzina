@@ -1,20 +1,18 @@
-import { ArrowDownLeft, ChevronDown, ChevronRight, Clock3, FileCheck2, List } from "lucide-react";
+import { ArrowDownLeft, Banknote, ChevronDown, Clock3, CreditCard, FileCheck2, List, Wallet } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { QueryBoundary, type QueryResult } from "../../../../app/shell/QueryBoundary";
 import type { SellerMoneyOverview, SellerMoneyTask } from "../../../../shared/contracts/seller-money";
 import { errorKind } from "../../../../shared/http-error";
 import { formatMinor } from "../../../../shared/money";
-import { Card } from "../../../../ui/Card";
-import { ListItem } from "../../../../ui/ListItem";
+import { StatTile } from "../../../../ui/StatTile";
+import { Row, Section } from "../SellerSections";
 import { isMoneyForbidden, MoneyAccessRestricted } from "./MoneyAccessRestricted";
-
 export const methods = { transfer: "Переводом", cash: "Наличными", unknown: "Способ не указан" } as const;
 export const groups = [
   ["review", "Проверить чеки", FileCheck2],
   ["refund", "Вернуть покупателям", ArrowDownLeft],
   ["topUp", "Ждём покупателя", Clock3],
 ] as const;
-
 export function MoneyOverview({
   query,
   choosePeriod,
@@ -29,49 +27,30 @@ export function MoneyOverview({
   if (isMoneyForbidden(query.error)) return <MoneyAccessRestricted />;
   const allowed = errorKind(query.error) !== "access";
   return (
-    <>
-      {allowed && query.data && <MoneyTaskCounts counts={query.data.counts} open={tasks} />}
-      <Card className="!space-y-0 !p-0">
-        {allowed && <div className="grid gap-3 px-4 pt-4">{choosePeriod}</div>}
+    <div className="smm-money space-y-3">
+      {allowed && query.data && (
+        <Section title="Задачи">
+          {groups.map(([group, title, Icon], i) => (
+            <Row
+              key={group}
+              title={title}
+              Icon={Icon}
+              tone={i === 2 ? "neutral" : "primary"}
+              value={query.data?.counts[group]}
+              onClick={() => tasks(group)}
+            />
+          ))}
+        </Section>
+      )}
+      <Section title="За период">
+        <div>{allowed && choosePeriod}</div>
         <QueryBoundary query={query} template="list">
           {(data) => <MoneyTotals data={data} operations={operations} />}
         </QueryBoundary>
-      </Card>
-    </>
+      </Section>
+    </div>
   );
 }
-
-function MoneyTaskCounts({
-  counts,
-  open,
-}: {
-  counts: SellerMoneyOverview["counts"];
-  open: (group: SellerMoneyTask["kind"]) => void;
-}) {
-  return (
-    <Card className="!space-y-0 !p-0">
-      <h2 className="px-4 pt-4 text-title-3">Задачи</h2>
-      <div className="grid divide-y divide-border px-1 pb-1">
-        {groups.map(([group, title, Icon]) => (
-          <ListItem
-            key={group}
-            variant="compact"
-            title={title}
-            icon={<Icon size={20} className="text-muted-foreground" aria-hidden />}
-            value={
-              <span className="inline-flex items-center gap-2 text-muted-foreground">
-                <span className="font-semibold tabular-nums">{counts[group]}</span>
-                <ChevronRight size={17} aria-hidden />
-              </span>
-            }
-            onClick={() => open(group)}
-          />
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 function MoneyTotals({
   data,
   operations,
@@ -79,92 +58,55 @@ function MoneyTotals({
   data: SellerMoneyOverview;
   operations: (method?: keyof typeof methods) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   return (
-    <div>
-      <div className="px-4 pb-4 pt-3">
-        <div className="grid grid-cols-2 divide-x divide-border">
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
           <button
             type="button"
+            className="smm-stat-button"
             aria-expanded={expanded}
-            className="flex min-h-11 items-start justify-between gap-1 rounded-md pr-2 text-left"
+            aria-label="Получено: показать способы"
             onClick={() => setExpanded(!expanded)}
           >
-            <Figure
+            <span className="sr-only">Получено</span>
+            <StatTile
               label="Получено"
-              amount={data.receivedMinor}
-              currency={data.currency}
-              incomplete={data.receivedIncomplete}
+              count={data.receivedMinor === null ? "—" : formatMinor(data.receivedMinor, data.currency)}
             />
-            <ChevronDown
-              size={18}
-              className={`mt-0.5 shrink-0 text-muted-foreground ${expanded ? "rotate-180" : ""}`}
-              aria-hidden
-            />
+            <ChevronDown className={expanded ? "rotate-180" : ""} size={16} aria-hidden />
           </button>
-          <div className="pl-3">
-            <Figure
-              label="Возвращено"
-              amount={data.returnedMinor}
-              currency={data.currency}
-              incomplete={data.returnedIncomplete}
-            />
-          </div>
+          {data.receivedIncomplete && <Incomplete />}
+        </div>
+        <div>
+          <StatTile
+            label="Возвращено"
+            count={data.returnedMinor === null ? "—" : formatMinor(data.returnedMinor, data.currency)}
+          />
+          {data.returnedIncomplete && <Incomplete />}
         </div>
       </div>
       {expanded && (
-        <div className="grid divide-y divide-border border-t border-border px-1">
+        <div className="smm-methods">
           {data.methods.length
             ? data.methods.map(({ method, amountMinor }) => (
-                <ListItem
+                <Row
                   key={method}
-                  variant="compact"
                   title={methods[method]}
-                  value={
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
-                      {formatMinor(amountMinor, data.currency)} <ChevronRight size={17} aria-hidden />
-                    </span>
-                  }
+                  Icon={method === "transfer" ? CreditCard : method === "cash" ? Banknote : Wallet}
+                  tone="neutral"
+                  value={formatMinor(amountMinor, data.currency)}
                   onClick={() => operations(method)}
                 />
               ))
-            : !data.receivedIncomplete && (
-                <p className="p-3 text-caption text-muted-foreground">Поступлений за период нет</p>
-              )}
+            : !data.receivedIncomplete && <p className="text-meta text-muted-foreground">Поступлений за период нет</p>}
         </div>
       )}
-      <div className="border-t border-border px-1 pb-1">
-        <ListItem
-          variant="compact"
-          title="Операции"
-          icon={<List size={20} className="text-muted-foreground" aria-hidden />}
-          onClick={() => operations()}
-        />
-      </div>
-    </div>
+      <Row title="Все операции" Icon={List} onClick={() => operations()} />
+    </>
   );
 }
-
-function Figure({
-  label,
-  amount,
-  incomplete,
-  currency,
-}: {
-  label: string;
-  amount: number | null;
-  incomplete: boolean;
-  currency: string;
-}) {
-  return (
-    <span className="block min-w-0">
-      <span className="block text-caption text-muted-foreground">{label}</span>
-      <span className="mt-1 block tabular-nums text-title-2">
-        {amount === null ? "—" : formatMinor(amount, currency)}
-      </span>
-      {incomplete && (
-        <span className="mt-1 block text-small text-status-warning-foreground">Данные за период неполные</span>
-      )}
-    </span>
-  );
+function Incomplete() {
+  return <p className="pt-1.5 text-small text-status-warning-foreground">Данные за период неполные</p>;
 }

@@ -68,7 +68,7 @@ export function VariantPricePromo({
         label="Цена без скидки"
         value={row.oldPrice}
         inputMode="decimal"
-        hint={`${currencyLabel} · валюта магазина`}
+        unit={currencyLabel}
         disabled={disabled}
         onChange={(event) => patch({ oldPrice: event.target.value })}
       />
@@ -76,7 +76,7 @@ export function VariantPricePromo({
         label={row.oldPrice ? "Цена со скидкой" : "Цена"}
         value={row.price}
         inputMode="decimal"
-        hint={row.oldPrice ? `${currencyLabel} · ниже цены без скидки` : undefined}
+        unit={currencyLabel}
         disabled={disabled}
         onChange={(event) => patch({ price: event.target.value })}
       />
@@ -103,7 +103,6 @@ export function VariantPricePromo({
       </div>
       {timed && (
         <>
-          <p className="text-small text-muted-foreground">Часовой пояс · {zone}</p>
           <Input
             type="date"
             label="Начало"
