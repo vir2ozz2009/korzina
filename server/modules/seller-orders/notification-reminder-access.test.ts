@@ -117,3 +117,31 @@ it("А-05/20/21: решение во время подготовки карто�
     expect(mock.requests).toHaveLength(0);
   });
 });
+
+it("D-NM-1-01: сохранённые общие часы важнее слотов, вместимости и отдельных часов самовывоза", async () => {
+  const f = await reminderFixture();
+  await runInDurableObject(catalogStub(), (_, { storage }) => {
+    reminderOrder(storage, f.number);
+    const at = Date.parse("2026-12-18T06:17:23.278Z"); // 13:17, между слотами
+    storage.sql.exec(
+      'UPDATE settings SET value=json_set(value,\'$.delivery.days.fri\',json(\'[{"start":"14:00","end":"16:00","capacity":1}]\'),\'$.pickup.days.fri\',json(\'[{"start":"09:00","end":"20:00"}]\')) WHERE key=\'receiving_schedule\'',
+    );
+    const hours = { delivery: { days: { fri: [{ start: "10:00", end: "16:00" }] } }, closedDates: [] as string[] };
+    const save = () =>
+      storage.sql.exec(
+        "INSERT INTO settings(key,value) VALUES('seller_receiving_hours',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        JSON.stringify(hours),
+      );
+    save();
+    expect(nextReminderOpening(storage, at)).toBe(at);
+    hours.closedDates = ["2026-12-18"];
+    save();
+    expect(nextReminderOpening(storage, at)).toBe(Date.parse("2026-12-25T03:00:00Z"));
+    hours.delivery.days.fri = [];
+    save();
+    expect(nextReminderOpening(storage, at)).toBeNull();
+    storage.sql.exec("DELETE FROM settings WHERE key='seller_receiving_hours'");
+    storage.sql.exec("UPDATE settings SET value=json_remove(value,'$.delivery') WHERE key='receiving_schedule'");
+    expect(nextReminderOpening(storage, at)).toBeNull(); // pickup cannot invent general hours
+  });
+});
