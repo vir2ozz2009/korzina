@@ -87,7 +87,7 @@ export function chatSummary(storage: DurableObjectStorage, event: Notice) {
   return `${rows.length} ${rows.length % 10 === 1 && rows.length % 100 !== 11 ? "новое сообщение" : rows.length % 10 >= 2 && rows.length % 10 <= 4 && (rows.length % 100 < 12 || rows.length % 100 > 14) ? "новых сообщения" : "новых сообщений"}\n${Array.from(text).slice(0, 200).join("")}${Array.from(text).length > 200 ? "…" : ""}`;
 }
 
-export type Delivery = Notice & { chat: string; attempts: number; bot: string | null };
+export type Delivery = Notice & { chat: string; attempts: number; bot: string | null; editOnly?: number };
 export type NotificationBody = {
   text: string;
   reply_markup?: { inline_keyboard: Button[][] };

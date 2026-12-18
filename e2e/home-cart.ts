@@ -66,8 +66,9 @@ export async function openCart(page: Page, api: ReturnType<typeof captureApi>, r
   );
   await page.getByRole("button", { name: /^Корзина/ }).click();
   const ready = page.getByRole("status", { name: "Количество", exact: true });
-  await expect(ready).toBeVisible();
+  // Start the UI assertion after the cart data has arrived, including a cold dev route.
   await summary;
+  await expect(ready).toBeVisible();
   const actual = api.expectBudget([
     "GET /api/cart",
     "GET /api/auth/contact",

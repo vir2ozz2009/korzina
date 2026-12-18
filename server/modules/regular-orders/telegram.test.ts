@@ -12,9 +12,13 @@ import { subscription } from "./service";
 import { add, clock, get, post, purchase, select, setup, shop, state, zone } from "./testing";
 
 beforeAll(setupPlatform);
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it("D-15.1-02/T11: старый callback через webhook выключает новый цикл дважды без входа, сохраняя скидку и метки", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T03:00:00Z"), toFake: ["Date"] });
   const telegram = 15120;
   const f = await setup(telegram);
   await add(f.headers);

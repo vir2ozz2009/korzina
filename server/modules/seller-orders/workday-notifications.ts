@@ -108,12 +108,7 @@ export async function sendWorkdayNotifications(
       now,
     )
     .toArray();
-  const hasDue = sql
-    .exec(
-      "SELECT 1 FROM workday_notice_delivery WHERE event NOT IN (SELECT id FROM workday_notice WHERE kind='broadcast') AND (outcome IS NULL OR outcome='queued') AND due_at<=? LIMIT 1",
-      now,
-    )
-    .toArray().length;
+  const hasDue = notificationQueue(storage, now).length;
   if (!pending.length && !hasDue) {
     await scheduleNotifications(storage, now);
     return false;
@@ -177,14 +172,25 @@ export async function sendWorkdayNotifications(
           .prepare("SELECT 1 FROM accounts WHERE id=? AND telegram_id=?")
           .bind(event.actor, event.chat)
           .first());
-      if (!permit || own)
+      // An author's action may update an existing seller card, never create a new one.
+      const ownCard =
+        own &&
+        sql
+          .exec(
+            "SELECT 1 FROM notification_cards WHERE bot=? AND order_number=? AND recipient=? AND side='seller'",
+            bot.id,
+            event.order_number,
+            event.chat,
+          )
+          .toArray().length;
+      if (!permit || (own && !ownCard))
         sql.exec(
           "UPDATE workday_notice_delivery SET outcome='revoked',reason=? WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
           own ? "Собственное действие" : "Доступ изменился",
           event.id,
           event.chat,
         );
-      else accepted.push(event);
+      else accepted.push(own ? { ...event, editOnly: 1 } : event);
     }
     if (!accepted.length) continue;
     const { event, body, permissions } = await renderNotifications(

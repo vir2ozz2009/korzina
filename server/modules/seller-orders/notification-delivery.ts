@@ -51,7 +51,18 @@ export async function deliverNotification(
           )
           .toArray()[0]
       : undefined;
-  const edit = !!card && !body.sound && !body.newCard;
+  const editOnly = accepted.every((notice) => notice.editOnly);
+  // Never fall back to sendMessage, including after a retry or a removed card.
+  if (editOnly && !card) {
+    for (const e of accepted)
+      sql.exec(
+        "UPDATE workday_notice_delivery SET outcome='revoked',reason='Собственное действие' WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
+        e.id,
+        recipient,
+      );
+    return;
+  }
+  const edit = !!card && (editOnly || (!body.sound && !body.newCard));
   if (edit && card.revision > body.revision) {
     for (const e of accepted)
       sql.exec(
@@ -66,11 +77,13 @@ export async function deliverNotification(
     accepted.filter(
       (e) =>
         sql.exec(
-          "UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation=?,bot=? WHERE event=? AND recipient=? AND (outcome IS NULL OR outcome='queued')",
+          `UPDATE workday_notice_delivery SET outcome='unknown',modern_claim=modern_claim+1,operation=?,bot=? WHERE event=? AND recipient=?
+           AND (outcome IS NULL OR outcome='queued' OR (? AND outcome='revoked' AND reason='Собственное действие'))`,
           operation,
           bot.id,
           e.id,
           recipient,
+          +(edit && !!e.editOnly),
         ).rowsWritten,
     ),
   );
