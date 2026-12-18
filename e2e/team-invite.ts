@@ -58,7 +58,7 @@ export async function checkStaffInvite(browser: Browser, baseURL: string) {
       await tabs.getByRole("button", { name: "Ещё", exact: true }).click();
       await expect(page.getByRole("button", { name: "Профиль продавца" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Сотрудники", exact: true })).toHaveCount(0);
-      await tabs.getByRole("button", { name: /Заказы$/u }).click();
+      await tabs.getByRole("button", { name: /^Заказы(?:,|$)/u }).click();
       await expect(card).toBeVisible();
 
       await ownerPage.goto("/seller/team?store=test2");

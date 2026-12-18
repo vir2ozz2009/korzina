@@ -1,8 +1,7 @@
 import { useBlocker } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "../../../../ui/Button";
 import { Dialog } from "../../../../ui/Dialog";
-import { useCatalogNav } from "./navigation";
 
 export type CatalogHeader = {
   title: string;
@@ -13,11 +12,10 @@ export type CatalogHeader = {
   hideShop?: boolean;
   hideBack?: boolean;
   content?: ReactNode;
+  status?: ReactNode;
 };
 export type CatalogFrame = (children: ReactNode, footer?: ReactNode, header?: CatalogHeader) => ReactNode;
 export function CatalogEditorFrame({
-  store,
-  fallback,
   frame,
   dirty,
   busy,
@@ -25,6 +23,7 @@ export function CatalogEditorFrame({
   header,
   children,
   simple,
+  canSave = true,
 }: {
   store: string;
   fallback: string;
@@ -35,12 +34,18 @@ export function CatalogEditorFrame({
   header?: CatalogHeader;
   children: ReactNode;
   simple?: boolean;
+  canSave?: boolean;
 }) {
-  const nav = useCatalogNav(store);
-  const blocker = useBlocker({ enableBeforeUnload: dirty, shouldBlockFn: () => dirty, withResolver: true });
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  });
+  const blocker = useBlocker({ enableBeforeUnload: dirty, shouldBlockFn: () => dirty || busy, withResolver: true });
   return frame(
     <>
-      {children}
+      <div ref={form} className="smm-editor space-y-3">
+        {children}
+      </div>
       <Dialog
         open={blocker.status === "blocked"}
         title="Выйти без сохранения?"
@@ -49,25 +54,15 @@ export function CatalogEditorFrame({
           if (!open) blocker.reset?.();
         }}
         confirm="Выйти"
+        cancel="Продолжить редактирование"
+        loading={busy}
         onConfirm={() => blocker.proceed?.()}
       />
     </>,
-    simple ? (
-      <Button full loading={busy} disabled={busy} onClick={onSave}>
+    canSave && (simple || dirty) ? (
+      <Button full size="lg" loading={busy} disabled={busy} onClick={onSave}>
         Сохранить
       </Button>
-    ) : dirty ? (
-      <div className="space-y-2">
-        <p className="text-meta">Несохранённые изменения</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => nav.leave(fallback)}>
-            Отменить
-          </Button>
-          <Button loading={busy} onClick={onSave}>
-            Сохранить
-          </Button>
-        </div>
-      </div>
     ) : undefined,
     header,
   );

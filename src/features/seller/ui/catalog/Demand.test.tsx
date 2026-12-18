@@ -112,7 +112,7 @@ it("D-MTO-L3-01: открытая карточка и существующая �
     for (const channel of channels) channel.dispatchEvent(new MessageEvent("message", { data: { topic: "offers" } }));
     await waitFor(() => expect(screen.getAllByText(`Ждут ${count}`)).toHaveLength(count ? 3 : 2));
     expect((name as HTMLInputElement).value).toBe("Мой черновик");
-    expect(screen.getByText("Несохранённые изменения")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Сохранить" })).toBeTruthy();
     if (!count) expect(screen.queryByText("Ждут 1")).toBeNull();
   }
 });

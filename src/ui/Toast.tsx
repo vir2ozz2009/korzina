@@ -18,7 +18,7 @@ export function Toast({
   return (
     <div
       role="status"
-      className="fixed right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 z-[60] mx-auto flex max-w-(--content-max) items-center justify-between gap-3 rounded-lg bg-inverse px-4 py-3 text-label text-inverse-foreground shadow-float"
+      className="fixed right-3 bottom-[var(--seller-toast-bottom,calc(5.5rem+env(safe-area-inset-bottom)))] left-3 z-[60] mx-auto flex max-w-(--content-max) items-center justify-between gap-3 rounded-lg bg-inverse px-4 py-3 text-label text-inverse-foreground shadow-float"
     >
       <span>{message}</span>
       {action && (

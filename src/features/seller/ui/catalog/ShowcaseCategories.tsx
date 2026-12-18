@@ -16,7 +16,7 @@ import type { CatalogFrame } from "./CatalogEditorFrame";
 import { HomeRailToggle } from "./HomeRailToggle";
 import { useCatalogNav } from "./navigation";
 
-export const categoryStatus = (c: SellerGroup) =>
+const categoryStatus = (c: SellerGroup) =>
   !c.visible ? "Скрыта" : !c.hasStorefrontProducts ? "Нет товаров" : "Показывается";
 export function ShowcaseCategories({ store, frame }: { store: string; frame: CatalogFrame }) {
   const query = useCatalogGroups(store, "categories");

@@ -68,7 +68,7 @@ export function VariantPricePromo({
         label="Цена без скидки"
         value={row.oldPrice}
         inputMode="decimal"
-        hint={`${currencyLabel} · валюта магазина`}
+        unit={currencyLabel}
         disabled={disabled}
         onChange={(event) => patch({ oldPrice: event.target.value })}
       />
@@ -76,14 +76,12 @@ export function VariantPricePromo({
         label={row.oldPrice ? "Цена со скидкой" : "Цена"}
         value={row.price}
         inputMode="decimal"
-        hint={row.oldPrice ? `${currencyLabel} · ниже цены без скидки` : undefined}
+        unit={currencyLabel}
         disabled={disabled}
         onChange={(event) => patch({ price: event.target.value })}
       />
-      <div className="space-y-1.5">
-        <label htmlFor={periodId} className="block text-label">
-          Срок
-        </label>
+      <label htmlFor={periodId} className="block text-label">
+        Срок
         <SelectField
           id={periodId}
           disabled={disabled}
@@ -100,10 +98,9 @@ export function VariantPricePromo({
           <option value="">Без срока</option>
           <option value="dates">Указать даты</option>
         </SelectField>
-      </div>
+      </label>
       {timed && (
         <>
-          <p className="text-small text-muted-foreground">Часовой пояс · {zone}</p>
           <Input
             type="date"
             label="Начало"

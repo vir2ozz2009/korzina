@@ -1,16 +1,15 @@
-import { ArrowDownLeft, ArrowUpRight, List, Wallet, X } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { ArrowDownLeft, ArrowUpRight, List, Wallet } from "lucide-react";
+import type { ReactNode } from "react";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import type { SellerMoneyTask } from "../../../../shared/contracts/seller-money";
 import type { SalesPeriod } from "../../../../shared/contracts/seller-sales";
-import { defaultShopTimeZone, formatShopTimestamp } from "../../../../shared/datetime";
+import { defaultShopTimeZone, formatShopDate, shopDateTime } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { EmptyState } from "../../../../ui/EmptyState";
-import { IconButton } from "../../../../ui/IconButton";
-import { Input } from "../../../../ui/Input";
-import { ListItem } from "../../../../ui/ListItem";
+import { SearchField } from "../../../../ui/SearchField";
 import { useMoneyOperations, useMoneyTasks } from "../../money-api";
+import { Row, Section } from "../SellerSections";
 import { isMoneyForbidden, MoneyAccessRestricted } from "./MoneyAccessRestricted";
 import { methods } from "./MoneyOverview";
 
@@ -29,18 +28,22 @@ export function MoneyTasks({
   return (
     <QueryBoundary query={query} template="list">
       {({ pages }) => (
-        <div className="grid gap-2">
+        <div className="smm-tasks space-y-3">
           {!pages[0]?.rows.length && <EmptyState title="Финансовых задач нет" icon={<Wallet size={36} />} />}
-          {pages.flatMap(({ rows, currency }) =>
-            rows.map((task) => (
-              <ListItem
-                key={task.id}
-                title={`Заказ №${task.number}`}
-                subtitle={taskStatus(task)}
-                value={formatMinor(task.amountMinor, currency)}
-                onClick={() => open(task.number, task.kind === "review")}
-              />
-            )),
+          {!!pages[0]?.rows.length && (
+            <Section>
+              {pages.flatMap(({ rows, currency }) =>
+                rows.map((task) => (
+                  <Row
+                    key={task.id}
+                    title={`Заказ №${task.number}`}
+                    subtitle={`${taskStatus(task)} · ${`${formatShopDate(task.at, session.timeZone ?? defaultShopTimeZone, "long")}, ${shopDateTime(task.at, session.timeZone ?? defaultShopTimeZone).time}`}`}
+                    value={formatMinor(task.amountMinor, currency)}
+                    onClick={() => open(task.number, task.kind === "review")}
+                  />
+                )),
+              )}
+            </Section>
           )}
           {query.hasNextPage && (
             <Button
@@ -81,71 +84,58 @@ export function MoneyOperations({
   search: (value: string) => void;
   open: (number: number) => void;
 }) {
-  const field = useRef<HTMLElement>(null);
   const query = useMoneyOperations(session, { ...period, method, search: term.trim() });
   if (isMoneyForbidden(query.error)) return <MoneyAccessRestricted />;
   return (
-    <>
+    <div className="smm-operations space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {choosePeriod}
         {method && <p className="text-caption text-muted-foreground">Поступления · {methods[method]}</p>}
       </div>
-      <search ref={field} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-        <Input
-          label="Номер заказа или точная сумма"
-          autoComplete="off"
-          value={term}
-          onChange={(event) => search(event.target.value)}
-          maxLength={40}
-        />
-        {term && (
-          <IconButton
-            aria-label="Очистить поиск"
-            onClick={() => {
-              search("");
-              field.current?.querySelector("input")?.focus();
-            }}
-          >
-            <X size={20} aria-hidden />
-          </IconButton>
-        )}
+      <search>
+        <SearchField label="Номер заказа или точная сумма" value={term} onChange={search} maxLength={40} />
       </search>
       <QueryBoundary query={query} template="list">
         {({ pages }) => (
-          <div className="grid gap-2">
+          <div>
             {!pages[0]?.rows.length && (
               <EmptyState title={term ? "Ничего не найдено" : "Операций нет"} icon={<List size={36} />} />
             )}
-            {pages.flatMap(({ rows, currency }) =>
-              rows.map((row) => {
-                const received = row.kind === "received";
-                const Icon = received ? ArrowUpRight : ArrowDownLeft;
-                return (
-                  <ListItem
-                    key={row.id}
-                    title={received ? "Поступление" : "Возврат"}
-                    subtitle={`Заказ №${row.number} · ${formatShopTimestamp(row.at, session.timeZone ?? defaultShopTimeZone)}`}
-                    icon={
-                      <span
-                        className={`grid size-10 place-items-center rounded-full ${received ? "bg-status-success text-status-success-foreground" : "bg-secondary"}`}
-                      >
-                        <Icon size={20} aria-hidden />
-                      </span>
-                    }
-                    value={
-                      <span className="whitespace-nowrap font-semibold">
-                        {row.amountMinor === null
-                          ? "—"
-                          : `${received ? "+" : "−"}${formatMinor(row.amountMinor, currency)}`}
-                      </span>
-                    }
-                    onClick={() => open(row.number)}
-                  />
-                );
-              }),
-            )}
+            {operationDays(pages, session.timeZone ?? defaultShopTimeZone).map(({ day, title, rows }) => (
+              <section key={day}>
+                <h2 className="smm-day text-title-3">{title}</h2>
+                <Section>
+                  {rows.map(({ row, currency }) => {
+                    const received = row.kind === "received";
+                    return (
+                      <Row
+                        key={row.id}
+                        title={received ? "Поступление" : "Возврат"}
+                        subtitle={`Заказ №${row.number} · ${new Intl.DateTimeFormat("ru-RU", { timeZone: session.timeZone ?? defaultShopTimeZone, hour: "2-digit", minute: "2-digit" }).format(row.at)}`}
+                        Icon={received ? ArrowUpRight : ArrowDownLeft}
+                        tone={received ? "success" : "neutral"}
+                        value={
+                          <strong className={received ? "text-status-success-foreground" : ""}>
+                            {row.amountMinor === null ? (
+                              "—"
+                            ) : (
+                              <>
+                                {received ? "+" : "−"}
+                                {formatMinor(row.amountMinor, currency)}
+                              </>
+                            )}
+                          </strong>
+                        }
+                        onClick={() => open(row.number)}
+                      />
+                    );
+                  })}
+                </Section>
+              </section>
+            ))}
             {query.hasNextPage && (
               <Button
+                className="mt-3"
                 full
                 variant="secondary"
                 loading={query.isFetchingNextPage}
@@ -157,6 +147,31 @@ export function MoneyOperations({
           </div>
         )}
       </QueryBoundary>
-    </>
+    </div>
   );
+}
+
+// Combine page boundaries without sorting or repeating a local-day heading.
+function operationDays(
+  pages: { rows: import("../../../../shared/contracts/seller-money").SellerMoneyOperation[]; currency: string }[],
+  timeZone: string,
+) {
+  const result: {
+    day: string;
+    title: string;
+    rows: { row: import("../../../../shared/contracts/seller-money").SellerMoneyOperation; currency: string }[];
+  }[] = [];
+  for (const page of pages)
+    for (const row of page.rows) {
+      const day = shopDateTime(row.at, timeZone).date;
+      const last = result.at(-1);
+      if (last?.day === day) last.rows.push({ row, currency: page.currency });
+      else
+        result.push({
+          day,
+          title: formatShopDate(row.at, timeZone, "long"),
+          rows: [{ row, currency: page.currency }],
+        });
+    }
+  return result;
 }

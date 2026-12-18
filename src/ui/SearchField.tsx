@@ -1,18 +1,21 @@
 import { Search, X } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { IconButton } from "./IconButton";
 export function SearchField({
   value,
   onChange,
   label = "Поиск товаров",
   disabled = false,
+  maxLength,
 }: {
   value: string;
   onChange: (value: string) => void;
   label?: string;
   disabled?: boolean;
+  maxLength?: number;
 }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div
       data-field-surface
@@ -23,6 +26,8 @@ export function SearchField({
         {label}
       </label>
       <input
+        ref={input}
+        maxLength={maxLength}
         id={id}
         type="search"
         disabled={disabled}
@@ -32,7 +37,14 @@ export function SearchField({
         className="min-w-0 flex-1 bg-transparent text-body focus:text-body-lg"
       />
       {value && (
-        <IconButton aria-label="Очистить поиск" disabled={disabled} onClick={() => onChange("")}>
+        <IconButton
+          aria-label="Очистить поиск"
+          disabled={disabled}
+          onClick={() => {
+            onChange("");
+            input.current?.focus();
+          }}
+        >
           <X size={18} />
         </IconButton>
       )}

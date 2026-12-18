@@ -1,8 +1,8 @@
-import { Plus } from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
-import { ListItem } from "../../../../ui/ListItem";
 import { PromoPhoto } from "../promo/PromoPresentation";
+import { Row, Section } from "../SellerSections";
 import type { useProductEditor } from "./useProductEditor";
 import { VariantFields, variantDraft } from "./VariantFields";
 import type { PricePromoContext } from "./VariantPricePromo";
@@ -14,10 +14,12 @@ export function ProductVariantEditor({
   canWrite,
   editing,
   promotion,
+  currency,
 }: {
   editor: Editor;
   canWrite: boolean;
   editing: NonNullable<Editor["editing"]>;
+  currency: string;
   promotion?: PricePromoContext;
 }) {
   const { variants, setVariants, setEditing, disabled, patchVariant, text, photos } = editor;
@@ -31,6 +33,7 @@ export function ProductVariantEditor({
           </p>
         )}
       <VariantFields
+        currency={currency}
         madeToOrder={editor.text.madeToOrder}
         row={editing.value}
         promotion={promotion}
@@ -102,13 +105,14 @@ export function ProductVariants({
 }) {
   const { variants, setEditing, disabled, patchVariant } = editor;
   return (
-    <Card className="space-y-3">
+    <Section title="Фасовки">
       {variants.length === 1 ? (
         <>
           {!editor.text.madeToOrder && editor.demand?.variants[0]?.waitingCount !== undefined && (
             <p className="text-label text-primary-text">Ждут {editor.demand.variants[0].waitingCount}</p>
           )}
           <VariantFields
+            currency={currency}
             madeToOrder={editor.text.madeToOrder}
             row={variants[0]}
             promotion={promotion}
@@ -119,9 +123,9 @@ export function ProductVariants({
         </>
       ) : (
         <>
-          <h2 className="text-title-3">Фасовки</h2>
           {variants.map((row, index) => (
-            <ListItem
+            <Row
+              Icon={Package}
               key={row.key}
               title={row.name || "Название фасовки"}
               value={editor.text.madeToOrder ? row.guide : row.price}
@@ -142,15 +146,13 @@ export function ProductVariants({
         </>
       )}
       {canWrite && (
-        <Button
-          variant="secondary"
-          icon={<Plus size={16} />}
+        <Row
+          title="Добавить фасовку"
+          Icon={Plus}
           disabled={disabled || variants.length >= 20}
           onClick={() => setEditing({ index: variants.length, value: variantDraft(currency) })}
-        >
-          Фасовка
-        </Button>
+        />
       )}
-    </Card>
+    </Section>
   );
 }

@@ -77,9 +77,11 @@ function CatalogScreen() {
             className={
               type === "product-order"
                 ? "app-header order-header"
-                : type === "products" && !id
-                  ? "app-header"
-                  : undefined
+                : header?.status
+                  ? "smm-editor-header bg-card"
+                  : type === "products" && !id
+                    ? "app-header"
+                    : undefined
             }
           >
             {header?.content ?? (
@@ -122,6 +124,7 @@ function CatalogScreen() {
                 }
               />
             )}
+            {header?.status && <div className="smm-editor-header-status">{header.status}</div>}
             {!header?.hideSections &&
               !homeCategories &&
               !id &&

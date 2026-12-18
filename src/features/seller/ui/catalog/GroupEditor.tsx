@@ -1,28 +1,17 @@
-import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Boxes, ExternalLink, Package, Store, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerGroup, SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
-import { HttpError } from "../../../../shared/http-error";
-import { Button } from "../../../../ui/Button";
-import { Card } from "../../../../ui/Card";
-import { ListItem } from "../../../../ui/ListItem";
-import { Radio } from "../../../../ui/Radio";
-import { Sheet } from "../../../../ui/Sheet";
+import { errorKind, HttpError } from "../../../../shared/http-error";
+import { StatusPill } from "../../../../ui/StatusPill";
 import { useCatalogCommand } from "../../catalog-api";
+import { Row, Section } from "../SellerSections";
+import { CatalogConflict } from "./CatalogConflict";
 import { CatalogEditorFrame, type CatalogFrame } from "./CatalogEditorFrame";
+import { CatalogGroupDelete } from "./CatalogGroupDelete";
 import { CategoryFields } from "./CategoryFields";
 import { GroupFields, useGroupDraft } from "./GroupFields";
 import { useCatalogNav } from "./navigation";
-
-const targetsFor = (rows: SellerGroup[], id: string) => {
-  const removed = new Set([id]);
-  for (let i = 0; i < rows.length; i++) {
-    const before = removed.size;
-    for (const row of rows) if (row.parentId && removed.has(row.parentId)) removed.add(row.id);
-    if (removed.size === before) break;
-  }
-  return rows.filter((row) => !removed.has(row.id));
-};
 
 export function GroupEditor({
   store,
@@ -33,6 +22,7 @@ export function GroupEditor({
   initial,
   groups,
   showcase,
+  reload,
 }: {
   store: string;
   kind: SellerGroupKind;
@@ -42,6 +32,7 @@ export function GroupEditor({
   initial?: SellerGroup;
   groups: SellerGroup[];
   showcase?: boolean;
+  reload?: () => Promise<boolean>;
 }) {
   const nav = useCatalogNav(store);
   const category = kind === "categories";
@@ -77,6 +68,13 @@ export function GroupEditor({
       },
     );
   }
+  const retrySave = useRef(save);
+  retrySave.current = save;
+  useEffect(() => {
+    if (write.error && errorKind(write.error) === "retry")
+      toast("Не удалось сохранить", { label: "Повторить", run: () => retrySave.current() });
+  }, [write.error, toast]);
+  const conflict = write.error instanceof HttpError && write.error.code === "VERSION_CONFLICT";
   function deleteGroup() {
     if (!initial) return;
     remove.mutate(
@@ -102,143 +100,118 @@ export function GroupEditor({
       busy={busy}
       onSave={save}
       simple={showcase}
+      canSave={canWrite}
+      header={{
+        title:
+          draft.name.trim() ||
+          (initial ? (category ? "Категория" : "Бренд") : category ? "Новая категория" : "Новый бренд"),
+        status:
+          initial && category ? (
+            <StatusPill tone={initial.visible ? "success" : "neutral"}>
+              {initial.visible ? "Показана на витрине" : "Скрыта"}
+            </StatusPill>
+          ) : undefined,
+      }}
     >
-      <div className={showcase ? "form-cat -mx-3 -mt-3 space-y-3 p-3" : "contents"}>
+      <div className={showcase ? "form-cat -mx-3 -mt-3 space-y-3 p-3" : "space-y-3"}>
         {showcase ? (
           <CategoryFields draft={draft} initial={initial} disabled={!canWrite || busy} error={nameError} />
         ) : (
           <GroupFields draft={draft} kind={kind} disabled={!canWrite || busy} error={nameError} />
         )}
-        {write.error && (
+        {conflict && (
+          <CatalogConflict
+            busy={busy}
+            refresh={async () => {
+              if (await reload?.()) write.reset();
+            }}
+          />
+        )}
+        {write.error && !conflict && errorKind(write.error) !== "retry" && (
           <p role="alert" className="text-status-danger-foreground">
             {write.error.message}
           </p>
         )}
+        {initial && !showcase && (
+          <Section>
+            {category && (
+              <Row
+                title="Подкатегории"
+                Icon={Boxes}
+                onClick={() => nav.open(base, { parent: initial.id })}
+                disabled={busy}
+              />
+            )}
+            <Row
+              title={category ? "Товары категории" : "Товары бренда"}
+              Icon={category ? Package : Boxes}
+              disabled={busy}
+              onClick={() => nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })}
+            />
+          </Section>
+        )}
         {initial && (
-          <>
-            {!showcase && category && (
-              <ListItem title="Подкатегории" onClick={() => nav.open(base, { parent: initial.id })} />
+          <Section title="Действия" className="smm-editor-actions">
+            {initial.onStorefront && draft.visible && (
+              <Row
+                title="Посмотреть на витрине"
+                Icon={ExternalLink}
+                disabled={busy}
+                onClick={() =>
+                  window.open(
+                    new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              />
             )}
-            {!showcase && (
-              <>
-                <ListItem
-                  title={category ? "Товары категории" : "Товары бренда"}
-                  onClick={() =>
-                    nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })
-                  }
-                />
-                {initial.onStorefront && draft.visible && (
-                  <Button
-                    full
-                    variant="secondary"
-                    onClick={() =>
-                      window.open(
-                        new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
-                        "_blank",
-                        "noopener,noreferrer",
-                      )
-                    }
-                  >
-                    Посмотреть на витрине
-                  </Button>
-                )}
-                {canWrite && (
-                  <Button
-                    full
-                    variant="ghost"
-                    className="text-status-danger-foreground"
-                    onClick={() => setDeleting(true)}
-                  >
-                    {category ? "Удалить категорию" : "Удалить бренд"}
-                  </Button>
-                )}
-              </>
-            )}
-            {showcase && (
-              <Card>
-                <Button
-                  full
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() =>
-                    write.mutate(
-                      {
-                        path,
-                        input: {
-                          name: initial.name,
-                          visible: !initial.visible,
-                          parentId: null,
-                          photo: initial.photo ? { id: initial.photo.id } : null,
-                          expectedRevision: initial.revision,
-                        },
+            {showcase && canWrite && (
+              <Row
+                title={initial.visible ? "Скрыть" : "Показать"}
+                Icon={Store}
+                disabled={busy}
+                onClick={() =>
+                  write.mutate(
+                    {
+                      path,
+                      input: {
+                        name: initial.name,
+                        visible: !initial.visible,
+                        parentId: null,
+                        photo: initial.photo ? { id: initial.photo.id } : null,
+                        expectedRevision: initial.revision,
                       },
-                      { onSuccess: () => nav.leave(base, true) },
-                    )
-                  }
-                >
-                  {initial.visible ? "Скрыть" : "Показать"}
-                </Button>
-                <Button
-                  full
-                  variant="ghost"
-                  className="text-status-danger-foreground"
-                  disabled={busy}
-                  icon={<Trash2 size={18} />}
-                  onClick={() => setDeleting(true)}
-                >
-                  Удалить
-                </Button>
-              </Card>
+                    },
+                    { onSuccess: () => nav.leave(base, true) },
+                  )
+                }
+              />
             )}
-          </>
+            {canWrite && (
+              <Row
+                title={category ? "Удалить категорию" : "Удалить бренд"}
+                Icon={Trash2}
+                tone="danger"
+                disabled={busy}
+                onClick={() => setDeleting(true)}
+              />
+            )}
+          </Section>
         )}
         {deleting && initial && (
-          <Sheet
-            open
-            title={category ? "Удалить категорию?" : "Удалить бренд?"}
-            onOpenChange={(open) => {
-              if (!open && !busy) setDeleting(false);
-            }}
-            form
-          >
-            <div className="space-y-3">
-              {needsTransfer && (
-                <fieldset>
-                  <legend className="text-label">Выберите, куда перенести товары</legend>
-                  <Radio
-                    name="transfer-target"
-                    label={category ? "Без категории" : "Без бренда"}
-                    checked={destination === null}
-                    disabled={busy}
-                    onChange={() => setDestination(null)}
-                  />
-                  {targetsFor(groups, initial.id).map((row) => (
-                    <Radio
-                      key={row.id}
-                      name="transfer-target"
-                      label={row.name}
-                      checked={destination === row.id}
-                      disabled={busy}
-                      onChange={() => setDestination(row.id)}
-                    />
-                  ))}
-                </fieldset>
-              )}
-              {remove.error && (
-                <p role="alert" className="text-status-danger-foreground">
-                  {remove.error.message}
-                </p>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="secondary" disabled={busy} onClick={() => setDeleting(false)}>
-                  Отменить
-                </Button>
-                <Button loading={busy} disabled={needsTransfer && destination === undefined} onClick={deleteGroup}>
-                  {needsTransfer ? "Перенести и удалить" : "Удалить"}
-                </Button>
-              </div>
-            </div>
-          </Sheet>
+          <CatalogGroupDelete
+            category={category}
+            initial={initial}
+            groups={groups}
+            needsTransfer={needsTransfer}
+            destination={destination}
+            busy={busy}
+            error={remove.error?.message}
+            close={() => setDeleting(false)}
+            select={setDestination}
+            confirm={deleteGroup}
+          />
         )}
       </div>
     </CatalogEditorFrame>

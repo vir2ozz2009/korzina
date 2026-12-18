@@ -12,87 +12,78 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { ListItem } from "../../../ui/ListItem";
+import { SectionHeader } from "../../../ui/SectionHeader";
 import type { useCabinet } from "../api";
+import { Row, Section } from "./SellerSections";
 
 type Shop = NonNullable<ReturnType<typeof useCabinet>["data"]>["current"];
-
 export function CabinetMore({ shop, onLogout }: { shop: Shop; onLogout: () => void }) {
-  const search = useRouterState({ select: (state) => state.location.search });
+  const search = useRouterState({ select: (state) => state.location.searchStr });
   const navigate = useNavigate();
+  const go = (path: string) => {
+    const params = new URLSearchParams(search);
+    if (shop) params.set("store", shop.slug);
+    void navigate({ href: path + (params.size ? `?${params}` : "") });
+  };
+  const settings = !!shop && (!shop.teamRole || shop.permissions.includes("shop_settings"));
+  const team = shop?.role === "owner" || shop?.teamRole === "manager";
+  const groups = [
+    [
+      "Магазин",
+      [
+        {
+          title: "Настроить витрину",
+          Icon: Store,
+          path: "/seller/showcase",
+          visible: !shop?.teamRole || shop.permissions.includes("products"),
+        },
+        { title: "О магазине", Icon: Info, path: "/seller/shop-data", visible: settings },
+        { title: "Часы работы", Icon: Clock3, path: "/seller/hours", visible: settings },
+        { title: "Доставка и самовывоз", Icon: Truck, path: "/seller/receiving", visible: settings },
+        { title: "Оплата", Icon: CreditCard, path: "/seller/payments", visible: settings },
+      ],
+    ],
+    [
+      "Команда и связь",
+      [
+        { title: "Сотрудники", Icon: Users, path: "/seller/team", visible: shop?.role === "owner" },
+        { title: "История действий", Icon: History, path: "/seller/history", visible: team },
+        { title: "Бот магазина", Icon: MessageCircle, path: "/seller/bot", visible: team },
+        { title: "Уведомления", Icon: Bell, path: "/seller/notifications", visible: team },
+      ],
+    ],
+    [
+      "Аккаунт",
+      [
+        { title: "Профиль продавца", Icon: UserRound, path: "/seller/profile", visible: true },
+        { title: "Выйти", Icon: LogOut, path: "", visible: true },
+      ],
+    ],
+  ] as const;
   return (
-    <>
-      {shop && (
-        <>
-          {shop.role === "owner" && (
-            <ListItem
-              title="Сотрудники"
-              icon={<Users size={20} />}
-              onClick={() => void navigate({ to: "/seller/team", search: { ...search, store: shop.slug } })}
-            />
-          )}
-          {(shop.role === "owner" || shop.teamRole === "manager") && (
-            <>
-              <ListItem
-                title="Бот магазина"
-                icon={<MessageCircle size={20} />}
-                onClick={() => void navigate({ to: "/seller/bot", search: { ...search, store: shop.slug } })}
-              />
-              <ListItem
-                title="Уведомления"
-                icon={<Bell size={20} />}
-                onClick={() => void navigate({ to: "/seller/notifications", search: { ...search, store: shop.slug } })}
-              />
-              <ListItem
-                title="История действий"
-                icon={<History size={20} />}
-                onClick={() => void navigate({ to: "/seller/history", search: { ...search, store: shop.slug } })}
-              />
-            </>
-          )}
-          {(!shop.teamRole || shop.permissions.includes("shop_settings")) && (
-            <>
-              <ListItem
-                title="Доставка и самовывоз"
-                icon={<Truck size={20} />}
-                onClick={() => void navigate({ to: "/seller/receiving", search: { ...search, store: shop.slug } })}
-              />
-              <ListItem
-                title="Часы работы"
-                icon={<Clock3 size={20} />}
-                onClick={() => void navigate({ to: "/seller/hours", search: { ...search, store: shop.slug } })}
-              />
-              <ListItem
-                title="Оплата"
-                icon={<CreditCard size={20} />}
-                onClick={() => void navigate({ to: "/seller/payments", search: { ...search, store: shop.slug } })}
-              />
-              <ListItem
-                title="О магазине"
-                icon={<Info size={20} />}
-                onClick={() => void navigate({ to: "/seller/shop-data", search: { ...search, store: shop.slug } })}
-              />
-            </>
-          )}
-        </>
-      )}
-      {(!shop?.teamRole || shop.permissions.includes("products")) && (
-        <ListItem
-          title="Витрина"
-          icon={<Store size={20} />}
-          onClick={() =>
-            void navigate({
-              href: `/seller/showcase${shop ? `?store=${encodeURIComponent(shop.slug)}` : ""}`,
-            })
-          }
-        />
-      )}
-      <ListItem
-        title="Профиль продавца"
-        icon={<UserRound size={20} />}
-        onClick={() => void navigate({ to: "/seller/profile", search })}
-      />
-      <ListItem title="Выйти" icon={<LogOut size={20} />} onClick={onLogout} />
-    </>
+    <div className="smm-more space-y-4">
+      {groups.map(([group, items]) => {
+        const rows = items.filter((row) => row.visible);
+        return rows.length ? (
+          <section key={group}>
+            <div className="smm-group-title">
+              <SectionHeader title={group} />
+            </div>
+            <Section>
+              {rows.map(({ title, Icon, path }) => (
+                <Row
+                  key={title}
+                  title={title}
+                  Icon={Icon}
+                  tone={path ? "primary" : "neutral"}
+                  arrow={!!path}
+                  onClick={() => (path ? go(path) : onLogout())}
+                />
+              ))}
+            </Section>
+          </section>
+        ) : null;
+      })}
+    </div>
   );
 }

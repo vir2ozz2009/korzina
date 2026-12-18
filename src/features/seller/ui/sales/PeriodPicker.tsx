@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
 import { type SalesPeriod, salesPeriod } from "../../../../shared/contracts/seller-sales";
 import { calendarDate } from "../../../../shared/datetime";
@@ -14,10 +14,12 @@ export function PeriodPicker({
   weeks = false,
   completedWeek = weeks,
   apply,
+  money = false,
 }: {
   period: SalesPeriod;
   timeZone: string;
   weeks?: boolean;
+  money?: boolean;
   completedWeek?: boolean;
   apply: (period: SalesPeriod) => void;
 }) {
@@ -43,33 +45,65 @@ export function PeriodPicker({
         [completedWeek ? "7 полных дней, по вчера включительно" : "Последние 7 дней", 7],
         ["Последние 30 дней", 30],
       ] as const);
+  const moneyLabel =
+    (!weeks &&
+      ranges.find(([, days]) => {
+        const dates = periodPreset(timeZone, Math.abs(days), days < 0 || (days === 7 && completedWeek));
+        return dates.from === period.from && dates.to === period.to;
+      })?.[0]) ||
+    periodLabel(period);
   return (
     <>
-      <Button
-        variant="secondary"
-        icon={<CalendarDays size={16} />}
-        onClick={(event) => {
-          trigger.current = event.currentTarget;
-          setDraft(period);
-          setCustom(false);
-          setError(undefined);
-          setOpen(true);
-        }}
-      >
-        Период
-      </Button>
-      <p className="text-small text-muted-foreground">{periodLabel(period)}</p>
-      <Sheet open={open} title="Период" onOpenChange={setOpen} returnFocus={trigger}>
-        {ranges.map(([label, days]) => (
-          <ListItem
-            key={label}
-            title={label}
-            onClick={() =>
-              choose(periodPreset(timeZone, Math.abs(days), weeks || days < 0 || (days === 7 && completedWeek)))
-            }
-          />
-        ))}
-        <ListItem title="Свой период" onClick={() => setCustom(true)} />
+      {money ? (
+        <button
+          type="button"
+          ref={trigger}
+          className="smm-period"
+          aria-label={`Период: ${moneyLabel}`}
+          onClick={() => {
+            setDraft(period);
+            setCustom(false);
+            setError(undefined);
+            setOpen(true);
+          }}
+        >
+          <CalendarDays size={18} aria-hidden />
+          <span>{moneyLabel}</span>
+          <ChevronDown size={16} aria-hidden />
+        </button>
+      ) : (
+        <>
+          <Button
+            variant="secondary"
+            icon={<CalendarDays size={16} />}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setDraft(period);
+              setCustom(false);
+              setError(undefined);
+              setOpen(true);
+            }}
+          >
+            Период
+          </Button>
+          <p className="text-small text-muted-foreground">{periodLabel(period)}</p>
+        </>
+      )}
+      <Sheet open={open} title={money ? "За период" : "Период"} onOpenChange={setOpen} returnFocus={trigger}>
+        {(!money || !custom) && (
+          <>
+            {ranges.map(([label, days]) => (
+              <ListItem
+                key={label}
+                title={label}
+                onClick={() =>
+                  choose(periodPreset(timeZone, Math.abs(days), weeks || days < 0 || (days === 7 && completedWeek)))
+                }
+              />
+            ))}
+            <ListItem title="Свой период" onClick={() => setCustom(true)} />
+          </>
+        )}
         {custom && (
           <form
             className="space-y-3"
@@ -123,6 +157,11 @@ export function PeriodPicker({
             <Button full type="submit">
               Применить
             </Button>
+            {money && (
+              <Button full variant="secondary" onClick={() => setOpen(false)}>
+                Отмена
+              </Button>
+            )}
           </form>
         )}
       </Sheet>

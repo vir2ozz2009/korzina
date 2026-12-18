@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { SellerProductInput, SellerVariant } from "../../../../shared/contracts/seller-catalog";
-import { minorInput, parseMinorInput } from "../../../../shared/money";
+import { currencyUnit, minorInput, parseMinorInput } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { Input } from "../../../../ui/Input";
@@ -75,6 +75,7 @@ export function VariantFields({
   promotion,
   promoHeading,
   madeToOrder = false,
+  currency,
 }: {
   row: VariantDraft;
   patch: (draft: Partial<VariantDraft>) => void;
@@ -85,6 +86,7 @@ export function VariantFields({
   promotion?: PricePromoContext;
   promoHeading?: ReactNode;
   madeToOrder?: boolean;
+  currency?: string;
 }) {
   const [showPause, setShowPause] = useState(false);
   const inSale =
@@ -145,6 +147,8 @@ export function VariantFields({
         {nameField}
         <Input
           label="Цена от"
+          hint="Можно оставить пустой"
+          unit={currency ? currencyUnit(currency) : undefined}
           value={row.guide}
           inputMode="decimal"
           disabled={disabled}
@@ -160,18 +164,20 @@ export function VariantFields({
       ) : (
         <>
           <Input
-            label={row.oldPrice ? "Цена со скидкой" : "Цена"}
-            value={row.price}
-            inputMode="decimal"
-            disabled={disabled}
-            onChange={(event) => patch({ price: event.target.value })}
-          />
-          <Input
             label="Цена без скидки"
             value={row.oldPrice}
+            unit={currency ? currencyUnit(currency) : undefined}
             inputMode="decimal"
             disabled={disabled}
             onChange={(event) => patch({ oldPrice: event.target.value })}
+          />
+          <Input
+            label={row.oldPrice ? "Цена со скидкой" : "Цена"}
+            value={row.price}
+            unit={currency ? currencyUnit(currency) : undefined}
+            inputMode="decimal"
+            disabled={disabled}
+            onChange={(event) => patch({ price: event.target.value })}
           />
         </>
       )}
