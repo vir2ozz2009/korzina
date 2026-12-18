@@ -1,5 +1,6 @@
 import type { AuthSecrets } from "../../auth/config";
 import { staffRecipientPermissions } from "../../platform/team/notifications";
+import { orderWorkflow } from "../checkout/order-workflow";
 import { promoDelivery } from "../personal-offers/notification";
 import { regularMessage } from "../regular-orders/reminders";
 import { orderCard } from "./notification-card";
@@ -7,6 +8,7 @@ import {
   type Button,
   type CardContext,
   type Delivery,
+  rowFor,
   saveAction,
   notificationSide as side,
 } from "./notification-model";
@@ -102,7 +104,23 @@ export async function renderNotifications(
               .bind(candidate.actor, shop)
               .first<string>("name")
           : null;
-        const card = orderCard(storage, context, candidate, recipient, bot.id, permissions, now, actor ?? undefined);
+        const row = candidate.editOnly ? rowFor(storage, candidate.order_number ?? 0) : undefined;
+        const pendingReceipt =
+          row && (row.payment_status === "pending_review" || orderWorkflow(row).topUp?.status === "pending_review");
+        const current =
+          row?.status !== "cancelled" && candidate.editOnly
+            ? {
+                ...candidate,
+                kind:
+                  row?.status === "placed" && permissions.includes("orders")
+                    ? "new"
+                    : pendingReceipt && permissions.includes("payments")
+                      ? "receipt"
+                      : candidate.kind,
+              }
+            : candidate;
+        const card = orderCard(storage, context, current, recipient, bot.id, permissions, now, actor ?? undefined);
+        if (card && candidate.editOnly) card.sound = false;
         if (card) rendered.push({ card, event: candidate });
       }
       const last = rendered.at(-1);
