@@ -160,6 +160,7 @@ it("ST-11/12: exact RUB/VND line discounts, cashback payment, pending proof and 
     Скидки: 0,
     Итог: 100,
     "Оплачено деньгами": 80,
+    "Оплачено кэшбэком": 20,
   });
   expect(lines.find((r) => r["Номер заказа"] === bonusNumber)).toMatchObject({
     "Скидка позиции": 0,
@@ -191,4 +192,18 @@ it("ST-12: calendar boundaries and DST are inclusive/exclusive; no file for empt
   expect(
     (await getAuth("/api/seller/tables/orders?store=lavka&from=2026-02-30&to=2026-03-01", seller.headers)).status,
   ).toBe(400);
+});
+
+it("ST-11/14: a value Excel cannot represent fails without a partial private file", async () => {
+  const huge = structuredClone(snapshot);
+  huge.currency = "RUB";
+  huge.itemsMinor = Number.MAX_SAFE_INTEGER;
+  huge.totalMinor = Number.MAX_SAFE_INTEGER;
+  huge.lines = [{ ...huge.lines[0], priceMinor: Number.MAX_SAFE_INTEGER, totalMinor: Number.MAX_SAFE_INTEGER }];
+  await savedOrder(huge, finance(0));
+  const seller = await sellerFixture("korzina-demo-lavka");
+  const response = await getAuth("/api/seller/tables/orders?store=lavka&from=2026-12-18&to=2026-12-18", seller.headers);
+  expect(response.status).toBe(400);
+  expect(response.headers.get("Content-Disposition")).toBeNull();
+  expect(await response.json()).toMatchObject({ error: { message: "Сумма слишком велика для точного файла Excel" } });
 });

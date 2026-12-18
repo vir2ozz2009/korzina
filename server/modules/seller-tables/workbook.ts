@@ -1,8 +1,14 @@
 import { strFromU8, strToU8, Unzip, UnzipInflate, unzipSync, zipSync } from "fflate";
 import { type TableIssue, type TableRow, tableColumns } from "../../../src/shared/contracts/seller-tables";
 import { ApiError } from "../../../src/shared/errors";
-import { currencyDigits } from "../../../src/shared/money";
+import { currencyDigits, minorInput, parseMinorInput } from "../../../src/shared/money";
 
+export function excelMoney(amount: number, currency: string) {
+  const value = Number(minorInput(amount, currency).replace(",", "."));
+  if (parseMinorInput(String(value), currency) !== amount)
+    throw new ApiError("VALIDATION", "Сумма слишком велика для точного файла Excel");
+  return value;
+}
 export const maxFileBytes = 10 * 1024 * 1024;
 const invalid = (message = "Не удалось прочитать файл") => new ApiError("VALIDATION", message);
 // Validate actual decompressed bytes/cells before handing the archive to the workbook parser.
@@ -77,7 +83,7 @@ export async function readWorkbook(bytes: Uint8Array) {
         const cell = sheet[xlsx.utils.encode_cell({ r, c: columns.get(label) ?? 0 })];
         if (cell?.f) errors.push({ row: r + 1, field: label, message: "Формулы не поддерживаются" });
         if (cell?.v !== undefined && String(cell.v).trim())
-          row.values[key as keyof typeof tableColumns] = typeof cell.v === "number" ? cell.v : String(cell.v).trim();
+          row.values[key as keyof typeof tableColumns] = typeof cell.v === "number" ? cell.v : String(cell.v);
       }
       if (Object.keys(row.values).length) rows.push(row);
       if (rows.length > 1000) throw invalid("В файле больше 1000 фасовок");

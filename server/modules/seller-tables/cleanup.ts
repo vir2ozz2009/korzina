@@ -1,4 +1,4 @@
-export const tableCleanupKey = "tables_cleanup_at";
+const tableCleanupKey = "tables_cleanup_at";
 export function armTableCleanup(storage: DurableObjectStorage, at: number) {
   storage.sql.exec(
     `INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=

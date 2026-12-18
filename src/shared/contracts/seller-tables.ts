@@ -19,6 +19,7 @@ export type TableValue = string | number | null;
 export type TableRow = { row: number; values: Partial<Record<TableField, TableValue>> };
 export type TableIssue = { row: number; field: string; message: string };
 export type TableChange = {
+  newProduct?: boolean;
   row: number;
   product: string;
   variant: string;
@@ -42,7 +43,12 @@ export type TablePreview = {
   errors: TableIssue[];
   warnings: TableIssue[];
   groups: string[];
-  result?: { added: number; changed: number; revision: number };
+  result?: {
+    added: number;
+    changed: number;
+    revision: number;
+    created?: { product: string; variant: string; row: number }[];
+  };
 };
 export const tableApplyInput = z.strictObject({
   id: z.uuid(),

@@ -68,7 +68,9 @@ it("ST-01/02/07/13: empty template, 50 products, repeat/reorder/photo-only and o
   const key = crypto.randomUUID(),
     saved = await apply(plan, owner.headers, "current", key);
   expect(saved.status, await saved.clone().text()).toBe(200);
-  expect((await saved.json<TablePreview>()).result?.added).toBe(50);
+  const outcome = (await saved.json<TablePreview>()).result;
+  expect(outcome?.added).toBe(50);
+  expect(outcome?.created).toHaveLength(50);
   expect((await apply(plan, owner.headers, "current", key)).status).toBe(200);
   expect((await apply(plan, owner.headers, "current")).status).toBe(200);
   setRows(

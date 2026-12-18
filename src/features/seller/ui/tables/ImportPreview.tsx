@@ -38,9 +38,7 @@ export function ImportPreview({
         : String(v);
   const conflicts = preview?.changes.filter((c) => c.conflict) ?? [];
   const changed = new Set(
-    preview?.changes
-      .filter((c) => !c.product.startsWith("[") && (!c.conflict || state.choice === "file"))
-      .map((c) => c.product),
+    preview?.changes.filter((c) => !c.newProduct && (!c.conflict || state.choice === "file")).map((c) => c.product),
   ).size;
   return (
     <section className="space-y-3" aria-label="Проверка товаров" aria-live="polite" aria-busy={busy}>

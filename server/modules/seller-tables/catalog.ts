@@ -1,6 +1,6 @@
 import type { TableField, TableValue } from "../../../src/shared/contracts/seller-tables";
-import { minorInput } from "../../../src/shared/money";
 import { uncategorizedId } from "../catalog/sale-pause";
+import { excelMoney } from "./workbook";
 
 export type CatalogRow = {
   id: string;
@@ -72,9 +72,8 @@ export function baseRow(row: CatalogRow): BaseRow {
 export function fileValues(base: BaseRow, currency: string) {
   return {
     ...base.values,
-    price: Number(minorInput(Number(base.values.price), currency).replace(",", ".")),
-    oldPrice:
-      base.values.oldPrice === null ? 0 : Number(minorInput(Number(base.values.oldPrice), currency).replace(",", ".")),
+    price: excelMoney(Number(base.values.price), currency),
+    oldPrice: base.values.oldPrice === null ? 0 : excelMoney(Number(base.values.oldPrice), currency),
     stock: base.values.stock === null ? "без учёта" : base.values.stock,
   };
 }

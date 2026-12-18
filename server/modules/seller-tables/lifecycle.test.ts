@@ -104,3 +104,12 @@ it("ST-13/15: photo-only edits, omitted rows and no-op preserve catalog versions
   expect(response.status).toBe(200);
   expect((await catalogSql("SELECT version,seller_stock_version FROM catalog_state WHERE id=1"))[0]).toEqual(before);
 });
+
+it("ST-02: round trip preserves description whitespace and newlines", async () => {
+  const { headers } = await sellerFixture("korzina-demo-lavka");
+  await catalogSql("UPDATE products SET description=? WHERE id='product-01'", "  Учебное описание\nВторая строка  ");
+  const book = await file(headers);
+  const plan = await (await upload(book, headers)).json<TablePreview>();
+  expect(plan.errors).toEqual([]);
+  expect(plan.changed).toBe(0);
+});

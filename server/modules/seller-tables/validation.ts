@@ -13,6 +13,8 @@ export function parseRows(input: TableRow[], currency: string) {
     errors: TableIssue[] = [];
   for (const item of input) {
     const values = { ...item.values };
+    for (const field of Object.keys(tableColumns) as TableField[])
+      if (field !== "description" && typeof values[field] === "string") values[field] = String(values[field]).trim();
     const error = (field: TableField, message: string) =>
       errors.push({ row: item.row, field: tableColumns[field], message });
     for (const field of ["price", "oldPrice"] as const)
@@ -53,9 +55,10 @@ export function parseRows(input: TableRow[], currency: string) {
   return { rows, errors };
 }
 export function productKey(row: TableRow) {
-  return String(
-    row.values.product ||
-      JSON.stringify(["category", "subcategory", "brand", "name"].map((f) => normalize(row.values[f as TableField]))),
+  return JSON.stringify(
+    row.values.product
+      ? ["existing", row.values.product]
+      : ["new", ...["category", "subcategory", "brand", "name"].map((f) => normalize(row.values[f as TableField]))],
   );
 }
 export function rowSignature(row: TableRow) {

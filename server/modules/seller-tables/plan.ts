@@ -121,6 +121,7 @@ export function buildPlan(storage: DurableObjectStorage, base: string, rows: Tab
         const stockChanged = field === "stock" && !isNew && saved?.stockRevision !== now?.stockRevision;
         if (!isNew && value === currentValue) continue;
         changes.push({
+          newProduct: !existing,
           row: row.row,
           product: key,
           variant: String(row.values.variant || `new:${row.row}`),
@@ -165,7 +166,7 @@ export function buildPlan(storage: DurableObjectStorage, base: string, rows: Tab
     }
   }
   const added = [...grouped].filter(([, list]) => !list[0].values.product).length;
-  const changed = new Set(changes.filter((c) => !c.product.startsWith("[")).map((c) => c.product)).size;
+  const changed = new Set(changes.filter((c) => !c.newProduct).map((c) => c.product)).size;
   return {
     empty: !rows.length,
     added,

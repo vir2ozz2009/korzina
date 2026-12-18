@@ -1,8 +1,8 @@
 import type { TableChange, TableField, TableRow, TableValue } from "../../../src/shared/contracts/seller-tables";
-import { ApiError } from "../../../src/shared/errors";
 import { uncategorizedId } from "../catalog/sale-pause";
 import { baseRow } from "./catalog";
 import { type buildPlan, selectedValue } from "./plan";
+import { validateMerge } from "./validate-merge";
 import { commonFields } from "./validation";
 
 const productFields = { name: "name", description: "description" } as const;
@@ -15,25 +15,25 @@ export function writePlan(
   const groupIds = new Map<string, string>();
   function groupId(id: string | null): string | null {
     if (!id) return null;
-    if (!id.startsWith("new:")) return id;
     if (groupIds.has(id)) return groupIds.get(id) ?? null;
     const group = [...plan.resolver.resolved.values()].find((g) => g.id === id);
-    if (!group) throw new ApiError("VERSION_CONFLICT", "Данные изменились. Проверьте ещё раз");
+    if (!group || group.existing) return id;
     const next = crypto.randomUUID(),
       parent = groupId(group.parent);
     if (group.kind === "categories")
       storage.sql.exec(
-        "INSERT INTO categories(id,name,parent_id,visible,position) VALUES(?,?,?,1,coalesce((SELECT max(position)+1 FROM categories WHERE parent_id IS ?),0))",
+        "INSERT INTO categories(id,name,parent_id,visible,position) VALUES(?,?,?,1,?)",
         next,
         group.name,
         parent,
-        parent,
+        group.position,
       );
     else
       storage.sql.exec(
-        "INSERT INTO brands(id,name,visible,position) VALUES(?,?,1,coalesce((SELECT max(position)+1 FROM brands),0))",
+        "INSERT INTO brands(id,name,visible,position) VALUES(?,?,1,?)",
         next,
         group.name,
+        group.position,
       );
     groupIds.set(id, next);
     return next;
@@ -41,6 +41,9 @@ export function writePlan(
   const applied: TableChange[] = [],
     changed = new Set<string>();
   let added = 0;
+  const created: { product: string; variant: string; row: number }[] = [];
+  if ([...plan.grouped.values()].some((g) => !g[0].values.product && !g.some((r) => r.values.category)))
+    storage.sql.exec("INSERT OR IGNORE INTO categories(id,name,visible) VALUES (?,'',0)", uncategorizedId);
   const resolvedGroup = (values: TableRow["values"], row: number) => plan.resolver.forRow({ values, row });
   for (const [key, entries] of plan.grouped) {
     const first = entries[0],
@@ -48,6 +51,7 @@ export function writePlan(
     const selected = plan.changes.filter((c) => c.product === key && (!c.conflict || choice === "file"));
     if (!isNew && !selected.length && entries.every((r) => r.values.variant)) continue;
     const product = isNew ? crypto.randomUUID() : String(first.values.product);
+    validateMerge(plan, product, entries, selected);
     const current = plan.products.get(product)?.[0];
     const values: Partial<Record<TableField, TableValue>> = current
       ? { ...baseRow(current).values }
@@ -56,7 +60,6 @@ export function writePlan(
       if (commonFields.includes(change.field)) values[change.field] = selectedValue(change, choice);
     if (isNew) {
       const group = resolvedGroup(values, first.row);
-      storage.sql.exec("INSERT OR IGNORE INTO categories(id,name,visible) VALUES (?,'',0)", uncategorizedId);
       storage.sql.exec(
         "INSERT INTO products(id,name,description,category_id,brand_id,published,visible,revision) VALUES(?,?,?,?,?,1,1,1)",
         product,
@@ -102,6 +105,7 @@ export function writePlan(
       const edits = selected.filter((c) => c.row === row.row && !commonFields.includes(c.field));
       if (!row.values.variant) {
         const v = row.values;
+        created.push({ product, variant: id, row: row.row });
         storage.sql.exec(
           `INSERT INTO variants(id,product_id,name,position,price_minor,old_price_minor,stock,visible)
          VALUES(?,?,?,coalesce((SELECT max(position)+1 FROM variants WHERE product_id=?),0),?,?,?,?)`,
@@ -128,29 +132,10 @@ export function writePlan(
         storage.sql.exec("UPDATE variants SET visible=? WHERE id=?", Number(show.value === "да"), id);
       }
     }
-    // Validate the selected merge too: keeping current conflicts may make a price/name combination invalid.
-    const invalid = storage.sql
-      .exec(
-        `SELECT 1 FROM variants WHERE product_id=? AND
-      ((old_price_minor IS NOT NULL AND old_price_minor<=price_minor) OR
-      ((promo_starts_at IS NOT NULL OR promo_ends_at IS NOT NULL) AND old_price_minor IS NULL)) LIMIT 1`,
-        product,
-      )
-      .toArray();
-    const names = storage.sql
-      .exec<{ name: string }>("SELECT name FROM variants WHERE product_id=? ORDER BY id", product)
-      .toArray();
-    const normalized = names.map((n) => n.name.normalize("NFKC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("ru"));
-    if (
-      invalid.length ||
-      new Set(normalized).size !== normalized.length ||
-      (names.length > 1 && normalized.includes(""))
-    )
-      throw new ApiError("VALIDATION", "Проверьте цены и названия фасовок с выбранными текущими значениями");
     if (!isNew) storage.sql.exec("UPDATE products SET revision=revision+1 WHERE id=?", product);
     applied.push(...selected);
   }
   if (added || changed.size) storage.sql.exec("UPDATE catalog_state SET version=version+1 WHERE id=1");
   const revision = storage.sql.exec<{ version: number }>("SELECT version FROM catalog_state WHERE id=1").one().version;
-  return { result: { added, changed: changed.size, revision }, applied };
+  return { result: { added, changed: changed.size, revision, created }, applied };
 }

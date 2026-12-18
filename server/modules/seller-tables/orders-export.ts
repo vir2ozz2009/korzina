@@ -1,13 +1,13 @@
 import { calendarDate, defaultShopTimeZone, shopDateTime, shopDayStart } from "../../../src/shared/datetime";
 import { ApiError } from "../../../src/shared/errors";
-import { addMinor, minorInput, multiplyMinor, subtractMinor } from "../../../src/shared/money";
+import { addMinor, multiplyMinor, subtractMinor } from "../../../src/shared/money";
 import type { ShopEnv } from "../../shop/env";
 import { decodeCashbackJson } from "../cashback/encoding";
 import type { CashbackOrderState } from "../cashback/state";
 import type { OrderRow } from "../checkout/buyer-orders";
 import { orderSnapshot } from "../checkout/order-snapshot";
 import { orderBalance, orderFinance, orderWorkflow } from "../checkout/order-workflow";
-import { workbookLibrary, writeWorkbook } from "./workbook";
+import { excelMoney, workbookLibrary, writeWorkbook } from "./workbook";
 
 const orderHeaders = [
   "Номер заказа",
@@ -138,7 +138,7 @@ export async function exportOrders(env: ShopEnv["Bindings"], period: { from: str
           finance = orderFinance(work, snapshot, row.payment_status);
         const balance = orderBalance(finance, snapshot.totalMinor, row.status);
         const currency = snapshot.currency;
-        const money = (v: number) => Number(minorInput(v, currency).replace(",", "."));
+        const money = (v: number) => excelMoney(v, currency);
         const cashback = snapshot.cashback?.spendMinor ?? 0;
         const metadata = [env.shop.name, `${period.from} — ${period.to}`, formed];
         const itemsAfter = addMinor(snapshot.itemsMinor, cashback);
@@ -178,7 +178,7 @@ export async function exportOrders(env: ShopEnv["Bindings"], period: { from: str
           snapshot.paymentOption?.name ?? method(snapshot.payment),
           [...new Set(receivedMethods)].join(", "),
           money(finance.paidMinor),
-          money(bonus.get(row.number)?.spent ?? 0),
+          money(bonus.get(row.number)?.original.spendMinor ?? cashback),
           money(finance.returnedMinor),
           money(bonus.get(row.number)?.restored ?? 0),
           money(balance.refundMinor),
