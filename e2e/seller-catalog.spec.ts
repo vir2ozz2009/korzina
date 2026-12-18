@@ -1,7 +1,9 @@
 import { registerCategoryHomeTests } from "./category-home";
 import { checkCategorySettings } from "./category-recheck";
+import { registerSellTablesVariantsTests } from "./sell-tables-variants";
 import { registerSellerCapsuleTests } from "./seller-capsule";
 import { registerSellerProductOrderTests } from "./seller-product-order";
+import { registerSellerTablesTests } from "./seller-tables";
 import { type BrowserContext, expect, test } from "./test";
 
 registerSellerCapsuleTests();
@@ -166,3 +168,9 @@ async function checkProductEditor(seller: BrowserContext, product: { id: string;
     expect(await saved.json()).toMatchObject({ variants: [{ name: "Бутылка" }, { name: "Большая" }] });
   });
 }
+
+// Real seller sessions use the existing isolated-Worker group, not the built/mock UI group.
+test.describe("Блок 6: товар с новой категорией · SELL-TABLES и BUG-044", () => {
+  registerSellerTablesTests();
+  registerSellTablesVariantsTests();
+});

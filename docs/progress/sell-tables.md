@@ -42,3 +42,7 @@ Check [50352094859](https://github.com/vir2ozz2009/korzina/actions/runs/50352094
 Check [50353236846](https://github.com/vir2ozz2009/korzina/actions/runs/50353236846), `c2f17ff2`: исправленная проверка showcase PASS, прочие сценарии core-operations PASS; reporter отклонил два skip новых сценариев, требующих локальной реальной сессии. Они подключены helper-файлами к существующему локальному seller-operations UI-набору через `made-to-order.spec.ts`, чтобы CI исполнял импорт и BUG-044 без пропусков. CI/reporter не меняются. Следующая проверяемая ревизия содержит только это подключение тестов.
 
 Адресный повтор подключения: `CI_BROWSER_REPORT=1`, `made-to-order.spec.ts --grep "SELL-TABLES|BUG-044"` — 2 PASS без skip (1,5 минуты), TypeScript и Biome PASS.
+
+Check [50354552925](https://github.com/vir2ozz2009/korzina/actions/runs/50354552925), `5ccd16b2`: все проверки продукта PASS; два новых UI-сценария не получили локальную сессию (405), так как seller-operations использует built demo без e2e-входов. Подключение перенесено в существующую isolated-Worker группу «Блок 6: товар с новой категорией» файла `seller-catalog.spec.ts`. Штатный local job выполняет эту группу на Vite e2e, remote исключает её тем же существующим фильтром. Тесты не пропускаются и CI не меняется; сценарии используют прежний защищённый e2e-fixture.
+
+Адресный повтор в isolated-Worker группе с CI reporter: оба сценария PASS без skip (1,1 минуты). Проверен штатный local selector: оба сценария входят в его 11 тестов.
