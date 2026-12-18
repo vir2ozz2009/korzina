@@ -38,7 +38,7 @@ export function scheduleClock(timeZone: string, now: number) {
   return { formatter, today: local.slice(0, 10), localTime: local.slice(11, 16) };
 }
 
-export function scheduledPeriods(schedule: MethodSchedule, date: string) {
+export function scheduledPeriods(schedule: Pick<MethodSchedule, "days" | "closedDates">, date: string) {
   if (schedule.closedDates?.includes(date)) return [];
   const weekday = weekdays[new Date(`${date}T12:00:00Z`).getUTCDay()];
   return schedule.days[weekday] ?? [];
