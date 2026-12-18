@@ -189,6 +189,8 @@ it("D-NM-2-01: тихая правка payments-only скрывает адрес
       JSON.stringify({ topUp: { id: "due", status: "pending_review", proof: "topup" } }),
       f.number,
     );
+    // The pending top-up is already known; isolate the author's update from its independent receipt delivery.
+    storage.sql.exec("DELETE FROM workday_notice WHERE kind='receipt'");
     storage.sql.exec(
       "INSERT INTO workday_notice(id,kind,order_number,actor,revision,created_at,expires_at) VALUES('own-topup','order.confirmTransfer',?,?,1,?,?)",
       f.number,
