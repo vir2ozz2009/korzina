@@ -1,5 +1,7 @@
 import { madeToOrderFixture } from "./made-to-order-fixture";
 import { r6Detail } from "./r6-data";
+import { registerSellTablesVariantsTests } from "./sell-tables-variants";
+import { registerSellerTablesTests } from "./seller-tables";
 import { expect, test } from "./test";
 
 test("MADE-TO-ORDER / RESTOCK-ASK: заявка → цена → корзина и просьба о поступлении", async ({ page }) => {
@@ -151,3 +153,6 @@ test("BUG-043: старый заказ обеих сторон загружае�
     expect(saved.lines[0].image).toBeNull();
   }
 });
+
+registerSellerTablesTests();
+registerSellTablesVariantsTests();

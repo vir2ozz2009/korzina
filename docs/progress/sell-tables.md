@@ -37,3 +37,8 @@
 
 
 Check [50352094859](https://github.com/vir2ozz2009/korzina/actions/runs/50352094859), `74992ae0`: fast/knip, обе половины полного API, app, сборки/бюджеты, local, все UI и браузерные задания, кроме core-operations — PASS. Единственный дефект: новый тест ожидал экран демонстрационного кабинета на Workers preview, где сервер штатно отвечает 404. Исправлено только ожидание для запрещённого хоста; на разрешённых хостах сохраняется проверка экрана, в обоих случаях — отсутствие реального tables API. Повторный Check — на исправленном head; сервер и CI не менялись.
+
+
+Check [50353236846](https://github.com/vir2ozz2009/korzina/actions/runs/50353236846), `c2f17ff2`: исправленная проверка showcase PASS, прочие сценарии core-operations PASS; reporter отклонил два skip новых сценариев, требующих локальной реальной сессии. Они подключены helper-файлами к существующему локальному seller-operations UI-набору через `made-to-order.spec.ts`, чтобы CI исполнял импорт и BUG-044 без пропусков. CI/reporter не меняются. Следующая проверяемая ревизия содержит только это подключение тестов.
+
+Адресный повтор подключения: `CI_BROWSER_REPORT=1`, `made-to-order.spec.ts --grep "SELL-TABLES|BUG-044"` — 2 PASS без skip (1,5 минуты), TypeScript и Biome PASS.
