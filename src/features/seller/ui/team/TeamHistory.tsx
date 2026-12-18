@@ -7,9 +7,11 @@ import { EmptyState } from "../../../../ui/EmptyState";
 import { ListItem } from "../../../../ui/ListItem";
 import { Select } from "../../../../ui/Select";
 import { Sheet } from "../../../../ui/Sheet";
+import { ImportHistory } from "../tables/ImportHistory";
 import { type Audit, roleName, teamKey, teamRequest } from "./team-api";
 
 const actionName: Record<string, string> = {
+  "products.table_import": "Загрузка товаров из таблицы",
   "team.invite_created": "Создано приглашение",
   "team.invite_revoked": "Приглашение отозвано",
   "team.invite_accepted": "Приглашение принято",
@@ -18,7 +20,7 @@ const actionName: Record<string, string> = {
   "team.notifications_updated": "Изменены уведомления",
   "shop.status": "Изменён статус магазина",
 };
-const sectionName = { team: "Команда", shop: "Магазин", owner: "Владелец", bot: "Бот" };
+const sectionName = { team: "Команда", shop: "Магазин", owner: "Владелец", bot: "Бот", products: "Товары" };
 const statusName = { draft: "Черновик", active: "Открыт", paused: "Пауза" };
 
 export function TeamHistory({ store, timeZone }: { store: string; timeZone: string }) {
@@ -156,6 +158,13 @@ export function TeamHistory({ store, timeZone }: { store: string; timeZone: stri
             <ListItem title="Когда" value={formatShopTimestamp(selected.createdAt, timeZone)} />
             <ListItem title="Раздел" value={sectionName[selected.action.split(".")[0] as keyof typeof sectionName]} />
             <ListItem title={label(selected)} />
+            {selected.change.tableImportId && (
+              <>
+                <ListItem title="Добавлено" value={selected.change.added} />
+                <ListItem title="Изменено" value={selected.change.changed} />
+                <ImportHistory store={store} id={selected.change.tableImportId} />
+              </>
+            )}
             {selected.change.before && <ListItem title="Было" value={roleName[selected.change.before.role]} />}
             {selected.change.after && (
               <ListItem

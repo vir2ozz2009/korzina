@@ -10,8 +10,9 @@ export async function cleanupShop(
 ) {
   const media = await cleanupMedia(storage, env, now);
   // Reserve one SQL each for selecting due tables and scheduling the next alarm.
-  const records = cleanupRecords(storage, now, (media.processed ? 2 : 4) - (projectOrders ? 2 : 0));
+  const schedule = { tables: 0 };
+  const records = cleanupRecords(storage, now, (media.processed ? 2 : 4) - (projectOrders ? 2 : 0), schedule);
   const pendingOrders = projectOrders && (await publishPlatformOrders(storage, env.PLATFORM));
-  await rescheduleCleanup(storage, pendingOrders || media.more || records, now);
+  await rescheduleCleanup(storage, pendingOrders || media.more || records, now, schedule.tables);
   return pendingOrders;
 }

@@ -59,6 +59,8 @@ import m0057 from "./0057_seller_product_order.sql?raw";
 import m0058 from "./0058_r5_chat_read.sql?raw";
 import m0059 from "./0059_made_to_order.sql?raw";
 import m0060 from "./0060_notify_min.sql?raw";
+import m0061 from "./0061_seller_tables.sql?raw";
+import m0062 from "./0062_tables_export_budget.sql?raw";
 import journal from "./meta/_journal.json";
 
 export const migrations = {
@@ -125,5 +127,7 @@ export const migrations = {
     m0058,
     m0059,
     m0060,
+    m0061,
+    m0062,
   },
 };

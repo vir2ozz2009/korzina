@@ -69,9 +69,11 @@ function useSellerOrdersLive(
       });
     };
     const refreshAccess = () => {
-      if (!payments) return;
-      void client.resetQueries(sales);
-      void client.resetQueries(money);
+      if (payments) {
+        void client.resetQueries(sales);
+        void client.resetQueries(money);
+      }
+      void client.resetQueries({ queryKey: ["seller-tables", store] });
       void client.invalidateQueries({ queryKey: ["seller", "cabinet"] });
     };
     const scope = new AbortController();

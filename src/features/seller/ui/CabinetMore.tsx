@@ -3,6 +3,7 @@ import {
   Bell,
   Clock3,
   CreditCard,
+  FileSpreadsheet,
   History,
   Info,
   LogOut,
@@ -36,6 +37,14 @@ export function CabinetMore({ shop, onLogout }: { shop: Shop; onLogout: () => vo
           Icon: Store,
           path: "/seller/showcase",
           visible: !shop?.teamRole || shop.permissions.includes("products"),
+        },
+        {
+          title: "Таблицы",
+          Icon: FileSpreadsheet,
+          path: "/seller/tables",
+          visible:
+            !!shop &&
+            (shop.role === "owner" || shop.permissions.includes("products") || shop.permissions.includes("exports")),
         },
         { title: "О магазине", Icon: Info, path: "/seller/shop-data", visible: settings },
         { title: "Часы работы", Icon: Clock3, path: "/seller/hours", visible: settings },
