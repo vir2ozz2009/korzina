@@ -22,7 +22,7 @@ export type CatalogRow = {
 };
 export type BaseRow = { values: Record<TableField, TableValue>; stockRevision: number };
 const fields = `v.id,p.id AS product,p.name,p.description,v.name AS unit,v.price_minor AS price,
- v.old_price_minor AS oldPrice,v.stock,v.stock_revision AS stockRevision,v.visible,p.visible AS productVisible,
+ v.old_price_minor AS oldPrice,v.stock,v.stock_revision AS stockRevision,v.visible,(p.visible AND p.published) AS productVisible,
  CASE WHEN c.id='${uncategorizedId}' THEN '' ELSE coalesce(parent.name,c.name,'') END AS category,
  CASE WHEN parent.id IS NOT NULL THEN c.name ELSE '' END AS subcategory,coalesce(b.name,'') AS brand,
  v.promo_starts_at AS promoStarts,v.promo_ends_at AS promoEnds`;

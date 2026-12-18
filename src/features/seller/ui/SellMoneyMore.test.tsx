@@ -56,7 +56,7 @@ function cabinet(permissions = ["products", "payments", "orders", "shop_settings
   };
   return { telegramId: "test", current: shop, shops: [shop] };
 }
-it("А-02/03: Ещё сохраняет порядок 5/4/2 и скрывает пустые группы по правам", async () => {
+it("А-02/03: Ещё сохраняет порядок 6/4/2 и скрывает пустые группы по правам", async () => {
   const router = await storefront(
     "/seller/more?store=test2",
     async (url) => {
@@ -77,6 +77,7 @@ it("А-02/03: Ещё сохраняет порядок 5/4/2 и скрывает
       .map((el) => el.textContent),
   ).toEqual([
     "Настроить витрину",
+    "Таблицы",
     "О магазине",
     "Часы работы",
     "Доставка и самовывоз",
@@ -152,10 +153,10 @@ it("А-38/40: счётчик получает одно каноническое 
 });
 
 it.each([
-  ["manager", ["products", "shop_settings"], 10],
+  ["manager", ["products", "shop_settings"], 11],
   ["assembler", ["orders"], 2],
   ["accountant", ["payments"], 2],
-  ["custom", ["products"], 3],
+  ["custom", ["products"], 4],
   ["custom", ["payments"], 2],
 ] as const)("А-03: %s %j — только разрешённые входы", async (role, permissions, count) => {
   await storefront(

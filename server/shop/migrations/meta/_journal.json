@@ -435,6 +435,13 @@
       "when": 1797465600001,
       "tag": "0061_seller_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797465600002,
+      "tag": "0062_tables_export_budget",
+      "breakpoints": true
     }
   ]
 }

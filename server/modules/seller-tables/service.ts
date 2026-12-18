@@ -1,25 +1,17 @@
-import type {
-  TableApply,
-  TableChange,
-  TableIssue,
-  TablePreview,
-  TableRow,
-} from "../../../src/shared/contracts/seller-tables";
+import type { TableApply, TableIssue, TablePreview, TableRow } from "../../../src/shared/contracts/seller-tables";
 import { ApiError } from "../../../src/shared/errors";
 import { digest } from "../../auth/tokens";
 import type { CommandIdentity } from "../../middleware/idempotency";
 import { executeCommand } from "../../shop/commands";
 import type { ShopEnv } from "../../shop/env";
+import { armTableCleanup } from "./cleanup";
+import { historyChange } from "./history";
 import { buildPlan, planExpectation } from "./plan";
 import { day } from "./products-export";
 import { parseRows, rowSignature } from "./validation";
 import { readWorkbook } from "./workbook";
 import { writePlan } from "./write";
 
-function historyChange(change: TableChange) {
-  const safe = (value: unknown) => (typeof value === "string" ? value.replace(/https?:\/\/\S+/giu, "[ссылка]") : value);
-  return Object.fromEntries(Object.entries(change).map(([key, value]) => [key, safe(value)]));
-}
 type Preview = {
   id: string;
   base: string;
@@ -163,6 +155,7 @@ export async function uploadProducts(env: ShopEnv["Bindings"], actor: string, by
       JSON.stringify([...fileErrors, ...errors]),
       crypto.randomUUID(),
     );
+    armTableCleanup(env.storage, Date.now() + day);
     for (const row of rows)
       env.storage.sql.exec(
         "INSERT INTO table_preview_rows(preview,row,data) VALUES(?,?,?)",

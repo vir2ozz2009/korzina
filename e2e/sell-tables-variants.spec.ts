@@ -8,6 +8,44 @@ test("BUG-044: одинаковый список у входа, просьба/�
   test.skip(!baseURL?.startsWith("http://127.0.0.1"), "Использует локальную сессию продавца");
   test.setTimeout(90_000);
   expect((await page.request.post("/__e2e/test2/seller")).status()).toBe(204);
+  // Earlier runs leave reusable study products; their inactive sale prices must not affect this fixture.
+  const previous = await (await page.request.get("/api/seller/catalog/products?store=test2&q=Фасовки044")).json();
+  for (const row of previous.items ?? []) {
+    const old = (await (
+      await page.request.get(`/api/seller/catalog/products/${row.id}?store=test2`)
+    ).json()) as SellerProduct;
+    if (!old.madeToOrder || !old.variants.some((v) => v.oldPriceMinor !== null)) continue;
+    const body: SellerProductInput = {
+      name: old.name,
+      description: old.description,
+      ingredients: old.ingredients,
+      storageNotes: old.storageNotes,
+      categoryId: old.categoryId,
+      brandId: old.brandId,
+      status: old.status,
+      photos: old.photos.map((p) => ({ id: p.id })),
+      recommendations: old.recommendations,
+      recommendationIds: old.recommendationIds,
+      madeToOrder: true,
+      expectedRevision: old.revision,
+      variants: old.variants.map((v) => ({
+        id: v.id,
+        name: v.name,
+        priceMinor: v.priceMinor,
+        oldPriceMinor: null,
+        stock: v.stock,
+        visible: v.visible,
+      })),
+    };
+    expect(
+      (
+        await page.request.post(`/api/seller/catalog/products/${old.id}?store=test2`, {
+          data: body,
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+        })
+      ).status(),
+    ).toBe(200);
+  }
   const name = `Фасовки044 ${Date.now()}`;
   const input: SellerProductInput = {
     name,
@@ -85,7 +123,7 @@ test("BUG-044: одинаковый список у входа, просьба/�
         id: v.id,
         name: v.name,
         priceMinor: v.priceMinor,
-        oldPriceMinor: v.oldPriceMinor,
+        oldPriceMinor: null,
         stock: v.stock,
         visible: v.visible,
       })),

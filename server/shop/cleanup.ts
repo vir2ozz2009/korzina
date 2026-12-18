@@ -1,3 +1,4 @@
+import { refreshTableCleanup } from "../modules/seller-tables/cleanup";
 export const day = 86_400_000;
 const batchSize = 100;
 
@@ -6,7 +7,12 @@ export async function scheduleCleanup(storage: DurableObjectStorage, now = Date.
   const existing = await storage.getAlarm();
   if (existing === null || existing > now + day) await storage.setAlarm(now + day);
 }
-export function cleanupRecords(storage: DurableObjectStorage, now = Date.now(), maxTables = 4) {
+export function cleanupRecords(
+  storage: DurableObjectStorage,
+  now = Date.now(),
+  maxTables = 4,
+  schedule?: { tables: number },
+) {
   return storage.transactionSync(() => {
     const statements = [
       ["table_preview_rows", "preview IN (SELECT id FROM table_previews WHERE expires_at<=?)", [now]],
@@ -45,31 +51,41 @@ export function cleanupRecords(storage: DurableObjectStorage, now = Date.now(), 
     ] as const;
     const due = storage.sql
       .exec<Record<string, number>>(
-        `SELECT ${statements.map(([table, where]) => `EXISTS(SELECT 1 FROM ${table} WHERE ${where}) AS ${table}`).join(",")}`,
+        `WITH table_work AS (SELECT coalesce((SELECT CAST(value AS INTEGER) FROM settings WHERE key='tables_cleanup_at'),0) AS at)
+         SELECT table_work.at AS tables_cleanup,${statements.map(([table, where]) => `${table.startsWith("table_") ? `CASE WHEN table_work.at>0 AND table_work.at<=${now} THEN ` : ""}EXISTS(SELECT 1 FROM ${table} WHERE ${where})${table.startsWith("table_") ? " ELSE 0 END" : ""} AS ${table}`).join(",")} FROM table_work`,
         ...statements.flatMap(([, , bindings]) => [...bindings]),
       )
       .one();
+    if (schedule) schedule.tables = due.tables_cleanup;
+    const tableCleanup = due.tables_cleanup > 0 && due.tables_cleanup <= now;
+    const limit = Math.max(0, maxTables - Number(tableCleanup));
     const expired = statements.filter(([table]) => due[table]);
-    let more = expired.length > maxTables;
-    for (const [table, where, bindings] of expired.slice(0, maxTables)) {
+    let more = expired.length > limit;
+    for (const [table, where, bindings] of expired.slice(0, limit)) {
       const deleted = storage.sql.exec(
         `DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE ${where} LIMIT ${batchSize})`,
         ...bindings,
       );
       more ||= deleted.rowsWritten >= batchSize;
     }
-    return more;
+    if (tableCleanup && maxTables > 0) {
+      const next = refreshTableCleanup(storage);
+      if (schedule) schedule.tables = next;
+    }
+    return more || (tableCleanup && maxTables === 0);
   });
 }
-export async function rescheduleCleanup(storage: DurableObjectStorage, more: boolean, now = Date.now()) {
+export async function rescheduleCleanup(
+  storage: DurableObjectStorage,
+  more: boolean,
+  now = Date.now(),
+  tablesAt?: number,
+) {
   if (more) return storage.setAlarm(now + 1000);
   const row = storage.sql
     .exec<Record<string, number | null>>(
       `SELECT
-       (SELECT MIN(expires_at) FROM table_previews) AS table_previews,
-       (SELECT MIN(expires_at)+${day} FROM table_bases) AS table_bases,
-       (SELECT MIN(expires_at) FROM table_bases b WHERE EXISTS(SELECT 1 FROM table_base_rows r WHERE r.base=b.id)) AS table_rows,
-       (SELECT MIN(created_at)+${365 * day} FROM table_import_history) AS table_history,
+       ${tablesAt === undefined ? "(SELECT CAST(value AS INTEGER) FROM settings WHERE key='tables_cleanup_at')" : String(tablesAt)} AS tables_cleanup,
        (SELECT MIN(created_at)+${day} FROM idempotency) AS commands,
        (SELECT MIN(expires_at) FROM sessions) AS sessions,
        (SELECT MIN(expires_at) FROM media) AS media,
@@ -82,7 +98,12 @@ export async function rescheduleCleanup(storage: DurableObjectStorage, more: boo
       now,
     )
     .one();
-  const due = Math.min(...Object.values(row).filter((value) => value !== null));
+  const { tables_cleanup: tables, ...ordinary } = row;
+  const ordinaryDue = Math.min(...Object.values(ordinary).filter((value) => value !== null));
+  const due = Math.min(
+    Number.isFinite(ordinaryDue) ? Math.min(ordinaryDue, now + day) : Infinity,
+    tables && tables > 0 ? tables : Infinity,
+  );
   if (!Number.isFinite(due)) await storage.deleteAlarm();
-  else await storage.setAlarm(Math.max(now + 1000, Math.min(due, now + day)));
+  else await storage.setAlarm(Math.max(now + 1000, due));
 }

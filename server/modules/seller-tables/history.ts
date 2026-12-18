@@ -49,3 +49,8 @@ export function tableAuditChanges(storage: DurableObjectStorage, id: string, aft
     next: rows.length > 50 ? rows[49].position : undefined,
   };
 }
+
+export function historyChange(change: TableChange) {
+  const safe = (value: unknown) => (typeof value === "string" ? value.replace(/https?:\/\/\S+/giu, "[ссылка]") : value);
+  return Object.fromEntries(Object.entries(change).map(([key, value]) => [key, safe(value)]));
+}

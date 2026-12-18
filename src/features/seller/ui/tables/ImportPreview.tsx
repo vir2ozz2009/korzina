@@ -37,6 +37,11 @@ export function ImportPreview({
         ? formatMinor(Number(v), currency)
         : String(v);
   const conflicts = preview?.changes.filter((c) => c.conflict) ?? [];
+  const changed = new Set(
+    preview?.changes
+      .filter((c) => !c.product.startsWith("[") && (!c.conflict || state.choice === "file"))
+      .map((c) => c.product),
+  ).size;
   return (
     <section className="space-y-3" aria-label="Проверка товаров" aria-live="polite" aria-busy={busy}>
       {state.name && <p className="text-label break-words">{state.name}</p>}
@@ -80,7 +85,7 @@ export function ImportPreview({
                 ? preview.empty
                   ? "В файле нет товаров"
                   : "Изменений нет"
-                : `Добавится ${preview.added}, изменится ${preview.changed}`}
+                : `Добавится ${preview.added}, изменится ${changed}`}
             </h3>
             {!!preview.groups.length && (
               <p className="text-body">Новые категории и бренды: {preview.groups.join(", ")}</p>

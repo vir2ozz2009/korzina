@@ -2,6 +2,7 @@ import { tableColumns } from "../../../src/shared/contracts/seller-tables";
 import type { ShopEnv } from "../../shop/env";
 import { catalogImage } from "../catalog/images";
 import { baseRow, catalogPage, fileValues } from "./catalog";
+import { armTableCleanup } from "./cleanup";
 import { workbookLibrary, writeWorkbook } from "./workbook";
 
 export const day = 86_400_000;
@@ -23,6 +24,7 @@ export async function exportProducts(env: ShopEnv["Bindings"]) {
       expires,
       currency,
     );
+    armTableCleanup(storage, expires);
     let after = "";
     for (;;) {
       const page = catalogPage(storage, after);
@@ -56,6 +58,8 @@ export async function exportProducts(env: ShopEnv["Bindings"]) {
       after = page.at(-1)?.id ?? "";
     }
   });
+  const alarm = await storage.getAlarm();
+  if (alarm === null || alarm > expires) await storage.setAlarm(expires);
   return writeWorkbook(
     xlsx,
     [
@@ -74,6 +78,19 @@ export async function exportProducts(env: ShopEnv["Bindings"]) {
           ["Валюта", currency],
           ["Дата выгрузки", new Date(now).toISOString()],
           ["Срок файла", new Date(expires).toISOString()],
+          ["Категория / Подкатегория", "Названия до 120 символов; подкатегория указывается вместе с категорией"],
+          ["Бренд", "Название до 120 символов"],
+          ["Название", "От 1 до 150 символов; одинаковое во всех фасовках товара"],
+          ["Описание", "До 2500 символов; пустая ячейка сохраняет прежнее"],
+          ["Фасовка", "Уникальное название до 120 символов; до 20 фасовок товара"],
+          ["Цена", "Неотрицательное число в валюте магазина; без разделителей тысяч"],
+          ["Показывать", "да или нет; остаток и пауза продаж учитываются отдельно"],
+          [
+            "Товар Korzina / Фасовка Korzina",
+            "Сохраняйте отметки существующего. Для новой фасовки заполните только отметку товара",
+          ],
+          ["Лист Korzina", "Сохраняйте этот лист при правке и скачивании из Google Sheets"],
+          ["Следующие правки", "После применения скачайте свежие товары"],
           ["Старая цена", "0 убирает старую цену; положительная выше новой"],
           ["Остаток", "Целое число от 0 либо «без учёта»"],
           ["Пример (не импортируется)", "Овощи", "Томаты", "1 кг", "100"],

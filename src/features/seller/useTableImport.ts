@@ -123,7 +123,17 @@ export function useTableImport(store: string, account: string) {
       const fresh =
         error instanceof HttpError ? (error.details as { preview?: TablePreview } | undefined)?.preview : undefined;
       if (errorKind(error) === "access") set({ ...blank(), error: (error as Error).message });
-      else set({ ...(fresh && { preview: fresh }), phase: "idle", choice: "current", error: (error as Error).message });
+      else
+        set({
+          ...(fresh
+            ? { preview: fresh }
+            : error instanceof HttpError && (error.status === 404 || error.status === 409)
+              ? { preview: undefined }
+              : {}),
+          phase: "idle",
+          choice: "current",
+          error: (error as Error).message,
+        });
     }
   }
   return {

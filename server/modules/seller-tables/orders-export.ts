@@ -95,9 +95,16 @@ export async function exportOrders(env: ShopEnv["Bindings"], period: { from: str
     for (;;) {
       const page = storage.sql
         .exec<OrderRow>(
-          `SELECT number,created_at,status,payment_status,snapshot,fulfillment_state
-       FROM orders WHERE created_at>=? AND created_at<? AND (created_at,number)>(?,?)
+          `SELECT o.number,o.created_at,o.status,o.payment_status,o.snapshot,o.fulfillment_state
+       FROM orders o WHERE o.status IN ('completed','cancelled') AND o.created_at>=? AND o.created_at<? AND (o.created_at,o.number)>(?,?)
+       UNION ALL SELECT o.number,o.created_at,o.status,o.payment_status,o.snapshot,o.fulfillment_state
+       FROM seller_order_index i INDEXED BY seller_orders_stage_time JOIN orders o ON o.number=i.number
+       WHERE i.stage IN ('placed','accepted','ready','handed') AND o.created_at>=? AND o.created_at<? AND (o.created_at,o.number)>(?,?)
        ORDER BY created_at,number LIMIT 50`,
+          start,
+          end,
+          afterTime,
+          afterNumber,
           start,
           end,
           afterTime,

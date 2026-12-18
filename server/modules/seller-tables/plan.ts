@@ -119,7 +119,7 @@ export function buildPlan(storage: DurableObjectStorage, base: string, rows: Tab
         const isNew = !existing || (!row.values.variant && !commonFields.includes(field));
         if (!isNew && value === before) continue;
         const stockChanged = field === "stock" && !isNew && saved?.stockRevision !== now?.stockRevision;
-        if (!isNew && value === currentValue && !stockChanged) continue;
+        if (!isNew && value === currentValue) continue;
         changes.push({
           row: row.row,
           product: key,
