@@ -60,7 +60,7 @@ export function CatalogEditorFrame({
       />
     </>,
     canSave && (simple || dirty) ? (
-      <Button full loading={busy} disabled={busy} onClick={onSave}>
+      <Button full size="lg" loading={busy} disabled={busy} onClick={onSave}>
         Сохранить
       </Button>
     ) : undefined,

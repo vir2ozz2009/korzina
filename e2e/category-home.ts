@@ -52,10 +52,11 @@ export function registerCategoryHomeTests() {
         );
         await expect(page.getByText("Нет товаров", { exact: true }).first()).toBeVisible();
         await page.locator(".row-open").filter({ hasText: bakery.name }).click();
-        await expect(page.getByRole("heading", { name: "Категория", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: bakery.name, exact: true })).toBeVisible();
         await page.getByRole("textbox", { name: "Название", exact: true }).fill("Полуфабрикаты");
         await expect(page.locator(".category-live .category-card")).toHaveAttribute("aria-label", "Полуфабрикаты");
         const auto = await page.locator(".category-live img").getAttribute("src");
+        await page.getByRole("button", { name: /^(Изменить фото|Добавить фото)$/ }).click();
         await page
           .locator('input[type="file"]')
           .setInputFiles("e2e/fixtures/banner-side/a9b44c7f-3948-41ca-b294-84e5a9f0e717.webp");
@@ -70,13 +71,16 @@ export function registerCategoryHomeTests() {
           "50% 90%",
         );
         await page.getByRole("button", { name: "Готово", exact: true }).click();
+        await page.getByRole("button", { name: "Готово", exact: true }).click();
         await page.getByRole("button", { name: "Сохранить", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
         await page.locator(".row-open").filter({ hasText: "Полуфабрикаты" }).click();
         await expect(page.locator(".category-live img")).not.toHaveAttribute("src", auto ?? "");
         await expect(page.locator(".category-live img")).toHaveCSS("object-position", "50% 90%");
+        await page.getByRole("button", { name: "Изменить фото", exact: true }).click();
         await page.getByRole("button", { name: "Убрать своё фото" }).click();
         await expect(page.locator(".category-live img")).toHaveAttribute("src", auto ?? "");
+        await page.getByRole("button", { name: "Готово", exact: true }).click();
         await page.getByRole("button", { name: "Сохранить", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Категории", exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Ниже: Полуфабрикаты", exact: true }).click();
@@ -185,7 +189,7 @@ export function registerCategoryHomeTests() {
         await page.getByRole("textbox", { name: "Название", exact: true }).fill(name);
         await page.getByRole("button", { name: "Назад", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Выйти без сохранения?" })).toBeVisible();
-        await page.getByRole("button", { name: "Отмена", exact: true }).click();
+        await page.getByRole("button", { name: "Продолжить редактирование", exact: true }).click();
         const saved = page.waitForResponse(
           (r) => r.request().method() === "POST" && r.url().includes("/groups/categories?"),
         );
@@ -217,7 +221,7 @@ export function registerCategoryHomeTests() {
         const productId = (await product.json()).product.id;
         await page.reload();
         await page.locator(".row-open").filter({ hasText: name }).click();
-        await page.getByRole("button", { name: "Удалить", exact: true }).click();
+        await page.getByRole("button", { name: "Удалить категорию", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Удалить категорию?", exact: true });
         await dialog.getByRole("radio", { name: "Без категории", exact: true }).click();
         await dialog.getByRole("button", { name: "Перенести и удалить", exact: true }).click();

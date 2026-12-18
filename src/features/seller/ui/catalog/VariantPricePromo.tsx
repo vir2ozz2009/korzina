@@ -80,10 +80,8 @@ export function VariantPricePromo({
         disabled={disabled}
         onChange={(event) => patch({ price: event.target.value })}
       />
-      <div className="space-y-1.5">
-        <label htmlFor={periodId} className="block text-label">
-          Срок
-        </label>
+      <label htmlFor={periodId} className="block text-label">
+        Срок
         <SelectField
           id={periodId}
           disabled={disabled}
@@ -100,7 +98,7 @@ export function VariantPricePromo({
           <option value="">Без срока</option>
           <option value="dates">Указать даты</option>
         </SelectField>
-      </div>
+      </label>
       {timed && (
         <>
           <Input

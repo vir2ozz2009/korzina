@@ -1,4 +1,4 @@
-import { Boxes, ExternalLink, Package, Trash2 } from "lucide-react";
+import { Boxes, ExternalLink, Package, Store, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../../../../app/shell/ToastProvider";
 import type { SellerGroup, SellerGroupKind } from "../../../../shared/contracts/seller-catalog";
@@ -32,7 +32,7 @@ export function GroupEditor({
   initial?: SellerGroup;
   groups: SellerGroup[];
   showcase?: boolean;
-  reload?: () => Promise<void>;
+  reload?: () => Promise<boolean>;
 }) {
   const nav = useCatalogNav(store);
   const category = kind === "categories";
@@ -113,7 +113,7 @@ export function GroupEditor({
           ) : undefined,
       }}
     >
-      <div className={showcase ? "form-cat -mx-3 -mt-3 space-y-3 p-3" : "contents"}>
+      <div className={showcase ? "form-cat -mx-3 -mt-3 space-y-3 p-3" : "space-y-3"}>
         {showcase ? (
           <CategoryFields draft={draft} initial={initial} disabled={!canWrite || busy} error={nameError} />
         ) : (
@@ -123,8 +123,7 @@ export function GroupEditor({
           <CatalogConflict
             busy={busy}
             refresh={async () => {
-              await reload?.();
-              write.reset();
+              if (await reload?.()) write.reset();
             }}
           />
         )}
@@ -133,9 +132,9 @@ export function GroupEditor({
             {write.error.message}
           </p>
         )}
-        {initial && (
-          <Section title="Действия" className="smm-editor-actions">
-            {!showcase && category && (
+        {initial && !showcase && (
+          <Section>
+            {category && (
               <Row
                 title="Подкатегории"
                 Icon={Boxes}
@@ -143,36 +142,34 @@ export function GroupEditor({
                 disabled={busy}
               />
             )}
-            {!showcase && (
-              <>
-                <Row
-                  title={category ? "Товары категории" : "Товары бренда"}
-                  Icon={Package}
-                  disabled={busy}
-                  onClick={() =>
-                    nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })
-                  }
-                />
-                {initial.onStorefront && draft.visible && (
-                  <Row
-                    title="Посмотреть на витрине"
-                    Icon={ExternalLink}
-                    disabled={busy}
-                    onClick={() =>
-                      window.open(
-                        new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
-                        "_blank",
-                        "noopener,noreferrer",
-                      )
-                    }
-                  />
-                )}
-              </>
+            <Row
+              title={category ? "Товары категории" : "Товары бренда"}
+              Icon={category ? Package : Boxes}
+              disabled={busy}
+              onClick={() => nav.open("/seller/products", category ? { category: initial.id } : { brand: initial.id })}
+            />
+          </Section>
+        )}
+        {initial && (
+          <Section title="Действия" className="smm-editor-actions">
+            {initial.onStorefront && draft.visible && (
+              <Row
+                title="Посмотреть на витрине"
+                Icon={ExternalLink}
+                disabled={busy}
+                onClick={() =>
+                  window.open(
+                    new URL(`/${category ? "c" : "b"}/${encodeURIComponent(initial.id)}`, storefront),
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              />
             )}
             {showcase && canWrite && (
               <Row
                 title={initial.visible ? "Скрыть" : "Показать"}
-                Icon={Boxes}
+                Icon={Store}
                 disabled={busy}
                 onClick={() =>
                   write.mutate(
@@ -193,7 +190,7 @@ export function GroupEditor({
             )}
             {canWrite && (
               <Row
-                title={showcase ? "Удалить" : category ? "Удалить категорию" : "Удалить бренд"}
+                title={category ? "Удалить категорию" : "Удалить бренд"}
                 Icon={Trash2}
                 tone="danger"
                 disabled={busy}

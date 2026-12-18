@@ -93,6 +93,7 @@ it("А-02/03: Ещё сохраняет порядок 5/4/2 и скрывает
 });
 it("А-26/28: Select пишет только черновик; ошибка не меняет сохранённый статус и название шапки связано с вводом", async () => {
   let writes = 0;
+  let refreshFails = true;
   await storefront(
     "/seller/products/cake?store=test2",
     async (url, init) => {
@@ -103,6 +104,8 @@ it("А-26/28: Select пишет только черновик; ошибка не
           writes++;
           return Response.json({ error: { code: "VERSION_CONFLICT", message: "Conflict" } }, { status: 409 });
         }
+        if (writes && refreshFails)
+          return Response.json({ error: { code: "INTERNAL", message: "Temporary" } }, { status: 503 });
         return Response.json(product);
       }
       return Response.json({ groups: [] });
@@ -124,6 +127,11 @@ it("А-26/28: Select пишет только черновик; ошибка не
   expect(writes).toBe(1);
   expect((name as HTMLInputElement).value).toBe("Мой черновик");
   expect(document.querySelector(".smm-editor-header-status")?.textContent).toBe("В продаже");
+  fireEvent.click(screen.getByRole("button", { name: "Обновить" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Обновить" }).hasAttribute("disabled")).toBe(false));
+  expect(screen.getByRole("heading", { name: "Данные изменились" })).toBeTruthy();
+  expect((name as HTMLInputElement).value).toBe("Мой черновик");
+  refreshFails = false;
   fireEvent.click(screen.getByRole("button", { name: "Обновить" }));
   await waitFor(() => expect(screen.queryByRole("heading", { name: "Данные изменились" })).toBeNull());
   expect((name as HTMLInputElement).value).toBe("Мой черновик");

@@ -45,6 +45,13 @@ export function PeriodPicker({
         [completedWeek ? "7 полных дней, по вчера включительно" : "Последние 7 дней", 7],
         ["Последние 30 дней", 30],
       ] as const);
+  const moneyLabel =
+    (!weeks &&
+      ranges.find(([, days]) => {
+        const dates = periodPreset(timeZone, Math.abs(days), days < 0 || (days === 7 && completedWeek));
+        return dates.from === period.from && dates.to === period.to;
+      })?.[0]) ||
+    periodLabel(period);
   return (
     <>
       {money ? (
@@ -52,7 +59,7 @@ export function PeriodPicker({
           type="button"
           ref={trigger}
           className="smm-period"
-          aria-label={`Период: ${periodLabel(period)}`}
+          aria-label={`Период: ${moneyLabel}`}
           onClick={() => {
             setDraft(period);
             setCustom(false);
@@ -61,11 +68,7 @@ export function PeriodPicker({
           }}
         >
           <CalendarDays size={18} aria-hidden />
-          <span>
-            {period.from === periodPreset(timeZone, 1, false).from && period.to === periodPreset(timeZone, 1, false).to
-              ? "Сегодня"
-              : periodLabel(period)}
-          </span>
+          <span>{moneyLabel}</span>
           <ChevronDown size={16} aria-hidden />
         </button>
       ) : (

@@ -20,7 +20,15 @@ export function ProductRoute({ id, frame, ...props }: EditorRoute & { currency: 
     (!needsRefresh || query.isFetchedAfterMount)
   )
     return (
-      <ProductEditor {...props} frame={frame} initial={query.data} reload={async () => (await query.refetch()).data} />
+      <ProductEditor
+        {...props}
+        frame={frame}
+        initial={query.data}
+        reload={async () => {
+          const result = await query.refetch();
+          return result.isSuccess ? result.data : undefined;
+        }}
+      />
     );
   return frame(
     <QueryBoundary query={{ ...query, data: undefined, isPending: !query.isError }} template="form">
@@ -53,9 +61,7 @@ export function GroupRoute({
       frame={frame}
       initial={group}
       groups={query.data.groups}
-      reload={async () => {
-        await query.refetch();
-      }}
+      reload={async () => (await query.refetch()).isSuccess}
     />
   );
 }

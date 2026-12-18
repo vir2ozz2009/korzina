@@ -1,5 +1,5 @@
 import { ImagePlus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "../../../../ui/Button";
 import { ProductImage } from "../../../../ui/ProductImage";
 import { Sheet } from "../../../../ui/Sheet";
@@ -10,13 +10,21 @@ export function CatalogPhotoSection({
   disabled,
   name,
   kind = "product",
+  open: externalOpen,
+  onOpenChange,
+  editor,
 }: {
   photos: ReturnType<typeof useCatalogPhotos>;
   disabled: boolean;
   name: string;
   kind?: "product" | "category" | "brand";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  editor?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = externalOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
   const label =
     kind === "brand" ? "Логотип бренда" : kind === "category" ? "Фото категории" : `${photos.items.length} фото`;
   const hint = photos.items.length
@@ -34,7 +42,7 @@ export function CatalogPhotoSection({
             <ProductImage
               image={{ src: photos.items[0].src, cropPosition: photos.previewPosition }}
               alt={name}
-              className="size-14"
+              className="size-9.5"
             />
           ) : kind === "brand" ? (
             <span className="text-title-2">{name.slice(0, 2)}</span>
@@ -55,7 +63,7 @@ export function CatalogPhotoSection({
       </Button>
       <Sheet open={open} title={kind === "brand" ? "Логотип бренда" : "Фото"} onOpenChange={setOpen} form>
         <div className="smm-photos space-y-3">
-          <CatalogPhotos photos={photos} disabled={disabled} single={kind !== "product"} label={label} />
+          {editor ?? <CatalogPhotos photos={photos} disabled={disabled} single={kind !== "product"} label={label} />}
           <Button full variant="secondary" onClick={() => setOpen(false)}>
             Готово
           </Button>

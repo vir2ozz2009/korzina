@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { QueryBoundary } from "../../../../app/shell/QueryBoundary";
 import type { SellerMoneyTask } from "../../../../shared/contracts/seller-money";
 import type { SalesPeriod } from "../../../../shared/contracts/seller-sales";
-import { defaultShopTimeZone, formatShopDate, formatShopTimestamp, shopDateTime } from "../../../../shared/datetime";
+import { defaultShopTimeZone, formatShopDate, shopDateTime } from "../../../../shared/datetime";
 import { formatMinor } from "../../../../shared/money";
 import { Button } from "../../../../ui/Button";
 import { EmptyState } from "../../../../ui/EmptyState";
@@ -37,7 +37,7 @@ export function MoneyTasks({
                   <Row
                     key={task.id}
                     title={`Заказ №${task.number}`}
-                    subtitle={`${taskStatus(task)} · ${formatShopTimestamp(task.at, session.timeZone ?? defaultShopTimeZone)}`}
+                    subtitle={`${taskStatus(task)} · ${`${formatShopDate(task.at, session.timeZone ?? defaultShopTimeZone, "long")}, ${shopDateTime(task.at, session.timeZone ?? defaultShopTimeZone).time}`}`}
                     value={formatMinor(task.amountMinor, currency)}
                     onClick={() => open(task.number, task.kind === "review")}
                   />
@@ -95,7 +95,7 @@ export function MoneyOperations({
       <SearchField label="Номер заказа или точная сумма" value={term} onChange={search} maxLength={40} />
       <QueryBoundary query={query} template="list">
         {({ pages }) => (
-          <div className="grid gap-2">
+          <div>
             {!pages[0]?.rows.length && (
               <EmptyState title={term ? "Ничего не найдено" : "Операций нет"} icon={<List size={36} />} />
             )}
@@ -114,9 +114,14 @@ export function MoneyOperations({
                         tone={received ? "success" : "neutral"}
                         value={
                           <strong className={received ? "text-status-success-foreground" : ""}>
-                            {row.amountMinor === null
-                              ? "—"
-                              : `${received ? "+" : "−"}${formatMinor(row.amountMinor, currency)}`}
+                            {row.amountMinor === null ? (
+                              "—"
+                            ) : (
+                              <>
+                                {received ? "+" : "−"}
+                                {formatMinor(row.amountMinor, currency)}
+                              </>
+                            )}
                           </strong>
                         }
                         onClick={() => open(row.number)}
@@ -128,6 +133,7 @@ export function MoneyOperations({
             ))}
             {query.hasNextPage && (
               <Button
+                className="mt-3"
                 full
                 variant="secondary"
                 loading={query.isFetchingNextPage}
