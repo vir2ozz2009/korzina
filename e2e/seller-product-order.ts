@@ -165,6 +165,9 @@ export function registerSellerProductOrderTests() {
     try {
       await context.request.post("/__e2e/test2/seller");
       const page = await context.newPage();
+      // Order signals can refetch the catalog and clear the injected pagination error.
+      // This scenario exercises catalog retry/conflict; live orders have separate coverage.
+      await page.routeWebSocket("**/api/seller/orders/live?*", () => {});
       let fail = true;
       await page.route("**/api/seller/catalog/products?*", async (route) => {
         if (new URL(route.request().url()).searchParams.has("cursor") && fail) {
