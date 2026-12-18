@@ -10,6 +10,7 @@ export function DialogContent({
   cancel = "Отмена",
   onConfirm,
   loading = false,
+  stackActions = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +20,7 @@ export function DialogContent({
   cancel?: string;
   onConfirm: () => void;
   loading?: boolean;
+  stackActions?: boolean;
 }) {
   const showcaseBanner = useShowcaseBanner();
   const ref = useRef<HTMLDialogElement>(null);
@@ -47,7 +49,7 @@ export function DialogContent({
       <p id={`${id}-description`} className="mt-3 text-meta text-muted-foreground">
         {description}
       </p>
-      <div className="mt-5 grid grid-cols-2 gap-2">
+      <div className={`mt-5 grid gap-2 ${stackActions ? "grid-cols-1 [&>button]:whitespace-normal" : "grid-cols-2"}`}>
         <Button variant="secondary" disabled={loading} onClick={() => onOpenChange(false)} autoFocus>
           {cancel}
         </Button>

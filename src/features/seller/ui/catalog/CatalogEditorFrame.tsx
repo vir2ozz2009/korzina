@@ -55,6 +55,7 @@ export function CatalogEditorFrame({
         }}
         confirm="Выйти"
         cancel="Продолжить редактирование"
+        stackActions
         loading={busy}
         onConfirm={() => blocker.proceed?.()}
       />

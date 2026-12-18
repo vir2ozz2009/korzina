@@ -189,7 +189,40 @@ export function registerCategoryHomeTests() {
         await page.getByRole("textbox", { name: "Название", exact: true }).fill(name);
         await page.getByRole("button", { name: "Назад", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Выйти без сохранения?" })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const fontSize of [16, 24]) {
+            await page.evaluate((size) => {
+              document.documentElement.style.fontSize = `${size}px`;
+            }, fontSize);
+            for (const label of ["Продолжить редактирование", "Выйти"]) {
+              const action = page.getByRole("dialog", { name: "Выйти без сохранения?" }).getByRole("button", {
+                name: label,
+                exact: true,
+              });
+              expect(
+                await action.evaluate((button) => {
+                  const bounds = button.getBoundingClientRect();
+                  const range = document.createRange();
+                  range.selectNodeContents(button);
+                  return [...range.getClientRects()].every(
+                    (rect) =>
+                      rect.left >= bounds.left - 1 &&
+                      rect.right <= bounds.right + 1 &&
+                      rect.top >= bounds.top - 1 &&
+                      rect.bottom <= bounds.bottom + 1,
+                  );
+                }),
+                `${label}: ${width}px, font ${fontSize}px`,
+              ).toBe(true);
+            }
+          }
+        }
+        await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+        await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "Продолжить редактирование", exact: true }).click();
+        await expect(page.getByRole("textbox", { name: "Название", exact: true })).toHaveValue(name);
         const saved = page.waitForResponse(
           (r) => r.request().method() === "POST" && r.url().includes("/groups/categories?"),
         );
