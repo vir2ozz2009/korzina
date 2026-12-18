@@ -1,3 +1,4 @@
+import { expectCatalogLeaveActionsFit } from "./catalog-leave-dialog";
 import { expectCategoryFrames } from "./photo-frames";
 import { type Browser, expect, type Page, test } from "./test";
 
@@ -189,7 +190,9 @@ export function registerCategoryHomeTests() {
         await page.getByRole("textbox", { name: "Название", exact: true }).fill(name);
         await page.getByRole("button", { name: "Назад", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Выйти без сохранения?" })).toBeVisible();
+        await expectCatalogLeaveActionsFit(page);
         await page.getByRole("button", { name: "Продолжить редактирование", exact: true }).click();
+        await expect(page.getByRole("textbox", { name: "Название", exact: true })).toHaveValue(name);
         const saved = page.waitForResponse(
           (r) => r.request().method() === "POST" && r.url().includes("/groups/categories?"),
         );
