@@ -9,7 +9,9 @@ import type { AuthSecrets } from "../../auth/config";
 import { authBodyLimit, validationFailure } from "../../auth/request";
 import { authenticateSeller, requirePermission, requireRole, type SellerEnv } from "../../auth/roles";
 import { type CommandVariables, idempotency } from "../../middleware/idempotency";
+import { forwardToShop } from "../../shop/forward";
 import { scheduleSellerCleanup } from "../cleanup";
+import { shopContexts } from "../shop-context";
 import { auditFilters, readTeamAudit } from "./audit";
 import { staffBot, staffBotStatus } from "./bot";
 import { createStaffInvite, listStaffInvites, readStaffInvite, revokeStaffInvite } from "./invitations";
@@ -77,9 +79,23 @@ export const teamRoutes = new Hono<TeamEnv>()
       return c.json(await changeNotification(c.env.PLATFORM, context(c), bot?.id ?? "", c.req.valid("json")));
     },
   )
-  .get("/audit", requirePermission("shop_audit"), zValidator("query", auditFilters, validationFailure), async (c) =>
-    c.json(await readTeamAudit(c.env.PLATFORM, c.get("shopId"), c.req.valid("query"))),
-  )
+  .get("/audit", requirePermission("shop_audit"), zValidator("query", auditFilters, validationFailure), async (c) => {
+    const store = c.req.query("store");
+    const origin = new URL(
+      c.env.APP_ENV === "production" ? `https://${store}.korzina.app/` : `http://localhost/?shop=${store}`,
+    );
+    const context = await shopContexts.read(new Request(origin), c.env);
+    const url = new URL(c.req.url);
+    url.pathname = "/api/seller/tables/audit";
+    const response = await forwardToShop({ req: { raw: new Request(url, c.req.raw) } }, context);
+    if (!response.ok)
+      throw new ApiError(
+        response.status === 401 ? "UNAUTHORIZED" : response.status === 403 ? "FORBIDDEN" : "INTERNAL",
+        "Не удалось прочитать историю",
+      );
+    const imported = await response.json<ReturnType<typeof import("../../modules/seller-tables/history").tableAudit>>();
+    return c.json(await readTeamAudit(c.env.PLATFORM, c.get("shopId"), c.req.valid("query"), imported));
+  })
   .get("/members", owner, zValidator("query", page, validationFailure), async (c) =>
     c.json(await getTeam(c.env.PLATFORM, c.get("shopId"), c.req.valid("query").after)),
   )

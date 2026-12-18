@@ -50,17 +50,18 @@ export function toTiles({
     const made = product.variants.some((item) => item.madeToOrder);
     const guides = product.variants.flatMap((item) => (item.guideMinor == null ? [] : [item.guideMinor]));
     return {
-      purchaseAction: made
-        ? createElement(MadeOrderButton, {
-            id: product.id,
-            name: product.name,
-            image: product.image,
-            compact: true,
-            disabled: !product.variants.some((item) => item.available),
-          })
-        : !multiple && variant.canRestock
-          ? createElement(RestockButton, { variantId: variant.id, compact: true })
-          : undefined,
+      purchaseAction:
+        made && !multiple
+          ? createElement(MadeOrderButton, {
+              id: product.id,
+              name: product.name,
+              image: product.image,
+              compact: true,
+              disabled: !product.variants.some((item) => item.available),
+            })
+          : !multiple && variant.canRestock
+            ? createElement(RestockButton, { variantId: variant.id, compact: true })
+            : undefined,
       priceLabel: made
         ? guides.length
           ? `от ${formatMinor(Math.min(...guides), currency)}`
@@ -82,8 +83,7 @@ export function toTiles({
       unknown: !cart.query.data,
       available: multiple ? product.variants.some((v) => v.available) : inventory.available,
       error: cart.mutation.isError && cart.mutation.variables?.line.productId === product.id,
-      variants:
-        !made && multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
+      variants: multiple ? { label: packCount(product.variants.length), open: () => choose(product.id) } : undefined,
       from: !manual && multiple,
       stock: made || multiple || inventory.stock === null ? undefined : Math.max(0, inventory.stock - value),
       quantityReason: !made && !multiple ? quantityState(inventory, value, lines.length).reason : undefined,

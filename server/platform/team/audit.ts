@@ -1,20 +1,12 @@
 import { z } from "zod";
 import { permissionSchema } from "../../../src/shared/contracts/auth";
-import { notificationTopic, teamRole } from "../../../src/shared/contracts/staff";
-
-export const auditFilters = z.object({
-  actor: z.string().max(64).optional(),
-  section: z.enum(["team", "shop", "owner", "bot"]).optional(),
-  from: z.coerce.number().int().nonnegative().optional(),
-  until: z.coerce.number().int().nonnegative().optional(),
-  cursor: z
-    .string()
-    .regex(/^\d{1,13}:[a-f0-9-]{36}$/)
-    .optional(),
-});
+import { type auditFilters, notificationTopic, teamRole } from "../../../src/shared/contracts/staff";
 
 const access = z.object({ role: teamRole, permissions: permissionSchema.array().optional() });
 const change = z.object({
+  added: z.number().optional(),
+  changed: z.number().optional(),
+  tableImportId: z.string().optional(),
   role: teamRole.optional(),
   topic: notificationTopic.optional(),
   enabled: z.boolean().optional(),
@@ -25,7 +17,7 @@ const change = z.object({
 });
 type AuditRow = { id: string; actor: string; name: string | null; action: string; createdAt: number; changed: string };
 
-function allowedChange(action: string, raw: string) {
+function allowedChange(action: string, raw: string): z.infer<typeof change> {
   if (!action.startsWith("team.") && action !== "shop.status") return {};
   try {
     return change.safeParse(JSON.parse(raw)).data ?? {};
@@ -34,7 +26,12 @@ function allowedChange(action: string, raw: string) {
   }
 }
 
-export async function readTeamAudit(database: D1Database, shop: string, filters: z.infer<typeof auditFilters>) {
+export async function readTeamAudit(
+  database: D1Database,
+  shop: string,
+  filters: z.infer<typeof auditFilters>,
+  imported: ReturnType<typeof import("../../modules/seller-tables/history").tableAudit> = [],
+) {
   const clauses = ["a.shop_id=?"];
   const values: (string | number)[] = [shop];
   if (filters.actor) {
@@ -67,11 +64,28 @@ export async function readTeamAudit(database: D1Database, shop: string, filters:
     WHERE ${clauses.join(" AND ")} ORDER BY a.created_at DESC,a.id DESC LIMIT 51`)
     .bind(...values)
     .all<AuditRow>();
-  const entries = results.slice(0, 50).map(({ changed, ...row }) => ({
+  const people = imported.length
+    ? await database
+        .withSession("first-primary")
+        .prepare(
+          `SELECT m.account_id AS actor,COALESCE(m.display_name,CASE WHEN m.role='owner' THEN s.owner_name END) AS name FROM memberships m JOIN shops s ON s.id=m.shop_id WHERE m.shop_id=? AND m.account_id IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(shop, JSON.stringify([...new Set(imported.map((r) => r.actor))]))
+        .all<{ actor: string; name: string | null }>()
+    : { results: [] };
+  const names = new Map(people.results.map((r) => [r.actor, r.name ?? "Сотрудник"]));
+  const platform = results.slice(0, 51).map(({ changed, ...row }) => ({
     ...row,
     name: row.name ?? "Система",
     change: allowedChange(row.action, changed),
   }));
+  const merged = [
+    ...platform,
+    ...imported.map((r) => ({ ...r, change: change.parse(r.change), name: names.get(r.actor) ?? "Сотрудник" })),
+  ].sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+  const entries = merged.slice(0, 50);
   const last = entries.at(-1);
-  return { entries, next: results.length > 50 && last ? `${last.createdAt}:${last.id}` : undefined };
+  return { entries, next: merged.length > 50 && last ? `${last.createdAt}:${last.id}` : undefined };
 }
+
+export { auditFilters } from "../../../src/shared/contracts/staff";

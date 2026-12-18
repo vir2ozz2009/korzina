@@ -38,6 +38,7 @@ import { sellerCatalogRoutes } from "../modules/seller-catalog/routes";
 import { sellerMoneyRoutes } from "../modules/seller-money/routes";
 import { sellerOrderRoutes } from "../modules/seller-orders/routes";
 import { sellerSalesRoutes } from "../modules/seller-sales/routes";
+import { sellerTableRoutes } from "../modules/seller-tables/routes";
 import { revisionResponse } from "../revisions";
 import type { ShopEnv } from "./env";
 import { readPublicSettings } from "./public-settings";
@@ -85,6 +86,7 @@ export function shopRoutes() {
       .route("/orders", buyerOrderRoutes)
       .route("/seller/broadcasts", broadcastRoutes)
       .route("/seller/catalog", sellerCatalogRoutes)
+      .route("/seller/tables", sellerTableRoutes)
       .route("/seller/orders", sellerOrderRoutes)
       .route("/seller/customers", customerRoutes)
       .route("/seller/personal-offers", personalOfferRoutes)

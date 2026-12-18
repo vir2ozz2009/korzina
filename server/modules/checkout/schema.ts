@@ -40,6 +40,7 @@ export const orders = sqliteTable(
   },
   (table) => [
     index("orders_customer_number").on(table.customer, table.number),
+    index("orders_export_period").on(table.createdAt, table.number),
     uniqueIndex("orders_proof_once").on(table.proofMediaId),
   ],
 );

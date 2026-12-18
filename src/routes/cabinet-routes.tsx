@@ -116,6 +116,13 @@ const orderSearch = (
 const chat = lazyRouteComponent(() => import("../features/seller/ui/orders/SellerChatScreen"), "SellerChatScreen");
 export const sellerRoutes = [
   ...moneyRoutes,
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/seller/tables",
+    validateSearch: search,
+    staticData: { template: "form", transition: "push", title: "Таблицы" },
+    component: lazyRouteComponent(() => import("../features/seller/ui/tables/TablesScreen"), "TablesScreen"),
+  }),
   ...promotionRoutes,
   createRoute({
     getParentRoute: () => rootRoute,

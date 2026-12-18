@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { OverlayPortalContext } from "./OverlayPortalContext";
 import { usePointerFocus } from "./usePointerFocus";
 
 // Geometry and measured partial row copied from MagicPath 482816967678509056.
@@ -31,7 +32,8 @@ export function AnchoredPopover({
     root.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     const preventBackgroundScroll = (event: Event) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".b2-pop-scroll")) event.preventDefault();
+      if (!(event.target instanceof Element) || !event.target.closest(".b2-pop-scroll, [data-vaul-drawer]"))
+        event.preventDefault();
     };
     document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
     document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
@@ -44,15 +46,15 @@ export function AnchoredPopover({
       const top = window.visualViewport?.offsetTop ?? 0;
       const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
       const rect = anchor?.getBoundingClientRect();
-      const ax = rect?.left ?? left + frameWidth - 64,
-        ay = rect?.top ?? top + 160;
+      const ax = Math.max(left + 12, Math.min(rect?.left ?? left + frameWidth - 64, left + frameWidth - 56)),
+        ay = Math.max(top + 8, Math.min(rect?.top ?? top + 160, bottom - 52));
       const width = Math.min(336, frameWidth * 0.7);
       const belowSpace = Math.max(0, bottom - ay - 64),
         aboveSpace = Math.max(0, ay - top - 12);
       const heights = Array.from(dialog.querySelector(".b2-variant-rows")?.children ?? []).map(
         (row) => row.getBoundingClientRect().height,
       );
-      const total = heights.length ? heights.reduce((n, h) => n + h, 0) + 8 : 48;
+      const total = Math.max(48, (dialog.querySelector(".b2-pop-content")?.getBoundingClientRect().height ?? 40) + 8);
       const preferredHeight = Math.min(total, 5.5 * 48 + 8);
       const below = belowSpace >= preferredHeight || belowSpace >= aboveSpace;
       const limit = Math.max(24, Math.min(preferredHeight, below ? belowSpace : aboveSpace));
@@ -113,6 +115,7 @@ export function AnchoredPopover({
         } as CSSProperties
       }
       onKeyDown={(e) => {
+        if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("[data-vaul-drawer]"))) return;
         if (e.key === "Escape") {
           e.preventDefault();
           close.current();
@@ -120,7 +123,7 @@ export function AnchoredPopover({
       }}
       onCancel={(e) => {
         e.preventDefault();
-        close.current();
+        if (!ref.current?.querySelector("[data-vaul-drawer][data-state=open]")) close.current();
       }}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -139,7 +142,9 @@ export function AnchoredPopover({
         <X size={22} />
       </button>
       <div className="b2-pop-scroll overscroll-contain touch-pan-y">
-        <div className="b2-pop-content">{children}</div>
+        <div className="b2-pop-content">
+          <OverlayPortalContext value={ref}>{children}</OverlayPortalContext>
+        </div>
       </div>
     </dialog>
   );

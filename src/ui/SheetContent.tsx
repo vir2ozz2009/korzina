@@ -1,8 +1,9 @@
 import { ArrowLeft, X } from "lucide-react";
-import { type ReactNode, type RefObject, useId } from "react";
+import { type ReactNode, type RefObject, useContext, useId } from "react";
 import { Drawer } from "vaul";
 import { useShowcaseBanner } from "../shared/showcase-banner";
 import { IconButton } from "./IconButton";
+import { OverlayPortalContext } from "./OverlayPortalContext";
 import { useSheetViewport } from "./useSheetViewport";
 export function SheetContent({
   open,
@@ -30,6 +31,7 @@ export function SheetContent({
   children: ReactNode;
 }) {
   const descriptionId = useId();
+  const portal = useContext(OverlayPortalContext);
   const showcaseBanner = useShowcaseBanner();
   const { sheet, scroller } = useSheetViewport(open);
   return (
@@ -40,7 +42,7 @@ export function SheetContent({
       handleOnly={form || screen}
       noBodyStyles={form || screen}
     >
-      <Drawer.Portal>
+      <Drawer.Portal container={portal?.current ?? undefined}>
         <Drawer.Overlay className={`fixed inset-0 z-40 bg-foreground/40 ${concealed ? "invisible" : ""}`} />
         <Drawer.Content
           ref={sheet}

@@ -103,3 +103,12 @@ export const customerTelegramExchanges = sqliteTable(
 );
 
 export { regularSubscriptions } from "../modules/regular-orders/schema";
+
+export {
+  tableBaseRows,
+  tableBases,
+  tableImportChanges,
+  tableImportHistory,
+  tablePreviewRows,
+  tablePreviews,
+} from "../modules/seller-tables/schema";

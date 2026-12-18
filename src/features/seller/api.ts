@@ -78,6 +78,7 @@ export function useEnterCabinet() {
     },
     onSuccess: async () => {
       advanceSellerSessionEpoch();
+      (await import("./useTableImport")).clearTableImport();
       (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
@@ -89,6 +90,7 @@ export function useEnterCabinet() {
         "seller-referrals",
         "seller-cashback-example",
         "seller-favorite",
+        "seller-tables",
         "seller-broadcasts",
         "broadcast-products",
       ]) {
@@ -127,6 +129,7 @@ export function useSellerLogout() {
     },
     onSuccess: async () => {
       advanceSellerSessionEpoch();
+      (await import("./useTableImport")).clearTableImport();
       (await import("../../shared/broadcast-drafts")).clearBroadcastSession();
       clearCustomerSources();
       clearCashbackCommands();
@@ -139,6 +142,7 @@ export function useSellerLogout() {
         "seller-cashback",
         "seller-cashback-example",
         "seller-favorite",
+        "seller-tables",
         "seller-broadcasts",
         "broadcast-products",
       ]) {

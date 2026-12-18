@@ -65,3 +65,14 @@ export const staffUpdate = z.strictObject({ version: staffVersion.shape.version,
 export const notificationTopic = z.enum(["newOrders", "paymentsAndReceipts", "cancellations", "lowStock", "messages"]);
 export type NotificationTopic = z.infer<typeof notificationTopic>;
 export const notificationChange = z.strictObject({ role: teamRole, topic: notificationTopic, enabled: z.boolean() });
+
+export const auditFilters = z.object({
+  actor: z.string().max(64).optional(),
+  section: z.enum(["team", "shop", "owner", "bot", "products"]).optional(),
+  from: z.coerce.number().int().nonnegative().optional(),
+  until: z.coerce.number().int().nonnegative().optional(),
+  cursor: z
+    .string()
+    .regex(/^\d{1,13}:[a-f0-9-]{36}$/)
+    .optional(),
+});
