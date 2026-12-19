@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 42.6
+SR, FPS, SECONDS = 48_000, 30, 41.1
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (96, 305, 444, 607, 857, 1047, 1092)
-CUTS = ((39.6 / BEAT, 1188),)
+TAPS = (96, 260, 399, 562, 812, 1002, 1047)
+CUTS = ((38.1 / BEAT, 1143),)
 rng = np.random.default_rng(23123)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -84,12 +84,17 @@ def hat(beat, gain, pan, length=.026):
 
 
 
-# A short anacrusis. Eighteen bars carry the shop scenes, the tonic lands with the mark.
-down = 39.6 / BEAT
+# A short anacrusis. Seventeen bars carry the shop scenes, the tonic lands with the mark.
+down = 38.1 / BEAT
 lead(.022, 76, .069, -.19, .21)
 lead(.30, 78, .067, .24, .16)
+pickup = down - 69
+keys(pickup, [54,57,61,64], .047, .8)
+bass(pickup, 38, .13, .61)
+lead(pickup, 81, .08, .17, .27)
+pulse(pickup, .25)
+hat(pickup+.52,.012,.21)
 bars = [
-    (38, [54,57,61,64], (81,78,74,76)),
     (42, [52,57,61,66], (73,69,76,78)),
     (43, [54,57,59,62], (79,78,74,71)),
     (45, [55,59,61,64], (73,76,81,85)),
@@ -108,7 +113,7 @@ bars = [
     (40, [52,55,59,62], (83,79,78,76)),
     (45, [55,59,61,64], (76,73,69,81)),
 ]
-for i,(root,chord,melody) in enumerate(bars):
+for i,(root,chord,melody) in enumerate(bars, start=1):
     bar = down - 4*(18-i)
     keys(bar, chord, .044, 1.26)
     keys(bar+2.53, chord, .034, .66)
