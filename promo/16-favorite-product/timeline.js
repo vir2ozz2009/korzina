@@ -1,0 +1,200 @@
+// The first 36 frames are the title card. All times here include it.
+const viewportTop = 52,
+  buyer = 390 / 354;
+const states = [
+  [0, "hero"],
+  [96, "start"],
+  [123, "pick", 1],
+  [146, "type1"],
+  [149, "type2"],
+  [151, "type3"],
+  [154, "type4"],
+  [156, "type5"],
+  [159, "type6"],
+  [161, "type7"],
+  [189, "confirm", 1],
+  [237, "success", -1],
+  [276, "s10"],
+  [303, "s20"],
+  [411, "sscope"],
+  [504, "spicks"],
+  [525, "sexpand"],
+  [546, "sconfig"],
+  [549, "sweek"],
+  [585, "sterm"],
+  [663, "cart"],
+];
+const screens = states.map((s) => s[1]);
+const sheets = ["sproducts", "sgranola", "smilk", "ssummary"];
+const art = (s) => '<img id="' + s + '" alt="" src="assets/' + s + '.webp">';
+phone(
+  "device",
+  '<div id="viewport">' +
+    screens.map(art).join("") +
+    '<i id="caret"></i><div id="pan">' +
+    art("sscroll") +
+    '</div></div><div id="shade"></div><div id="modal">' +
+    sheets.map(art).join("") +
+    "</div>",
+);
+phone(
+  "depart",
+  '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><div id="leaveSummary"><div class="film"></div><div class="paper"><img alt="" src="assets/ssummary.webp"></div></div>',
+);
+sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+const taps = [
+  [120, 177 * buyer, 157.2 * buyer],
+  [186, 275.6 * buyer, 231.2 * buyer],
+  [234, 177 * buyer, 470.5 * buyer],
+  [300, 56, 223],
+  [408, 38, 353],
+  [426, 195, 409],
+  [450, 30, 430],
+  [468, 30, 478],
+  [501, 195, 730],
+  [522, 348, 555],
+  [546, 55, 497],
+  [582, 55, 408],
+  [618, 195, 652],
+];
+function touches(n) {
+  ring.remove();
+  const tap = taps.find(([at]) => n >= at && n < at + 7);
+  if (!tap) return;
+  const [at, x, y] = tap,
+    age = n - at;
+  const d = (120 - 40 * clamp(age / 4.5)) / scale;
+  Object.assign(ring.style, {
+    left: x + "px",
+    top: viewportTop + y + "px",
+    width: d + "px",
+    height: d + "px",
+    opacity: 0.6 * clamp((7 - age) / 2.5),
+  });
+  sel("#device .glass").append(ring);
+}
+function shot(n) {
+  const i = states.findLastIndex(([at]) => n >= at),
+    [at, name, slide] = states[i];
+  const progress = slide ? ease(n, at, at + 10.5) : 1;
+  const prev = progress < 1 ? states[i - 1][1] : null;
+  for (const s of screens) {
+    if (s !== prev && s !== name) {
+      show(s, false);
+      continue;
+    }
+    const current = s === name,
+      top = slide === -1 ? !current : current;
+    const dx =
+      slide === -1
+        ? current
+          ? -25 * (1 - progress)
+          : 100 * progress
+        : current
+          ? 100 * (1 - progress)
+          : -25 * progress;
+    style(s, {
+      display: "block",
+      transform: "translateX(" + dx + "%)",
+      zIndex: top ? "1" : "0",
+      boxShadow: top && progress < 1 ? "-1px 0 9px #0002" : "none",
+    });
+  }
+  el("device").style.setProperty("--head", n >= 96 && n < 663 ? "#fff" : "#f3f3f3");
+  const j = name.startsWith("type") ? +name.slice(4) : 0;
+  const x = [60, 67.15, 77.3, 86.64, 96.41, 106.15, 115.66, 124.85][j];
+  style("caret", {
+    display: n >= 144 && n < 185 && (n < 157 || (n >= 163 && n < 176) || n >= 182) ? "block" : "none",
+    left: (x + 1) * buyer + "px",
+    top: 135.8 * buyer + "px",
+  });
+  const offset = ease(n, 525, 546) * 705;
+  show("pan", n > 525 && n < 546);
+  style("sscroll", { top: -72 - offset + "px" });
+  const summary = n >= 621;
+  const lift = summary ? ease(n, 621, 633) - ease(n, 662, 663) : ease(n, 429, 441) - ease(n, 504, 516);
+  const choice = summary ? "ssummary" : n >= 471 ? "smilk" : n >= 453 ? "sgranola" : "sproducts";
+  const cut = summary ? 363 : 272;
+  style("shade", { opacity: lift });
+  style("modal", {
+    display: lift > 0 ? "block" : "none",
+    clipPath: "inset(" + cut + "px 0 0 round 24px 24px 0 0)",
+    transform: "translateY(" + (792 - cut) * (1 - lift) + "px)",
+  });
+  for (const s of sheets) show(s, s === choice);
+  touches(n);
+}
+function camera(n) {
+  const hold = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
+  const price = hold(48, 90),
+    discount = hold(324, 384),
+    summary = hold(629, 662);
+  const size = scale * (1 + 0.6 * (price + discount + summary));
+  const x = 0;
+  const y = -421 * price + 285 * discount - 475 * summary;
+  const scene = [96, 276, 663].find((at) => n >= at && n < at + 12);
+  const f = scene ? ease(n, scene, scene + 12) : 1;
+  const step = 1920;
+  style("device", { transform: "translate(" + x + "px," + (y + step * (1 - f)) + "px) scale(" + size + ")" });
+  show("depart", !!scene);
+  if (scene) {
+    show("leaveHero", scene === 96);
+    show("leaveProfile", scene === 276);
+    show("leaveSummary", scene === 663);
+    style("depart", { transform: "translateY(" + -step * f + "px) scale(" + scale + ")" });
+    sel("#depart .glass").style.background = scene === 276 ? "linear-gradient(white 0 54px,#f3f3f3 54px)" : "#f3f3f3";
+  }
+}
+const hints = [
+  [324, 384, "Скидку задаёте вы", 119, 161, true],
+  [450, 498, "Товары — тоже", 83, 407, true],
+  [546, 588, "И как часто менять", 60, 519, false],
+];
+function caption(n) {
+  const hint = hints.find(([a, b]) => n >= a && n < b);
+  if (!hint) {
+    style("pa", { opacity: 0 });
+    return;
+  }
+  const [a, b, label, x, y, above] = hint;
+  const r = el("viewport").getBoundingClientRect(),
+    k = r.width / 390;
+  const entry = clamp((n - a) / 7.5);
+  sel("#pa span").textContent = label;
+  el("pa").classList.toggle("above", above);
+  const w = el("pa").offsetWidth,
+    anchor = r.left + x * k;
+  const left = Math.max(50, Math.min(540 - w / 2, anchor - 76));
+  el("pa").style.setProperty("--tip", anchor - left + "px");
+  style("pa", {
+    left: left + "px",
+    top: r.top + y * k + (above ? -158 : 34) + "px",
+    opacity: Math.min(entry, clamp((b - n) / 6)),
+    transform: "scale(" + (0.92 + 0.08 * entry) + ")",
+  });
+}
+function frame(n) {
+  const end = n >= 696,
+    phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
+  style("ground", {
+    background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#ff8fa3,#ffaa97 " + phase + "%,#ffc48a)",
+  });
+  show("scene", !end);
+  if (!end) {
+    shot(n);
+    camera(n);
+    caption(n);
+  } else {
+    style("pa", { opacity: 0 });
+    ring.remove();
+  }
+  const blur = 1 - clamp((n - 28.5) / 7.5);
+  style("scene", { filter: blur ? "blur(" + 31 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none" });
+  const up = clamp((n - 27) / 6);
+  style("title", { opacity: clamp((n - 3.6) / 9) * (1 - up), transform: "translateY(calc(-50% - " + 60 * up + "px))" });
+  style("end", { opacity: +end });
+  [...el("end").children].forEach((node, i) => {
+    node.style.opacity = +(n >= [696, 702, 711, 720][i]);
+    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 696, 702)) + ")";
+  });
+}
