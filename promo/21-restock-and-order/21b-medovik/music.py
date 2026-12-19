@@ -1,13 +1,13 @@
-"""Korzina 21 — original instrumental in C major, 110 BPM, no samples."""
+"""Korzina 21B — original instrumental in C major, 110 BPM, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 21.2
+SR, FPS, SECONDS = 48_000, 30, 20.0
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (66, 354, 427, 495)
-CUTS = ((18.2 / BEAT, 546),)
-rng = np.random.default_rng(21042)
+TAPS = (90, 282, 423)
+CUTS = ((17.0 / BEAT, 510),)
+rng = np.random.default_rng(21224)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
 
@@ -83,10 +83,14 @@ def hat(beat, gain, pan, length=.026):
     play(beat * BEAT, gain * signal * envelope(t, .0012, length, .02), pan)
 
 
-# Start on a pickup. The Korzina mark resolves to a downbeat exactly at 18.2.
-pickup = 18.2 - 33 * BEAT
+# Start on a pickup. The Korzina mark resolves to a downbeat exactly at 17.0.
+pickup = 17.0 - 31 * BEAT
 lead(.18, 76, .079, -.12, .31)
 lead(.68, 79, .086, .19, .27)
+keys(1 + pickup / BEAT, [55, 59, 62, 65], .037, .8)
+pulse(1 + pickup / BEAT, .225)
+lead(1.5 + pickup / BEAT, 74, .071, .14, .245)
+lead(2.5 + pickup / BEAT, 71, .062, -.25, .19)
 chords = [
     (41, [57, 60, 64, 67], [72, 76, 79, 76]),
     (43, [55, 59, 62, 69], [74, 71, 69, 67]),
@@ -95,10 +99,9 @@ chords = [
     (41, [57, 60, 64, 67], [72, 76, 79, 84]),
     (38, [53, 57, 60, 64], [81, 77, 76, 72]),
     (43, [55, 59, 62, 69], [74, 79, 71, 69]),
-    (43, [55, 60, 62, 65], [67, 69, 74, 71]),
 ]
 for bar, (root, chord, notes) in enumerate(chords):
-    start = 1 + bar * 4 + pickup / BEAT
+    start = 3 + bar * 4 + pickup / BEAT
     keys(start, chord, .048, 1.22)
     keys(start+2.54, chord, .033, .68)
     bass(start, root, .17, .72)
@@ -115,7 +118,7 @@ for bar, (root, chord, notes) in enumerate(chords):
     for j, offset in enumerate((0,.75,1.54,3.0) if bar%2==0 else (.5,1.5,2,2.52)):
         if bar in (6,7) and j==3: continue
         lead(start+offset, notes[j], .077 if bar<5 else .062, (-1)**j*.17, .222)
-down = 18.2 / BEAT
+down = 17.0 / BEAT
 for j, pitch in enumerate([72, 76, 79, 84]):
     lead(down + [0,.5,1.5,3.5][j],pitch,.088,.1*(-1)**j,.29)
 keys(down,[52,55,59,62],.047,1.48)
@@ -143,7 +146,7 @@ for frame in TAPS:
     assert rms(effects[k:k+len(t)]) < .45 * rms(bed)
 
 # Quiet notification on arrival of each message.
-for frame, pan in ((438, -.35), (510, .35)):
+for frame, pan in ((309, -.35), (432, .35)):
     t = clock(.32)
     k = frame * (SR // FPS)
     tone = (np.sin(phase(88, t)) + .31*np.sin(phase(95, t)))*envelope(t,.002,.072,.07)
