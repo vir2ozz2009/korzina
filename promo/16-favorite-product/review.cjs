@@ -22,7 +22,7 @@ studio(async (page) => {
     check(document.images.length > 20 && [...document.images].every((i) => i.complete && i.naturalWidth), "image");
     for (const s of [...screens, ...sheets])
       check(el(s).naturalWidth === 1170 && Math.abs(el(s).naturalHeight - 2316) < 2, s + " resolution");
-    check(taps.map((t) => t[0] + screenDelay).join() === cues.join() && cues.length === 13, "audio");
+    check(taps.map((t) => outputFrame(t[0])).join() === cues.join() && cues.length === 13, "audio");
     check(el("end").textContent === "KorzinaПокупатели возвращаются к вамПопробовать кабинет", "brand copy");
     check(
       sel("#title strong").textContent === "Любимый товар" && sel("#title span").textContent === "со скидкой",
@@ -52,10 +52,12 @@ studio(async (page) => {
       [675, "cart"],
     ]);
     const marks = new Set();
-    let cartHold = 0,
+    let savingsHold = 0,
+      repeatHold = 0,
+      cartHold = 0,
       favoriteHold = 0;
-    for (k = 0; k < 1026; k++) {
-      const n = Math.max(0, k - screenDelay);
+    for (k = 0; k < 1176; k++) {
+      const n = uiFrame(k);
       frame(k);
       check(visible("#title") === k < 78, "opening");
       if (k <= 66) {
@@ -63,27 +65,30 @@ studio(async (page) => {
         inside("#title strong");
         inside("#title span");
       }
-      check(visible("#end") === k >= 936, "end");
-      check(visible("#scene") === (k >= 66 && k < 936), "phone");
-      if (k >= 936) {
+      check(visible("#end") === k >= 1086, "end");
+      check(visible("#scene") === (k >= 66 && k < 1086), "phone");
+      if (k >= 1086) {
         for (const [q, start] of [
-          [".logo", 936],
-          ["#end strong", 942],
-          ["#end span", 951],
-          [".cta", 960],
+          [".logo", 1086],
+          ["#end strong", 1092],
+          ["#end span", 1101],
+          [".cta", 1110],
         ]) {
           check(visible(q) === k >= start, q + " cue");
           if (k >= start) inside(q);
         }
-        if (k >= 942) check(near(box(".logo").width, 260), "logo size");
+        if (k >= 1092) check(near(box(".logo").width, 260), "logo size");
         continue;
       }
       if (k < 78) continue;
       for (const [id, from, to] of [
         ["favorite", 102, 203],
         ["benefit", 125, 203],
-        ["receipt", 811, 927],
-        ["saving", 817, 927],
+        ["chosen", 378, 508],
+        ["priceChange", 384, 504],
+        ["repeat", 957, 1066],
+        ["receipt", 931, 1077],
+        ["saving", 937, 1077],
       ]) {
         const q = "#" + id;
         check(visible(q) === (k > from && k < to), q + " window");
@@ -96,7 +101,7 @@ studio(async (page) => {
         );
         favoriteHold++;
       }
-      if (k >= 826 && k <= 914) {
+      if (k >= 946 && k <= 1064) {
         check(
           visible("#cart") &&
             el("saving").style.opacity === "1" &&
@@ -106,6 +111,43 @@ studio(async (page) => {
         );
         cartHold++;
       }
+      if (k >= 413 && k <= 494) {
+        check(
+          visible("#success") && el("priceChange").style.opacity === "1" && el("economy").style.opacity === "1",
+          "choice close-up",
+        );
+        check(
+          box("#priceChange").top - box("#chosen").bottom > 42 && box("#oldPrice").right < box("#newPrice").left,
+          "price layout",
+        );
+        for (const id of ["oldPrice", "newPrice", "economy"]) {
+          inside("#" + id);
+        }
+        check(
+          el("oldPrice").textContent === "450 ₽" &&
+            el("newPrice").textContent === "360 ₽" &&
+            el("economy").textContent === "Экономия 90 ₽ (20%)",
+          "savings",
+        );
+        check(450 - 360 === 90 && (450 - 360) / 450 === 0.2, "price difference");
+        savingsHold++;
+      }
+      if (k >= 968 && k <= 1057) {
+        check(
+          visible("#cart") && el("repeat").style.opacity === "1" && el("saving").style.opacity === "1",
+          "repeat purchase hold",
+        );
+        check(
+          box("#receipt").top - box("#repeat").bottom > 65 &&
+            box("#repeat").top > box("#cart").top + (box("#cart").width * 325) / 390,
+          "cart text clearance",
+        );
+        check(
+          el("repeat").innerText.replace(/\s+/g, " ").trim() === "Клиент чаще покупает любимый товар",
+          "cart message",
+        );
+        repeatHold++;
+      }
       const move = [96, 276, 663].some((a) => n >= a && n < a + 12);
       const ph = box("#device"),
         v = box("#viewport");
@@ -113,9 +155,10 @@ studio(async (page) => {
       check(matrix.is2D && matrix.b === 0 && matrix.c === 0 && matrix.a === matrix.d, "rotation");
       const zooms = [
         [92, 211],
-        [444, 504],
-        [749, 782],
-        [809, 929],
+        [375, 511],
+        [564, 624],
+        [869, 902],
+        [929, 1079],
       ];
       if (!move && !zooms.some(([a, b]) => k > a && k < b))
         check(near(ph.height, 1500) && near(ph.top, 300) && near(ph.left + ph.width / 2, 540), "position");
@@ -155,8 +198,17 @@ studio(async (page) => {
       }
     }
     check(marks.size === 3, "captions count");
-    check(favoriteHold >= 57 && cartHold >= 88, "read time");
-    return { frames: k, favoriteHold, cartHold, events: events.size, taps: taps.length, captions: [...marks] };
+    check(favoriteHold >= 57 && cartHold >= 118 && savingsHold >= 81 && repeatHold >= 89, "read time");
+    return {
+      frames: k,
+      favoriteHold,
+      savingsHold,
+      cartHold,
+      repeatHold,
+      events: events.size,
+      taps: taps.length,
+      captions: [...marks],
+    };
   }, cues);
   console.log(result);
 }).catch((e) => {

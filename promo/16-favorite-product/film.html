@@ -67,6 +67,23 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #depart .paper img{top:0}
 #depart .film{position:absolute;inset:0;background:rgba(30,30,30,.38)}
 #depart .film:after{content:"";position:absolute;left:0;top:0;width:100%;height:52px;background:#aaa}
+/* The price and return visit are editorial callouts outside of the store UI. */
+#chosen{position:absolute;z-index:4;left:13px;top:246.5px;width:364px;height:123.5px;border-radius:22px;box-shadow:0 0 0 850px #100c217e;opacity:0}
+.note{position:absolute;z-index:6;color:#fff;background:#211e26;box-shadow:0 8px 19px #1c072128;border-radius:20px;pointer-events:none;opacity:0}
+.note:before{content:"";position:absolute;left:calc(50% - 11px);border:11px solid transparent}
+#priceChange{left:32px;top:389px;width:326px;padding:17px 15px 19px;transform-origin:50% 0;text-align:center}
+#priceChange:before{top:-21.5px;border-bottom-color:#211e26}
+.amounts{display:flex;align-items:center;justify-content:center;gap:15px;line-height:47px;font-weight:640;letter-spacing:-1.5px;white-space:nowrap}
+#oldPrice{position:relative;color:#dbd8df;font-size:29px}
+#oldPrice:after{content:"";position:absolute;top:49%;left:-3%;width:106%;height:2.5px;border-radius:3px;background:#ff597d;transform:scaleX(var(--strike,0));transform-origin:left}
+#priceArrow{display:flex;color:#ece8ef}
+#newPrice{font-size:40px;font-weight:760;letter-spacing:-1.8px;color:#ffe27a}
+#economy{font-size:22px;font-weight:650;line-height:29px;letter-spacing:-.7px;margin-top:6px;color:#fff}
+#repeat{display:flex;align-items:center;justify-content:center;gap:12px;left:26px;top:331px;width:338px;height:90px;line-height:1.21;font-size:21px;font-weight:660;letter-spacing:-.62px;transform-origin:50% 100%;white-space:nowrap}
+#repeat:before{bottom:-21.5px;border-top-color:#211e26}
+#repeat em{font-style:normal;font-weight:750;color:#ffe27a}
+#repeatMark{width:42px;height:42px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
+#repeatMark svg{width:25px;height:25px}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>

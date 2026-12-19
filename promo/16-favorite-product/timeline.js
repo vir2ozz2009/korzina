@@ -1,7 +1,10 @@
-// k is the output frame. Preserve the original interface edit and its tap timings
-// in n, offset by four seconds for the longer title and product close-up.
+// k is the output frame. n is the interface timeline. Hold the confirmed
+// choice for four extra seconds before continuing the seller walkthrough.
 const screenDelay = 120,
-  brandStart = 936;
+  choiceHold = 120,
+  brandStart = 1086;
+const uiFrame = (k) => Math.max(0, k - screenDelay - Math.min(choiceHold, Math.max(0, k - 375)));
+const outputFrame = (n) => screenDelay + n + (n > 255 ? choiceHold : 0);
 const viewportTop = 52,
   buyer = 390 / 354;
 const states = [
@@ -35,6 +38,10 @@ phone(
   '<div id="viewport">' +
     screens.map(art).join("") +
     '<div id="favorite" class="focus"></div><div id="benefit">−20%</div>' +
+    '<div id="chosen"></div><div id="priceChange" class="note">' +
+    '<div class="amounts"><span id="oldPrice">450 ₽</span><span id="priceArrow"></span><strong id="newPrice">360 ₽</strong></div>' +
+    '<div id="economy">Экономия 90 ₽ (20%)</div></div>' +
+    '<div id="repeat" class="note"><div id="repeatMark"></div><div>Клиент <em>чаще</em> покупает<br>любимый товар</div></div>' +
     '<div id="receipt"></div><div id="saving" class="focus"></div>' +
     '<i id="caret"></i><div id="pan">' +
     art("sscroll") +
@@ -47,6 +54,8 @@ phone(
   '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><div id="leaveSummary"><img alt="" src="assets/sterm.webp"><div class="film"></div><div class="paper"><img alt="" src="assets/ssummary.webp"></div></div>',
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+el("priceArrow").innerHTML = path("M3 12h18m-7-7 7 7-7 7", 26);
+el("repeatMark").append(sel("#mark svg").cloneNode(true));
 const taps = [
   [120, 177 * buyer, 157.2 * buyer],
   [186, 275.6 * buyer, 231.2 * buyer],
@@ -132,8 +141,20 @@ function shot(n) {
 function focusDetails(k) {
   const button = ease(k, 102, 112) - ease(k, 193, 203);
   const benefit = ease(k, 125, 136) - ease(k, 193, 203);
-  const receipt = ease(k, 811, 824) - ease(k, 915, 927);
-  const saving = ease(k, 817, 826) - ease(k, 915, 927);
+  const selected = ease(k, 378, 390) - ease(k, 496, 508);
+  const callout = ease(k, 384, 395) - ease(k, 494, 504);
+  const reduced = ease(k, 394, 406);
+  const saved = ease(k, 402, 413);
+  const receipt = ease(k, 931, 944) - ease(k, 1065, 1077);
+  const saving = ease(k, 937, 946) - ease(k, 1065, 1077);
+  const repeat = ease(k, 957, 968) - ease(k, 1057, 1066);
+  style("chosen", { opacity: selected });
+  style("priceChange", { opacity: callout, transform: "scale(" + (0.91 + 0.09 * callout) + ")" });
+  el("oldPrice").style.setProperty("--strike", ease(k, 391, 401));
+  style("priceArrow", { opacity: reduced });
+  style("newPrice", { opacity: reduced, transform: "translateX(" + -9 * (1 - reduced) + "px)" });
+  style("economy", { opacity: saved, transform: "translateY(" + 7 * (1 - saved) + "px)" });
+  style("repeat", { opacity: repeat, transform: "scale(" + (0.93 + 0.07 * repeat) + ")" });
   style("favorite", {
     opacity: button,
     transform: "scale(" + (1 + 0.045 * (1 - button)) + ")",
@@ -145,12 +166,13 @@ function focusDetails(k) {
 function camera(n, k) {
   const hold = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
   const price = ease(k, 92, 107) - ease(k, 196, 211),
-    cart = ease(k, 809, 824) - ease(k, 914, 929),
+    selected = ease(k, 375, 390) - ease(k, 496, 511),
+    cart = ease(k, 929, 944) - ease(k, 1064, 1079),
     discount = hold(324, 384),
     summary = hold(629, 662);
-  const size = scale * (1 + 0.6 * (price + discount + summary + cart));
+  const size = scale * (1 + 0.6 * (price + discount + summary + cart + selected));
   const x = 0;
-  const y = -477 * price + 285 * discount - 475 * summary - 325 * cart;
+  const y = -477 * price + 285 * discount - 475 * summary - 325 * cart - 37 * selected;
   const scene = [96, 276, 663].find((at) => n >= at && n < at + 12);
   const f = scene ? ease(n, scene, scene + 12) : 1;
   const step = 1920;
@@ -193,7 +215,7 @@ function caption(n) {
   });
 }
 function frame(k) {
-  const n = Math.max(0, k - screenDelay);
+  const n = uiFrame(k);
   const end = k >= brandStart;
   const phase = 50 + 3.6 * Math.sin((Math.PI * k) / 180);
   const lift = ease(k, 66, 78);
