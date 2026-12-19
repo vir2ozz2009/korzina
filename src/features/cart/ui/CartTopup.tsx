@@ -2,7 +2,6 @@ import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Cart, CartLine } from "../../../shared/contracts/cart";
 import type { TopupGoal, TopupTile } from "../../../shared/contracts/cart-topup";
-import { proportionMinor } from "../../../shared/money";
 import { AnchoredPopover } from "../../../ui/AnchoredPopover";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -10,8 +9,8 @@ import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useCartTopup } from "../topup-api";
 import { TopupMini } from "./TopupMini";
 import { TopupVariantRows } from "./TopupVariantRows";
-import { topupCopy } from "./topup-copy";
 import { saveTopupPosition, takeTopupPosition, useRailPosition } from "./topup-position";
+import { matchesCodeMinimum, topupCopy, topupProgress } from "./topup-presentation";
 
 type Selection = { product: string; anchor: HTMLButtonElement };
 type Hint = NonNullable<NonNullable<Cart["promo"]>["hint"]>;
@@ -61,12 +60,9 @@ export function CartTopup({
   const blocked = !current || pending || stale || query.isError || !visible || (until != null && Date.now() >= until);
   const progressGoal = current?.goal ?? goal ?? (checking ? saved.current?.descriptor : undefined);
   const hasTiles = !!products?.length && !query.isError;
-  const matchesCodeMinimum =
-    cart.promo?.reason === "minimum" &&
-    (progressGoal ? progressGoal.matchesCodeMinimum : hint?.type === "code") &&
-    (progressGoal ?? hint)?.missingMinor === cart.promo.missingMinor;
+  const sameMinimum = matchesCodeMinimum(cart.promo, progressGoal, hint);
   const title = topupCopy(currency, progressGoal, hint);
-  const showHeading = !matchesCodeMinimum || hasTiles;
+  const showHeading = !sameMinimum || hasTiles;
   const showTopup = !!title && (showHeading || loading || query.isError);
   const picker = selection && products?.some(({ tile }) => tile.id === selection.product) ? selection : undefined;
 
@@ -138,14 +134,7 @@ export function CartTopup({
     change(line, quantity, id);
   }
 
-  const progress = progressGoal
-    ? proportionMinor(
-        100,
-        Math.max(0, Math.min(progressGoal.baseMinor, progressGoal.thresholdMinor)),
-        progressGoal.thresholdMinor,
-        "nearest",
-      )
-    : 0;
+  const progress = topupProgress(progressGoal);
   const browseOffer = progressGoal?.offer;
   const link = hasTiles && !loading;
   return (
@@ -153,7 +142,7 @@ export function CartTopup({
       className="ct-topup"
       aria-label="Добор"
       aria-busy={pending || undefined}
-      data-covers-code-minimum={(matchesCodeMinimum && hasTiles) || undefined}
+      data-covers-code-minimum={(sameMinimum && hasTiles) || undefined}
       onFocusCapture={() => {
         focused.current = true;
       }}
