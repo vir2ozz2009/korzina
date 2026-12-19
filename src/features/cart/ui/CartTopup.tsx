@@ -2,7 +2,6 @@ import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Cart, CartLine } from "../../../shared/contracts/cart";
 import type { TopupGoal, TopupTile } from "../../../shared/contracts/cart-topup";
-import { proportionMinor } from "../../../shared/money";
 import { AnchoredPopover } from "../../../ui/AnchoredPopover";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -10,8 +9,8 @@ import { SkeletonBlock } from "../../../ui/SkeletonBlock";
 import { useCartTopup } from "../topup-api";
 import { TopupMini } from "./TopupMini";
 import { TopupVariantRows } from "./TopupVariantRows";
-import { topupCopy } from "./topup-copy";
 import { saveTopupPosition, takeTopupPosition, useRailPosition } from "./topup-position";
+import { matchesCodeMinimum, topupCopy, topupProgress } from "./topup-presentation";
 
 type Selection = { product: string; anchor: HTMLButtonElement };
 type Hint = NonNullable<NonNullable<Cart["promo"]>["hint"]>;
@@ -60,7 +59,11 @@ export function CartTopup({
   const until = current?.goal?.validUntil ?? goal?.validUntil;
   const blocked = !current || pending || stale || query.isError || !visible || (until != null && Date.now() >= until);
   const progressGoal = current?.goal ?? goal ?? (checking ? saved.current?.descriptor : undefined);
+  const hasTiles = !!products?.length && !query.isError;
+  const sameMinimum = matchesCodeMinimum(cart.promo, progressGoal, hint);
   const title = topupCopy(currency, progressGoal, hint);
+  const showHeading = !sameMinimum || hasTiles;
+  const showTopup = !!title && (showHeading || loading || query.isError);
   const picker = selection && products?.some(({ tile }) => tile.id === selection.product) ? selection : undefined;
 
   useEffect(() => {
@@ -93,13 +96,13 @@ export function CartTopup({
   }, [current, id]);
 
   useLayoutEffect(() => {
-    if (title) return;
+    if (showTopup) return;
     if (focused.current) {
       focused.current = false;
       document.querySelector<HTMLButtonElement>(".ct-footer button:enabled")?.focus({ preventScroll: true });
     }
     if (!checking) saved.current = undefined;
-  }, [title, checking]);
+  }, [showTopup, checking]);
 
   useEffect(() => {
     if (selection && !picker && !pending) select(undefined);
@@ -115,7 +118,7 @@ export function CartTopup({
     enableBeforeUnload: false,
   });
 
-  if (!title) return null;
+  if (!showTopup) return null;
   function remember() {
     const node = rail.current;
     if (!node || !products) return;
@@ -131,21 +134,15 @@ export function CartTopup({
     change(line, quantity, id);
   }
 
-  const progress = progressGoal
-    ? proportionMinor(
-        100,
-        Math.max(0, Math.min(progressGoal.baseMinor, progressGoal.thresholdMinor)),
-        progressGoal.thresholdMinor,
-        "nearest",
-      )
-    : 0;
+  const progress = topupProgress(progressGoal);
   const browseOffer = progressGoal?.offer;
-  const link = products?.length && !query.isError && !loading;
+  const link = hasTiles && !loading;
   return (
     <section
       className="ct-topup"
       aria-label="Добор"
       aria-busy={pending || undefined}
+      data-covers-code-minimum={(sameMinimum && hasTiles) || undefined}
       onFocusCapture={() => {
         focused.current = true;
       }}
@@ -153,27 +150,29 @@ export function CartTopup({
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) focused.current = false;
       }}
     >
-      <div className="ct-topup-heading">
-        <h2 className="ct-goal" role="status" aria-live="polite">
-          {pending && prior ? "Обновляем сумму…" : title}
-        </h2>
-        {!!link && (
-          <Link
-            className="ct-all-link"
-            to={browseOffer ? "/sales" : "/catalog"}
-            search={(previous) => ({ shop: previous.shop, ...(browseOffer && { offer: browseOffer }) })}
-            aria-label="Все товары"
-            aria-disabled={blocked || undefined}
-            tabIndex={blocked ? -1 : 0}
-            onClick={(event) => {
-              if (blocked || (until != null && Date.now() >= until)) event.preventDefault();
-              else if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) remember();
-            }}
-          >
-            Все ›
-          </Link>
-        )}
-      </div>
+      {showHeading && (
+        <div className="ct-topup-heading">
+          <h2 className="ct-goal" role="status" aria-live="polite">
+            {pending && prior ? "Обновляем сумму…" : title}
+          </h2>
+          {!!link && (
+            <Link
+              className="ct-all-link"
+              to={browseOffer ? "/sales" : "/catalog"}
+              search={(previous) => ({ shop: previous.shop, ...(browseOffer && { offer: browseOffer }) })}
+              aria-label="Все товары"
+              aria-disabled={blocked || undefined}
+              tabIndex={blocked ? -1 : 0}
+              onClick={(event) => {
+                if (blocked || (until != null && Date.now() >= until)) event.preventDefault();
+                else if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) remember();
+              }}
+            >
+              Все ›
+            </Link>
+          )}
+        </div>
+      )}
       {query.isError ? (
         <Card className="ct-rail-error">
           <p role="alert">{navigator.onLine ? "Не удалось загрузить товары" : "Нет связи"}</p>

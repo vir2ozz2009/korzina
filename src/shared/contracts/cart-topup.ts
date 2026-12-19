@@ -18,6 +18,7 @@ export type TopupGoal = {
   label?: string;
   scopeName?: string;
   offer?: string;
+  matchesCodeMinimum?: true;
   validUntil: number | null;
 };
 
