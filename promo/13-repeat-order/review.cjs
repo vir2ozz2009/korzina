@@ -28,7 +28,7 @@ studio(async (page) => {
     check(TOTAL - END === 90 && TOTAL === 1291, "duration");
     check(859 - Math.round(859 * 0.05) === 816, "price");
     check(sel("#tk").textContent === "Регулярный заказсо скидкой", "headline");
-    check(sel("#end span").textContent === "Клиент выбирает период.Вы задаёте скидку.", "closing");
+    check(sel("#end span").textContent === "Давайте покупателямповод вернуться.", "closing");
     const seen = new Set();
     for (n = 0; n < TOTAL; n++) {
       frame(n);
