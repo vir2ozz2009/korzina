@@ -1,0 +1,25 @@
+<svg viewBox="0 0 390 844" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <linearGradient id="dawn" x2=".86" y2=".75">
+  <stop stop-color="#172666"/><stop offset=".62" stop-color="#6d50df"/><stop offset="1" stop-color="#f090df"/>
+ </linearGradient>
+ <radialGradient id="edge" cx=".16" cy=".36" r=".8">
+  <stop stop-color="#fda4a1"/><stop offset=".36" stop-color="#e675ce"/><stop offset=".64" stop-color="#8c44de"/><stop offset=".89" stop-color="#6332bd"/><stop offset=".99" stop-color="#c4aaff"/><stop offset="1" stop-color="#f7e2ff"/>
+ </radialGradient>
+ <linearGradient id="fold" x1=".66" y1=".04" x2=".34" y2=".93">
+ <stop stop-color="#f9eeff"/><stop offset=".055" stop-color="#e3adff"/><stop offset=".42" stop-color="#8b73ff"/><stop offset=".8" stop-color="#3e36b8"/><stop offset="1" stop-color="#232278"/>
+ </linearGradient>
+ <linearGradient id="veil" x1=".42" y1=".06" x2=".55" y2=".94">
+  <stop stop-color="#e5daff"/><stop offset=".1" stop-color="#b981ff"/><stop offset=".49" stop-color="#7b6ef5"/><stop offset="1" stop-color="#282a89"/>
+ </linearGradient>
+ <linearGradient id="shine" x1="1" y1=".26" x2=".16" y2=".82">
+ <stop stop-color="#ffc6e2"/><stop offset=".34" stop-color="#ed86e4"/><stop offset=".72" stop-color="#9a48d9"/><stop offset="1" stop-color="#502695"/>
+ </linearGradient>
+ </defs>
+ <path fill="url(#dawn)" d="M0 0h390v844H0z"/>
+ <path fill="url(#edge)" d="M-42 141C19 334 270 227 366 347S152 622 -28 685Z"/>
+ <path fill="url(#fold)" stroke="#f6c9ff" stroke-width="1" d="M406 87C364 294 78 209 6 426C-64 635 197 811 428 810Z"/>
+ <path fill="url(#shine)" d="M402 248C300 371 235 297 123 410C-25 560 156 697 38 851H412Z"/>
+ <path fill="url(#veil)" stroke="#e9ceff" stroke-width="1" d="M-15 418C57 681 379 416 440 659L430 878H-21Z"/>
+ <path fill="url(#fold)" d="M409 577C332 723 82 616-18 763V866H424Z"/>
+</svg>
