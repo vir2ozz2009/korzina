@@ -35,7 +35,7 @@ for (const id of ["publish", "buyer"]) el(id).classList.add("pair");
 phone("channel", el("telegram").innerHTML);
 sel(".back").innerHTML = path("M15 4l-8 8 8 8", 28).replace("1.9", "2.5");
 sel(".bar i").innerHTML = path("M20 11a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM17.5 17l5 5", 22);
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+sel("#pa .ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 function rect(id) {
   return sel("#" + id + " .view").getBoundingClientRect();
 }
@@ -44,17 +44,18 @@ function local(id, x, y) {
   return [r.left + (x * r.width) / 390, r.top + (y * r.width) / 390];
 }
 const taps = [
-  [108, "seller", 319, 182],
-  [121, "seller", 284, 178],
-  [156, "seller", 145, 178],
-  [186, "seller", 80, 566],
-  [216, "seller", 284, 691],
-  [230, "seller", 43, 433],
-  [246, "seller", 64, 600],
-  [258, "seller", 284, 658],
-  [270, "seller", 195, 732],
-  [284, "seller", 195, 726],
-  [414, "publish", 195, 664],
+  [123, "seller", 319, 182],
+  [144, "seller", 284, 178],
+  [186, "seller", 145, 178],
+  [217, "seller", 113, 654],
+  [250, "seller", 80, 566],
+  [318, "seller", 284, 691],
+  [340, "seller", 43, 433],
+  [384, "seller", 64, 600],
+  [405, "seller", 284, 658],
+  [481, "seller", 195, 732],
+  [524, "seller", 195, 726],
+  [654, "publish", 195, 664],
 ];
 function touches(n) {
   ring.remove();
@@ -107,7 +108,7 @@ function count(n, start, num) {
 function cartShot(n, dual) {
   const id = dual ? "buyer" : "intro";
   init(id);
-  const elapsed = n - (dual ? 438 : 42),
+  const elapsed = n - (dual ? 678 : 42),
     k = count(elapsed, 2, 5);
   const applied = elapsed >= 24;
   const screen = (dual ? "tall" : "cart") + (applied ? 6 : k);
@@ -138,36 +139,37 @@ function sheet(which, y, n, inAt, outAt) {
 function sellerShot(n) {
   init("seller");
   const glass = sel("#seller .glass");
-  glass.style.background = n >= 295 ? "#f3f3f3" : "linear-gradient(white 121px,#f3f3f3 121px)";
-  if (n < 122) draw("sList", 0, 0, 0, "inset(0 0 9px 0)");
-  if (n >= 111 && n < 298) {
-    const base = n < 144 ? "sForm" : n < 205 ? "sName" : n < 234 ? "sAmount" : n < 261 ? "sFirst" : "sDone";
-    draw(base, 1, 390 * (1 - ease(n, 111, 121.5)), 0, "inset(0 0 11px 0)");
+  glass.style.background = n >= 535 ? "#f3f3f3" : "linear-gradient(white 121px,#f3f3f3 121px)";
+  if (n < 137) draw("sList", 0, 0, 0, "inset(0 0 9px 0)");
+  if (n >= 126 && n < 538) {
+    // Keep the editable sentence on screen as each condition is added.
+    const base = n < 172 ? "sForm" : n < 292 ? "sName" : n < 359 ? "sAmount" : n < 427 ? "sFirst" : "sDone";
+    draw(base, 1, 390 * (1 - ease(n, 126, 136.5)), 0, "inset(0 0 11px 0)");
   }
-  if (n >= 124 && n < 156) {
-    const k = count(n, 129, 5);
-    const y = sheet("sCode" + k, 483, n, 124, 144);
-    if (n >= 132 && n < 146) caret("seller", [36, 46.56, 56.23, 68.03, 79.95, 91.59][k] + 0.6, 598 + y, 20);
+  if (n >= 147 && n < 184) {
+    const k = count(n, 156, 5);
+    const y = sheet("sCode" + k, 483, n, 147, 172);
+    if (n >= 155 && n < 172) caret("seller", [36, 46.56, 56.23, 68.03, 79.95, 91.59][k] + 0.6, 598 + y, 20);
   }
-  if (n >= 159 && n < 186) sheet("sRate", 379, n, 159, 174);
-  if (n >= 189 && n < 216) {
-    const k = count(n, 196, 4);
-    const y = sheet("sMin" + k, 455, n, 189, 204);
-    if (n >= 196 && n < 207) caret("seller", [178.59, 220.27, 232.26, 245.62, 259.1][k] + 1, 584 + y, 41);
+  if (n >= 189 && n < 243) sheet("sRate", 379, n, 189, 231);
+  if (n >= 253 && n < 304) {
+    const k = count(n, 266, 4);
+    const y = sheet("sMin" + k, 455, n, 253, 292);
+    if (n >= 264 && n < 285) caret("seller", [178.59, 220.27, 232.26, 245.62, 259.1][k] + 1, 584 + y, 41);
   }
-  if (n >= 219 && n < 246) sheet(n < 233 ? "sWho" : "sWho1", 276, n, 219, 234);
-  if (n >= 249 && n < 273) sheet(n < 261 ? "sWhen" : "sWhen1", 475, n, 249, 261);
-  if (n >= 273 && n < 298) {
-    if (n < 285) sheet("sSummary", 168, n, 273, 1000);
+  if (n >= 321 && n < 371) sheet(n < 343 ? "sWho" : "sWho1", 276, n, 321, 359);
+  if (n >= 387 && n < 439) sheet(n < 408 ? "sWhen" : "sWhen1", 475, n, 387, 427);
+  if (n >= 484 && n < 538) {
+    if (n < 496) sheet("sSummary", 168, n, 484, 1000);
     else {
       draw("sSummary", 3);
       extension("seller", 0);
     }
-    if (n >= 285 && n < 293) glass.style.background = "linear-gradient(#aaa 121px,#a2a2a2 121px)";
+    if (n >= 496 && n < 533) glass.style.background = "linear-gradient(#aaa 121px,#a2a2a2 121px)";
   }
-  if (n >= 287) {
-    draw("demoCart", 4, 390 * (1 - ease(n, 287, 297.5)));
-    if (n > 292) extension("seller", 0, "#f3f3f3");
+  if (n >= 527) {
+    draw("demoCart", 4, 390 * (1 - ease(n, 527, 537.5)));
+    if (n > 532) extension("seller", 0, "#f3f3f3");
   }
 }
 const upper = el("tSummary").cloneNode();
@@ -176,9 +178,9 @@ sel("#publish .view").append(upper);
 function activate(n) {
   show("publishBackdrop", false);
   init("publish");
-  const p = ease(n, 417, 429);
+  const p = ease(n, 657, 669);
   draw("tActive");
-  if (n < 429) {
+  if (n < 669) {
     draw("publishBackdrop", 2, 0, 0, "inset(0 0 599px 0)", 1 - p);
     const slide = 622 * p;
     draw("tSummary", 3, 0, slide, "inset(274px 0 0 round 24px 24px 0 0)");
@@ -202,14 +204,14 @@ function place(id, x, y, s) {
 function camera(n) {
   const dolly = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
   const a = ease(n, 96, 108),
-    b = ease(n, 396, 408),
-    c = ease(n, 546, 558);
-  const one = dolly(306, 384),
-    two = dolly(474, 534);
+    b = ease(n, 636, 648),
+    c = ease(n, 786, 798);
+  const one = dolly(546, 624),
+    two = dolly(714, 774);
   const intro = n < 108,
-    seller = n >= 96 && n < 408,
-    duo = n >= 396 && n < 558,
-    post = n >= 546;
+    seller = n >= 96 && n < 648,
+    duo = n >= 636 && n < 798,
+    post = n >= 786;
   for (const [id, on] of Object.entries({ intro, seller, publish: duo, buyer: duo, channel: post })) show(id, on);
   if (intro) {
     cartShot(n, false);
@@ -228,32 +230,62 @@ function camera(n) {
   }
   if (post) place("channel", 0, 1960 * (1 - c), single);
 }
+// A single callout stays beside the form. The question and example change together.
+const choices = [
+  [131, "Вы создаёте промокод", "ВЕСНА"],
+  [186, "Какую скидку дать?", "10%"],
+  [249, "От какой суммы?", "От 1 500 ₽"],
+  [315, "Кому доступен код?", "Новым покупателям"],
+  [381, "До какого числа?", "До 31 марта"],
+];
+const details = el("terms");
+const lines = choices.map(([, question, answer]) => {
+  const row = document.createElement("div");
+  row.className = "choice";
+  row.innerHTML = "<span>" + question + "</span><strong>" + answer + "</strong>";
+  details.appendChild(row);
+  return row;
+});
+sel("#terms .ok").innerHTML = sel("#pa .ok").innerHTML;
 function captions(n) {
-  const isForm = n >= 156 && n < 264,
-    isPrice = n >= 474 && n < 534;
-  if (!isForm && !isPrice) {
+  const on = n >= 131 && n < 450;
+  show("terms", on);
+  if (on) {
+    const [x, y] = local("seller", 195, 139);
+    const a = clamp((n - 131) / 7.5);
+    style("terms", {
+      display: "flex",
+      left: x - details.offsetWidth / 2 + "px",
+      top: y - 28 - details.offsetHeight + "px",
+      opacity: Math.min(a, clamp((450 - n) / 6)),
+      transform: "scale(" + (0.92 + 0.08 * a) + ")",
+    });
+    lines.forEach((row, i) => {
+      const start = choices[i][0],
+        stop = choices[i + 1]?.[0] ?? 450;
+      row.style.opacity = Math.min(i === 0 ? 1 : clamp((n - start) / 4), i === 4 ? 1 : clamp((stop - n) / 4));
+    });
+  }
+  if (n < 714 || n >= 774) {
     style("pa", { opacity: 0 });
     return;
   }
-  const [start, stop] = isForm ? [156, 264] : [474, 534];
-  const [x, y] = isForm ? local("seller", 190, 139) : local("buyer", 280, 785);
-  const entry = clamp((n - start) / 7.5),
-    alpha = Math.min(entry, clamp((stop - n) / 6));
+  const [x, y] = local("buyer", 280, 785),
+    entry = clamp((n - 714) / 7.5);
   const hint = el("pa");
-  sel("#pa span").textContent = isForm ? "Условия задаёте вы" : "Сразу на витрине";
-  hint.classList.toggle("above", isForm);
-  const w = hint.offsetWidth;
-  const left = isForm ? 540 - w / 2 : Math.min(1036 - w, Math.max(44, local("buyer", 195, 0)[0] - 0.5 * w));
+  sel("#pa span").textContent = "Сразу на витрине";
+  const w = hint.offsetWidth,
+    left = Math.min(1036 - w, Math.max(44, local("buyer", 195, 0)[0] - 0.5 * w));
   hint.style.setProperty("--tip", x - left + "px");
   style("pa", {
     left: left + "px",
-    top: (isForm ? y - 28 - hint.offsetHeight : y + 26) + "px",
-    opacity: alpha,
+    top: y + 26 + "px",
+    opacity: Math.min(entry, clamp((774 - n) / 6)),
     transform: "scale(" + (0.92 + 0.08 * entry) + ")",
   });
 }
 function frame(n) {
-  const end = n >= 606,
+  const end = n >= 846,
     t = n / 30;
   const phase = 50 + 5 * Math.sin((Math.PI * n) / 180);
   style("ground", {
@@ -268,6 +300,7 @@ function frame(n) {
     captions(n);
   } else {
     ring.remove();
+    show("terms", false);
     style("pa", { opacity: 0 });
   }
   const focus = ease(t, 0.95, 1.2);
@@ -280,7 +313,7 @@ function frame(n) {
   });
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
-    node.style.opacity = +(n >= [606, 612, 621, 630][i]);
-    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 606, 612)) + ")";
+    node.style.opacity = +(n >= [846, 852, 861, 870][i]);
+    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 846, 852)) + ")";
   });
 }
