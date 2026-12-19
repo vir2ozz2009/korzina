@@ -1,5 +1,18 @@
-// Master clock: 30 frames per second. The 36-frame intertitle starts at 5.0 s.
-const screens = ["referrals", "invite", "offer", "open", "friend", "reward", "saving", "enabled"];
+// Master clock at 30 fps. The invitation and its reward are shown before any tap.
+const formSteps = [
+  [468, "open"],
+  [513, "friend"],
+  [522, "discount3"],
+  [525, "discount30"],
+  [528, "discount300"],
+  [573, "bonus"],
+  [582, "bonus3"],
+  [585, "bonus30"],
+  [588, "reward"],
+  [621, "saving"],
+];
+const stages = formSteps.map(([, name]) => name);
+const screens = ["referrals", "invite", "offer", ...stages, "enabled"];
 const photo = (s) => '<img id="' + s + '" src="assets/' + s + '.webp" alt="">';
 const view = (s) => '<div class="viewport">' + s + "</div>";
 phone("anna", view(photo("referrals")) + picker + chat);
@@ -7,22 +20,17 @@ phone("lena", view(photo("invite")));
 phone("thanks", view(photo("offer")));
 phone(
   "merchant",
-  view(
-    photo("enabled") +
-      '<div id="sunken"></div>' +
-      ["open", "friend", "reward", "saving"].map(photo).join("") +
-      '<div id="pending"><i></i></div>',
-  ),
+  view(photo("enabled") + '<div id="sunken"></div>' + stages.map(photo).join("") + '<div id="pending"><i></i></div>'),
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-const starts = [0, 186, 306, 396],
+const starts = [0, 258, 378, 468],
   units = ["anna", "lena", "thanks", "merchant"];
 const taps = [
-  [18, 195, 209],
-  [54, 115, 652],
-  [420, 90, 407],
-  [456, 90, 488],
-  [492, 195, 604],
+  [126, 195, 209],
+  [162, 115, 652],
+  [510, 90, 407],
+  [570, 90, 488],
+  [618, 195, 604],
 ];
 function touches(n) {
   ring.remove();
@@ -30,17 +38,21 @@ function touches(n) {
   if (!tap) return;
   const [at, x, y] = tap,
     age = n - at,
-    d = (120 - 40 * clamp(age / 4.5)) / scale;
+    glass = sel((at < 258 ? "#anna" : "#merchant") + " .glass"),
+    z = glass.getBoundingClientRect().width / 390,
+    d = (120 - 40 * clamp(age / 4.5)) / z;
   Object.assign(ring.style, {
     left: x + "px",
     top: 54 + y + "px",
     width: d + "px",
+    borderWidth: 10 / z + "px",
     height: d + "px",
     opacity: 0.6 * clamp((7.2 - age) / 2.7),
   });
-  sel((at < 186 ? "#anna" : "#merchant") + " .glass").append(ring);
+  glass.append(ring);
 }
-function early(n) {
+function early(frameNo) {
+  const n = frameNo - 108;
   const p = ease(n, 24, 36);
   style("cover", { opacity: 0.68 * ease(n, 21, 32) });
   style("picker", { transform: "translateY(" + 368 * (1 - p) + "px)" });
@@ -50,38 +62,37 @@ function early(n) {
   show("picker", n < 83 && n >= 24);
   show("cover", n < 83 && n >= 21);
   show("chat", n >= 72);
-  const t = (n - 150) / 30;
-  const blur = t >= 0 && t < 1.2 ? 1 - clamp((t - 0.95) / 0.25) : 0;
-  style("anna", { filter: blur ? "blur(" + 27 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none" });
+  const blur = 1 - ease(frameNo, 66, 80);
+  style("anna", { filter: blur ? "blur(" + 26 * blur + "px) brightness(" + (1 - 0.51 * blur) + ")" : "none" });
   style("title", {
-    opacity: Math.min(clamp((t - 0.12) / 0.3), clamp((1.1 - t) / 0.2)),
-    transform: "translateY(calc(-50% - " + 60 * clamp((t - 0.9) / 0.2) + "px))",
+    opacity: 1 - clamp((frameNo - 63) / 11),
+    transform: "translateY(calc(-50% - " + 60 * ease(frameNo, 63, 75) + "px))",
   });
 }
 function program(n) {
-  const chosen = n < 423 ? "open" : n < 459 ? "friend" : n < 495 ? "reward" : "saving";
-  for (const s of ["open", "friend", "reward", "saving"]) show(s, s === chosen && n < 510);
+  const chosen = formSteps.findLast(([at]) => n >= at)[1];
+  for (const s of stages) show(s, s === chosen && n < 636);
   // After Enabling, the real app closes the sheet and displays both amounts in one card.
-  const slide = ease(n, 497, 509),
+  const slide = ease(n, 623, 635),
     dy = 615 * slide;
   style("saving", { transform: "translateY(" + dy + "px)" });
-  style("pending", { display: n >= 495 && n < 510 ? "grid" : "none", transform: "translateY(" + dy + "px)" });
-  sel("#pending i").style.transform = "rotate(" + (n - 495) * 16 + "deg)";
+  style("pending", { display: n >= 621 && n < 636 ? "grid" : "none", transform: "translateY(" + dy + "px)" });
+  sel("#pending i").style.transform = "rotate(" + (n - 621) * 16 + "deg)";
   style("sunken", { opacity: 1 - slide });
   sel("#merchant .glass").style.background =
     "linear-gradient(rgb(" +
     [1, 2, 3].map(() => Math.round(170 + 85 * slide)).join(",") +
     ") 0 55px," +
-    (n < 500 ? "white" : "#f3f3f3") +
+    (n < 626 ? "white" : "#f3f3f3") +
     " 55px)";
 }
 function shot(n) {
   const move = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
-  const zooms = [move(90, 138), move(210, 288), move(324, 378), move(504, 540)];
-  const offset = [-797, 133, 431, 302];
+  const zooms = [move(198, 246), move(282, 360), move(396, 450), move(483, 672)];
+  const offset = [-797, 133, 431, -30 + 338 * ease(n, 622, 638)];
   for (const [i, name] of units.entries()) {
     const a = starts[i],
-      b = starts[i + 1] || 546;
+      b = starts[i + 1] || 678;
     const on = n >= a && n < b + 12;
     show(name, on);
     if (!on) continue;
@@ -90,15 +101,16 @@ function shot(n) {
     const x = i === 0 ? -3 * q : 0;
     style(name, { transform: "translate(" + x + "px," + y + "px) scale(" + scale * (1 + 0.6 * q) + ")" });
   }
-  if (n < 198) early(n);
+  if (n < 270) early(n);
   else style("title", { opacity: 0 });
-  if (n >= 396) program(n);
+  if (n >= 468) program(n);
   touches(n);
 }
 function note(n) {
   const hints = [
-    [210, 288, "Скидка другу", "#lena", 192, 219, true],
-    [324, 378, "Награда пригласившему", "#thanks", 195, 249, false],
+    [282, 360, "Скидка другу", "#lena", 192, 219, true],
+    [396, 450, "Награда пригласившему", "#thanks", 195, 249, false],
+    [488, 614, "Обе суммы задаёт продавец", "#merchant", 195, 156, true],
   ];
   const hint = hints.find(([a, b]) => n >= a && n < b);
   if (!hint) {
@@ -111,7 +123,7 @@ function note(n) {
     enter = clamp((n - a) / 7.5);
   sel("#pa span").textContent = label;
   el("pa").classList.toggle("above", above);
-  const shift = above ? 133 : 0;
+  const shift = id === "#lena" ? 133 : 0;
   const left = 540 + shift - el("pa").offsetWidth / 2;
   el("pa").style.setProperty("--tip", r.left + x * factor - left + "px");
   style("pa", {
@@ -121,7 +133,7 @@ function note(n) {
   });
 }
 function frame(n) {
-  const end = n >= 546,
+  const end = n >= 678,
     phase = 50 + 3.8 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#7fd6c2,#b9dc9e " + phase + "%,#f3e27a)",
@@ -137,7 +149,7 @@ function frame(n) {
   }
   style("end", { opacity: +end });
   [...el("end").children].forEach((c, i) => {
-    c.style.opacity = +(n >= [546, 552, 561, 570][i]);
-    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 546, 552)) + ")";
+    c.style.opacity = +(n >= [678, 684, 693, 702][i]);
+    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 678, 684)) + ")";
   });
 }

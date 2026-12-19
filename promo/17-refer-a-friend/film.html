@@ -35,7 +35,11 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #pa.above{transform-origin:var(--tip) 100%}
 #pa.above:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
 #title{position:absolute;left:0;top:50%;width:100%;font-size:112px;font-weight:700;line-height:1.17;text-align:center;letter-spacing:-3.9px;color:white;text-shadow:0 6px 15px #14292678}
+#title{font-size:99px;letter-spacing:-3.7px;line-height:1.14;white-space:nowrap}
+#title b{display:inline-block;font-weight:700}
 #title span{color:#ffe27a}
+#gift{position:absolute;left:50%;bottom:calc(100% + 62px);transform:translateX(-50%);width:194px;height:194px;display:grid;place-items:center;border-radius:58px;background:linear-gradient(150deg,#ff5475,#fc164f);box-shadow:0 15px 40px #26001838,inset 0 2px #ffffff40}
+#gift svg{width:116px;height:116px}
 #title,#pa,#end{opacity:0}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
 .glass{background:linear-gradient(#fff 0 55px,#f3f3f3 55px)}
@@ -80,7 +84,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="title">Покупатели<br><span>советуют вас</span></div>
+<div id="title"><div id="gift"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="19" height="4" rx="1.2"/><path d="M4.5 12v7.5q0 1.5 1.5 1.5h12q1.5 0 1.5-1.5V12M12 8v13M12 8C12 4 9.9 2 7.7 2.5C4 3.3 5 8 8.5 8M12 8c0-4 2.1-6 4.3-5.5C20 3.3 19 8 15.5 8"/></svg></div><b>Пригласите друга —</b><br><span>получите скидку</span></div>
 <div id="pa"><div class="ok"></div><span></span></div>
 <div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Новые покупатели приходят сами</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>

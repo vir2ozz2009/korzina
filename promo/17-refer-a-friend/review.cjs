@@ -18,10 +18,10 @@ studio(async (page) => {
       check(r.left >= pad && r.right <= 1080 - pad && r.top >= 0 && r.bottom <= 1920, q + " outside frame");
     }
     for (const s of screens) check(el(s).naturalWidth === 1170 && el(s).naturalHeight === 2304, s + " dimensions");
-    check(document.fonts.check("700 112px Inter", "советуют вас"), "Inter");
-    check(taps.map((v) => v[0]).join() === audio && audio === "18,54,420,456,492", "tap sync");
+    check(document.fonts.check("700 99px Inter", "получите скидку"), "Inter");
+    check(taps.map((v) => v[0]).join() === audio && audio === "126,162,510,570,618", "tap sync");
     check(sel("#end").textContent === "KorzinaНовые покупатели приходят самиПопробовать кабинет", "end copy");
-    check(el("title").innerText === "Покупатели\nсоветуют вас", "title");
+    check(el("title").innerText.trim() === "Пригласите друга —\nполучите скидку", "title");
     const seen = new Set();
     const tapTargets = [
       [31, 183, 329, 52],
@@ -30,22 +30,22 @@ studio(async (page) => {
       [20, 466, 349, 44],
       [20, 582, 349, 44],
     ];
-    const peak = [114, 235, 345, 520];
-    for (n = 0; n < 636; n++) {
+    const peak = [222, 306, 427, 516, 570, 618, 645];
+    for (n = 0; n < 768; n++) {
       frame(n);
-      check(shown("#end") === n >= 546, "end cue");
-      check(shown("#scene") === n < 546, "stage cue");
-      if (n >= 546) {
+      check(shown("#end") === n >= 678, "end cue");
+      check(shown("#scene") === n < 678, "stage cue");
+      if (n >= 678) {
         for (const [q, a] of [
-          [".logo", 546],
-          ["#end strong", 552],
-          ["#end span", 561],
-          [".cta", 570],
+          [".logo", 678],
+          ["#end strong", 684],
+          ["#end span", 693],
+          [".cta", 702],
         ]) {
           check(shown(q) === n >= a, q + " cue");
           if (n >= a) within(q, 38);
         }
-        if (n >= 552) check(close(rect(".logo").width, 260), "logo");
+        if (n >= 684) check(close(rect(".logo").width, 260), "logo");
         continue;
       }
       const i = starts.findLastIndex((v) => n >= v),
@@ -56,21 +56,26 @@ studio(async (page) => {
       check(m.is2D && !m.b && !m.c && m.a === m.d, "rotation");
       check(sel(id + " .status span").innerText === "9:41", "clock");
       const z = [
-        [90, 138],
-        [210, 288],
-        [324, 378],
-        [504, 540],
+        [198, 246],
+        [282, 360],
+        [396, 450],
+        [483, 672],
       ][i];
       if (n <= z[0] || n >= z[1]) check(close(phoneBox.height, 1500), "base scale");
       if (peak.includes(n)) check(close(phoneBox.height, 2400), "zoom");
-      check(shown("#title") === (n >= 154 && n < 183), "title cue");
-      if (shown("#title")) within("#title span", 40);
-      if ((n >= 210 && n < 288) || (n >= 324 && n < 378)) {
-        const label = n < 300 ? "Скидка другу" : "Награда пригласившему";
+      check(shown("#title") === n < 74, "title cue");
+      if (shown("#title")) for (const q of ["#gift", "#title span", "#title b"]) within(q, 40);
+      if ((n >= 282 && n < 360) || (n >= 396 && n < 450) || (n >= 488 && n < 614)) {
+        const label = n < 360 ? "Скидка другу" : n < 450 ? "Награда пригласившему" : "Обе суммы задаёт продавец";
         check(sel("#pa span").textContent === label, "label text");
         const r = rect(id + " .viewport"),
           b = rect("#pa");
-        const gap = n < 300 ? r.y + (219 * r.width) / 390 - b.bottom : b.top - r.y - (249 * r.width) / 390;
+        const gap =
+          n < 360
+            ? r.y + (219 * r.width) / 390 - b.bottom
+            : n < 450
+              ? b.top - r.y - (249 * r.width) / 390
+              : r.y + (156 * r.width) / 390 - b.bottom;
         check(close(gap, 34), "label gap " + gap);
         within("#pa", 40);
         seen.add(label);
@@ -80,6 +85,7 @@ studio(async (page) => {
         const v = rect(id + " .viewport"),
           b = rect("#ring");
         const t = j === 1 ? rect("#recipient") : null;
+        const scale = v.width / 390;
         let [x, y, w, h] = tapTargets[j];
         x = v.x + x * scale;
         y = v.y + y * scale;
@@ -96,10 +102,28 @@ studio(async (page) => {
           "missed target " + j,
         );
       }
-      if (n === 57) check(el("recipient").classList.contains("checked"), "recipient");
-      if (n === 114) within("#post", 14);
-      if (n >= 396) {
-        const current = n < 423 ? "open" : n < 459 ? "friend" : n < 495 ? "reward" : n < 510 ? "saving" : "enabled";
+      if (n === 165) check(el("recipient").classList.contains("checked"), "recipient");
+      if (n === 222) within("#post", 14);
+      if (n >= 468) {
+        const current = [
+          [468, "open"],
+          [513, "friend"],
+          [522, "discount3"],
+          [525, "discount30"],
+          [528, "discount300"],
+          [573, "bonus"],
+          [582, "bonus3"],
+          [585, "bonus30"],
+          [588, "reward"],
+          [621, "saving"],
+          [636, "enabled"],
+        ].findLast(([when]) => when <= n)[1];
+        if (n >= 498 && n <= 618) {
+          const v = rect(id + " .viewport");
+          check(v.y + (v.width * 360) / 390 > rect("#pa").bottom || n >= 614, "covered input");
+          check(v.y + (v.width * 626) / 390 < 1920, "activation clipped");
+        }
+
         check(shown("#" + current), "program state " + current);
       }
     }

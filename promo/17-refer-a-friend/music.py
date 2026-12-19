@@ -1,12 +1,13 @@
-"""Korzina 17 — call and response in A major, 110 BPM, no samples."""
+"""Korzina 17 v2 — call and response in A major, 110 BPM, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 21.2
+SR, FPS, SECONDS = 48_000, 30, 25.6
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (18, 54, 420, 456, 492)
-CUTS = ((33, 546),)
+TAPS = (126, 162, 510, 570, 618)
+CUTS = ((41, 678),)
+OFFSET = 678 / FPS - 41 * BEAT
 rng = np.random.default_rng(17041)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -25,7 +26,7 @@ def envelope(t, attack, decay, release):
 
 
 def play(seconds, samples, pan=0, bus=score):
-    k = round((seconds + (.2 if bus is score else 0)) * SR)
+    k = round((seconds + (OFFSET if bus is score else 0)) * SR)
     count = min(len(samples), len(bus) - k)
     if count > 0:
         bus[k:k+count] += samples[:count, None] * np.sqrt([1 - pan, 1 + pan])
@@ -85,7 +86,7 @@ def hat(beat, gain, pan, length=.026):
 
 # An upbeat before the first downbeat. The hook returns one octave down
 # as the response, then both voices come together on the closing chord.
-lead(-.32, 76, .072, -.18, .11)
+lead(-.4, 76, .072, -.18, .11)
 bars = [
     (38, [54,57,61,64], [(0,78),(.75,76),(1.5,73),(3,69)]),
     (40, [56,59,62,66], [(.25,71),(.75,73),(1.5,76),(2.75,71),(3.25,68)]),
@@ -94,6 +95,8 @@ bars = [
     (38, [54,57,61,64], [(0,66),(.75,64),(1.5,61),(3,69)]),
     (40, [56,59,62,66], [(.25,71),(.75,73),(1.5,76),(2.75,71),(3.25,68)]),
     (37, [52,56,59,64], [(0,73),(.75,76),(1.5,80),(3,76)]),
+    (42, [52,57,61,68], [(0,78),(.75,76),(2,73),(2.75,69),(3.5,66)]),
+    (35, [54,57,61,62], [(0,71),(1,73),(1.75,74),(2.5,78),(3.5,76)]),
     (38, [54,57,61,64], [(0,78),(.75,76),(1.5,73),(2.5,69),(3.25,71)]),
 ]
 for index, (root, voicing, notes) in enumerate(bars):
@@ -108,27 +111,27 @@ for index, (root, voicing, notes) in enumerate(bars):
         if j % 2 and index != 2:
             clap(start+j)
         hat(start+j+.51,.014,.34*(-1)**j)
-        if index in (1,3,5,7) and j%2:
+        if index in (1,3,5,7,9) and j%2:
             hat(start+j+.77,.007,-.32,.019)
     for j,(offset,key) in enumerate(notes):
         lead(start+offset, key, .093 if j==0 else .079, .20*(-1)**index,.25)
-keys(32,[52,56,59,62],.045,.53)
-bass(32,40,.158,.47)
-pulse(32,.21)
-lead(32,68,.068)
-# The Korzina plate lands on a downbeat at exactly 18.2 seconds.
-pulse(33,.343)
-bass(33,33,.192,1.03)
-keys(33,[52,56,59,61],.055,1.36)
+keys(40,[52,56,59,62],.045,.53)
+bass(40,40,.158,.47)
+pulse(40,.21)
+lead(40,68,.068)
+# The Korzina plate lands on a downbeat at exactly 22.6 seconds.
+pulse(41,.343)
+bass(41,33,.192,1.03)
+keys(41,[52,56,59,61],.055,1.36)
 for j,(offset,key) in enumerate([(0,69),(.75,73),(1.5,76),(2.5,80),(3,81)]):
-    lead(33+offset,key,.082,.17*(-1)**j,.28)
+    lead(41+offset,key,.082,.17*(-1)**j,.28)
 for j in range(3):
-    hat(33.5+j,.012,.30*(-1)**j)
-    pulse(34+j,.204)
-clap(34)
-bass(36,45,.13,1.19)
-keys(36,[52,57,59,61],.046,1.3)
-lead(36,69,.049,-.2,.36)
+    hat(41.5+j,.012,.30*(-1)**j)
+    pulse(42+j,.204)
+clap(42)
+bass(44,45,.13,1.19)
+keys(44,[52,57,59,61],.046,1.3)
+lead(44,69,.049,-.2,.36)
 
 
 def rms(signal):
@@ -148,7 +151,7 @@ for frame in TAPS:
     assert rms(effects[k:k+len(t)]) < .45 * rms(bed)
 
 for beat, frame in CUTS:
-    assert abs((beat * BEAT + .2) * FPS - frame) < .5
+    assert abs((beat * BEAT + OFFSET) * FPS - frame) < .5
 master = np.tanh((score + effects) * 1.84)
 master *= .875 / np.max(np.abs(master))
 master[-24480:] *= np.cos(np.linspace(0, np.pi / 2, 24480))[:, None] ** 2
