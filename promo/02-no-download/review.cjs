@@ -1,86 +1,101 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
-const fs = require("node:fs"),
-  assert = require("node:assert/strict"),
-  path = require("node:path");
+
 async function review() {
   fs.writeFileSync("frames/targets.js", "const targets=" + fs.readFileSync("frames/targets.json", "utf8"));
   const browser = await chromium.launch({
     args: process.env.PROMO_SINGLE ? ["--single-process", "--disable-gpu"] : [],
   });
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+    const page = await browser.newPage({
+      viewport: { width: 1080, height: 1920 },
+    });
     await page.goto("file://" + path.resolve("film.html"));
-    await page.evaluate(async () => {
-      frame(19);
-      await Promise.all([...document.images].map((i) => i.decode()));
+    const summary = await page.evaluate(async () => {
+      await Promise.all(Array.from(document.images, (x) => x.decode()));
       await document.fonts.ready;
-    });
-    const metrics = await page.evaluate(() => {
-      const tapsAt = [],
-        paAt = [],
-        markers = [],
-        show = (id) => getComputedStyle(el(id)).visibility === "visible";
-      const rect = (id) => el(id).getBoundingClientRect();
-      const require = (value, msg) => {
-        if (!value) throw Error(msg);
-      };
-      for (let i = 0; i < 576; i++) {
+      const chat = !!el("stream");
+      const n = chat ? 606 : 456;
+      const box = (id) => el(id).getBoundingClientRect();
+      const on = (id) => getComputedStyle(el(id)).display !== "none";
+      const alpha = (id) => Number(el(id).style.opacity);
+      const tapped = [],
+        notes = [],
+        titles = [];
+      for (let i = 0; i < n; i++) {
         frame(i);
-        if (i === 19) {
-          const range = new Range();
-          range.selectNodeContents(el("title"));
-          const b = range.getBoundingClientRect();
-          require(b.left >= 45 && b.right <= 1035, "title overflow");
-          require(getComputedStyle(el("scene")).filter.includes("blur"), "intro blur");
+        const check = (v, label) => {
+          if (!v) throw Error(label + " at frame " + i);
+        };
+        check(document.querySelectorAll(".phone").length === 1, "one phone");
+        check(alpha("end") === Number(i >= n - 90), "final");
+        if (i >= n - 90) {
+          Array.from(el("end").children).forEach((e, j) =>
+            check(Number(e.style.opacity) === Number(i >= n - 90 + [0, 6, 15, 24][j]), "end sequence"),
+          );
+          continue;
         }
-        if (i === 36)
-          require(Math.abs(rect("buyer").height - 1500) < 0.05 &&
-            Math.abs(rect("buyer").y - 300) < 0.05, "T1");
-        if (i === 81) require(getComputedStyle(el("cards")).getPropertyValue("--strike") == 1, "strike");
-        if (i === 111) require(sel(".dialog").style.opacity === "1", "message");
-        if (i === 234)
-          require(Math.abs(rect("catalog").y - rect("shop").y - (88 - 400) * scale) < 0.1, "scroll");
-        if (i === 354) require(Math.abs(rect("buyer").height - 2400) < 0.1, "zoom");
-        if (
-          el("ring") &&
-          el("ring").style.opacity === "0.6" &&
-          parseFloat(el("ring").style.width) * scale > 119.9
-        )
-          tapsAt.push(i);
-        if (+el("pa").style.opacity > 0) {
-          paAt.push(i);
-          const gap =
-            rect("success").y +
-            ((88 + targets.toast[1] - 21.5) * rect("success").width) / 390 -
-            rect("pa").bottom;
-          require(gap >= 21.9 && gap <= 40.1, "pointer " + gap);
+        if (el("ring") && Math.abs(Number(ring.style.opacity) - 0.6) < 0.01 && box("ring").width > 119)
+          tapped.push(i);
+        if (alpha("title") > 0) {
+          titles.push(i);
+          check(box("title").height < 280, "two lines");
         }
-        for (const [id, start] of Object.entries({
-          shop: 153,
-          added: 255,
-          cart: 279,
-          success: 321,
-          linked: 411,
-          done: 420,
-        }))
-          require(show(id) === i >= start, id + " " + i);
-        for (const [k, o] of [...el("end").children].entries())
-          if (+o.style.opacity === 1 && !markers[k]) markers[k] = i;
-        require((el("buyer").style.display === "none") === i >= 486, "end");
+        if (alpha("pa") > 0) {
+          notes.push(i);
+          check(box("pa").left > 0 && box("pa").right < 1080, "caption");
+        }
+        if (chat) {
+          if (i === 139) {
+            check(rows.length === 23 && el("count").textContent === "23", "count");
+            const rects = rows.map((r) => r.getBoundingClientRect());
+            rects.forEach((r, j) => {
+              check(
+                r.top >= box("stream").top &&
+                  r.bottom <= box("stream").bottom &&
+                  r.right <= box("stream").right,
+                "clipping " + j,
+              );
+              for (const b of rects.slice(j + 1))
+                check(r.bottom <= b.top || r.right <= b.left || b.right <= r.left, "message overlap");
+            });
+          }
+          if (i === 175)
+            check(rows.every((r) => Number(r.style.opacity) === 0) && alpha("card") === 1, "store");
+          if (i === 261 || i === 444) check(Math.abs(box("mobile").height - 2400) < 1, "zoom");
+          if (i === 297 || i === 315) check(on("copy"), "flight");
+          if (i === 325) check(on("sumboth"), "total");
+          if (i === 396) check(el("count").textContent === "1", "single order");
+          if (i === 442) check(on("seller"), "seller");
+          if (i === 506) check(!on("both") && sel(".web").style.opacity === "1", "web");
+        } else {
+          if (i === 60 || i === 96) check(box("register").bottom < box("install").top, "two obstacles");
+          if (i === 125 || i === 143)
+            check(el(i === 125 ? "install" : "register").style.getPropertyValue("--ink") === "1", "line");
+          if (i === 154) check(box("install").top >= 1920 && box("register").bottom <= 0, "clear");
+          if (i === 189) check(on("copy"), "milk");
+          if (i === 217) check(on("cart") && !on("success"), "guest");
+          if (i === 260) check(on("success") && !on("linked"), "signed in");
+          check(on("done") === i >= 312, "confirmation");
+        }
       }
-      return { tapsAt, pa: [paAt[0], paAt.at(-1)], markers };
+      const want = chat ? [144, 204, 288, 306, 330, 342, 408] : [180, 204, 228, 300];
+      if (String(tapped) !== String(want) || notes.length < 35 || titles.length !== 29)
+        throw Error(JSON.stringify({ tapped, notes, titles }));
+      return {
+        frames: n,
+        tapped,
+        caption: [notes[0], notes.at(-1)],
+        title: [titles[0], titles.at(-1)],
+      };
     });
-    console.log(metrics);
-    assert.deepEqual(metrics, {
-      tapsAt: [141, 252, 276, 306, 408],
-      pa: [325, 377],
-      markers: [486, 492, 501, 510],
-    });
+    console.log(summary);
   } finally {
     await browser.close();
   }
 }
-review().catch((e) => {
-  console.error(e);
+review().catch((err) => {
+  console.error(err);
   process.exitCode = 1;
 });
