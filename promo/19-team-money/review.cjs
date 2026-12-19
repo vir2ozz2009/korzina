@@ -1,115 +1,138 @@
-// Measure the composited geometry in the same viewport as the renderer.
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const studio = require("./studio.cjs");
+// Run in a separate browser after loading the same local assets as the movie renderer.
+const fs = require("node:fs"),
+  assert = require("node:assert/strict"),
+  studio = require("./studio.cjs");
 studio(async (page) => {
-  const report = await page.evaluate(() => {
-    const requireThat = (fn, n, msg) => {
-      if (!fn) throw new Error(n + ": " + msg);
+  const info = await page.evaluate(() => {
+    const errors = [];
+    const check = (ok, msg) => {
+      if (!ok && errors.length < 20) errors.push(msg);
     };
-    const seen = new Set(),
-      texts = new Set(),
-      zooms = new Set();
-    const touches = [];
-    let lastTap = false,
-      titleDuration = 0;
+    const active = (node) => node.getClientRects().length > 0 && +getComputedStyle(node).opacity > 0.01;
+    const expected = [
+      [170, "packing0"],
+      [189, "packing1"],
+      [238, "packing2"],
+      [305, "review"],
+      [316, "order"],
+      [360, "paid"],
+      [428, "team"],
+      [469, "dima"],
+      [550, "roles"],
+      [599, "manager"],
+      [624, "confirm"],
+      [670, "after"],
+      [802, "audit"],
+    ];
+    const dwell = panels.map(() => 0);
+    const highlights = [];
+    let introFrames = 0,
+      finalFrames = 0,
+      endstate = "";
+    const tapsChecked = [];
     for (let n = 0; n < 942; n++) {
       frame(n);
-      const final = n >= 852;
-      const active = (o) => +o.style.opacity > 0;
-      const hint = active(el("pa")),
-        question = active(el("title"));
-      const check = (cond, msg) => requireThat(cond, n, msg);
-      check(active(el("end")) === final, "end");
-      check(+hint + +question + +final <= 1, "caption overlap");
-      if (final) {
-        [...el("end").children].forEach((node, i) => {
-          check(active(node) === n >= [852, 858, 867, 876][i], "end timing");
-          const r = node.getBoundingClientRect();
-          check(r.x > 27 && r.right < 1053 && r.y > 0 && r.bottom < 1920, "clipped end card");
-        });
-        check(!ring.isConnected, "tap at end");
-        continue;
+      check(document.body.scrollWidth === 1080 && document.body.scrollHeight === 1920, "overflow " + n);
+      check(n < 852 === active(el("scene")), "end " + n);
+      if (n < 124) {
+        const q = el("headline"),
+          sub = el("sub");
+        check(
+          q.textContent.includes("сотрудники?") && q.offsetHeight < 315 && sub.offsetHeight < 170,
+          "opening wraps " + n,
+        );
+        if (sub.style.opacity === "1") introFrames++;
       }
-      if (question) {
-        titleDuration++;
-        check(n >= 135 && n < 188, "question time");
-        check(el("title").innerText.replace(/\s+/g, " ") === "А как скрыть раздел «Деньги»?", "question");
-        check(el("title").offsetHeight <= 262, "question wrapped");
+      for (const [f, id] of expected)
+        if (f === n)
+          check(active(el(id)) && el(id).naturalWidth === 1170 && el(id).naturalHeight === 2304, id + " frame " + n);
+      const visible = shots.filter(([id]) => active(el(id)));
+      check(visible.length <= 2, "too many phones " + n);
+      if (n >= 145 && n < 852) check(visible.length > 0, "no phone " + n);
+      for (const [id] of visible) {
+        const rect = el(id).getBoundingClientRect();
+        check(Math.abs(rect.left + rect.right - 1080) < 0.2, "phone alignment " + n);
       }
-      check(hint === ((n > 251 && n < 307) || (n > 552 && n < 618) || (n > 732 && n < 839)), "hint timing");
-      if (hint) {
-        const r = el("pa").getBoundingClientRect();
-        check(r.x > 20 && r.right < 1060 && r.top > 0 && r.bottom < 1920, "caption margins");
-        const tip = parseFloat(el("pa").style.getPropertyValue("--tip"));
-        check(tip >= 60 && tip + 60 <= el("pa").offsetWidth, "hint arrow");
-        texts.add(sel("#pa span").innerText);
-      }
-      let visible = 0;
-      for (const [id, content] of shots) {
-        const p = el(id);
-        if (getComputedStyle(p).display === "none") continue;
-        const r = p.getBoundingClientRect();
-        if (r.bottom <= 0 || r.top >= 1920) continue;
-        visible++;
-        const m = new DOMMatrix(getComputedStyle(p).transform);
-        check(m.b === 0 && m.c === 0 && Math.abs(m.a - m.d) < 1e-4, "phone tilted");
-        check(Math.abs(r.x + r.width / 2 - 540) < 0.1, "phone off centre");
-        const z = r.height / 1500;
-        check(z >= 0.999 && z < 1.601, "camera limits");
-        if (z > 1.599) zooms.add(id);
-        for (const name of content) if (el(name).style.display === "block") seen.add(name);
-        if (id === "chat" && n < 122) {
-          const first = el("request").getBoundingClientRect(),
-            second = el("access").getBoundingClientRect();
-          check(first.left > 35 && first.right < 1045, "first message");
-          seen.add("request");
-          if (+el("access").style.opacity > 0) {
-            check(second.left > 35 && second.right < 1045 && second.bottom < first.top, "second message");
-            seen.add("access");
+      const shown = panels.map((_, i) => el("cap" + i)).filter(active);
+      check(shown.length <= 1, "collision " + n);
+      for (const panel of shown) {
+        const b = panel.getBoundingClientRect();
+        check(b.left > 48 && b.right < 1032 && b.top > 32 && b.bottom < 1850, "card outside " + n);
+        if (panel.style.opacity === "1") {
+          const i = +panel.id.slice(-1);
+          dwell[i]++;
+          for (const item of panel.querySelectorAll("strong,.detail,.limit span")) {
+            const r = document.createRange();
+            r.selectNodeContents(item);
+            const m = r.getBoundingClientRect();
+            check(
+              m.left >= b.left + 20 && m.right <= b.right - 20 && m.bottom < b.bottom - 20,
+              "text outside " + panel.id + " " + n,
+            );
           }
         }
-        if (id === "staff" && el("drawer").style.display === "block") seen.add(n < 249 ? "olga-off" : "olga-on");
       }
-      check(visible > 0, "empty scene");
-      if (ring.isConnected && !lastTap) {
-        touches.push(n);
-        const b = ring.getBoundingClientRect();
-        check(Math.abs(b.width - 120) < 0.1 && Math.abs(+ring.style.opacity - 0.6) < 0.001, "tap size");
-        check(b.x >= 0 && b.right <= 1080 && b.y >= 0 && b.bottom <= 1920, "tap clipped");
+      for (const [f, x, y, id] of taps)
+        if (n === f) {
+          const box = ring.getBoundingClientRect();
+          check(
+            ring.isConnected &&
+              Math.abs(box.width - 120) < 0.3 &&
+              box.left > 0 &&
+              box.right < 1080 &&
+              box.top > 85 &&
+              box.bottom < 1820,
+            "tap " + n,
+          );
+          const vp = sel("#" + id + " .viewport").getBoundingClientRect();
+          check(
+            Math.abs(box.left + 60 - vp.left - (x * vp.width) / 390) < 0.3 &&
+              Math.abs(box.top + 60 - vp.top - (y * vp.height) / 768) < 0.3,
+            "wrong target " + n,
+          );
+          for (const p of shown) {
+            const b = p.getBoundingClientRect();
+            check(box.bottom < b.top || box.top > b.bottom, "hidden tap " + n);
+          }
+          tapsChecked.push(n);
+        }
+      if (spot.isConnected && spot.style.opacity === "1") {
+        const r = spot.getBoundingClientRect();
+        check(r.left >= 1 && r.top >= 0 && r.right <= 1079 && r.bottom < 1890, "highlight outside " + n);
+        for (const p of shown) {
+          let b = p.getBoundingClientRect();
+          check(b.bottom < r.top || r.bottom < b.top, "hidden highlight " + n);
+        }
+        highlights.push(n);
       }
-      lastTap = ring.isConnected;
+      if (n >= 876) {
+        const state = el("end").outerHTML + el("ground").style.background;
+        if (!endstate) endstate = state;
+        check(state === endstate && Array.from(el("end").children).every(active), "outro " + n);
+        finalFrames++;
+      }
     }
-    return { frames: 942, seen: [...seen], texts: [...texts], zooms: [...zooms], touches, titleDuration };
+    return {
+      errors,
+      tapsChecked,
+      introFrames,
+      dwell,
+      highlights: highlights.length,
+      finalFrames,
+      matched: expected.length,
+    };
   });
-  assert.deepEqual(report.zooms, ["staff", "owner", "history", "picker"]);
-  assert.deepEqual(report.texts, ["Деньги — только вам", "Оплата подтверждена", "Ольга собирает заказ"]);
-  assert.deepEqual(report.touches, [212, 246, 313, 343, 373, 393, 411, 498, 534, 758, 790]);
-  const soundtrack = fs.readFileSync("music.py", "utf8");
-  assert.equal(soundtrack.includes("TAPS = (" + report.touches.join(", ") + ")"), true);
-  assert.deepEqual(report.seen, [
-    "request",
-    "access",
-    "team",
-    "olga-off",
-    "olga-on",
-    "saveDialog",
-    "cart",
-    "checkout",
-    "chosen",
-    "upload",
-    "pending",
-    "sent",
-    "money",
-    "order",
-    "paid",
-    "operations",
-    "packing0",
-    "packing1",
-    "packing2",
-  ]);
-  assert.equal(report.titleDuration, 50);
-  console.log(report);
+  console.log(JSON.stringify(info));
+  assert.deepEqual(info.errors, []);
+  assert(info.introFrames >= 100 && info.finalFrames === 66 && info.dwell.every((n) => n >= 60));
+  const cueList = fs
+    .readFileSync("music.py", "utf8")
+    .match(/^TAPS = \(([^)]+)\)/m)[1]
+    .split(",")
+    .map(Number);
+  assert.deepEqual(info.tapsChecked, cueList);
+  assert.equal(cueList.length, 9);
+  console.log("942 frames checked, timing and visible controls OK");
 }).catch((e) => {
   console.error(e);
   process.exitCode = 1;

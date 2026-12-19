@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Команда и деньги</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Роли сотрудников · Korzina</title>
 <style>
 @font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
 @font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+20BD}
@@ -22,54 +22,54 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
 #end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
-#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
-#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
-#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
-.ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
-.glass{background:#f3f3f3}
+#end span{font-size:54px;line-height:1.2;letter-spacing:-1.7px;font-weight:610}
+.glass,.viewport{background:#f3f3f3}
 .viewport{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
 .viewport img{display:none;position:absolute;inset:0;width:100%;height:100%}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
-#pa{min-width:624px;justify-content:center;white-space:nowrap;transform-origin:var(--tip) 0}
-#pa:before{left:calc(var(--tip) - 24px)}
-#title{position:absolute;left:0;top:50%;width:100%;font-size:112px;font-weight:700;line-height:1.16;text-align:center;letter-spacing:-3.6px;color:white;text-shadow:0 5px 14px #34142075}
-#title span{color:#ffe27a}
-#pa,#end,#title{opacity:0}
-#shade{position:absolute;inset:0;pointer-events:none;z-index:1}
-#drawer{position:absolute;top:54px;left:0;width:390px;height:790px;z-index:2;background:white}
-#drawer img{position:absolute;width:390px;height:768px;top:0;left:0}
-.viewport{background:#f3f3f3}
-#lock{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 107% 58% at 89% 65%,#d6baff 0%,#9169fa 48%,#43329b 90%,#191861);color:white}
-#lock .wave{position:absolute;display:block;border-radius:50%}
-#lock .violet{width:800px;height:792px;left:-356px;top:96px;background:radial-gradient(ellipse 64% 64% at 57% 57%,#4857d4 13%,#7672ec 52%,#c2b2ff 87%,#f6ccff 91%);box-shadow:0 -1px 1px #f1e5ff80,inset -3px -15px 46px #d9afff78}
-#lock .sky{width:475px;height:734px;left:192px;top:390px;background:radial-gradient(ellipse 83% 95% at 71% 73%,#251785 13%,#2c4dc5 42%,#2f9bec 68%,#8ceafe 90%,#d9ffff 95%);box-shadow:-1px -1px 1px #e4ffffaa,inset 9px 7px 23px #9febff80}
-#lock .indigo{width:493px;height:528px;left:-274px;top:617px;background:radial-gradient(ellipse 78% 80% at 52% 62%,#0a1048 29%,#302993 48%,#5d64de 66%,#a9aaff 82%);box-shadow:0 -1px 2px #c6cbffb0}
-#lock .key{position:absolute;top:65px;width:100%;text-align:center;color:#faf6ff}
-#clock{position:absolute;top:104px;width:100%;text-align:center;font-size:114px;font-weight:650;letter-spacing:-6px;line-height:1;color:#fbfaff;text-shadow:0 2px 12px #36216622;font-variant-numeric:tabular-nums}
-.quick{position:absolute;bottom:44px;display:grid;place-items:center;border-radius:50%;height:54px;width:54px;background:#12173560;box-shadow:inset 0 0 0 1px #ffffff29}
-#lamp{left:44px}#camera{right:44px}
-#chat .glass{color:#fff}
-#chat .status span{visibility:hidden}
-#chat .quick{width:49px;height:49px;position:absolute;bottom:47px;display:grid;place-items:center;border-radius:50%;background:#14142d74;color:#fff}
-#chat #lamp{left:43px}
-#chat #camera{right:43px}
-#chat .notice{position:absolute;width:370px;top:315px;left:23px;z-index:8;display:flex;align-items:start;padding:17px 15px 17px 14px;gap:11px;border-radius:27px;color:#151522;letter-spacing:-.45px;background:linear-gradient(115deg,#fffffff9,#f4f3fff3);box-shadow:0 7px 20px #1a0c4b33,inset 0 0 0 .8px #fff9;transform-origin:center center}
-#chat .notice .copy{flex:1}
-#chat .notice strong{font-size:19px;font-weight:700;line-height:24px;display:block;letter-spacing:-.55px}
-#chat .notice p{font-size:20px;line-height:25px;font-weight:490;letter-spacing:-.62px;margin:5px 0 0}
-#chat .notice small{position:absolute;top:19px;right:21px;font-size:14px;color:#6c6b82}
-#chat .avatar{flex:none;position:relative;width:48px;height:48px;font-size:25px;color:white;border-radius:50%;background:linear-gradient(#55cbb6,#008f89);display:grid;place-items:center;font-weight:610;margin-top:1px}
-#chat .avatar svg{position:absolute;bottom:-3px;right:-4px;border:1.7px solid white;border-radius:50%;width:23px;height:23px}
-#title{letter-spacing:-4px}
-#pa.above{transform-origin:var(--tip) 100%}
-#pa.above:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
+#spot{position:absolute;z-index:5;pointer-events:none;box-shadow:0 0 0 2.3px #ff335f,0 0 0 5px #fff9;border-radius:15px}
+#lead,#cards,#end{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lead{color:#fff;text-align:center;text-shadow:0 6px 19px #ac20242b}
+#symbols{position:absolute;top:395px;left:50%;margin-left:-308px;width:616px;height:288px}
+.disc{display:grid;place-items:center;width:202px;height:202px;position:absolute;top:37px;background:white;box-shadow:0 19px 55px #8d142a30, inset 0 -8px 0 #48022709;border-radius:50%}
+.disc svg{width:104px;height:104px;color:var(--tone);stroke-width:1.75px}
+.disc.box{left:0}.disc.cash{right:0}
+.disc.boss{top:0;left:170px;width:276px;height:276px}
+.disc.boss svg{width:155px;height:155px}
+#shield{color:white;position:absolute;bottom:1px;left:342px;width:109px;height:109px;border-radius:100%;background:linear-gradient(#2ecb99,#079b69);display:grid;place-items:center;box-shadow:0 13px 22px #75150d30;outline:8px solid white}
+#shield svg{width:70px;height:70px;stroke-width:2.3px}
+#headline{position:absolute;top:772px;width:100%;font-size:109px;letter-spacing:-5px;font-weight:740;line-height:1.11}
+#headline em{font-style:normal;color:#ffe27a;font-size:131px;letter-spacing:-6px}
+#sub{position:absolute;top:1103px;width:100%;font-size:58px;font-weight:565;letter-spacing:-1.8px;line-height:1.22}
+.box{--tone:#d3620b;--tint:#fff1df}
+.cash{--tone:#07825e;--tint:#def8ef}
+.adjust{--tone:#265ed5;--tint:#e7efff}
+.boss{--tone:#6e49e7;--tint:#efeaff}
+.key{--tone:#e32850;--tint:#fff0f4}
+.control{--tone:#6e49e7;--tint:#efeaff}
+.panel{position:absolute;left:100px;width:880px;border-radius:49px;background:#fff;padding:39px 46px 42px;box-shadow:0 26px 70px #1a0a3139,0 2px 7px #1c08131a;transform-origin:50% 50%;color:#171822}
+.panel header{display:flex;align-items:center;gap:26px}
+.panel strong{font-size:70px;font-weight:750;letter-spacing:-3px;line-height:1.12;white-space:nowrap}
+.panel i{display:grid;place-items:center;width:110px;height:110px;background:var(--tint);color:var(--tone);border-radius:33px;flex-shrink:0}
+.panel i svg{width:68px;height:68px}
+.detail{font-size:54px;font-weight:540;line-height:1.16;letter-spacing:-1.7px;margin-top:28px;white-space:nowrap}
+.limit{display:flex;align-items:center;width:100%;gap:18px;background:#fff0f3;color:#c41543;border-radius:24px;padding:19px 23px;font-size:46px;font-weight:635;letter-spacing:-1px;margin-top:28px;line-height:1.18}
+.limit svg{width:48px;height:48px;stroke-width:2.25px;flex-shrink:0}
+.panel.boss .limit{background:#e6f8ef;color:#00734f}
+.panel.control strong,.panel.key strong{font-size:64px}.panel.adjust strong{font-size:61px}
+.veil{pointer-events:none;position:absolute;inset:0;backdrop-filter:blur(5px);background:#f3f3f380}
+.packing{mask-image:linear-gradient(transparent 48px,black 85px,black 255px,transparent 291px)}
+.payment{mask-image:linear-gradient(black 142px,transparent 169px)}
+.activity{mask-image:linear-gradient(transparent 332px,black 365px)}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="title">А как скрыть<br><span>раздел «Деньги»?</span></div>
-<div id="pa"><div class="ok"></div><span></span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вы управляете, команда работает</span><div class="cta">Попробовать кабинет</div></div>
+<div id="lead"></div>
+<div id="cards"></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Управляющий ведёт магазин.<br>Вы контролируете.</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
+<script src="icons.js"></script>
 <script src="intro.js"></script>
 <script src="timeline.js"></script>
 </html>
+

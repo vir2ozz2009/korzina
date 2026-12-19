@@ -1,52 +1,40 @@
-// Korzina 19, cut 2. Absolute frame numbers on a 30 fps time base.
+// 19 · Delegation. All times below in frames at 30 fps. Each viewport is a real component render.
 const shots = [
-  ["chat", []],
-  ["staff", ["team", "saveDialog"]],
-  ["buyer", ["cart", "checkout", "chosen", "upload", "pending", "sent"]],
-  ["owner", ["money", "order", "paid"]],
-  ["history", ["operations"]],
-  ["picker", ["packing0", "packing1", "packing2"]],
+  ["picker", 132, 271, ["packing0", "packing1", "packing2"]],
+  ["accountant", 271, 407, ["review", "order", "paid"]],
+  ["staff", 407, 747, ["team", "after", "dima", "manager", "roles", "confirm"]],
+  ["owner", 747, 852, ["audit"]],
 ];
-const switches = [184, 360, 450, 630, 714];
-for (const [id, names] of shots) {
-  if (id === "chat") {
-    createIntro();
-    continue;
-  }
+const taps = [
+  [184, 340, 369, "picker"],
+  [223, 340, 426, "picker"],
+  [311, 195, 670, "accountant"],
+  [346, 195, 726, "accountant"],
+  [430, 337, 328, "staff"],
+  [526, 311, 460, "staff"],
+  [569, 30, 570, "staff"],
+  [606, 195, 622, "staff"],
+  [647, 277, 430, "staff"],
+];
+intro();
+makePanels();
+for (const [id, a, b, files] of shots) {
   phone(
     id,
     '<div class="viewport">' +
-      names
-        .map(
-          (name) =>
-            '<img alt="" id="' + name + '" src="assets/' + (name === "saveDialog" ? "olga-save" : name) + '.webp">',
-        )
-        .join("") +
+      files.map((name) => '<img alt="" id="' + name + '" src="assets/' + name + '.webp">').join("") +
       "</div>",
   );
 }
-
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-sel("#staff .glass").insertAdjacentHTML(
-  "beforeend",
-  '<div id="shade"></div><div id="drawer"><img alt="" id="staffSheet" src="assets/olga-off.webp"><img alt="" id="enabledSheet" src="assets/olga-on.webp"></div>',
-);
-
-const taps = [
-  [212, 340, 256, "staff"],
-  [246, 346, 506, "staff"],
-  [313, 195, 622, "staff"],
-  [343, 276.5, 429.5, "staff"],
-  [373, 195, 726, "buyer"],
-  [393, 280.5, 533, "buyer"],
-  [411, 195, 440, "buyer"],
-  [498, 195, 127, "owner"],
-  [534, 195, 726, "owner"],
-  [758, 340, 369, "picker"],
-  [790, 340, 426, "picker"],
-];
-
-const ratio = (x, a, b) => clamp((x - a) / (b - a));
+for (const [id, type] of [
+  ["picker", "packing"],
+  ["accountant", "payment"],
+  ["owner", "activity"],
+]) {
+  sel("#" + id + " .viewport").insertAdjacentHTML("beforeend", '<div class="veil ' + type + '"></div>');
+}
+const spot = document.createElement("div");
+spot.id = "spot";
 function touch(n) {
   ring.remove();
   const active = taps.find(([f]) => n >= f && n < f + 7.2);
@@ -64,95 +52,86 @@ function touch(n) {
   sel("#" + id + " .glass").append(ring);
 }
 
-function content(n) {
-  // In the product the permission list is a sheet. Slide its top edge, keeping the staff list fixed.
-  opening(n);
-  const lifting = ease(n, 215, 227) - ease(n, 346, 358);
-  const confirm = n >= 316 && n < 346;
-  const enabled = n >= 249;
-  show("team", !confirm);
-  show("saveDialog", confirm);
-  show("staffSheet", !enabled);
-  show("enabledSheet", enabled);
-  style("shade", { background: "rgba(41,41,41," + (confirm ? 0 : 0.4 * lifting) + ")" });
-  style("drawer", {
-    display: lifting && !confirm ? "block" : "none",
-    transform: "translateY(" + (1 - lifting) * 462 + "px)",
-    clipPath: "inset(" + (enabled ? 336 : 352) + "px 0 0 0 round 24px 24px 0 0)",
+function focus(n) {
+  spot.remove();
+  const emphasis = [
+    [357, 395, "accountant", 19, 394, 352, 71],
+    [459, 508, "staff", 17, 575, 362, 39],
+    [548, 573, "staff", 13, 546, 364, 47],
+    [585, 608, "staff", 20, 554, 349, 44],
+    [668, 738, "staff", 21, 293, 348, 68],
+    [779, 837, "owner", 12, 140, 366, 59],
+  ].find(([a, b]) => n >= a && n < b);
+  if (!emphasis) return;
+  const [from, to, id, x, y, w, h] = emphasis;
+  Object.assign(spot.style, {
+    left: x + "px",
+    top: y + "px",
+    width: w + "px",
+    height: h + "px",
+    opacity: ease(n, from, from + 6) * (1 - ease(n, to - 5, to)),
   });
-  // The order action opens a confirmation sheet. Match the screenshot outside the app viewport, too.
-  const tone = confirm ? "linear-gradient(#717171 calc(100% - 23px),#a9a9a9 0)" : "#f3f3f3";
-  sel("#staff .glass").style.background = tone;
-  const selection =
-    n < 376 ? "cart" : n < 396 ? "checkout" : n < 409 ? "chosen" : n < 414 ? "upload" : n < 432 ? "pending" : "sent";
-  for (const id of shots[2][1]) show(id, id === selection);
-  const pushing = ease(n, 501, 511.5);
-  show("money", n < 512);
-  show("order", n >= 501 && n < 537);
-  style("order", { transform: "translateX(" + (1 - pushing) * 100 + "%)" });
-  show("paid", n >= 537);
-  show("operations", true);
-  const modal = n >= 501 && n < 537;
-  sel("#owner .glass").style.background = n >= 537 ? "linear-gradient(#fff 55px,#f3f3f3 55px)" : "#f3f3f3";
-  if (modal)
-    sel("#owner .glass").style.background =
-      "linear-gradient(to right,transparent " +
-      (1 - pushing) * 100 +
-      "%,#fff 0) 0 100% / 100% 23px no-repeat," +
-      "linear-gradient(to right,#f3f3f3 " +
-      (1 - pushing) * 100 +
-      "%,#aaa 0)";
-  for (let i = 0; i < 3; i++) show("packing" + i, i === (n < 761 ? 0 : n < 793 ? 1 : 2));
-  sel("#picker .glass").style.background = "linear-gradient(#fff 55px,#f3f3f3 55px)";
+  sel("#" + id + " .viewport").append(spot);
+}
+function sheet(id, top, amount) {
+  style(id, {
+    display: amount > 0 ? "block" : "none",
+    transform: "translateY(" + (768 - top) * (1 - amount) + "px)",
+    clipPath: amount === 1 ? "none" : "inset(" + top + "px 0 0 0 round 24px 24px 0 0)",
+  });
+}
+function content(n) {
+  for (let i = 0; i < 3; i++) show("packing" + i, i === (n < 187 ? 0 : n < 226 ? 1 : 2));
+  const light = "linear-gradient(white 55px,#f3f3f3 55px)";
+  sel("#picker .glass").style.background = light;
+  show("review", n < 314);
+  show("order", n >= 314 && n < 349);
+  show("paid", n >= 349);
+  sel(".payment").style.opacity = ease(n, 348, 356) * (1 - ease(n, 396, 405));
+  sel(".packing").style.opacity = ease(n, 140, 152) * (1 - ease(n, 258, 269));
+  sel(".activity").style.opacity = ease(n, 758, 768) * (1 - ease(n, 839, 850));
+  sel("#accountant .glass").style.background = n >= 349 ? light : "linear-gradient(#aaa calc(100% - 23px),#fff 0)";
+  const dima = ease(n, 433, 445);
+  const isManager = n >= 572;
+  const list = ease(n, 529, 541) - ease(n, 572, 584);
+  show("team", n < 650);
+  show("after", n >= 650);
+  sheet("dima", 352, n < 572 ? dima : 0);
+  sheet("manager", 468, isManager && n < 650 ? 1 : 0);
+  sheet("roles", 464, list);
+  show("confirm", n >= 609 && n < 650);
+  const under = n >= 609 && n < 650;
+  const tint = under ? "#717171" : list === 1 ? "#747474" : dima === 1 && n < 650 ? "#aaa" : "#f3f3f3";
+  sel("#staff .glass").style.background =
+    dima && n < 650
+      ? "linear-gradient(" + tint + " calc(100% - 23px)," + (under ? "#aaa" : "white") + " 0)"
+      : "#f3f3f3";
+  show("audit", true);
+  focus(n);
   touch(n);
 }
 function camera(n) {
-  const move = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
-  const levels = [0.49 * (1 - ease(n, 122, 137)), move(227, 312), 0, move(552, 618), move(651, 711), move(733, 845)];
-  const shifts = [327, -407, 0, -177, 193, -20];
-  shots.forEach(([id], i) => {
-    const arrive = i ? switches[i - 1] : -20;
-    const leave = switches[i] ?? 852;
-    const visible = n >= arrive && n < leave + 12;
+  const hold = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
+  const pick = hold(151, 270);
+  const before = hold(285, 361),
+    after = hold(346, 405);
+  const form = hold(439, 615),
+    dialog = hold(600, 663),
+    saved = hold(648, 742),
+    history = hold(763, 848);
+  const framing = [
+    [1 + 0.46 * pick, 40 * pick],
+    [1 + 0.32 * before + 0.46 * after, -326 * before + 310 * after],
+    [1 + 0.41 * form + 0.36 * dialog + 0.45 * saved, -269 * form + 84 * dialog + 79 * saved],
+    [1 + 0.47 * history, 110 * history],
+  ];
+  shots.forEach(([id, arrive, leave], i) => {
+    const visible = n >= arrive && n < Math.min(852, leave + 12);
     show(id, visible);
     if (!visible) return;
-    const offset = 1980 * (1 - ease(n, arrive, arrive + 12) - ease(n, leave, leave + 12)) + shifts[i] * levels[i];
-    const zoom = scale * (1 + 0.6 * levels[i]);
-    style(id, { transform: "translateY(" + offset + "px) scale(" + zoom + ")" });
-  });
-}
-
-function caption(n) {
-  const hints = [
-    [251, 307, "Деньги — только вам", "staff", 346, 548],
-    [552, 618, "Оплата подтверждена", "owner", 172, 458],
-    [732, 839, "Ольга собирает заказ", "picker", 98, 292],
-  ];
-  const h = hints.find(([a, b]) => n >= a && n < b);
-  if (!h) {
-    style("pa", { opacity: 0 });
-    return;
-  }
-  const [from, to, words, id, x, y] = h;
-  el("pa").classList.toggle("above", id === "picker");
-  const r = sel("#" + id + " .viewport").getBoundingClientRect();
-  const factor = r.width / 390;
-  sel("#pa span").textContent = words;
-  // Leave no fragments of the secondary action labels visible behind the status caption.
-  el("pa").style.minWidth = id === "owner" ? "892px" : "624px";
-  const w = el("pa").offsetWidth;
-  const tip = r.left + x * factor;
-  const left =
-    id === "picker"
-      ? Math.max(44, r.left + 16 * factor)
-      : Math.max(44, Math.min(1036 - w, Math.max(540 - w / 2, tip + 85 - w)));
-  const into = clamp((n - from) / 7.5);
-  el("pa").style.setProperty("--tip", tip - left + "px");
-  style("pa", {
-    top: r.top + y * factor + (id === "picker" ? -156 : 32) + "px",
-    left: left + "px",
-    opacity: Math.min(into, clamp((to - n) / 6)),
-    transform: "scale(" + (0.92 + 0.08 * into) + ")",
+    const [z, dy] = framing[i];
+    const offset = 1980 * (1 - ease(n, arrive, arrive + 12) - ease(n, leave, leave + 12)) + dy;
+    style(id, { transform: "translateY(" + offset + "px) scale(" + scale * z + ")" });
   });
 }
 function frame(n) {
@@ -163,19 +142,11 @@ function frame(n) {
   if (!end) {
     camera(n);
     content(n);
-    caption(n);
   } else {
     ring.remove();
-    style("pa", { opacity: 0 });
+    spot.remove();
   }
-  const t = (n - 135) / 30;
-  const blur = ratio(t, -0.1, 0.1) * (1 - ratio(t, 1.56, 1.98));
-  style("scene", { filter: blur ? "blur(" + 31 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none" });
-  const up = ratio(t, 1.46, 1.73);
-  style("title", {
-    opacity: Math.min(ratio(t, 0.04, 0.27), 1 - up),
-    transform: "translateY(calc(-50% - " + 60 * up + "px))",
-  });
+  graphics(n);
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
     node.style.opacity = +(n >= [852, 858, 867, 876][i]);

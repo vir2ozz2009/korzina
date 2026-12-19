@@ -5,8 +5,8 @@ import numpy as np
 
 SR, FPS, SECONDS = 48_000, 30, 31.4
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (212, 246, 313, 343, 373, 393, 411, 498, 534, 758, 790)
-CUTS = ((23, 376), (25, 409))
+TAPS = (184, 223, 311, 346, 430, 526, 569, 606, 647)
+CUTS = ()
 rng = np.random.default_rng(191042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -125,7 +125,7 @@ for bar, (root, chord, notes) in enumerate(bars):
     for j, (offset, key) in enumerate(notes):
         lead(start + offset, key, .088 if j == 0 else .073, .2 * (-1) ** j, .25)
 
-# The last pair of ticks follows the two items in Olga's list.
+# Light ticks under the owner's activity log.
 keys(48, A, .046, 1.54)
 keys(50.5, E, .039, .72)
 for beat, note in [(48, 73), (49, 76), (50, 74), (51, 71)]:
@@ -156,13 +156,6 @@ def rms(signal):
     return np.sqrt(np.mean(signal ** 2))
 
 
-# One quiet new-message chime as the second request arrives.
-for offset, key in [(0, 81), (.084, 88)]:
-    t=clock(.40)
-    tone=(np.sin(phase(key,t))+.11*np.sin(phase(key+12,t)))
-    play(54/FPS+offset,.038*tone*envelope(t,.002,.083,.09),bus=effects)
-assert rms(effects[86400:110400]) < .45*rms(score[86400:110400])
-
 # A dry fingertip sound for each visible tap, at least 7 dB under the music.
 for frame in TAPS:
     t = clock(.049)
@@ -185,3 +178,4 @@ with wave.open("frames/track.wav", "wb") as f:
     f.setparams((2, 2, SR, 0, "NONE", ""))
     f.writeframes(np.rint(master * 32767).astype("<i2").tobytes())
 print(f"{SECONDS} s, {SR} Hz, peak {np.max(np.abs(master)):.3f}, RMS {20*np.log10(rms(master)):.1f} dBFS")
+

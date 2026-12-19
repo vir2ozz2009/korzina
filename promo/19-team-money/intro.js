@@ -1,47 +1,104 @@
-// Two messages on the owner's lock screen. No account or external service is used.
-const intro = `<div id="lock">
-  <i class="wave violet"></i><i class="wave sky"></i><i class="wave indigo"></i>
-  <div class="key">${path("M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 15v2", 25)}</div>
-  <div id="clock">9:41</div>
-  <div class="quick" id="lamp">${path("M7 2h10v5l-3 4v10h-4V11L7 7zM7 6h10M12 13v2", 24)}</div>
-  <div class="quick" id="camera">${path("M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0", 26)}</div>
-  </div>`;
-const telegram =
-  '<svg viewBox="0 0 32 32" width="22" height="22"><circle cx="16" cy="16" r="16" fill="#249FE2"/><path fill="white" d="M5.3 15.5 Q13 12.1 23.7 8 Q25 7.7 24.7 9.9 L22 23.7 C21.8 25 21.1 25.1 20.2 24.5 L13 19.3 Q12 18.7 13.1 17.8 L20.2 11.3 L11.2 17.2 Q10.4 17.9 9.4 17.6 L5.1 16.3 Z"/></svg>';
-function notice(id, text, time) {
-  return (
-    '<section class="notice" id="' +
-    id +
-    '"><div class="avatar">О' +
-    telegram +
-    '</div><div class="copy"><strong>Ольга · сборщик</strong><p>' +
-    text +
-    "</p></div><small>" +
-    time +
-    "</small></section>"
-  );
+// A question, then the decision the owner can make. Three marks recur with their roles.
+function intro() {
+  const graphic = (type, icon) => '<div class="disc ' + type + '">' + icons[icon] + "</div>";
+  el("lead").innerHTML =
+    '<div id="symbols">' +
+    graphic("box", "Package") +
+    graphic("cash", "ReceiptText") +
+    graphic("boss", "UsersRound") +
+    '<div id="shield">' +
+    icons.ShieldCheck +
+    "</div></div>" +
+    '<div id="headline">В магазине есть<br><em>сотрудники?</em></div>' +
+    '<div id="sub">Назначьте каждому роль<br>и решите, кому что доступно.</div>';
 }
-function createIntro() {
-  phone("chat", intro);
-  el("chat").insertAdjacentHTML(
-    "beforeend",
-    notice("request", "Марина, жду заказы<br>на сборку", "9:40") +
-      notice("access", "Может, дашь мне доступ?<br>Тогда не придётся<br>пересылать каждый заказ", "9:41"),
-  );
+const panels = [
+  // first frame, last frame, top, palette, icon, role, action, scope or limit
+  [137, 270, 304, "box", "Package", "Сборщик", "Собирает заказы<br>и отвечает в чате", "Нет доступа к деньгам"],
+  [
+    276,
+    406,
+    184,
+    "cash",
+    "ReceiptText",
+    "Бухгалтер",
+    "Подтверждает оплаты<br>и оформляет возвраты",
+    "Не может менять товары",
+  ],
+  [
+    436,
+    531,
+    231,
+    "adjust",
+    "SlidersHorizontal",
+    "Настройка вручную",
+    "Например, откройте Диме<br>только раздел «Товары»",
+  ],
+  [
+    534,
+    660,
+    231,
+    "boss",
+    "Store",
+    "Управляющий",
+    "Отвечает за заказы, товары,<br>деньги и настройки",
+    "Ведёт магазин за вас",
+  ],
+  [669, 746, 1190, "key", "ShieldCheck", "Только владелец", "Приглашает сотрудников<br>и меняет их права"],
+  [753, 851, 1224, "control", "History", "Вы контролируете", "В истории действий видно,<br>кто и что сделал"],
+];
+function makePanels() {
+  el("cards").innerHTML = panels
+    .map(
+      ([a, b, y, type, icon, role, detail, limit], i) =>
+        '<section class="panel ' +
+        type +
+        '" id="cap' +
+        i +
+        '" style="top:' +
+        y +
+        'px"><header><i>' +
+        icons[icon] +
+        "</i><strong>" +
+        role +
+        "</strong></header>" +
+        '<div class="detail">' +
+        detail +
+        "</div>" +
+        (limit
+          ? '<div class="limit">' + (i === 3 ? icons.Check : icons.LockKeyhole) + "<span>" + limit + "</span></div>"
+          : "") +
+        "</section>",
+    )
+    .join("");
 }
-function opening(n) {
-  const arrival = ease(n, 46, 56);
-  const zoom = ease(n, -16, 0) - ease(n, 123, 138);
-  style("request", {
-    transform: "translateY(" + 161 * arrival + "px) scale(" + (1 + 0.15 * zoom * (1 - arrival)) + ")",
-  });
-  style("access", {
-    opacity: clamp((n - 54) / 7),
-    transform:
-      "translateY(" +
-      -28 * (1 - ease(n, 53, 65)) +
-      "px) scale(" +
-      (0.96 + ease(n, 53, 65) * (0.04 + 0.15 * zoom)) +
-      ")",
+function graphics(n) {
+  const lift = ease(n, 124, 138);
+  show("lead", n < 138);
+  if (n < 138) {
+    style("lead", { opacity: 1 - lift, transform: "translateY(" + -155 * lift + "px)" });
+    for (const [i, node] of [...el("symbols").children].entries()) {
+      const s = [3, 5, -5, 10][i];
+      const pop = 1 - (1 - clamp((n - s) / 13)) ** 3;
+      const slide = 1 - ease(n, s, s + 14);
+      node.style.opacity = pop;
+      node.style.transform =
+        "translate(" + [142, -142, 0, 0][i] * slide + "px," + 27 * slide + "px) scale(" + (0.75 + 0.25 * pop) + ")";
+    }
+    const up = 1 - ease(n, 10, 21);
+    style("sub", { opacity: 1 - up, transform: "translateY(" + 43 * up + "px)" });
+  }
+  panels.forEach(([from, to], i) => {
+    const isActive = n >= from && n < to;
+    show("cap" + i, isActive);
+    if (!isActive) return;
+    const out = ease(n, to - 9, to),
+      on = 1 - (1 - clamp((n - from) / 12)) ** 3;
+    const sign = i >= 4 ? 1 : -1;
+    style("cap" + i, {
+      opacity: Math.min(on * 1.5, 1 - out),
+      transform:
+        "translateY(" + sign * (120 * (1 - on) + 90 * out) + "px) scale(" + (0.95 + 0.05 * on - 0.035 * out) + ")",
+    });
   });
 }
