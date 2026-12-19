@@ -13,6 +13,7 @@ export function usePromoRefresh(
       if (document.visibilityState === "visible") void refetch({ cancelRefetch: false });
     };
     window.addEventListener("korzina:pricing", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     let boundary: number | undefined;
     function schedule(at: number) {
@@ -24,6 +25,7 @@ export function usePromoRefresh(
     const interval = legacyPoll ? window.setInterval(refresh, 30_000) : undefined;
     return () => {
       window.removeEventListener("korzina:pricing", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
       window.clearTimeout(boundary);
       window.clearInterval(interval);

@@ -2,6 +2,7 @@ import type { Cart, CartAdjustment } from "../../../src/shared/contracts/cart";
 import type { DeliveryBenefit } from "../../../src/shared/contracts/promo";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { formatMinor } from "../../../src/shared/money";
+import type { TopupPricing } from "../../../src/shared/promo/hint-source";
 import { currentSelection, pricingReceiving } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfillment/service";
@@ -12,6 +13,7 @@ import { bundleComponents } from "./group-catalog";
 import { type OfferRow, offerOf } from "./offers";
 export type PromoSelection = { code: string | null; alternative: string | null; selectedPersonalId?: string | null };
 export { automaticPromoWhere } from "./cart-codes";
+export { effectivePrice } from "./effective-price";
 export function promoContext(
   storage: DurableObjectStorage,
   subject: string,
@@ -103,6 +105,7 @@ export function pricePromoCart(
     withoutGoodsDiscounts?: boolean;
     minimumMinor?: number;
     codesCursor?: string;
+    captureTopupPricing?: (pricing: TopupPricing) => void;
   },
 ) {
   if (!cart.currency) return cart;
@@ -166,17 +169,27 @@ export function pricePromoCart(
       )
     : undefined;
   const pricingCart = source?.withoutGoodsDiscounts ? { ...cart, favoriteProduct: undefined } : cart;
-  const priced = calculatePromo(
-    pricingCart,
-    source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates,
+  const eligible = source?.withoutGoodsDiscounts ? candidates.filter(({ terms }) => terms.delivery) : candidates;
+  const project = (input: Cart) =>
+    calculatePromo(
+      input,
+      eligible,
+      buyer,
+      label,
+      codes.code ?? undefined,
+      parts,
+      delivery,
+      codes.selectedPersonalId ?? undefined,
+      source?.minimumMinor,
+    );
+  const priced = project(pricingCart);
+  source?.captureTopupPricing?.({
+    candidates: eligible,
     buyer,
-    label,
-    codes.code ?? undefined,
-    parts,
-    delivery,
-    codes.selectedPersonalId ?? undefined,
-    source?.minimumMinor,
-  );
+    code: codes.code,
+    complex: !!pricingCart.favoriteProduct?.activeProductId || eligible.some(({ terms }) => !!terms.group),
+    project,
+  });
   cartPromoPresentation(priced, pricingCart, candidates, buyer, delivery, source);
   if (cart.favoriteProduct) priced.favoriteProduct = cart.favoriteProduct;
   if (priced.promo) {
@@ -237,13 +250,3 @@ export function consumePromotion(
 export function releasePromotion(storage: DurableObjectStorage, number: number, now = Date.now()) {
   storage.sql.exec("UPDATE promo_uses SET released_at=? WHERE order_number=? AND released_at IS NULL", now, number);
 }
-export const effectivePrice = (alias: string, enabled: boolean, now: number) => {
-  const window = enabled
-    ? `(${alias}promo_starts_at IS NULL OR ${alias}promo_starts_at<=${Math.trunc(now)})
-    AND (${alias}promo_ends_at IS NULL OR ${alias}promo_ends_at>${Math.trunc(now)})`
-    : `${alias}promo_starts_at IS NULL AND ${alias}promo_ends_at IS NULL`;
-  return {
-    price: `CASE WHEN ${window} THEN ${alias}price_minor ELSE COALESCE(${alias}old_price_minor,${alias}price_minor) END`,
-    old: `CASE WHEN ${window} AND ${alias}old_price_minor>${alias}price_minor THEN ${alias}old_price_minor END`,
-  };
-};

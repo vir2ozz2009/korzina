@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { bootstrap } from "../../../app/bootstrap";
 import { useToast } from "../../../app/shell/ToastProvider";
 import { useBack } from "../../../app/shell/useBack";
@@ -14,17 +14,22 @@ import { RegularCart } from "../../regular-orders";
 import { useAddPromoItems, useCartRecalculating, usePromoCart } from "../api";
 import { useCart } from "../CartProvider";
 import { cartSnapshot } from "../snapshot";
+import { useTopupBuyer } from "../topup-api";
 import { CartSignIn } from "./CartSignIn";
 import { CartView } from "./CartView";
 import { useCheckingNotice } from "./useCheckingNotice";
 import { usePromoRefresh } from "./usePromoRefresh";
 
+const CartTopup = lazy(() => import("./CartTopup").then(({ CartTopup }) => ({ default: CartTopup })));
+
 export function CartScreen() {
-  const { query, confirmedCart, change, pendingProducts } = useCart();
+  const { query, confirmedCart, change, changeTopup, pendingProducts } = useCart();
+  const buyerEpoch = useTopupBuyer();
   const mutating = useCartRecalculating();
   const { refetch } = query;
-  const [saved] = useState(cartSnapshot);
+  const [saved] = useState(() => ({ epoch: buyerEpoch, cart: cartSnapshot() }));
   const [opening, setOpening] = useState(true);
+  const [openedTopup, setOpenedTopup] = useState(false);
   const [cashbackUnresolved, setCashbackUnresolved] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [contactMode, setContactMode] = useState<"telegram" | "phone">();
@@ -43,18 +48,39 @@ export function CartScreen() {
   const back = useBack();
   const toast = useToast();
   const addPromoItems = useAddPromoItems(toast);
-  const cart = confirmedCart ?? saved;
-  usePromoRefresh(cart?.promo, refetch, !!cart?.favoriteProduct);
+  const cart = confirmedCart ?? (saved.epoch === buyerEpoch ? saved.cart : undefined);
+  usePromoRefresh(cart?.promo, refetch, true);
+  const refresh = useCallback(() => {
+    void refetch({ cancelRefetch: false });
+  }, [refetch]);
   const checking = opening || query.isFetching || mutating;
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
-  const summary = usePurchaseSummary(available.length > 0 ? cart?.revision : undefined, query.dataUpdatedAt);
-  const total = !summary.isError ? summary.data : undefined;
-  const showChecking = useCheckingNotice(checking || summary.isFetching, !!cart);
   const receiving = useReceiving(!!cart?.lines.length);
+  const summary = usePurchaseSummary(available.length > 0 ? cart?.revision : undefined, query.dataUpdatedAt, {
+    epoch: buyerEpoch,
+    receivingUpdatedAt: receiving.dataUpdatedAt,
+    blocked: checking || receiving.isFetching,
+  });
+  const total = !summary.isError && !summary.isPlaceholderData ? summary.data : undefined;
+  const showChecking = useCheckingNotice(checking || summary.isFetching, !!cart);
   const shipping = total?.availability ?? receiving.data?.availability ?? null;
   const method = receiving.data ? activeReceiving(receiving.data) : undefined;
   const promotion = usePromoCart();
+  const topupChecking =
+    checking ||
+    receiving.isFetching ||
+    summary.isFetching ||
+    summary.isPending ||
+    summary.isPlaceholderData ||
+    addressOpen;
+  const hint =
+    total && !total.shortMinor && total.acceptingOrders && !(total.method && total.unavailable?.[total.method])
+      ? total.hint
+      : undefined;
+  useEffect(() => {
+    if (hint || total?.topup) setOpenedTopup(true);
+  }, [hint, total?.topup]);
   return (
     <CartView
       personalOffersEnabled={!!contact.data?.telegramLinked}
@@ -70,7 +96,25 @@ export function CartScreen() {
           totalMinor: total.totalMinor,
         }
       }
-      retry={() => void refetch()}
+      retry={refresh}
+      topup={
+        cart &&
+        currency &&
+        !query.isError &&
+        (total?.topup || hint || openedTopup) && (
+          <Suspense fallback={null}>
+            <CartTopup
+              key={buyerEpoch}
+              {...{ cart, currency, hint, refresh }}
+              epoch={buyerEpoch}
+              goal={total?.topup}
+              checking={topupChecking}
+              version={[cart.revision, query.dataUpdatedAt, receiving.dataUpdatedAt, summary.dataUpdatedAt]}
+              change={(line, quantity, goal) => changeTopup(line, quantity, currency, goal, cart.revision)}
+            />
+          </Suspense>
+        )
+      }
       addPromoItems={(items) => {
         if (cart && !addPromoItems.isPending)
           addPromoItems.mutate({
@@ -145,13 +189,12 @@ export function CartScreen() {
       footer={
         cart && (
           <CartContinue
-            hint={cart.promo?.hint}
             actionLabel="К оформлению"
             revision={cart.revision}
             summary={summary}
             receivingUnavailable={!!receiving.data && (!receiving.data.acceptingOrders || !method)}
             disabled={
-              checking ||
+              topupChecking ||
               receiving.isPending ||
               query.isError ||
               pendingProducts.size > 0 ||

@@ -3,18 +3,25 @@ import type { CheckoutCommand } from "../../shared/contracts/checkout";
 import { checkResponse, errorKind } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 
-export function usePurchaseSummary(revision: number | undefined, cartUpdatedAt?: number) {
+export function usePurchaseSummary(
+  revision: number | undefined,
+  cartUpdatedAt?: number,
+  topup?: { epoch: number; receivingUpdatedAt: number; blocked: boolean },
+) {
   return useQuery({
     // Promotion eligibility can change on a cart read without changing its command revision.
-    queryKey: ["shop", shopKey, "purchase-summary", revision, cartUpdatedAt],
+    queryKey: ["shop", shopKey, "purchase-summary", revision, cartUpdatedAt, topup?.epoch, topup?.receivingUpdatedAt],
     // Cart refresh generations are only useful while the cart is mounted.
     ...(cartUpdatedAt !== undefined && { gcTime: 0 }),
-    enabled: revision !== undefined,
+    enabled: revision !== undefined && !topup?.blocked,
     placeholderData: keepPreviousData,
     // Shop minimums and tariffs can change without a new cart revision.
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {
-      const response = await shopApi.api.checkout.summary.$get({}, { init: { signal } });
+      const response = await shopApi.api.checkout.summary.$get(
+        { query: topup ? { topup: "1" } : {} },
+        { init: { signal } },
+      );
       await checkResponse(response);
       return response.json();
     },

@@ -10,6 +10,7 @@ export type CartCommand = {
   key: string;
   expectedRevision?: number;
   undoRemoval?: boolean;
+  topup?: string;
 };
 
 export function optimisticCart(cart: Cart, pending: CartCommand[]): Cart {
@@ -51,13 +52,14 @@ export function cartMutationOptions(
       if (input.quantity > (cart.lines.find((line) => line.variantId === input.line.variantId)?.quantity ?? 0))
         notify("Больше нет");
     },
-    onError: (error) => {
+    onError: async (error, input) => {
       const details = error instanceof HttpError ? error.details : undefined;
       if (details && typeof details === "object" && "cart" in details)
         client.setQueryData<Cart>(key, (previous) =>
           previous && previous.revision > (details.cart as Cart).revision ? previous : (details.cart as Cart),
         );
       notify(error.message);
+      if (input.topup) await client.invalidateQueries({ queryKey: key, exact: true });
     },
   });
 }

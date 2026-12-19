@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 import { formatMinor } from "../../../shared/money";
 import { Button } from "../../../ui/Button";
 import { StickyFooter } from "../../../ui/StickyFooter";
@@ -6,11 +7,9 @@ import type { usePurchaseSummary } from "../api";
 
 export function CartContinue({
   summary,
-  hint,
   disabled,
   receivingUnavailable = false,
 }: {
-  hint?: NonNullable<import("../../../shared/contracts/cart").Cart["promo"]>["hint"];
   revision: number;
   summary: ReturnType<typeof usePurchaseSummary>;
   disabled: boolean;
@@ -21,6 +20,23 @@ export function CartContinue({
 }) {
   const navigate = useNavigate();
   const data = summary.isError ? undefined : summary.data;
+  const footer = useRef<HTMLDivElement>(null);
+  const hasSummary = !!data?.currency;
+  useLayoutEffect(() => {
+    if (!hasSummary) return;
+    const node = footer.current;
+    const content = node?.closest<HTMLElement>(".ct-scroll");
+    if (!node || !content) return;
+    const reserve = () =>
+      content.style.setProperty("--ct-footer-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+    reserve();
+    const observer = new ResizeObserver(reserve);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      content.style.removeProperty("--ct-footer-height");
+    };
+  }, [hasSummary]);
   const home = () => void navigate({ to: "/", search: (previous) => ({ shop: previous.shop }) });
   if (!data?.currency)
     return summary.isError ? (
@@ -32,14 +48,7 @@ export function CartContinue({
   const paused = !data.acceptingOrders || !!(data.method && data.unavailable?.[data.method]);
   return (
     <StickyFooter floating>
-      <div className="b1-cart-footer">
-        {!short && !paused && !disabled && !summary.isFetching && hint && (
-          <p className="b1-goal">
-            {hint.type === "delivery"
-              ? `Ещё ${formatMinor(hint.missingMinor, data.currency)} до бесплатной доставки`
-              : `Ещё ${formatMinor(hint.missingMinor, data.currency)} — скидка ${hint.label}`}
-          </p>
-        )}
+      <div ref={footer} className="b1-cart-footer ct-footer">
         <Button
           full
           size="xl"

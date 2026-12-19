@@ -1,4 +1,5 @@
 import type { Cart } from "../../../src/shared/contracts/cart";
+import { type DeliveryPrice, hintSource, type PromoHint } from "../../../src/shared/promo/hint-source";
 import { regularOfferLines } from "../favorite-product/prices";
 import { assess, type Buyer, type Candidate } from "./calculate";
 import { type DeliveryContext, positionSubtotal } from "./delivery-calculation";
@@ -95,7 +96,8 @@ export function cartPromoPresentation(
         missingMinor: deliveryMissing,
         label: "Бесплатная доставка",
         savingsMinor: delivery?.feeMinor ?? null,
-      },
+        [hintSource]: (priced.delivery as DeliveryPrice | undefined)?.[hintSource],
+      } satisfies PromoHint as PromoHint,
     };
 }
 
