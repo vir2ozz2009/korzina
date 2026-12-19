@@ -146,7 +146,10 @@ const chat =
   "<div>Сообщение</div>" +
   path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5") +
   "</div></div>";
-const card = '<div id="card"><b>' + mark + 'Лавка у Марины</b><div class="open">Открыть магазин</div></div>';
+const card =
+  '<div id="card"><b>' +
+  mark +
+  '<span>Лавка у Марины<small>marina.korzina.app</small></span></b><div class="open">Открыть магазин</div></div>';
 const plane =
   '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#209fdf"/><path fill="#fff" d="M20 47Q43 37 75 24Q81 22 80 30L71 74Q70 82 63 77L40 60Q37 58 40 55L63 34Q66 31 61 34L32 52Q30 54 26 53L19 50Q14 49 20 47Z"/></svg>';
 const bill = `<section id="bill">

@@ -71,18 +71,18 @@ function editorial(sec, titleAt, endAt) {
 }
 const taps = [
   [5.4, 195, 791],
-  [8.6, 195, 462],
-  [11.5, 159, 573],
-  [12.2, 348, 573],
-  [13, targets.both[0], 792],
-  [14.2, 195, targets.cart[1] + 88],
-  [19.7, 282, 565],
-  [24.7, 195, targets.seller[1] + 48],
+  [10.1, 195, 462],
+  [13, 159, 573],
+  [13.7, 348, 573],
+  [14.5, targets.both[0], 792],
+  [15.7, 195, targets.cart[1] + 88],
+  [21.2, 276.25, 581.5],
+  [28.7, 195, targets.seller[1] + 48],
 ];
 function inbox(sec) {
   const t = sec - 1.8;
   const count = arrivals.filter((a) => a <= t + 0.00001).length;
-  el("count").textContent = sec < 16.4 ? count : Math.round(23 - 22 * ease(sec, 16.4, 16.7));
+  el("count").textContent = sec < 17.9 ? count : Math.round(23 - 22 * ease(sec, 17.9, 18.2));
   style("count", { opacity: +(count > 0) });
   // The first five questions stay legible. The quick replies fill nine compact rows.
   const lines = Array.from({ length: 9 }, (_, i) =>
@@ -108,45 +108,46 @@ function inbox(sec) {
   });
   const a = ease(t, 3.7, 4);
   style("card", {
-    opacity: sec < 15.9 ? a : 0,
+    opacity: sec < 17.4 ? a : 0,
     transform: "translateY(" + 365 * (1 - a) + "px) scale(" + (0.8 + 0.2 * a) + ")",
   });
-  sel(".open").style.filter = sec >= 8.7 ? "brightness(.88)" : "none";
+  sel(".open").style.filter = sec >= 10.2 ? "brightness(.88)" : "none";
   sel(".composer div").style.background = t >= 3.7 && t < 4 ? "#e0efff" : "white";
   style("bill", {
-    opacity: sec >= 15.9 ? 1 : 0,
-    filter: sec >= 19.8 ? "brightness(.94)" : "none",
+    opacity: sec >= 17.4 ? 1 : 0,
+    filter: sec >= 21.3 ? "brightness(.94)" : "none",
   });
 }
 // Animate the boundary inside the fixed phone. The Telegram conversation stays behind it.
 function expand(t) {
-  const k = 1 - ease(t, 8.8, 9.4) + ease(t, 15.9, 16.5) - ease(t, 19.8, 20.4);
-  const inset = t < 15.9 ? [339, 26, 339, 26] : [241, 20, 249, 20];
+  const k = 1 - ease(t, 10.3, 10.9) + ease(t, 17.4, 18) - ease(t, 21.3, 21.9);
+  const inset = t < 17.4 ? [339, 26, 339, 26] : [241, 20, 249, 20];
   style("expand", {
     clipPath: "inset(" + inset.map((x) => x * k + "px").join(" ") + " round " + 25 * k + "px)",
     opacity: clamp((1 - k) * 2.1),
   });
-  show("cart", t >= 13.1 && t < 16.5);
+  show("cart", t >= 14.6 && t < 18);
   style("cart", {
-    transform: "translateX(" + (1 - ease(t, 13.1, 13.45)) * 100 + "%)",
-    filter: t >= 14.3 ? "brightness(.93)" : "none",
+    transform: "translateX(" + (1 - ease(t, 14.6, 14.95)) * 100 + "%)",
+    filter: t >= 15.8 ? "brightness(.93)" : "none",
   });
-  show("done", t >= 14.4 && t < 16.5);
-  style("done", { transform: "translateX(" + (1 - ease(t, 14.4, 14.75)) * 100 + "%)" });
-  show("seller", t >= 19.8);
-  show("accepted", t >= 24.8);
+  show("done", t >= 15.9 && t < 18);
+  style("done", { transform: "translateX(" + (1 - ease(t, 15.9, 16.25)) * 100 + "%)" });
+  show("seller", t >= 21.3);
+  show("accepted", t >= 28.8);
   flight(t, [
-    [11.5, "first", 12, 339, 57],
-    [12.2, "both", 201, 339, 57],
+    [13, "first", 12, 339, 57],
+    [13.7, "both", 201, 339, 57],
   ]);
 }
 const captions = [
-  [6.1, 8.45, 1230, "Отправьте ссылку<br>на свой магазин"],
-  [9.55, 12.9, 525, "Покупатель сам<br>выбирает товары", true],
-  [16.55, 19.55, 1390, "Бот сообщит о заказе<br>в Telegram"],
-  [20.55, 23.55, 1575, "В кабинете — состав заказа,<br>адрес и время доставки"],
-  [23.6, 24.86, 1295, "Нажмите «Принять»", true],
-  [24.9, 26.35, 734, "Заказ в работе"],
+  [6.1, 9.95, 1230, "Теперь ваш магазин —<br>в приложении Telegram<br>и на сайте с вашим именем"],
+  [11.05, 14.4, 525, "Покупатель сам<br>выбирает товары", true],
+  [18.05, 21.05, 1390, "Бот в Telegram сообщит<br>продавцу о новом заказе"],
+  [22.05, 24.45, 1575, "В кабинете продавца —<br>состав заказа и адрес"],
+  [24.55, 27.08, 455, "В заказе видны время<br>и способ получения —<br>доставка или самовывоз"],
+  [27.6, 28.86, 1295, "Нажмите «Принять»", true],
+  [28.9, 30.35, 734, "Заказ в работе"],
 ];
 function explain(t) {
   const item = captions.find(([a, b]) => t >= a && t < b);
@@ -166,12 +167,12 @@ function explain(t) {
 }
 function frame(i) {
   const t = i / 30;
-  editorial(t, 0, 30);
+  editorial(t, 0, 34);
   inbox(t);
   expand(t);
-  const bread = ease(t, 9.65, 10.15) - ease(t, 10.85, 11.35);
-  const order = ease(t, 20.5, 21) - ease(t, 23.05, 23.55);
-  const depart = ease(t, 26.4, 26.95);
+  const bread = ease(t, 11.15, 11.65) - ease(t, 12.35, 12.85);
+  const order = ease(t, 22, 22.5) - ease(t, 27.05, 27.55);
+  const depart = ease(t, 30.4, 30.95);
   style("mobile", {
     transform:
       "translate(" +
@@ -182,13 +183,14 @@ function frame(i) {
       scale * (1 + 0.6 * bread + 0.24 * order) +
       ")",
   });
+  style("when", { opacity: ease(t, 24.55, 24.8) - ease(t, 26.75, 27.05) });
   explain(t);
   touch(t, taps);
-  const appear = ease(t, 26.8, 27.17);
+  const appear = ease(t, 30.8, 31.17);
   style("result", {
-    opacity: appear * (1 - ease(t, 29.7, 30)),
+    opacity: appear * (1 - ease(t, 33.7, 34)),
     transform: "translateY(" + (1 - appear) * 48 + "px)",
   });
-  const answer = ease(t, 27.42, 27.82);
+  const answer = ease(t, 31.42, 31.82);
   style("answer", { opacity: answer, transform: "translateY(" + (1 - answer) * 42 + "px)" });
 }

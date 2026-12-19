@@ -18,16 +18,16 @@ async function review() {
       const alpha = (id) => Number(el(id).style.opacity);
       const tapped = [],
         notes = new Set();
-      for (let i = 0; i < 990; i++) {
+      for (let i = 0; i < 1110; i++) {
         frame(i);
         const check = (v, label) => {
           if (!v) throw Error(label + " at frame " + i);
         };
         check(document.querySelectorAll(".phone").length === 1, "one phone");
-        check(alpha("end") === Number(i >= 900), "final");
-        if (i >= 900) {
+        check(alpha("end") === Number(i >= 1020), "final");
+        if (i >= 1020) {
           Array.from(el("end").children).forEach((e, j) =>
-            check(Number(e.style.opacity) === Number(i >= 900 + [0, 6, 15, 24][j]), "end sequence"),
+            check(Number(e.style.opacity) === Number(i >= 1020 + [0, 6, 15, 24][j]), "end sequence"),
           );
           continue;
         }
@@ -37,14 +37,28 @@ async function review() {
           const r = box("pa");
           notes.add(el("caption").innerText);
           check(r.left >= 0 && r.right <= 1080 && r.top >= 0 && r.bottom <= 1920, "caption bounds");
-          check(r.height < 190, "caption lines");
+          check(r.height < 225, "caption lines");
         }
+        if (i === 225)
+          check(
+            el("card").innerText.includes("marina.korzina.app") &&
+              el("caption").innerText.includes("вашим именем"),
+            "shop",
+          );
+        if (i === 579) check(el("caption").innerText.includes("продавцу о новом заказе"), "recipient");
+        if (i === 775)
+          check(
+            alpha("when") === 1 &&
+              el("caption").innerText.includes("самовывоз") &&
+              box("when").bottom < box("pa").top,
+            "delivery time",
+          );
         if (i === 161) check(el("count").textContent === "23", "messages");
-        if (i === 389) check(on("sumboth") && !on("cart"), "cart total");
-        if (i === 465) check(on("done"), "confirmation");
-        if (i === 534)
+        if (i === 434) check(on("sumboth") && !on("cart"), "cart total");
+        if (i === 510) check(on("done"), "confirmation");
+        if (i === 579)
           check(el("count").textContent === "1" && alpha("bill") === 1 && alpha("expand") === 0, "bot");
-        if (i === 591) {
+        if (i === 636) {
           const r = box("openOrder"),
             p = box("ring");
           check(
@@ -53,10 +67,10 @@ async function review() {
             "open order",
           );
         }
-        if (i >= 612 && i < 792) check(on("seller") && on("accepted") === i >= 744, "accept order");
-        if (i >= 835 && i < 891) check(alpha("answer") === 1 && alpha("result") === 1, "result");
+        if (i >= 657 && i < 912) check(on("seller") && on("accepted") === i >= 864, "accept order");
+        if (i >= 955 && i < 1011) check(alpha("answer") === 1 && alpha("result") === 1, "result");
       }
-      if (notes.size !== 6 || tapped.join() !== "162,258,345,366,390,426,591,741")
+      if (notes.size !== 7 || tapped.join() !== "162,303,390,411,435,471,636,861")
         throw Error(tapped + " captions " + notes.size);
       return { tapped, notes: [...notes] };
     });
