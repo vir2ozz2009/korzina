@@ -84,6 +84,18 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #arrival:after{content:"";position:absolute;bottom:-22px;left:calc(50% - 24px);border-top:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
 .badgeTG{position:absolute;left:48px;bottom:15px;width:21px;height:21px;border-radius:50%;background:#fff;padding:1.25px}
 .badgeTG svg{width:100%;height:100%;display:block}
+#guide{position:absolute;display:flex;align-items:center;gap:18px;width:max-content;letter-spacing:-1.45px;white-space:pre;background:rgba(28,28,30,.92);border-radius:36px;font:700 50px/1.13 Inter,sans-serif;padding:22px 34px 22px 24px;color:white;filter:drop-shadow(0 10px 18px #1a0a2340);opacity:0}
+#guide:after{content:"";position:absolute;left:calc(var(--tip) - 23px);border-left:23px solid transparent;border-right:23px solid transparent}
+#guide.above:after{bottom:-22px;border-top:22px solid rgba(28,28,30,.92)}
+#guide.below:after{top:-22px;border-bottom:22px solid rgba(28,28,30,.92)}
+#guide .ok svg{width:48px;height:48px}
+#spot{position:absolute;left:0;top:50px;width:390px;height:764px;pointer-events:none}
+#spot svg{position:absolute;inset:0;width:100%;height:100%}
+#spot .outline{stroke:#ff335f;stroke-width:3.2;fill:none;filter:drop-shadow(0 1px 2px #f8305b26)}
+#cursor{height:19px;width:1.7px;background:#ff335f;position:absolute;top:195px}
+#title{font-size:85px;line-height:1.22;letter-spacing:-3.5px}
+#title span{display:block}
+#title svg{display:block;margin:0 auto 46px;filter:drop-shadow(0 13px 22px #a00b2b38)}
 </style>
 <div id="ground"></div>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -112,7 +124,11 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 <h1>Как принять<span>и собрать заказ</span></h1>
 </div>
 <div id="arrival"><div class="ok"></div>Бот прислал вам заказ</div>
-<div id="title">Заказы<br><span>приходят сами</span></div>
-<div id="pa"><div class="ok"></div>Бот сообщил сам</div>
+<div id="guide"><div class="ok"></div><div id="guideText"></div></div>
+<div id="title"><svg viewBox="0 0 260 224" width="260" height="224" aria-hidden="true">
+  <path d="M87 9h86q68 0 68 68v34q0 68-68 68h-39l-61 36q-10 6-10-6v-33q-44-10-44-65V77Q19 9 87 9" fill="#fff"/>
+  <path d="m78 96 35 34 68-73" fill="none" stroke="#ff335f" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><b style="font-weight:700">Заказ под контролем.</b><span>Покупатель в курсе.</span></div>
+<div id="pa"><div class="ok"></div>Бот написал сам</div>
 <div id="end"><div class="logo"><img src="assets/logo.png" alt=""></div><strong>Korzina</strong><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script><script src="timeline.js"></script></html>
