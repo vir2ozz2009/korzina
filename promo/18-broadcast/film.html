@@ -72,6 +72,33 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #shop:after{content:"";height:4px;width:42px;position:absolute;left:174px;top:4px;border-radius:5px;background:#d0d0d1}
 #veil{position:absolute;inset:0;pointer-events:none;background:#0c102d47}
 #end span{white-space:nowrap}
+/* Oversized excerpts from separate personal chats. */
+#direct{position:absolute;inset:0}
+#messenger .glass{background:#f7faff}
+#messenger .chat header{height:127px;background:#fafcffff;display:flex;align-items:center;justify-content:center;padding:55px 0 0;box-shadow:0 1px 0 #48636c26}
+#messenger header b{font-size:24px;font-weight:700;letter-spacing:-.9px}
+#messenger header img{width:41px;height:41px;left:17px;top:70px}
+#messenger header .edit{color:#1685ed;position:absolute;right:23px;top:77px}
+#messenger nav{position:absolute;bottom:0;height:82px;background:#f7fbfffa;display:flex;width:100%;padding:12px 15px 0;justify-content:space-evenly;color:#879299;box-shadow:0 -1px 0 #48636c26}
+#messenger nav div{display:flex;gap:5px;align-items:center;flex-direction:column;font-size:11px;letter-spacing:-.15px;font-weight:560;width:105px}
+#messenger nav div:nth-child(2){color:#1685ed}
+.thread{position:absolute;left:98px;width:884px;height:350px;border-radius:56px;background:linear-gradient(128deg,#def1ee,#eff7df);border:3px solid #ffffffd6;box-shadow:0 16px 36px #1c2d4b2d,0 2px 6px #2331461f;overflow:hidden;font-size:49px;letter-spacing:-1.75px;font-weight:520;line-height:1.2}
+.thread .ask{position:absolute;top:37px;left:36px;display:flex;align-items:center;gap:20px}
+.thread .contact{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;color:white;letter-spacing:0;background:linear-gradient(#bb9df8,#8051d9);font-size:53px;font-weight:640}
+#thread1 .contact{background:linear-gradient(#6fcdf6,#3187da)}
+#thread2 .contact{background:linear-gradient(#ffac89,#ed6c76)}
+.thread .question{background:white;padding:27px 34px 27px 32px;border-radius:46px 46px 46px 12px;box-shadow:0 3px 3px #2541460d;white-space:nowrap}
+.inputline,.reply{position:absolute;bottom:38px;right:36px;align-items:center;display:flex;height:122px;background:#fff;border-radius:68px;box-shadow:0 4px 7px #2341460d}
+.inputline{padding:0 142px 0 36px;left:36px;white-space:nowrap}
+.inputline.empty{color:#88929b;font-weight:430}
+.send{position:absolute;right:12px;top:12px;width:98px;height:98px;background:#1689ef;color:white;border-radius:50%;display:grid;place-items:center}
+.inputline.empty .send{background:transparent;color:#8a979e}
+.inputline i{width:4px;height:57px;background:#1689ef;position:relative;margin-left:4px}
+.reply{gap:20px;padding:0 27px 0 37px;background:#d4ffbd;border-radius:46px 46px 12px 46px;white-space:nowrap;transform-origin:100% 80%}
+.reply small{font-size:28px;letter-spacing:-.8px;color:#408c42;display:flex;gap:6px;align-items:center;align-self:flex-end;margin-bottom:22px}
+.paste{position:absolute;left:418px;bottom:56px;background:#191d24f5;box-shadow:0 12px 18px #10152132;border-radius:27px;color:white;padding:19px 31px;font-size:41px;font-weight:540;letter-spacing:-1px;transform-origin:35% 100%}
+#pivot{position:absolute;top:50%;width:100%;left:0;color:white;line-height:1.09;font-size:112px;letter-spacing:-5px;font-weight:700;text-align:center;white-space:nowrap;text-shadow:0 6px 29px #120e2842;pointer-events:none}
+#pivot em{color:#ffe27a;font-style:normal}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>

@@ -91,12 +91,9 @@ function telegram(n) {
   show("added", n >= 321 && n < 381);
   show("collapsed", n >= 381);
 }
-function frame(n) {
+function broadcast(n) {
   const end = n >= 390;
-  const phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
-  style("ground", {
-    background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#8ea2ff,#bb9fff " + phase + "%,#e79bff)",
-  });
+  backdrop(n + 240, end);
   show("scene", !end);
   show("seller", n < 222);
   show("buyer", n >= 210 && n < 390);
@@ -110,15 +107,124 @@ function frame(n) {
   if (n < 222) form(n);
   if (n >= 210 && n < 390) telegram(n);
   touches(n);
-  const pop = clamp((n - 222) / 7.5);
+  const sellerHint = n < 210;
+  const [begin, until] = sellerHint ? [78, 132] : [222, 270];
+  sel("#pa span").textContent = sellerHint ? "Одна рассылка для всех" : "От вашего бота";
+  const pop = clamp((n - begin) / 7.5);
   style("pa", {
-    opacity: Math.min(pop, clamp((270 - n) / 6)),
+    opacity: Math.min(pop, clamp((until - n) / 6)),
     transform: "translateX(-50%) scale(" + (0.92 + 0.08 * pop) + ")",
   });
+  if (n >= 78 && n < 132) style("pa", { top: el("viewport").getBoundingClientRect().top + 696 * scale - 157 + "px" });
   if (n >= 222 && n < 270) style("pa", { top: el("note").getBoundingClientRect().top - 157 + "px" });
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
     node.style.opacity = +(n >= [390, 396, 405, 414][i]);
     if (!i) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 390, 396)) + ")";
+  });
+}
+
+// Intro at 0–8 s. These are editorial excerpts, separate from the live seller form.
+const sendIcon = path("M12 20V4m-7 7 7-7 7 7", 61).replace("1.9", "2.4");
+const micIcon = path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 11a7 7 0 0 0 14 0M12 18v4", 54).replace("1.9", "1.65");
+const readIcon = path("M1 12l5 5L17 6M10 15l2 2L23 6", 45);
+const threads = [
+  ["А", "Клубника уже есть?", 33],
+  ["М", "Ягоды привезли?", 84],
+  ["К", "А клубника будет?", 135],
+];
+const response = "Клубника уже здесь!";
+phone(
+  "messenger",
+  `<div class="chat">
+<header><img src="assets/mark.png" alt=""><b>Личные чаты</b><span class="edit">${path("M11 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M9 15l4-1L22 5l-3-3-9 9-1 4Z", 25)}</span></header>
+<nav><div>${path("M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2z", 26)}Контакты</div><div>${path("M2 10a9 7 0 1 1 5 6L3 18l1-4a7 7 0 0 1-2-4M11 19q3 2 6 1l4 2-1-4q4-3 1-7", 26)}Чаты</div><div>${path("M2 12a10 10 0 1 1 20 0 10 10 0 0 1-20 0m6 0a4 4 0 1 1 8 0 4 4 0 1 1-8 0", 26)}Настройки</div></nav></div>`,
+);
+const direct = document.createElement("div");
+direct.id = "direct";
+el("scene").appendChild(direct);
+direct.appendChild(el("messenger"));
+direct.insertAdjacentHTML(
+  "beforeend",
+  threads
+    .map(
+      ([initial, question], i) => `<div class="thread" id="thread${i}" style="top:${545 + i * 375}px">
+ <div class="ask"><div class="contact">${initial}</div><div class="question">${question}</div></div>
+ <div class="inputline empty">Сообщение<span class="send">${micIcon}</span></div>
+ <div class="inputline draft">${response}<i></i><span class="send">${sendIcon}</span></div>
+ <div class="reply">${response}<small>9:41 ${readIcon}</small></div>
+ <div class="paste">Вставить</div></div>`,
+    )
+    .join(""),
+);
+const controls = threads.map((_, i) => {
+  const q = (s) => el("thread" + i).querySelector(s);
+  return { empty: q(".empty"), draft: q(".draft"), reply: q(".reply"), paste: q(".paste") };
+});
+const title = document.createElement("div");
+title.id = "pivot";
+title.innerHTML = "А если написать<br><em>один раз?</em>";
+document.body.appendChild(title);
+function intro(f) {
+  const change = ease(f, 228, 240);
+  const blur = ease(f, 168, 176);
+  show("direct", f < 240);
+  style("messenger", { transform: "scale(" + scale + ")" });
+  style("direct", {
+    filter: blur ? "blur(" + blur * 20 + "px) brightness(" + (1 - 0.5 * blur) + ")" : "none",
+    transform: "translateY(" + change * -1945 + "px)",
+  });
+  const alpha = Math.min(clamp((f - 171) / 9), clamp((228 - f) / 6));
+  style("pivot", { opacity: alpha, transform: "translateY(calc(-50% - " + 60 * clamp((f - 222) / 6) + "px))" });
+  if (f >= 240) return;
+  for (const [i, [, , at]] of threads.entries()) {
+    const { empty, draft, reply, paste } = controls[i];
+    const pasted = i === 0 || f >= at - 19;
+    const sent = f >= at + 3;
+    empty.style.display = !pasted ? "flex" : "none";
+    draft.style.display = pasted && !sent ? "flex" : "none";
+    reply.style.display = sent ? "flex" : "none";
+    const pop = ease(f, at + 2, at + 9);
+    reply.style.transform = "scale(" + (0.94 + 0.06 * pop) + ")";
+    const pasteIn = clamp((f - at + 37) / 4);
+    paste.style.opacity = i === 0 ? 0 : Math.min(pasteIn, clamp((at - 19 - f) / 3));
+    paste.style.transform = "scale(" + (0.9 + 0.1 * pasteIn) + ")";
+    draft.querySelector("i").style.opacity = +((at - f + 5) % 19 < 12);
+    if (f >= at && f < at + 7.2) {
+      const age = f - at;
+      const d = 120 - 40 * clamp(age / 4.5);
+      Object.assign(ring.style, {
+        left: "882px",
+        top: 545 + 375 * i + 248 + "px",
+        width: d + "px",
+        height: d + "px",
+        opacity: 0.6 * clamp((7.2 - age) / 2.7),
+      });
+      direct.appendChild(ring);
+    }
+  }
+  if (f >= 228) {
+    show("seller", true);
+    form(0);
+    style("seller", { transform: "translateY(" + 1890 * (1 - change) + "px) scale(" + scale + ")" });
+  }
+}
+function frame(f) {
+  const n = f - 240;
+  ring.remove();
+  if (f < 240) {
+    show("scene", true);
+    show("seller", false);
+    show("buyer", false);
+    style("pa", { opacity: 0 });
+    style("end", { opacity: 0 });
+    backdrop(f, false);
+  } else broadcast(n);
+  intro(f);
+}
+function backdrop(f, end) {
+  const phase = 50 + 3.6 * Math.sin((Math.PI * f) / 180);
+  style("ground", {
+    background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#8ea2ff,#bb9fff " + phase + "%,#e79bff)",
   });
 }

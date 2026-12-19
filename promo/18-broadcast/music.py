@@ -1,11 +1,13 @@
-"""Korzina 18. Fresh berries, original F major theme, no samples."""
+"""Korzina 18 v2. Fresh berries, original F major theme, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 16
+SR, FPS, SECONDS = 48_000, 30, 24
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (12, 90, 132, 144, 270, 318)
+INTRO = 8
+TAPS = (33, 84, 135) + tuple(INTRO * FPS + n for n in (12, 90, 132, 144, 270, 318))
+NOTICE = INTRO + 7.4
 rng = np.random.default_rng(181228)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -24,9 +26,9 @@ def envelope(t, attack, decay, release):
 
 
 def play(seconds, samples, pan=0, bus=score):
-    # 24th beat coincides with logo entry at 13.000.
+    # 24th beat coincides with logo entry at 21.000.
     if bus is score:
-        seconds += 13 - 24 * BEAT
+        seconds += INTRO + 13 - 24 * BEAT
     if seconds < 0:
         samples = samples[round(-seconds * SR):]
         seconds = 0
@@ -89,6 +91,41 @@ def hat(beat, gain, pan, length=.026):
 
 
 
+# The three separate replies use the same three-beat figure in different
+# harmonic settings. Its last note falls close to each send tap.
+theme_rng = rng
+rng = np.random.default_rng(181803)
+for turn, (root, chord) in enumerate([
+    (38, [53, 57, 60, 64]),
+    (34, [53, 57, 60, 62]),
+    (41, [57, 60, 62, 67]),
+]):
+    start = -14.5 + 3 * turn
+    keys(start, chord, .046, 1.22)
+    bass(start, root, .15, .81)
+    bass(start + 1.5, root + 12, .078, .34)
+    pulse(start, .268)
+    pulse(start + 2, .167)
+    for j, note in enumerate([69, 72, 74, 69]):
+        lead(start + (.25, .75, 1.5, 2)[j], note, .072, .13 * (-1)**j, .18)
+    hat(start + .51, .012, -.28)
+    hat(start + 1.51, .009, .31)
+    hat(start + 2.51, .010, -.26)
+
+# Drop the repeated figure under the question, then resolve Gm9–C13 to F.
+keys(-5.5, [53, 57, 58, 62], .042, 1.73)
+bass(-5.5, 43, .125, .97)
+pulse(-5.5, .21)
+lead(-5.25, 67, .066, -.14, .34)
+lead(-4.5, 72, .055, .12, .39)
+keys(-3, [52, 58, 62, 69], .036, 1.58)
+bass(-3, 36, .106, 1.02)
+lead(-2.5, 67, .044, -.09, .35)
+lead(-1, 64, .047, .13, .25)
+hat(-.5, .010, -.22)
+hat(-.25, .012, .18)
+rng = theme_rng
+
 # F6/9, Dm9, Bbmaj9, Gm9, Am7, C13, F6/9.
 bars = [
     (41,[57,60,62,67],[(.25,69),(.75,72),(1.5,76),(2.75,74),(3.5,72)]),
@@ -130,12 +167,12 @@ lead(27,77,.090,0,.32)
 def rms(signal):
     return np.sqrt(np.mean(signal ** 2))
 
-# Single notification at 7.400 s. Light, two resonating partials.
+# Single notification at 15.400 s. Light, two resonating partials.
 t=clock(.53)
 chime=(np.sin(phase(86,t))+.44*np.sin(phase(93,t))+.13*np.sin(phase(98,t))) * envelope(t,.002,.115,.075)
-k=round(7.4*SR)
+k=round(NOTICE*SR)
 chime*=min(.081,.59*rms(score[k:k+len(t)])/rms(chime))
-play(7.4, chime, .08, effects)
+play(NOTICE, chime, .08, effects)
 print("notification vs music",20*np.log10(rms(effects[k:k+len(t)])/rms(score[k:k+len(t)])))
 # A dry fingertip sound for each visible tap, at least 7 dB under the music.
 for frame in TAPS:

@@ -7,12 +7,52 @@ studio(async (page) => {
       if (!ok) throw Error("frame " + n + ": " + message);
     }
     let cuts = 0,
+      directTaps = 0,
+      titleHeld = 0,
+      hint = 0,
       tip = 0,
       touched = [],
       last = "",
       held = 0;
-    for (let n = 0; n < 480; n++) {
-      frame(n);
+    for (let f = 0; f < 720; f++) {
+      frame(f);
+      const n = f - 240;
+      if (f < 240) {
+        const test = (ok, msg) => requireValue(ok, msg, f);
+        test(visible("direct") && !visible("buyer"), "direct chats");
+        const titleAlpha = Number(el("pivot").style.opacity);
+        if (titleAlpha === 1) titleHeld++;
+        test((f > 171 && f < 228) === titleAlpha > 0, "title");
+        for (let i = 0; i < 3; i++) {
+          const at = threads[i][2],
+            c = controls[i];
+          test((c.reply.style.display === "flex") === f >= at + 3, "sent reply");
+          test(
+            ((c.draft.style.display === "flex") === (f >= at - 19 || i === 0) && f < at + 3) ||
+              (f >= at + 3 && c.draft.style.display === "none"),
+            "pending reply",
+          );
+          if (f === at) {
+            const rect = c.draft.querySelector(".send").getBoundingClientRect(),
+              tap = ring.getBoundingClientRect();
+            test(
+              Math.abs(tap.x + 60 - rect.x - rect.width / 2) < 2 && Math.abs(tap.y + 60 - rect.y - rect.height / 2) < 2,
+              "manual send tap",
+            );
+            directTaps++;
+          }
+          if (+c.paste.style.opacity > 0) {
+            const rect = c.paste.getBoundingClientRect(),
+              question = el("thread" + i)
+                .querySelector(".question")
+                .getBoundingClientRect();
+            test(rect.y > question.bottom, "uncovered question");
+          }
+        }
+        if (f >= 180 && f <= 222) test(el("pivot").scrollWidth <= 1080, "question safe");
+        continue;
+      }
+      requireValue(!visible("direct") && +el("pivot").style.opacity === 0, "intro ends", f);
       const check = (value, message) => requireValue(value, message, n);
       check(visible("scene") === n < 390, "outro");
       if (n < 390) {
@@ -79,7 +119,16 @@ studio(async (page) => {
         }
       }
       const alpha = +el("pa").style.opacity;
-      if (alpha > 0) {
+      if (alpha > 0 && n < 210) {
+        check(n > 78 && n < 132, "seller hint timing");
+        const a = el("pa").getBoundingClientRect(),
+          buttonTop = el("viewport").getBoundingClientRect().top + 696 * scale;
+        check(
+          buttonTop - a.bottom >= 21 && buttonTop - a.bottom <= 40 && a.left > 40 && a.right < 1040,
+          "button label",
+        );
+        hint++;
+      } else if (alpha > 0) {
         check(n > 222 && n < 270, "caption window");
         const a = el("pa").getBoundingClientRect(),
           b = el("note").getBoundingClientRect();
@@ -89,7 +138,16 @@ studio(async (page) => {
       if (n === 390) cuts++;
     }
     requireValue(tip === 47 && held === 66 && cuts === 1 && touched.length === 6, "timeline", 480);
-    return { frames: 480, touched, tip, held };
+    requireValue(directTaps === 3 && hint === 53 && titleHeld >= 42, "new scenes", 720);
+    return {
+      frames: 720,
+      directTaps,
+      titleHeld,
+      manualAndBroadcast: [33, 84, 135, ...touched.map((t) => t[0] + 240)],
+      tip,
+      hint,
+      held,
+    };
   });
   console.log(report);
 }).catch((e) => {
