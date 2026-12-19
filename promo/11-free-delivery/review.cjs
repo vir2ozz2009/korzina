@@ -1,54 +1,93 @@
+// Asset integrity, camera bounds, both threshold calculations and synchronised touches.
 const fs = require("node:fs"),
 	assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const { stage } = require("./render.cjs");
+const { init, stage, draw, main, introText } = require("./render.cjs");
 for (const line of fs
 	.readFileSync("assets.sha256", "utf8")
 	.trim()
 	.split("\n")) {
-	const [expected, name] = line.split("  ");
+	const [hash, name] = line.split("  ");
 	assert.equal(
 		createHash("sha256").update(fs.readFileSync(name)).digest("hex"),
-		expected,
+		hash,
 		name,
 	);
 }
-const states = Array.from({ length: 630 }, (_, n) => stage(n));
+const states = Array.from({ length: 810 }, (_, n) => stage(n));
+assert(
+	fs.readFileSync("music.py", "utf8").includes("TAPS, LOGO = (320, 620), 810"),
+);
 for (const [n, s] of states.entries()) {
 	assert(s.sc >= 1500 / 870 - 1e-9 && s.sc <= 2400 / 870 + 1e-9);
-	assert(s.scroll >= 0 && s.scroll <= 84 && s.rail >= 0 && s.rail <= 77);
 	assert(Math.abs(s.left + 195 * s.sc - 540) < 1e-6);
-	assert.equal(s.screen, n < 356 ? "offer" : n < 437 ? "choose" : "free");
+	assert(s.fill >= 0 && s.fill <= 1 && s.board * s.result === 0);
+	assert.equal(
+		s.screen,
+		n < 323
+			? "delivery"
+			: n < 504
+				? "delivery-done"
+				: n < 623
+					? "discount"
+					: "discount-done",
+	);
+	if (s.board === 1 && s.dt >= -38 && s.dt < 0)
+		assert.equal(s.fill, s.part.base / s.part.goal);
+	if (s.result) {
+		assert.equal(s.fill, 1);
+		assert(s.status);
+	}
+	if (n > 0 && s.part === states[n - 1].part)
+		assert(s.fill >= states[n - 1].fill);
 }
-for (const [n, x, y] of [
-	[353, 115, 385],
-	[434, 254, 444],
+for (const [tap, base, cost, goal, amt] of [
+	[320, 290, 160, 450, 450],
+	[620, 590, 210, 800, 720],
 ]) {
-	const { left, top, sc, scroll, screen, rail } = states[n];
-	assert(scroll === 0 && rail === 77);
-	assert(states[n + 2].screen === screen && states[n + 3].screen !== screen);
-	assert.deepEqual(states[n + 2], states[n]);
-	const px = left + sc * x,
-		py = top + sc * (y + 54);
-	assert(px > 60 && px < 1020 && py > 60 && py < 1860);
-	console.log("Tap", n, "at", px.toFixed(1), py.toFixed(1), "reaction", n + 3);
+	const s = states[tap],
+		p = s.part;
+	assert.deepEqual([p.tap, p.base, p.cost, p.goal], [tap, base, cost, goal]);
+	assert.equal(base + cost, goal);
+	assert.equal(p.id === "discount" ? goal - (goal * 10) / 100 : goal, amt);
+	assert.equal(s.push, 86);
+	const x = s.left + 205.6875 * s.px,
+		y = s.top + 54 * s.sc + (p.y + s.push) * s.px;
+	assert(x > 60 && x < 1020 && y > 60 && y < 1860);
+	assert(!states[tap + 2].status && states[tap + 3].status);
+	assert.equal(states[tap + 16].fill, 1);
+	assert(states.filter((t) => t.part === p && t.result === 1).length >= 58);
+	console.log(
+		p.item,
+		"plus at frame",
+		tap,
+		x.toFixed(1),
+		y.toFixed(1),
+		"new row at",
+		tap + 3,
+	);
 }
-assert.equal(states[0].sc * 870, 1500);
-assert.equal(states[629].sc * 870, 1500);
-assert.equal(720 - 630, 3 * 30);
-console.log("Sources and camera OK");
-
-// Verify title, overlay and action frames, then compare all frames in the final hold.
-const { init, draw, main } = require("./render.cjs");
 (async () => {
-  await init();
-  for(const n of [0,19,49,83,105,133,171,202,211,230,277,290,321,353,356,409,434,437,469,501,532,560,582,606,630,639,645]) draw(n);
-  let previous;
-  for(let n=654;n<720;n++){
-    draw(n);
-    const sum = createHash("sha256").update(main.data()).digest("hex");
-    if(previous)assert.equal(sum,previous,"Closing frame "+n);
-    previous=sum;
-  }
-  console.log("Titles, meter, shots and final hold OK");
-})().catch(e=>{console.error(e);process.exitCode=1});
+	await init();
+	assert(!/[0-9₽%]/.test(introText.join(" ")));
+	assert.equal(
+		introText.slice(2).join(" "),
+		"Покупатель добавляет ещё один товар, чтобы получить бесплатную доставку или скидку от суммы заказа Условия задаёте вы",
+	);
+	let held = "";
+	for (const n of [
+		0, 18, 44, 74, 92, 129, 182, 194, 204, 262, 320, 323, 346, 437, 504, 570,
+		620, 623, 650, 730, 793, 810, 816, 825, 834, 860, 899,
+	]) {
+		draw(n);
+		if (n >= 834) {
+			const hash = createHash("sha256").update(main.data()).digest("hex");
+			if (held) assert.equal(hash, held);
+			held = hash;
+		}
+	}
+	console.log("Camera, totals, touch timing, artwork and static end card OK");
+})().catch((e) => {
+	console.error(e);
+	process.exitCode = 1;
+});

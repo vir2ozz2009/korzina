@@ -1,7 +1,10 @@
 /* Read one losslessly decoded frame per second, selected from the completed video. */
 const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 const { readFileSync, writeFileSync } = require("node:fs");
-const ticks = [19,49,83,105,133,171,199,235,255,274,321,352,383,409,433,478,501,532,568,582,606,639,670,709];
+const ticks = [
+	23, 45, 65, 97, 135, 163, 185, 227, 264, 289, 320, 345, 362, 409, 436, 456,
+	485, 531, 566, 587, 620, 646, 662, 711, 735, 760, 796, 837, 866, 891,
+];
 if (ticks.some((t, i) => Math.floor(t / 30) !== i))
 	throw Error("Expected one picture per second");
 if (process.argv.includes("--filter")) {
@@ -16,7 +19,7 @@ if (process.argv.includes("--filter")) {
 		"Inter",
 	);
 	(async () => {
-		const sheet = createCanvas(6 * 452 + 20, 4 * 844 + 18),
+		const sheet = createCanvas(6 * 452 + 20, 5 * 844 + 18),
 			c = sheet.getContext("2d");
 		c.fillStyle = "#17161b";
 		c.fillRect(0, 0, sheet.width, sheet.height);
@@ -32,7 +35,10 @@ if (process.argv.includes("--filter")) {
 			c.fillText("00:" + (t / 30).toFixed(2).padStart(5, "0"), x + 3, y + 37);
 			c.drawImage(a, x, y + 54, 432, 768);
 		}
-		writeFileSync("out/Korzina-11-v2-Storyboard.png", sheet.toBuffer("image/png"));
+		writeFileSync(
+			"out/Korzina-11-v4-Storyboard.png",
+			sheet.toBuffer("image/png"),
+		);
 	})().catch((e) => {
 		console.error(e);
 		process.exitCode = 1;
