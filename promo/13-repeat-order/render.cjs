@@ -2,11 +2,9 @@ const fs = require("node:fs"),
   { once } = require("node:events"),
   studio = require("./studio.cjs");
 const checks = [
-  0, 3, 6, 12, 15, 21, 23, 24, 30, 36, 42, 45, 54, 56, 60, 73, 75, 89, 90, 94, 105, 109, 117, 120, 124, 126, 135, 136,
-  146, 148, 150, 152, 165, 167, 174, 180, 181, 188, 191, 195, 199, 203, 209, 210, 211, 223, 225, 233, 240, 247, 252,
-  255, 262, 270, 276, 282, 285, 290, 294, 300, 302, 309, 315, 317, 320, 330, 334, 345, 349, 354, 360, 370, 375, 381,
-  390, 396, 402, 405, 413, 414, 420, 429, 431, 435, 444, 450, 456, 460, 465, 470, 474, 480, 485, 493, 495, 498, 510,
-  515, 522, 525, 528, 540, 541, 545, 546, 552, 555, 561, 562, 569, 570, 582, 583, 585, 600, 612, 615, 630, 633, 635,
+  0, 16, 54, 71, 102, 124, 172, 182, 201, 227, 237, 252, 275, 288, 313, 353, 366, 411, 436, 469, 479, 507, 524, 556,
+  583, 608, 633, 657, 664, 695, 711, 745, 762, 775, 796, 811, 853, 880, 904, 937, 954, 972, 999, 1029, 1058, 1070, 1095,
+  1129, 1155, 1159,
 ];
 studio(async (page) => {
   const test = process.argv.includes("--proof"),
@@ -14,10 +12,18 @@ studio(async (page) => {
       .slice(2)
       .filter((k) => /^\d+$/.test(k))
       .map(Number);
-  const frames = specific.length ? specific : test ? checks : Array.from({ length: 636 }, (_, i) => i);
+  const frames = specific.length ? specific : test ? checks : Array.from({ length: 1160 }, (_, i) => i);
+  let img, prev;
   for (const n of frames) {
-    await page.evaluate((n) => frame(n), n);
-    const img = await page.screenshot({ type: "png", timeout: 10000 });
+    // Pause frames share a PNG only when all scene transforms and states match.
+    const key = await page.evaluate((n) => {
+      frame(n);
+      return Array.from(document.querySelectorAll("[style],#pa span"))
+        .map((e) => e.style.cssText + (e.id === "pa" ? e.textContent : ""))
+        .join("|");
+    }, n);
+    if (key !== prev) img = await page.screenshot({ type: "png", timeout: 40000 });
+    prev = key;
     if (test || checks.includes(n)) fs.writeFileSync("frames/p" + n + ".png", img);
     if (!test && !process.stdout.write(img)) await once(process.stdout, "drain");
     if (n % 60 === 59) console.error(n + 1);

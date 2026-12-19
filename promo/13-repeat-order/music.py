@@ -3,12 +3,13 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 21.2
+SR, FPS = 48_000, 30
+SECONDS = 1160 / FPS
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (150, 181, 211, 307, 348, 402)
-# The last cut falls 33 beats after the first arrival.
+TAPS = (182, 237, 288, 436, 479, 608, 657, 711, 904, 954)
+# The last cut falls 65 beats after the first arrival.
 ORIGIN = .2
-CUTS = ((33, 546),)
+CUTS = ((47, 775), (65, 1070))
 rng = np.random.default_rng(1301042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -104,6 +105,7 @@ bars = [
  (42,[57,61,64,68],[(0,76),(1.5,73),(2,69),(3,71)]),
  (38,[54,57,61,64],[(0,73),(1,76),(2,81),(3.5,78)]),
  (40,[56,59,62,66],[(0,76),(1,73),(2.5,71),(3,68)])]
+bars += bars[3:7] + bars[3:7]
 for bar,(root,chord,notes) in enumerate(bars):
     at=4+4*bar
     keys(at, chord, .047, 1.43)
@@ -120,23 +122,23 @@ for bar,(root,chord,notes) in enumerate(bars):
         if bar in (2,4,6) and i==1: hat(at+i+.77,.007,-.28,.015)
     for j,(offset,key) in enumerate(notes):
         lead(at+offset,key,.08 if j else .087,.19*(-1)**j,.25)
-pulse(32,.177)
-bass(32,40,.11,.45)
-keys(32,[56,59,62,64],.034,.68)
-lead(32,71,.066)
+pulse(64,.177)
+bass(64,40,.11,.45)
+keys(64,[56,59,62,64],.034,.68)
+lead(64,71,.066)
 # Logo, name, then the closing chord.
 for i,key in enumerate([73,76,81]):
-    pulse(33+i, .312-i*.061)
-    lead(33+i,key,.088,.14*(i-1),.32)
-    hat(33.51+i,.011,.25*(-1)**i)
-bass(33,45,.182,1.05)
-keys(33,[57,61,64,71],.05,1.42)
-bass(35,45,.135,.57)
-keys(35,[54,57,61,64],.035,.86)
-pulse(36.5,.234)
-keys(36.5,[57,61,64,71],.055,1.22)
-bass(36.5,45,.162,1.08)
-lead(36.5,69,.081,0,.37)
+    pulse(65+i, .312-i*.061)
+    lead(65+i,key,.088,.14*(i-1),.32)
+    hat(65.51+i,.011,.25*(-1)**i)
+bass(65,45,.182,1.05)
+keys(65,[57,61,64,71],.05,1.42)
+bass(67,45,.135,.57)
+keys(67,[54,57,61,64],.035,.86)
+pulse(68.5,.234)
+keys(68.5,[57,61,64,71],.055,1.22)
+bass(68.5,45,.162,1.08)
+lead(68.5,69,.081,0,.37)
 
 def rms(signal):
     return np.sqrt(np.mean(signal ** 2))
@@ -154,6 +156,11 @@ for frame in TAPS:
     play(frame / FPS, cue, bus=effects)
     assert rms(effects[k:k+len(t)]) < .45 * rms(bed)
 
+# Quiet bell as the reminder arrives.
+t = clock(.57)
+p = phase(85, t)
+cue = (.042*np.sin(p)+.019*np.sin(1.5*p))*envelope(t,.0014,.128,.12)
+play(824 / FPS, cue, bus=effects)
 for beat, frame in CUTS:
     assert abs((ORIGIN + beat * BEAT) * FPS - frame) < .5
 master = np.tanh((score + effects) * 1.84)

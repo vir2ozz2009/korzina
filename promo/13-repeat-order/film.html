@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Как в прошлый раз</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Регулярный заказ со скидкой</title>
 <style>
 @font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
 @font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+20BD}
@@ -46,22 +46,55 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #tk{position:absolute;width:1080px;top:50%;text-align:center;color:white;letter-spacing:-5px;font-weight:700;line-height:1.07;font-size:112px;text-shadow:0px 4px 26px #23113636}
 #tk b{font-weight:inherit;color:#ffe27a}
 #end span{white-space:nowrap;line-height:64px}
-#dim{position:absolute;inset:0;z-index:4;background:rgba(30,30,30,.38)}
-#sheet{position:absolute;left:0;width:390px;height:790px;top:54px;background:white;z-index:5}
-#sheet img{position:absolute;inset:0;width:390px;height:768px}
-#pan{position:absolute;z-index:3;inset:72px 0 72px;display:none;overflow:hidden;background:#f3f3f3}
-#viewport #pan img{display:block;width:390px;height:768px}
-#lower{clip-path:inset(203px 0 0)}
-#viewport img{object-fit:fill}
-#selling{width:390px;position:absolute;left:0;top:54px;height:768px}
-#selling img{display:block;width:100%;height:100%}
-#shop .glass{background:linear-gradient(white 10%,#f3f3f3 15%)}
+#chat{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 75% 16%,#f7efb3 0%,transparent 56%),radial-gradient(ellipse at 12% 79%,#99dbb8 0%,transparent 64%),linear-gradient(130deg,#9ad6cd,#bcdab2 62%,#f9e6b0)}
+#doodles{position:absolute;inset:0;opacity:.145;color:#3b7157}
+#chat header{position:absolute;top:0;width:100%;height:103px;background:#f7fcffef;padding-top:55px;text-align:center}
+#chat header b{display:block;font-size:18px;line-height:21px;font-weight:665}
+#chat header small{color:#198be9;font-size:13px;font-weight:470;letter-spacing:-.15px}
+#chat header .avatar{width:41px;height:41px;font-size:18px;position:absolute;right:14px;top:54px}
+.back{position:absolute;top:59px;left:8px;color:#1387ed;display:flex;align-items:center;font-size:17px;font-weight:435}
+.composer{position:absolute;bottom:0;height:81px;background:#f0f8eff0;width:100%;display:flex;gap:11px;padding:11px 12px;color:#697d84;align-items:flex-start}
+.composer div{flex:1;background:white;border-radius:20px;color:#9b9ea4;padding:9px 14px;font-size:16px;font-weight:440}
+.composer svg{margin-top:6px}
+.view{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
+.view img,.layer img,.pan img{position:absolute;inset:0;width:390px;height:768px;object-fit:fill}
+.scrim{position:absolute;inset:0;z-index:4;background:rgba(30,30,30,.38)}
+.layer{position:absolute;left:0;width:390px;height:790px;top:54px;background:white;z-index:5}
+.pan{position:absolute;z-index:3;inset:72px 0 72px;display:none;overflow:hidden;background:#f3f3f3}
+.pan img+img{clip-path:inset(203px 0 0)}
+#shop .glass,#device .glass{background:linear-gradient(white 10%,#f3f3f3 15%)}
+#chat .avatar{border-radius:50%}
+#chat header small{color:#74777c}
+#chat .date{margin:0 auto 15px;background:#48683e73;border-radius:19px;padding:5px 14px;width:max-content;font-size:14px;font-weight:600;letter-spacing:-.1px}
+#post{position:absolute;bottom:97px;left:14px;width:340px;color:white}
+#post .date{margin-left:139px}
+.message{background:white;color:#13141a;border-radius:19px 19px 19px 5px;padding:11px 14px 10px;position:relative;font-size:18px;font-weight:440;line-height:23px;letter-spacing:-.25px}
+.message strong{display:block;margin-top:16px;font-weight:670;letter-spacing:-.52px}
+.message time{position:absolute;bottom:9px;right:12px;color:#929498;font-size:13px}
+#post .reply{background:rgba(44,86,59,.54);margin-top:3px;border-radius:9px;line-height:46px;text-align:center;font-size:16px;font-weight:605;letter-spacing:-.14px}
+#post .reply:last-child{border-radius:9px 9px 16px 16px}
+.focus{position:absolute;border-radius:26px;box-shadow:0 0 0 2400px rgba(24,21,37,.43),0 5px 16px #15151e29;outline:5px solid #ff335f;pointer-events:none;z-index:6}
+#pa b{color:#ffe27a;font-weight:780}
+#pa{font-variant-numeric:tabular-nums}
+#saving{position:absolute;left:50%;display:flex;align-items:center;gap:19px;color:white;filter:drop-shadow(0px 8px 15px #21122e33);letter-spacing:-1.6px;white-space:nowrap}
+#saving div{display:flex;align-items:center;justify-content:center;border-radius:100px;gap:15px;height:123px;padding:0 38px;font-weight:670;font-size:55px;line-height:1;background:#fffffff2;color:#74757d}
+#saving div:last-child{color:white;background:#ff335f;font-weight:730;font-size:60px;letter-spacing:-2px;padding-left:30px}
+#saving s{text-decoration-thickness:4px}
+#saving i{width:56px;height:56px;display:grid;place-items:center;background:white;color:#ff335f;border-radius:50%}
+#saving div span{font-size:42px;color:#fff5c1;letter-spacing:-1.5px}
+#tk{font-size:108px;letter-spacing:-5.4px}
+#end span{line-height:58px}
+#end .cta{margin-top:76px}
+#emphasis{position:absolute;background:rgba(12,168,90,.11);border:3px solid #15a160;border-radius:22px;z-index:6}
+#focus{z-index:5}
 </style>
 <div id="ground"></div>
 <section id="scene"><div id="weeks"></div></section>
-<div id="tk">Каждую неделю<br><b>одно и то же?</b></div>
+<div id="tk">Регулярный заказ<br><b>со скидкой</b></div>
 <div id="pa"><div class="ok"></div><span></span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Постоянные покупатели — без усилий</span><div class="cta">Попробовать кабинет</div></div>
+<div class="focus" id="focus"></div><div id="emphasis"></div><div id="saving"></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Клиент выбирает период.<br>Вы задаёте скидку.</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
+<script src="telegram.js"></script>
 <script src="timeline.js"></script>
 </html>
