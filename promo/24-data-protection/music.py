@@ -5,10 +5,10 @@ import numpy as np
 
 SR = 48000
 FPS = 30
-LENGTH = 726 * (SR // FPS)
+LENGTH = 990 * (SR // FPS)
 BEAT = 60 / 110
-ANCHOR = 21.2 - 38 * BEAT
-NOTICES = [9, 528]
+ANCHOR = 30 - 54 * BEAT
+NOTICES = [159, 678]
 rng = np.random.default_rng(241042)
 score = np.zeros((LENGTH, 2))
 effects = np.zeros_like(score)
@@ -75,11 +75,14 @@ def hat(at, strength, pan):
     play(at, strength * envelope(t, 960, 62, .018) * np.diff(rng.normal(size=len(t)+1)), pan)
 
 
-
+# Intro, fourteen four-beat phrases and a final chord.
 chords = [
-    (38, [54, 57, 61, 64]), (35, [54, 57, 61, 62]),
-    (31, [55, 59, 62, 66]), (33, [55, 59, 62, 64]),
-    (40, [55, 59, 62, 66]), (33, [55, 57, 61, 64]),
+    (38, [54, 57, 61, 64]),   # Dmaj9
+    (35, [54, 57, 61, 62]),   # Bm9
+    (31, [55, 59, 62, 66]),   # Gmaj7
+    (33, [55, 59, 62, 64]),   # A9sus
+    (40, [55, 59, 62, 66]),   # Em9
+    (33, [55, 57, 61, 64]),   # A7
 ]
 motifs = [
    [(0, 69), (.75, 73), (1.5, 76), (3, 78)],
@@ -91,12 +94,12 @@ motifs = [
 ]
 for j,key in enumerate([57,64,66]):
     piano(j*.02,key,.041,.25*(j-1),.48)
-for bar,idx in enumerate([0,2,1,4,3,1,2,4,5,0,2]):
+for bar,idx in enumerate([0,2,5,0,2,1,4,3,1,2,4,5,0,2,0]):
     start=ANCHOR+(bar*4-2)*BEAT
     length=2 if bar==0 else 4
     if bar==0: start=ANCHOR
     root,notes=chords[idx]
-    night=bar in (2,3,4,5)
+    night=bar in (5,6,7,8)
     for j,key in enumerate(notes):
         piano(start+j*.015,key,.047,(j-1.5)*.33,length*BEAT)
         if night:
@@ -112,9 +115,9 @@ for bar,idx in enumerate([0,2,1,4,3,1,2,4,5,0,2]):
         hat(at+.5*BEAT,.007 if night else .010,(-1)**j*.45)
         if j==3 and not night:hat(at+.75*BEAT,.005,-.37)
     for j,(offset,key) in enumerate(motifs[idx]):
-        if offset>=length or (night and j==1) or (bar==8 and j<2): continue
+        if offset>=length or (night and j==1) or (bar==11 and j<2): continue
         pluck(start+offset*BEAT,key,.060 if j==0 else .048,(-1)**j*.24,4.3 if night else 5.7)
-final = 21.2 + 4 * BEAT
+final = 30 + 4 * BEAT
 drums(final,.72,False)
 bass(final,38,.151,.74)
 for j,key in enumerate([54,57,61,64,69]):

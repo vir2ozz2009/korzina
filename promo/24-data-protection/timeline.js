@@ -2,7 +2,7 @@
 const range = (t, a, b) => clamp((t-a)/(b-a));
 const between = (t, a, b, c, d) => Math.min(range(t, a, b), range(t, d, c));
 const bell = (n, price) => '<div class="banner" id="banner'+n+'"><img alt="" src="assets/mark.png"><div><strong>Лавка у Марины</strong><b>Новый заказ №'+n+' · '+price+' ₽</b></div><small>сейчас</small></div>';
-const shots = [0,1,2].map(i => '<img alt="" id="shot'+i+'" src="assets/orders'+i+'.png">').join('');
+const shots = [0,1,2].map(i => '<img alt="" id="shot'+i+'" src="assets/orders'+i+'.webp">').join('');
 phone('phone','<div class="capture">'+shots+'</div>'+bell(1042,450)+bell(1043,640));
 el('cloudName').textContent = labels.cloud;
 sel('.ok').innerHTML = path("M5 12l4.6 4.7L19 7.2",54);
@@ -15,7 +15,7 @@ el('packet').innerHTML=icons.map(([name,d])=>'<div aria-label="'+name+'">'+path(
 el('days').innerHTML='<i></i>'.repeat(30);
 el('months').innerHTML='<i></i>'.repeat(12);
 function notice(number,t,start,end){
-  const a=between(t,start,start+.14,end-.19,end);
+  let a=between(t,start,start+.14,end-.19,end);
   style('banner'+number,{opacity:a,transform:'translateY('+(-92*(1-a))+'px)'});
 }
 function handset(t,grey) {
@@ -30,7 +30,7 @@ function handset(t,grey) {
   notice(1043,t,17.6,19.82);
 }
 function caption(t,start,end,text,x,y,above=false) {
-  start-=1/30;
+  start -= 1/30; /* Keep at least 36 fully legible frames after fading. */
   if (t<start || t>=end) return;
   const phase=range(t,start,start+.25);
   const box=el('pa');
@@ -68,6 +68,7 @@ function storage(t,grey) {
   }
   caption(t,9.6,11.4,'30 дней и 12 месяцев',833,1432);
 }
+// The same three cards travel back via the cloud to the original order.
 function transfer(t){
   const back=t>10;
   const p=back?range(t,13.2,14.2):range(t,4.6,5.8);
@@ -87,25 +88,49 @@ function transfer(t){
   if(!back)caption(t,5,6.6,'Каждую ночь — копия',x,Math.min(960,y-111),true);
   else caption(t,13.8,15.4,labels.restore,x,Math.min(1062,y+112));
 }
+function message(at, closing){
+  const id = closing?'last':'first';
+  const p=el(id);
+  style('first',{visibility:closing?'hidden':'visible'});
+  style('last',{visibility:closing?'visible':'hidden'});
+  const arrive=closing?ease(at,-.1,.32):1;
+  const out=ease(at,4.63,5);
+  style('message',{opacity:arrive*(1-out),visibility:(at<-.1||at>5)?'hidden':'visible'});
+  if(at<-.1||at>5)return;
+  const rise=ease(at,0,.49);
+  const sub=range(at,.32,.66);
+  const icon=p.querySelector('.emblem');
+  icon.style.transform='translateY('+(21*(1-rise)-10*at/5)+'px) scale('+(.9+.1*rise)+')';
+  const h=p.querySelector('h1');
+  h.style.transform='translateY('+(22*(1-rise))+'px)';
+  h.style.opacity=.78+.22*rise;
+  const detail=p.querySelector('p');
+  detail.style.opacity=sub;
+  detail.style.transform='translateY('+(18*(1-sub))+'px)';
+  style('hasp',{transform:'translateY('+(-14*(1-ease(at,.13,.49)))+'px)'});
+  style('tick',{strokeDashoffset:1-ease(at,.41,.86),opacity:range(at,.4,.55)});
+  style('awning',{transform:'scaleY('+(.7+.3*rise)+')'});
+  style('verified',{transform:'scale('+ease(at,.35,.8)+')'});
+}
+
 function frame(n){
-  const t=n/30;
-  const end=t>=21.2;
+  const real=n/30,t=(n-150)/30;
+  const end=n>=900;
   const drift=50+5*Math.sin(2*Math.PI*t/12);
   const night=ease(t,3,3.6)-ease(t,11.4,12);
   const g=ease(t,12.2,12.6)-ease(t,14.2,14.4);
   const grey=g?'grayscale('+g+') brightness('+(1-.22*g)+')':'none';
-  style('ground',{background:end?'linear-gradient(#ff004d,#ff7a1a)':'linear-gradient(#8ea2ff,#bb9fff '+drift+'%,#e79bff)'});
+  style('ground',{background:real>=29.63?'linear-gradient(#ff004d,#ff7a1a)':'linear-gradient(#8ea2ff,#bb9fff '+drift+'%,#e79bff)'});
   style('night',{opacity:night});
   style('clock',{opacity:night,transform:'translateY('+(-20*(1-night))+'px)'});
   style('pa',{opacity:0});
   handset(t,grey);
   storage(t,grey);
   transfer(t);
-  const up=range(t,20.9,21.1);
-  style('title',{opacity:Math.min(range(t,20.12,20.42),1-up),transform:'translateY(calc(-50% - '+60*up+'px))'});
+  message(real<12?real:real-25, real>=12);
   style('end',{opacity:+end});
   [...el('end').children].forEach((o,i)=>{
-    o.style.opacity=+(n>=[636,642,660][i]);
-    if(!i)o.style.transform='scale('+(.8+.2*ease(n,636,642))+')';
+    o.style.opacity=+(n>=[900,906,924][i]);
+    if(!i)o.style.transform='scale('+(.8+.2*ease(n,900,906))+')';
   });
 }
