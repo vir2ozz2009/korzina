@@ -5,6 +5,7 @@ import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, validationFailure } from "../../auth/request";
 import { idempotency } from "../../middleware/idempotency";
 import { acceptsCheckout, type ShopEnv } from "../../shop/env";
+import { checkTopupAdd } from "../checkout/topup";
 import { readPricingCustomer } from "../favorite-product/cart-context";
 import { personalCartOffers } from "../personal-offers/cart-list";
 import { listPublicCartPromos } from "../promo/public-cart";
@@ -81,6 +82,7 @@ export const cartRoutes = new Hono<ShopEnv>()
       },
       c.req.valid("json"),
       c.get("command"),
+      (goal, variant, revision) => checkTopupAdd(c.env, session.subject, goal, variant, revision),
     );
     return c.json(result);
   });

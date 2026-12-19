@@ -127,8 +127,13 @@ export async function checkMoneyRefund(buyer: Page, seller: Page, order: SellerO
 }
 
 export async function checkUnpaidCancellation(buyer: Page) {
-  await buyer.getByRole("button", { name: "Отменить заказ", exact: true }).click();
+  const opener = buyer.getByRole("button", { name: "Отменить заказ", exact: true });
   const dialog = buyer.getByRole("dialog", { name: "Отменить заказ?", exact: true });
+  // The initial live refresh can disable the opener between Playwright's actionability check and the click.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await opener.click({ timeout: 1_000 });
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
   await expect(dialog).not.toContainText(/оплачено|верн|возврат/iu);
   await dialog.getByRole("button", { name: "Не отменять", exact: true }).click();
   await expect(dialog).not.toBeVisible();

@@ -1,6 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { z } from "zod";
 import { emptyInput } from "../../../src/shared/contracts/auth";
+import type { TopupGoal } from "../../../src/shared/contracts/cart-topup";
+import { topupReadInput } from "../../../src/shared/contracts/cart-topup";
 import { checkoutInput, receiptQuoteInput, shopContactsInput } from "../../../src/shared/contracts/checkout";
 import { ApiError } from "../../../src/shared/errors";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
@@ -9,7 +12,9 @@ import { readCustomer } from "../auth/service";
 import { presentOrderPhotos } from "../catalog/current-photos";
 import { readPricingCustomer } from "../favorite-product/cart-context";
 import { bindReceipt, placeOrder, readOrder } from "./order";
-import { createQuote, purchaseSummary } from "./quote";
+import { createQuote } from "./quote";
+import { purchaseSummary } from "./summary";
+import { readTopup } from "./topup";
 
 async function authenticated(env: ShopEnv["Bindings"], request: Request, pricing = false) {
   const actor = pricing ? await readPricingCustomer(env, request) : await readCustomer(env.db, request, env.shop.id);
@@ -18,9 +23,30 @@ async function authenticated(env: ShopEnv["Bindings"], request: Request, pricing
 }
 
 export const purchaseRoutes = new Hono<ShopEnv>()
-  .get("/checkout/summary", async (c) => {
+  .get(
+    "/checkout/summary",
+    zValidator("query", z.object({ topup: z.literal("1").optional() }), validationFailure),
+    async (c) => {
+      const actor = await readPricingCustomer(c.env, c.req.raw);
+      c.header("Cache-Control", "private, no-store");
+      let topup: TopupGoal | null = null;
+      const include = c.req.valid("query").topup === "1";
+      const summary = purchaseSummary(
+        c.env,
+        actor?.subject ?? "",
+        include
+          ? (_cart, _pricing, goal) => {
+              topup = goal;
+            }
+          : undefined,
+      );
+      return c.json({ ...summary, ...(include && { topup: topup as TopupGoal | null }) });
+    },
+  )
+  .get("/checkout/topup", zValidator("query", topupReadInput, validationFailure), async (c) => {
+    c.header("Cache-Control", "private, no-store");
     const actor = await readPricingCustomer(c.env, c.req.raw);
-    return c.json(purchaseSummary(c.env, actor?.subject ?? ""));
+    return c.json(readTopup(c.env, actor?.subject ?? "", c.req.valid("query")));
   })
   .get("/checkout/support", (c) => {
     const row = c.env.storage.sql

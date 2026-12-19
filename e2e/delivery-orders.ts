@@ -1,28 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { checkDeliveryLayout } from "./delivery-layout";
+import { stubInactiveCartPrograms } from "./promo-cart-fixture";
 import { stubDeliveryPrograms } from "./promo-delivery-editor";
-
-export async function stubDeliveryRegular(page: Page) {
-  await page.route(/\/api\/favorite-product(?:\/[^?]+)?(?:\?|$)/, (route) =>
-    route.fulfill({
-      json: new URL(route.request().url()).pathname.endsWith("/terms")
-        ? { program: null, currency: "RUB", timeZone: "Europe/Moscow" }
-        : {
-            currency: "RUB",
-            favoriteProduct: null,
-            product: null,
-            futureStartAt: null,
-            hasSelection: false,
-            canChoose: false,
-          },
-    }),
-  );
-  await page.route(/\/api\/seller\/regular-orders(?:\?|$)/, (route) =>
-    route.fulfill({
-      json: { program: { version: 0, active: false, rateBps: 0 }, telegram: true, promotions: true, count: 0 },
-    }),
-  );
-}
 
 // The same deployed screens with controlled API data; server transitions are covered by API tests.
 export async function checkDeliveryOrders(page: Page, store: string) {
@@ -135,7 +114,7 @@ export async function checkDeliveryOrders(page: Page, store: string) {
   await page.route(/\/api\/auth\/(guest|telegram|contact|session)(?:\?|$)/, (route) =>
     route.fulfill({ json: { kind: "telegram", telegramLinked: true, subject: null } }),
   );
-  await stubDeliveryRegular(page);
+  await stubInactiveCartPrograms(page);
   await page.route(/\/api\/favorites(?:\?|$)/, (route) => route.fulfill({ json: { ids: [] } }));
   await page.route(/\/api\/cart(?:\?|$)/, (route) =>
     route.fulfill({ json: { revision: 0, currency: "RUB", lines: [], count: 0, totalMinor: 0, adjustments: [] } }),

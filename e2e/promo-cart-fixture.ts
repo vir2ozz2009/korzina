@@ -194,3 +194,40 @@ export async function storefrontFixture(page: Page, confirmed: boolean, shown: b
     }
   });
 }
+
+export async function stubInactiveCartPrograms(page: Page) {
+  await page.route(/\/api\/favorite-product(?:\/[^?]+)?(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: new URL(route.request().url()).pathname.endsWith("/terms")
+        ? { program: null, currency: "RUB", timeZone: "Europe/Moscow" }
+        : {
+            currency: "RUB",
+            favoriteProduct: null,
+            product: null,
+            futureStartAt: null,
+            hasSelection: false,
+            canChoose: false,
+          },
+    }),
+  );
+  await page.route(/\/api\/regular-orders(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        program: { version: 0, active: false, rateBps: 0 },
+        telegram: true,
+        promotions: true,
+        enabled: false,
+        period: 7,
+        version: 0,
+        cartRevision: 0,
+        selection: null,
+        offer: null,
+      },
+    }),
+  );
+  await page.route(/\/api\/seller\/regular-orders(?:\?|$)/, (route) =>
+    route.fulfill({
+      json: { program: { version: 0, active: false, rateBps: 0 }, telegram: true, promotions: true, count: 0 },
+    }),
+  );
+}

@@ -5,6 +5,7 @@ import { addMinor, allocateMinor, formatMinor, multiplyMinor } from "../money";
 import { assess } from "./assess";
 import type { Buyer, Candidate } from "./calculate";
 import { discountAmount } from "./discount-amount";
+import { hintSource, type PromoHint } from "./hint-source";
 import { scopedPositionSubtotal } from "./order-minimum";
 import { tieBreak } from "./personal-tie";
 export function calculateStandard(
@@ -80,7 +81,8 @@ export function calculateStandard(
       type: entered?.id === hint.id ? "code" : "discount",
       savingsMinor: hint.amount,
       publicOfferId: hint.publicInCart ? hint.id : undefined,
-    };
+      [hintSource]: hint.id,
+    } satisfies PromoHint as PromoHint;
   const adjustments: CartAdjustment[] = [];
   if (winner) {
     const { offer, amount } = winner;

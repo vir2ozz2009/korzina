@@ -20,3 +20,7 @@ export function saveCartSnapshot(cart?: Cart) {
     // A blocked storage area does not prevent server cart access.
   }
 }
+
+export function isCartSnapshotChange(event: StorageEvent) {
+  return event.key === key && event.oldValue !== event.newValue;
+}

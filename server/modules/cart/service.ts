@@ -15,9 +15,7 @@ import { type CartSource, savedQuote } from "./quote";
 import { containsFavorite, persistCart, previousFavoritePrice, reconcileFavoritePrice } from "./read";
 
 export { readCartState } from "./cart-state";
-
 export { persistCart, readCart } from "./read";
-
 export function removeOrderedLines(
   storage: DurableObjectStorage,
   customer: string,
@@ -49,13 +47,13 @@ export function removeOrderedLines(
     customer,
   );
 }
-
 export function changeCart(
   storage: DurableObjectStorage,
   customer: string,
   source: CartSource,
   input: CartCommandInput,
   identity: CommandIdentity,
+  checkTopup?: (goal: string, variant: string, revision: number) => boolean,
 ): Cart {
   const result = storage.transactionSync(() => {
     const requested =
@@ -99,6 +97,13 @@ export function changeCart(
       if (changed || initial) persistCart(storage, customer, cart);
       return new ApiError("VERSION_CONFLICT", "Корзина изменилась. Попробуйте ещё раз.", { cart: reprice(cart) });
     }
+    if (
+      "variantId" in input &&
+      input.topup &&
+      input.quantity > (cart.lines.find((line) => line.variantId === input.variantId)?.quantity ?? 0) &&
+      !checkTopup?.(input.topup, input.variantId, cart.revision)
+    )
+      return new ApiError("VERSION_CONFLICT", "Подбор изменился. Обновите корзину.", { cart: reprice(cart) });
     let next = cart;
     if ("cashback" in input || "cashbackCompare" in input) {
       next = cashbackCart.changeCashbackCart(storage, customer, source, cart, cash, input, reprice, persistCart);

@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Header } from "../../../app/shell/Header";
 import { CatalogTemplate } from "../../../app/templates/CatalogTemplate";
+import { TemplatePending } from "../../../app/templates/TemplatePending";
 import { storefrontProducts } from "../../../shared/catalog/model";
 import type { CatalogFilters as Filters } from "../../../shared/contracts/catalog-list";
 import { HttpError } from "../../../shared/http-error";
@@ -17,7 +18,20 @@ import { CatalogFilters } from "./CatalogFilters";
 import { VariantsSheet } from "./DeferredVariantsSheet";
 import { toTiles } from "./toTiles";
 
+const ScopedSale = lazy(() => import("./ScopedSale").then(({ ScopedSale }) => ({ default: ScopedSale })));
+
 export function SaleScreen() {
+  const { offer } = useSearch({ from: "/sales" });
+  return offer ? (
+    <Suspense fallback={<TemplatePending template="catalog" />}>
+      <ScopedSale offer={offer} />
+    </Suspense>
+  ) : (
+    <SaleProducts />
+  );
+}
+
+function SaleProducts() {
   const params = useSearch({ strict: false }) as Filters & { variants?: string };
   const filters = readFilterParams(params);
   const [draft, setDraft] = useState<Filters>();

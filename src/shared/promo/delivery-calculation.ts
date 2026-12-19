@@ -2,6 +2,7 @@ import type { Cart } from "../contracts/cart";
 import type { ReceivingAvailability } from "../contracts/receiving";
 import { addMinor, subtractMinor } from "../money";
 import type { assess as assessOffer, Buyer, Candidate } from "./calculate";
+import { type DeliveryPrice, hintSource } from "./hint-source";
 
 export type DeliveryContext = { feeMinor: number | null; applicable: boolean };
 export function deliveryContextFor(availability: ReceivingAvailability | null, paused = false): DeliveryContext {
@@ -52,19 +53,25 @@ export function priceDelivery(
     (offer) => offer.terms.delivery && (offer.terms.kind === "automatic" || offer === entered),
   );
   const applicable: Candidate[] = [];
-  const missing: number[] = [];
+  let missing: { id: string; minor: number } | undefined;
   let manualReason: ReturnType<typeof assess> | undefined;
   for (const offer of eligible) {
     const result = assess(offer, source, buyer, base);
     if (offer.terms.kind === "code") manualReason = result;
     if ("base" in result) {
       if (delivery.feeMinor !== 0) applicable.push(offer);
-    } else if (result.reason === "minimum" && result.missingMinor) missing.push(result.missingMinor);
+    } else if (
+      result.reason === "minimum" &&
+      result.missingMinor &&
+      (!missing || result.missingMinor < missing.minor)
+    ) {
+      missing = { id: offer.id, minor: result.missingMinor };
+    }
   }
   const winner = applicable.sort(
     (a, b) => Number(a.terms.kind === "code") - Number(b.terms.kind === "code") || a.id.localeCompare(b.id),
   )[0];
-  const pricedDelivery: NonNullable<Cart["delivery"]> = {
+  const pricedDelivery: DeliveryPrice = {
     baseMinor: delivery.feeMinor,
     feeMinor: winner ? 0 : delivery.feeMinor,
   };
@@ -81,8 +88,9 @@ export function priceDelivery(
       amountMinor: delivery.feeMinor ?? 0,
       state: delivery.feeMinor === null ? "reserved" : "applied",
     };
-  else if (missing.length && delivery.feeMinor !== 0) {
-    pricedDelivery.missingMinor = Math.min(...missing);
+  else if (missing && delivery.feeMinor !== 0) {
+    pricedDelivery.missingMinor = missing.minor;
+    pricedDelivery[hintSource] = missing.id;
     pricedDelivery.freeFromMinor = addMinor(base, pricedDelivery.missingMinor);
   }
   if (entered?.terms.delivery)

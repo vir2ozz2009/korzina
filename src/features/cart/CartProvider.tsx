@@ -6,6 +6,7 @@ import { useCartData } from "./api";
 
 type CartState = ReturnType<typeof useCartData> & {
   favoritePrices?: ReturnType<typeof useShopPrices>;
+  changeTopup: (line: CartLine, quantity: number, currency: string, goal: string, expectedRevision: number) => void;
   change: (line: CartLine, quantity: number, currency: string, undoRemoval?: boolean) => void;
 };
 const CartContext = createContext<CartState | null>(null);
@@ -14,16 +15,25 @@ export function CartProvider({ children, enabled = true }: { children: ReactNode
   const favoritePrices = useShopPrices(enabled);
   const { query, confirmedCart, mutation, pendingProducts } = useCartData(toast, enabled);
   const sending = useRef(new Set<string>()).current;
-  function change(line: CartLine, quantity: number, currency: string, undoRemoval = false) {
+  function send(
+    line: CartLine,
+    quantity: number,
+    currency: string,
+    options: { undoRemoval?: boolean; topup?: string; expectedRevision?: number },
+  ) {
     if (sending.has(line.productId) || pendingProducts.has(line.productId) || !query.data) return;
     sending.add(line.productId);
     void mutation
-      .mutateAsync({ line, quantity, currency, undoRemoval, key: crypto.randomUUID() })
+      .mutateAsync({ line, quantity, currency, ...options, key: crypto.randomUUID() })
       .catch(() => {}) // The mutation reports the error and restores the confirmed cart.
       .finally(() => sending.delete(line.productId));
   }
+  const change: CartState["change"] = (line, quantity, currency, undoRemoval) =>
+    send(line, quantity, currency, { undoRemoval });
+  const changeTopup: CartState["changeTopup"] = (line, quantity, currency, topup, expectedRevision) =>
+    send(line, quantity, currency, { topup, expectedRevision });
   return (
-    <CartContext value={{ favoritePrices, query, confirmedCart, mutation, pendingProducts, change }}>
+    <CartContext value={{ favoritePrices, query, confirmedCart, mutation, pendingProducts, change, changeTopup }}>
       {children}
     </CartContext>
   );
