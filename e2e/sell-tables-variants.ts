@@ -128,16 +128,33 @@ export function registerSellTablesVariantsTests() {
       headers: { "Idempotency-Key": crypto.randomUUID() },
     });
     expect(made.status()).toBe(200);
-    await page.goto(`/p/${product.id}?shop=test2`);
-    await page.getByRole("button", { name: "Выбрать фасовку", exact: true }).click();
+    expect((await page.request.post("/__e2e/test2/buyer")).status()).toBe(204);
+    await page.goto(`/search?shop=test2&q=${encodeURIComponent(name)}`);
+    const madeEntry = page.getByRole("button", { name: `Выбрать фасовку: ${name}`, exact: true });
+    await madeEntry.click();
     await expect(picker).toBeVisible();
-    await picker.getByRole("button", { name: "Заказать", exact: true }).first().click();
     const request = page
       .getByRole("dialog")
       .filter({ has: page.getByRole("textbox", { name: "Опишите, что нужно" }) })
       .last();
-    await expect(request.getByRole("textbox", { name: "Опишите, что нужно" })).toBeEditable();
-    await request.getByRole("textbox", { name: "Опишите, что нужно" }).fill("Учебный заказ");
-    await expect(request.getByRole("textbox", { name: "Опишите, что нужно" })).toHaveValue("Учебный заказ");
+    for (const [index, method] of ["close", "Escape"].entries()) {
+      const order = picker.getByRole("button", { name: "Заказать", exact: true }).nth(index);
+      await order.click();
+      const text = request.getByRole("textbox", { name: "Опишите, что нужно" });
+      await expect(text).toBeEditable();
+      await text.fill("Учебный заказ");
+      await expect(text).toHaveValue("Учебный заказ");
+      await text.fill("");
+      await expect(request.getByRole("button", { name: "Отправить", exact: true })).toBeDisabled();
+      if (method === "close") await request.getByRole("button", { name: "Закрыть", exact: true }).click();
+      else await text.press(method);
+      await expect(request).toHaveCount(0);
+      await expect(picker).toBeVisible();
+      await expect(order).toBeFocused();
+    }
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await expect(madeEntry).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`/search\\?.*q=${encodeURIComponent(name)}`));
   });
 }

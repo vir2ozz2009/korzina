@@ -13,6 +13,13 @@ test("MADE-TO-ORDER / RESTOCK-ASK: заявка → цена → корзина 
   await page.getByRole("button", { name: "Заказать", exact: true }).click();
   const request = page.getByRole("dialog");
   const text = request.getByRole("textbox", { name: "Опишите, что нужно" });
+  await text.fill("Учебный черновик");
+  await text.fill("");
+  await text.press("Escape");
+  await expect(request).toHaveCount(0);
+  const order = page.getByRole("button", { name: "Заказать", exact: true });
+  await expect(order).toBeFocused();
+  await order.press("Enter");
   await text.fill("а".repeat(899));
   await expect(request.getByText("899 / 1000")).toHaveCount(0);
   await text.fill("а".repeat(900));

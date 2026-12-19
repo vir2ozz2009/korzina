@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { CatalogImage } from "../../../shared/contracts/catalog";
 import { useFeature } from "../../../shared/useFeature";
 import { Button } from "../../../ui/Button";
@@ -19,6 +19,7 @@ export function MadeOrderButton({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false),
+    trigger = useRef<HTMLButtonElement>(null),
     navigate = useNavigate(),
     enabled = useFeature("madeToOrder");
   if (!enabled) return null;
@@ -26,6 +27,7 @@ export function MadeOrderButton({
     <>
       {compact ? (
         <button
+          ref={trigger}
           type="button"
           disabled={disabled}
           className="h-9 rounded-pill bg-primary px-3 text-caption text-primary-foreground"
@@ -34,7 +36,7 @@ export function MadeOrderButton({
           Заказать
         </button>
       ) : (
-        <Button size="lg" full disabled={disabled} onClick={() => setOpen(true)}>
+        <Button ref={trigger} size="lg" full disabled={disabled} onClick={() => setOpen(true)}>
           Заказать
         </Button>
       )}
@@ -44,6 +46,7 @@ export function MadeOrderButton({
             id={id}
             name={name}
             image={image}
+            returnFocus={trigger}
             close={() => setOpen(false)}
             onCreated={(application) => {
               setOpen(false);
