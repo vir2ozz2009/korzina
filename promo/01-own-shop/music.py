@@ -4,7 +4,7 @@ import wave
 from pathlib import Path
 
 sr=48000
-mix=np.zeros((round(21.7*sr),2))
+mix=np.zeros((round(20.2*sr),2))
 rng=np.random.default_rng(2012)
 pi=np.pi
 def time(d):
@@ -28,13 +28,13 @@ def tick(at,vol=.03,pan=0,d=.09):
     t=time(d)
     put(at,np.diff(rng.standard_normal(len(t)+1))*np.exp(-t*6/d)*vol,pan)
 
-# Bar one of the confirmation phrase lands on the cut, 12.8 seconds.
+# Bar one of the cut phrase lands on the cut, 15.7 seconds.
 beat=60/110
 def note(at,*args):
-    if 0<=at<21.7:tone(at,*args)
+    if 0<=at<20.2:tone(at,*args)
 chords=[(38,[57,60,64,65]),(34,[53,57,60,62]),(41,[57,60,64,67]),(36,[55,60,62,64])]
-for bar in range(-6,5):
-    a=12.8+bar*beat*4
+for bar in range(-8,3):
+    a=15.7+bar*beat*4
     root,notes=chords[(bar+2)%4 if bar<4 else 2]
     for i,n in enumerate(notes):
         t=time(beat*4.3)
@@ -43,7 +43,7 @@ for bar in range(-6,5):
         put(max(a,0),sample[max(0,round(-a*sr)):],i*.43-.65)
     for j in range(4):
         at=a+j*beat
-        if 0<=at<21.2:
+        if 0<=at<19.8:
             kick(at)
             if j%2:
                 t=time(.15)
@@ -57,16 +57,16 @@ for bar in range(-6,5):
         note(at+.24,p,.019,.65,(-1)**(j+1)*.6)
     for j in [0,1.5,2.75]:
         note(a+j*beat,root,.175,.6,0,3.9)
-for action in [3.2,6.6,9.2,9.8,10.4,11.2,14.2]:
+for action in [3.6, 5.6, 8.4, 9, 9.8, 10.2, 12.4]:
     at=1.2+action
     tick(at,.039,0,.037)
     tone(at,81,.08,.085,0,37)
-for action in [.3,.8,1.3,1.8,2.3,12.3]:
+for action in [0.2, 0.7, 1.2, 1.7, 2.2]:
     at=1.2+action
     tone(at,86,.068,.37,-.15,11)
     tone(at+.064,93,.048,.41,.15,10)
-t=time(21.7)
-mix*=(np.minimum(1,t*50)*np.minimum(1,(21.7-t)*1.45))[:,None]
+t=time(20.2)
+mix*=(np.minimum(1,t*50)*np.minimum(1,(20.2-t)*1.45))[:,None]
 mix=np.tanh(mix*1.62)
 mix*=.89/np.max(np.abs(mix))
 Path('frames').mkdir(exist_ok=True)

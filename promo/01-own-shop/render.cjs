@@ -8,7 +8,10 @@ async function run() {
   });
   try {
     fs.writeFileSync("frames/targets.js", "const targets=" + fs.readFileSync("frames/targets.json", "utf8"));
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({
+      viewport: { width: 1080, height: 1920 },
+      deviceScaleFactor: 1,
+    });
     page.on("pageerror", (e) => console.error(e));
     await page.goto("file://" + path.resolve("film.html"));
     await page.evaluate(async () => {
@@ -19,10 +22,11 @@ async function run() {
     const proof = process.argv.includes("--proof");
     const indexes = proof
       ? [
-          19, 82, 120, 133, 154, 184, 218, 235, 260, 282, 313, 331, 350, 369, 384, 415, 444, 462, 492, 530, 555,
-          600,
+          19, 44, 57, 60, 76, 89, 90, 105, 111, 136, 146, 151, 162, 174, 196, 206, 220, 232, 261, 290, 295,
+          305, 308, 314, 332, 344, 350, 370, 383, 395, 410, 411, 420, 441, 457, 474, 498, 508, 515, 516, 532,
+          540, 561, 585, 605,
         ]
-      : Array.from({ length: 651 }, (_, i) => i);
+      : Array.from({ length: 606 }, (_, i) => i);
     for (const i of indexes) {
       await page.evaluate((frameNumber) => frame(frameNumber), i);
       const img = await page.screenshot({ type: "png", timeout: 10000 });
