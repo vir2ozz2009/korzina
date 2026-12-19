@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[13, 48, 79, 118, 147, 167, 191, 225, 253, 298, 307, 355, 380, 401, 437, 477, 498, 530, 562, 587, 614, 640, 678, 717, 745, 769, 784]
-assert [n//30 for n in frames]==list(range(27))
+frames=[14, 49, 79, 107, 145, 168, 206, 221, 261, 275, 313, 343, 378, 397, 432, 466, 495, 537, 550, 589, 623, 652, 685, 716, 739, 767, 805, 832, 857, 896, 913, 938, 975, 1015, 1037, 1078, 1098, 1138]
+assert [n//30 for n in frames]==list(range(38))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -19,8 +19,8 @@ if '--filter' in sys.argv:
     print("select='"+'+'.join(f'eq(n,{n})' for n in frames)+"'")
     sys.exit()
 w,h=432,768
-cols=9
-sheet=Image.new('RGB',(cols*(w+20)+20,(len(frames)//cols)*(h+76)+18),'#17161b')
+cols=8
+sheet=Image.new('RGB',(cols*(w+20)+20,((len(frames)+cols-1)//cols)*(h+76)+18),'#17161b')
 draw=ImageDraw.Draw(sheet)
 f=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',26)
 f.set_variation_by_axes([600])
@@ -29,4 +29,8 @@ for i,n in enumerate(frames):
     y=10+i//cols*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-12-Storyboard.png')
+label=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',70)
+label.set_variation_by_axes([650])
+draw.text((20+6*(w+20)+55,4*(h+76)+330),'Korzina   /   12',font=label,fill='white')
+draw.text((20+6*(w+20)+58,4*(h+76)+460),'38 s     /     1080 × 1920     /     30 fps',font=f,fill='#7fd6c2')
+sheet.save('out/Korzina-12-v2-Storyboard.png')

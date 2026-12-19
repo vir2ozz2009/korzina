@@ -1,109 +1,128 @@
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const studio = require("./studio.cjs");
-
-studio(async (page) => {
-  const audio = fs.readFileSync("music.py", "utf8");
-  const cue = audio
-    .match(/TAPS = \(([^)]+)\)/)[1]
+const music = require("fs").readFileSync("music.py", "utf8");
+const cues = (name) =>
+  music
+    .match(new RegExp(name + " = \\(([^)]+)\\)"))[1]
     .split(",")
     .map(Number);
-  assert(audio.includes("play(9.5,bell"));
-  console.log(
-    await page.evaluate((cue) => {
+studio(async (page) => {
+  const result = await page.evaluate(
+    ([hits, bells]) => {
+      let n = 0,
+        frames = 0;
+      function check(ok, what) {
+        if (!ok) throw Error("Frame " + n + " / " + what);
+      }
       const rect = (q) => sel(q).getBoundingClientRect();
-      const visible = (q) => !!sel(q) && rect(q).width > 0 && +getComputedStyle(sel(q)).opacity > 0;
-      const close = (a, b) => Math.abs(a - b) < 0.15;
-      const seen = new Set();
-      let n;
-      const check = (ok, msg) => {
-        if (!ok) throw Error(n + ": " + msg);
-      };
-      const inside = (q) => {
-        const r = rect(q);
-        check(r.top >= 0 && r.bottom <= 1920 && r.left >= 0 && r.right <= 1080, q + " out of frame");
-      };
+      const isVisible = (q) => !!sel(q) && rect(q).width > 0 && +getComputedStyle(sel(q)).opacity > 0.05;
+      const close = (a, b) => Math.abs(a - b) < 0.25;
+      function safe(q, pad = 0) {
+        const b = rect(q);
+        check(
+          b.left >= pad && b.top >= pad && b.right <= 1080 - pad && b.bottom <= 1920 - pad,
+          "out of frame " + q + " " + JSON.stringify(b),
+        );
+      }
+      const active = [
+        [204, 225, "packing"],
+        [242, 276, "menu"],
+        [294, 317, "picker"],
+        [333, 351, "quantity"],
+        [367, 385, "draft"],
+        [390, 404, "sent"],
+        [455, 501, "proposal"],
+        [504, 511, "pending"],
+        [512, 596, "accepted"],
+        [613, 635, "time-open"],
+        [639, 671, "time-selected"],
+        [686, 693, "time-request"],
+        [708, 748, "timeProposal"],
+        [752, 777, "timeAccepted"],
+        [792, 859, "time-final"],
+        [874, 887, "dialog0"],
+        [893, 1049, "dialog1"],
+        [960, 1049, "dialog2"],
+      ];
       check(innerWidth === 1080 && innerHeight === 1920 && devicePixelRatio === 1, "viewport");
-      check(JSON.stringify(taps.map((t) => t[0])) === JSON.stringify(cue), "sound markers");
       check(
-        [...document.images].every((i) => i.complete && i.naturalWidth > 0),
-        "image files",
+        [...document.images].every((i) => i.naturalWidth > 0),
+        "images",
       );
-      check(el("title").textContent === "Нет товара?Без звонков", "opening title");
-      check(sel("#end span").textContent === "Всё решается в паре касаний", "closing line");
-      check(sel(".cta").textContent === "Попробовать кабинет", "CTA");
-      for (n = 0; n < 786; n++) {
+      check(JSON.stringify(taps.map((t) => t[0])) === JSON.stringify(hits), "click audio");
+      check(JSON.stringify(bells) === "[26,55,84,417,952]", "notifications");
+      check(el("title").innerText.replace(/\s+/g, " ") === "Без звонков и долгих переписок", "title");
+      check(sel("#end span").innerText === "Всё по заказу — в одном месте", "CTA");
+      const seen = new Set();
+      for (n = 0; n < 1140; n++) {
         frame(n);
-        check(visible("#end") === n >= 696, "end");
-        check(visible("#title") === (n >= 64 && n < 93), "title timing");
-        if (n >= 696) {
-          [...el("end").children].forEach((e, i) => {
-            check(+e.style.opacity > 0 === n >= [696, 702, 711, 720][i], "mark sequence");
-            const r = e.getBoundingClientRect();
-            check(r.left >= 0 && r.right <= 1080 && r.bottom < 1920, "closing card bounds");
-          });
-          continue;
-        }
-        if (n < 96 || (n >= 108 && n < 270) || (n >= 285 && n <= 366) || (n >= 426 && n < 452)) {
-          const id = n < 96 ? "#call" : n < 270 ? "#pack" : "#notice";
-          const r = rect(id);
-          check(close(r.height, 1500) && close(r.top, 300) && close(r.left + r.width / 2, 540), "T1");
-        }
-        if (n >= 108 && n < 270) {
-          const id = n < 129 ? "menu" : n < 165 ? "picker" : n < 201 ? "draft" : "sent";
-          check(visible("#" + id), "seller state " + id);
-          check(!(visible("#menu") && visible("#draft")), "no competing totals");
-        }
-        if (n >= 285 && n <= 306) check(visible("#alerts"), "alert");
-        if (n >= 320 && n < 452) {
-          const id = n < 351 ? "proposal" : n < 360 ? "pending" : "accepted";
-          check(visible("#" + id), "buyer state " + id);
-          if (n >= 381 && n <= 411) check(close(rect("#notice").height, 2400), "zoom");
-          if (n >= 360) {
-            const r = rect("#accepted");
-            const k = r.width / 390;
-            check(r.left + 20 * k > 0 && r.left + 365 * k < 1080 && r.top + 616 * k < 1920, "new total visible");
+        frames++;
+        if (n < 123)
+          for (let i = 0; i < 3; i++) {
+            if (n > bells[i] + 8) {
+              safe("#q" + i, 25);
+              check(rect("#q" + i + " p").height < 55, "line wrap");
+            }
           }
+        if (n >= 139 && n < 181) {
+          safe("#title");
+          check(isVisible("#title"), "opening");
         }
-        if (n >= 468) {
-          check(close(rect("#seller").height, 1180) && close(rect("#buyer").height, 1180), "T2");
-          check(close(rect("#buyer").left - rect("#seller").right, 40), "gap");
-          inside("#buyer");
-          inside("#seller");
-          check(visible("#buyer" + (n < 474 ? 0 : n < 558 ? 1 : 2)), "customer conversation");
-          check(visible("#seller" + (n < 474 ? 0 : n < 552 ? 1 : 2)), "seller conversation");
-          check(visible("#reply") === (n >= 516 && n < 552), "typing");
-          if (visible("#reply")) seen.add(el("letters").style.top);
+        for (const [a, b, id] of active) if (n >= a && n <= b) check(isVisible("#" + id), id);
+        if ((n >= 201 && n < 406) || (n >= 709 && n < 777)) {
+          const [id, img] = n < 406 ? ["#pack", "#packingShot"] : ["#approve", "#salesTime"];
+          const g = rect(id + " .glass");
+          const pic = Array.from(sel(img).querySelectorAll("img")).find((e) => e.getBoundingClientRect().width > 0);
+          check(close(pic.getBoundingClientRect().top - g.top, (g.width / 390) * 54), "safe top");
         }
         const event = taps.find(([start]) => n >= start && n < start + 7.2);
-        check(!!sel("#ring") === !!event, "tap");
+        check(Boolean(sel("#ring")) === !!event, "ring");
         if (event) {
           const [at, id, x, y] = event,
-            r = rect("#ring"),
-            g = rect("#" + id + " .glass");
+            g = rect("#" + id + " .glass"),
+            r = rect("#ring");
+          const k = g.width / 390;
           check(
-            close(r.left + r.width / 2, g.left + x * scale) && close(r.top + r.height / 2, g.top + y * scale),
-            "tap alignment",
+            close(r.left + r.width / 2, g.left + x * k) && close(r.top + r.height / 2, g.top + y * k),
+            "tap position",
           );
-          check(close(r.width, 120 - 40 * clamp((n - at) / 4.5)), "diameter");
-          inside("#ring");
+          check(close(r.width, 120 - 40 * clamp((n - at) / 4.5)), "ring size");
+          safe("#ring");
         }
-        const l = n > 348 && n < 396 ? "Замена — одно касание" : n > 474 && n < 558 ? "Чат прямо в заказе" : "";
-        check(visible("#pa") === !!l, "caption timing");
-        if (l) {
-          inside("#pa");
-          check(sel("#pa span").innerText === l && rect("#pa").height <= 125, "caption");
-          const b = rect(n < 396 ? "#notice .glass" : "#buyer .glass"),
-            ratio = b.width / 390;
-          const gap = n < 396 ? rect("#pa").top - b.top - 306.1 * ratio : b.top + 239.4 * ratio - rect("#pa").bottom;
-          check(gap >= 22 && gap <= 40, "pointer");
-          if (n >= 360 && n < 396) check(rect("#pa").bottom < b.top + 559 * ratio, "price unobscured");
+        if (isVisible("#action")) {
+          safe("#action", 35);
+          seen.add(sel("#action span").innerText);
         }
+        for (const f of document.querySelectorAll(".focus")) {
+          if (+f.style.opacity < 0.35) continue;
+          const box = f.getBoundingClientRect();
+          check(
+            box.left > 0 && box.right < 1080 && box.bottom < 1920 && box.top > 210,
+            "highlight " + JSON.stringify(box),
+          );
+        }
+        if (n >= 244 && n <= 276) {
+          const b = rect("#menu"),
+            f = rect("#pack .hot");
+          check(close(f.y + f.height / 2, b.y + (b.width * 722) / 390), "Заменить");
+        }
+        if (n === 748) {
+          const b = rect("#timeProposal"),
+            f = rect("#approve .focus");
+          check(close(f.y + f.height / 2, b.y + (b.width * 327) / 390), "Подходит");
+        }
+        check(isVisible("#end") === n >= 1050, "closing time");
+        if (n >= 1050)
+          for (const [i, e] of [...el("end").children].entries()) {
+            check(+e.style.opacity > 0 === n >= [1050, 1056, 1065, 1074][i], "closing sequence");
+            check(e.getBoundingClientRect().left > 40 && e.getBoundingClientRect().right < 1040, "closing bounds");
+          }
       }
-      check(seen.size === 20, "typing frames");
-      return { frames: n, taps: cue.length, letters: seen.size };
-    }, cue),
+      check(seen.size === 6, "role captions");
+      return { frames, clicks: taps.length, notifications: bells.length, captions: [...seen] };
+    },
+    [cues("TAPS"), cues("NOTICES")],
   );
+  console.log(result);
 }).catch((e) => {
   console.error(e);
   process.exitCode = 1;

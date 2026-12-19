@@ -3,9 +3,9 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 26.2
+SR, FPS, SECONDS = 48_000, 30, 38.0
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (24, 126, 162, 198, 306, 348)
+TAPS = (119, 225, 276, 317, 351, 385, 440, 500, 596, 635, 671, 748, 859)
 rng = np.random.default_rng(121042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -82,9 +82,9 @@ def hat(beat, gain, pan, length=.026):
     play(beat * BEAT, gain * signal * envelope(t, .0012, length, .02), pan)
 
 
-# Twelve bars, with a short pickup. Bar 1 and bar 5 start as question and answer.
-# The last scene starts on the accented 42nd beat at 23.2 s.
-PICKUP = 23.2 - 42 * BEAT
+# Seventeen bars, with a short pickup. Bar 1 and bar 5 start as question and answer.
+# The last scene starts on the accented 64th beat at 35.0 s.
+PICKUP = 35.0 - 64 * BEAT
 bars = [
  (40,[55,59,62,66],[(.5,71),(1,74),(2.5,78)]),
  (45,[55,59,61,64],[(0,76),(.75,73),(2.5,69)]),
@@ -96,26 +96,31 @@ bars = [
  (42,[57,61,64,69],[(0,73),(.75,71),(1.5,69),(3,73)]),
  (43,[55,59,62,66],[(0,74),(1.5,78),(2.5,76)]),
  (40,[55,59,62,66],[(0,71),(.75,74),(1.5,76),(3,74)]),
- (45,[55,59,61,64],[(0,73),(1,69)])
+ (45,[55,59,61,64],[(0,73),(1,69),(1.75,71),(3,73)]),
+ (38,[54,57,61,64],[(0,74),(1.5,69),(2.5,73),(3,74)]),
+ (43,[55,59,62,66],[(0,71),(.75,74),(1.5,78),(2.75,76)]),
+ (42,[54,57,61,64],[(.5,69),(1,73),(2,76),(3,73)]),
+ (40,[55,59,62,66],[(0,71),(1.5,74),(2,78),(3.5,76)]),
+ (45,[55,57,61,64],[(0,73),(1,69),(1.75,71),(3,73)])
 ]
 lead(0,66,.076,-.16,.34)
 for i,(root,chord,notes) in enumerate(bars):
     bar = 4*i + PICKUP/BEAT
-    quiet = i in (0,1,7)
+    quiet = i in (0,1,7,13)
     keys(bar,chord,.044 if quiet else .049,1.12)
     bass(bar,root,.16,.63)
-    if i!=10:
+    if i!=15:
         keys(bar+2.5,chord,.035,.67)
         bass(bar+2.5,root,.14,.44)
         if not quiet: bass(bar+1.5,root+12,.077,.26)
-    for b in range(2 if i==10 else 4):
+    for b in range(4):
         if quiet and b%2: continue
         pulse(bar+b,[.324,.19,.253,.204][b])
         if b%2: clap(bar+b)
         hat(bar+b+.505,.014,.28*(-1)**b)
     for j,(beat,note) in enumerate(notes):
         lead(bar+beat,note,.081,.14*(-1)**j,.23)
-out=23.2/BEAT
+out=35.0/BEAT
 for i,note in enumerate([74,78,81,78]):
     pulse(out+i,.31 if not i else .23)
     if i!=3: hat(out+i+.5,.011,-.2)
@@ -146,15 +151,18 @@ for frame in TAPS:
     play(frame / FPS, cue, bus=effects)
     assert rms(effects[k:k+len(t)]) < .45 * rms(bed)
 
-# Notification, one soft bell with two partials, at 9.50 s.
-t=clock(.47)
-bell=(np.sin(phase(83,t))+.46*np.sin(phase(90,t))+.13*np.sin(phase(95,t)))*envelope(t,.003,.119,.06)
-k=285*(SR//FPS)
-bed=score[k:k+len(t)]
-bell*=min(.076,.42*rms(bed)/rms(bell))
-play(9.5,bell,bus=effects)
-assert rms(effects[k:k+len(t)]) < .45*rms(bed)
-assert abs((42*BEAT+PICKUP)*FPS - 696)<.001
+# Match sounds to the three opening questions, the replacement request and the reply.
+NOTICES = (26,55,84,417,952)
+for j,frame in enumerate(NOTICES):
+    t=clock(.37)
+    tone = [83,86,88,86,86][j]
+    bell=(np.sin(phase(tone,t))+.46*np.sin(phase(tone+7,t))+.13*np.sin(phase(tone+12,t)))*envelope(t,.003,.119,.06)
+    k=frame*(SR//FPS)
+    bed=score[k:k+len(t)]
+    bell*=min(.071,.42*rms(bed)/rms(bell))
+    play(frame/FPS,bell,bus=effects)
+    assert rms(effects[k:k+len(t)]) < .45*rms(bed)
+assert abs((64*BEAT+PICKUP)*FPS - 1050)<.001
 master = np.tanh((score + effects) * 1.84)
 master *= .875 / np.max(np.abs(master))
 master[-24480:] *= np.cos(np.linspace(0, np.pi / 2, 24480))[:, None] ** 2

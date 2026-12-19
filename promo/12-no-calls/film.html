@@ -22,16 +22,8 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
 #end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
-#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
-#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
-#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
-.ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
 .glass{background:#f3f3f3}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
-#pa{min-width:624px;justify-content:center;white-space:nowrap;transform-origin:var(--tip) 0}
-#pa:before{left:calc(var(--tip) - 24px)}
-#pa.above{transform-origin:var(--tip) 100%}
-#pa.above:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
 #lock{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 107% 58% at 89% 65%,#d6baff 0%,#9169fa 48%,#43329b 90%,#191861);color:white}
 #lock .wave{position:absolute;display:block;border-radius:50%}
 #lock .violet{width:800px;height:792px;left:-356px;top:96px;background:radial-gradient(ellipse 64% 64% at 57% 57%,#4857d4 13%,#7672ec 52%,#c2b2ff 87%,#f6ccff 91%);box-shadow:0 -1px 1px #f1e5ff80,inset -3px -15px 46px #d9afff78}
@@ -48,7 +40,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .quick{position:absolute;bottom:44px;display:grid;place-items:center;border-radius:50%;height:54px;width:54px;background:#12173560;box-shadow:inset 0 0 0 1px #ffffff29}
 #lamp{left:44px}#camera{right:44px}
 
-.phone.pair{top:475px;height:970px}
 #call,#notice{color:white}
 #call .glass{background:#050507}
 #callScreen{position:absolute;inset:0;text-align:center;color:white;
@@ -75,22 +66,41 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .alert small{top:23px}
 .screen{position:absolute;inset:0;overflow:hidden}
 .screen img{position:absolute;left:0;top:0;display:block;width:390px}
-#orders{background:linear-gradient(white 40%,#f3f3f3 60%)}
-#orders img{top:54px}
 #orderLayer{background:white}
-#cover{position:absolute;inset:0;background:linear-gradient(#aaa 0 80%,#fff 81%)}
-#reply{position:absolute;top:856px;left:0;height:64px;width:390px;overflow:hidden;z-index:2}
-#caret{position:absolute;top:27px;width:1.8px;height:22px;border-radius:2px;background:#ff335f}
-.pair .screen{background:#f3f3f3}
-.pair .screen .upper{clip-path:inset(0 0 114px)}
-.pair .screen .lower{top:100px;clip-path:inset(730px 0 0)}
-#pa{min-width:0}
+
+#callScreen #face{top:100px;width:138px;height:138px;left:126px;font-size:78px}
+#callScreen h1{top:243px;font-size:43px}
+#callScreen small{top:298px;font-size:19px}
+#title{font-size:100px;font-weight:740;letter-spacing:-4.5px;line-height:1.09}
+#title strong{font-weight:740;color:#ffe27a}
+#incoming{position:absolute;left:0;top:920px;width:100%;display:grid;gap:18px;justify-content:center}
+.card{background:linear-gradient(115deg,#fffffffa,#f8f6fff7);border-radius:41px;color:#151322;box-shadow:0 10px 32px #1e162942,inset 0 0 0 1.5px white;display:flex;align-items:center;gap:24px;width:888px;height:148px;padding:18px 32px 20px 25px;letter-spacing:-1.2px}
+.card b{display:block;font-size:36px;font-weight:690;margin-bottom:3px}
+.card p{font-size:43px;margin:0;font-weight:530;line-height:52px;letter-spacing:-1.55px}
+.card small{position:absolute;font-size:26px;color:#726f7b;letter-spacing:-.4px;top:25px;right:33px}
+.initial{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(145deg,#b396ff,#7141e8);color:white;font-weight:640;font-size:48px}
+#action{position:absolute;top:65px;left:50%;display:flex;align-items:center;background:#19191df5;color:white;border-radius:72px;padding:19px 44px 19px 21px;gap:23px;box-shadow:0 10px 33px #1a0a2326;font-size:51px;line-height:1.1;font-weight:680;width:max-content;letter-spacing:-1.45px;white-space:nowrap}
+#action .badge{width:82px;height:82px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-size:46px;letter-spacing:-1px}
+#action.seller .badge{background:url("assets/mark.webp") center/contain no-repeat}
+#action.buyer .badge{background:linear-gradient(135deg,#b396ff,#7141e8)}
+#action.chat .badge{background:#ff335f}
+.focus{position:absolute;z-index:6;box-shadow:0 0 0 3px #ff205a,0 0 0 6px rgba(255,255,255,.9),0 0 22px 7px rgba(255,16,84,.34);background:rgba(255,24,84,.056)}
+.focus.hot{box-shadow:0 0 0 3px #ff1454,0 0 0 6px white,0 0 24px 8px #ff005c66,0 0 0 1500px #140d2229;background:#ff235d14}
+#packingShot,#salesTime{background:linear-gradient(white 44%,#f3f3f3 55%)}
+#packingShot img,#salesTime img{top:54px}
+#shade,#dimmer{position:absolute;inset:0;background:rgba(0,0,0,.33)}
+#drawer{position:absolute;inset:0}
+#drawer:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:27px;background:white}
+#changeTime,#discussion,#delivery{background:#f3f3f3}
+#ring{border-width:4.7px;box-shadow:0 0 4px #2c103367,inset 0 0 5px #300c3859}
+#notice .status,#notice .handle{z-index:8}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="title">Нет товара?<div>Без звонков</div></div>
-<div id="pa"><div class="ok"></div><span></span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Всё решается в паре касаний</span><div class="cta">Попробовать кабинет</div></div>
+<div id="incoming"></div>
+<div id="title">Без звонков<br>и <strong>долгих<br>переписок</strong></div>
+<div id="action"><div class="badge"></div><span></span></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Всё по заказу — в одном месте</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
 <script src="timeline.js"></script>
 </html>

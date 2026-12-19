@@ -1,4 +1,4 @@
-// 30 fps. The 36-frame title after the call shifts all subsequent cues by 1.2 s.
+// Shot cues are frame indices at 30 fps. One continuous order, from the incoming call to the chat.
 const receiver =
   '<svg width="39" height="39" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 1.7c.9-.1 1.45.27 1.72 1.13l1.22 4.11c.24.86.13 1.42-.52 2.05l-1.75 1.6c1.28 2.72 3.44 4.89 6.22 6.23l1.58-1.72c.65-.69 1.26-.85 2.12-.55l4.02 1.28c.91.28 1.27.75 1.18 1.68l-.19 2.46c-.06 1.26-1.04 2.31-2.34 2.34C10.3 22.62 1.25 13.67 1.7 4.23 1.76 3 2.68 1.99 3.96 1.9z"/></svg>';
 phone(
@@ -12,8 +12,6 @@ phone(
 );
 const img = (id, name = id, cls = "") => `<img id="${id}" class="${cls}" alt="" src="assets/${name}.webp">`;
 const screen = (id, html) => `<div id="${id}" class="screen">${html}</div>`;
-const stages = ["draft", "sent", "menu", "picker"];
-phone("pack", screen("orders", '<div id="cover"></div>' + stages.map((s) => img(s)).join("")));
 phone(
   "notice",
   `<div id="lock"><i class="wave violet"></i><i class="wave sky"></i><i class="wave indigo"></i>
@@ -21,160 +19,277 @@ phone(
   <div id="alerts"><div class="alert"><img src="assets/mark.webp" alt=""><div><strong>Лавка у Марины</strong><span>Магазин предлагает замену</span></div><small>сейчас</small></div></div>
   <div class="quick" id="lamp">${path("M7 2h10v5l-3 4v10h-4V11L7 7zM7 6h10M12 13v2", 24)}</div>
   <div class="quick" id="camera">${path("M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0", 26)}</div></div>
-  ${screen("orderLayer", ["proposal", "pending", "accepted"].map((s) => img(s)).join(""))}`,
+  ${screen(
+    "orderLayer",
+    ["proposal", "pending", "accepted", "time-request"].map((s) => img(s)).join("") +
+      '<div id="dimmer"></div>' +
+      img("time-open") +
+      img("time-selected"),
+  )}`,
 );
-const roles = ["seller", "buyer"];
-for (const id of roles) {
-  const chat = [0, 1, 2].map((i) => img(id + i, id + i, "upper")).join("") + img(id + "Foot", id + "0", "lower");
-  phone(
-    id,
-    screen(
-      id + "Chat",
-      chat + (id === "seller" ? '<div id="reply">' + img("letters", "type") + '<div id="caret"></div></div>' : ""),
-    ),
-  );
-  el(id).classList.add("pair");
-}
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-const taps = [
-  [24, "call", 94, 689.5],
-  [126, "pack", 195, 776],
-  [162, "pack", 82, 709.5],
-  [198, "pack", 195, 658],
-  [306, "notice", 200, 339],
-  [348, "notice", 274.5, 284.1],
+const saleStages = ["packing", "draft", "sent"];
+phone(
+  "pack",
+  screen(
+    "packingShot",
+    saleStages.map((s) => img(s)).join("") +
+      '<div id="shade"></div>' +
+      '<div id="drawer">' +
+      ["menu", "picker", "quantity"].map((s) => img(s)).join("") +
+      "</div>",
+  ),
+);
+phone("approve", screen("salesTime", img("timeProposal") + img("timeAccepted")));
+phone(
+  "return",
+  screen("delivery", img("time-final")) +
+    screen("discussion", [0, 1, 2].map((i) => img("dialog" + i, "v2-buyer" + i)).join("")),
+);
+const questions = ["А можно заменить молоко?", "Можно доставку попозже?", "А почему сумма изменилась?"];
+el("incoming").innerHTML = questions
+  .map(
+    (q, i) =>
+      `<div class="card" id="q${i}"><span class="initial">А</span><div><b>Анна</b><p>${q}</p></div><small>сейчас</small></div>`,
+  )
+  .join("");
+const labels = [
+  [191, 407, "seller", "Вы предлагаете замену"],
+  [413, 550, "buyer", "Покупатель подтверждает"],
+  [552, 695, "buyer", "Анна просит перенос"],
+  [699, 778, "seller", "Вы подтверждаете перенос"],
+  [784, 825, "buyer", "Доставка перенесена"],
+  [829, 1050, "chat", "У каждого заказа свой чат"],
 ];
-function touches(n) {
+const taps = [
+  [119, "call", 94, 689.5],
+  [225, "pack", 178, 390],
+  [276, "pack", 195, 776],
+  [317, "pack", 83, 709.5],
+  [351, "pack", 195, 776],
+  [385, "pack", 195, 658],
+  [440, "notice", 188, 339],
+  [500, "notice", 274.5, 284.1],
+  [596, "notice", 313, 328],
+  [635, "notice", 48, 710],
+  [671, "notice", 195, 802],
+  [748, "approve", 195, 381],
+  [859, "return", 364, 82],
+];
+const focusPoints = [
+  [203, 228, "pack", 79, 364, 199, 51, 13],
+  [240, 282, "pack", 20, 754, 350, 44, 22, true],
+  [291, 320, "pack", 20, 681, 350, 58, 14],
+  [361, 388, "pack", 40, 636, 310, 44, 22],
+  [463, 504, "notice", 199, 262, 151, 44, 22],
+  [524, 553, "notice", 20, 567, 115, 38, 11],
+  [571, 600, "notice", 253, 306, 117, 44, 12],
+  [618, 649, "notice", 18, 688, 354, 44, 12],
+  [653, 675, "notice", 20, 780, 350, 44, 22],
+  [714, 752, "approve", 28, 359, 334, 44, 22],
+  [754, 778, "approve", 20, 410, 350, 39, 11],
+  [791, 824, "return", 47, 306, 184, 43, 12],
+  [832, 862, "return", 46, 59, 129, 46, 12],
+  [837, 863, "return", 344, 62, 40, 40, 20, true],
+  [875, 924, "return", 91, 80, 130, 29, 8],
+];
+const marks = focusPoints.map(() => {
+  const node = document.createElement("div");
+  return node;
+});
+const span = (n, a, b) => clamp((n - a) / (b - a));
+const pulse = (n, a, b, c, d) => ease(n, a, b) - ease(n, c, d);
+const alpha = (n, a, b, inLen = 7, outLen = 6) => Math.min(span(n, a, a + inLen), 1 - span(n, b - outLen, b));
+function highlight(n) {
+  for (const [i, [a, b, id, x, y, w, h, r, hot]] of focusPoints.entries()) {
+    const mark = marks[i];
+    if (n < a || n >= b) {
+      mark.remove();
+      continue;
+    }
+    if (!mark.isConnected) sel("#" + id + " .glass").append(mark);
+    mark.className = hot ? "focus hot" : "focus";
+    Object.assign(mark.style, {
+      left: x + "px",
+      top: y + "px",
+      width: w + "px",
+      height: h + "px",
+      borderRadius: r + "px",
+      opacity: alpha(n, a, b, 4, 3),
+      transform: "scale(" + (1 + 0.052 * (1 - ease(n, a, a + 7))) + ")",
+    });
+  }
   ring.remove();
-  const event = taps.find(([at]) => at <= n && n < at + 7.2);
-  if (!event) return;
-  const [at, id, x, y] = event,
+  const touch = taps.find(([at]) => n >= at && n < at + 7.2);
+  if (!touch) return;
+  const [at, id, x, y] = touch,
     age = n - at,
-    d = (120 - 40 * clamp(age / 4.5)) / scale;
+    k = el(id).getBoundingClientRect().width / 416,
+    d = (120 - 40 * clamp(age / 4.5)) / k;
   Object.assign(ring.style, {
     left: x + "px",
     top: y + "px",
     width: d + "px",
     height: d + "px",
-    opacity: 0.6 * clamp((7.2 - age) / 2.7),
+    opacity: 0.7 * clamp((7.2 - age) / 2.7),
+    borderWidth: 9 / k + "px",
   });
   sel("#" + id + " .glass").append(ring);
 }
-function position(id, y, z = scale, x = 0) {
-  style(id, { transform: `translate(${x}px,${y}px) scale(${z})` });
-}
-function call(n) {
-  const fade = 1 - ease(n, 27, 36);
-  style("callScreen", { opacity: fade });
-  for (let s of [".status", ".handle"]) sel("#call " + s).style.opacity = fade;
-  const blur = n < 60 ? 0 : 1 - ease(n, 88.5, 96);
-  style("call", { filter: blur ? `blur(${14 * blur}px) brightness(${1 - 0.45 * blur})` : "none" });
-  position("call", -1870 * ease(n, 96, 108));
-}
-function assembly(n) {
-  position("pack", 1730 * (1 - ease(n, 96, 108)) - 1860 * ease(n, 270, 282));
-  // Two alternatives share the same bottom sheet. Compress the quantity confirmation
-  // into the edit between the picker and the quoted order.
-  show("cover", n < 177);
-  style("cover", {
-    background:
-      n < 165 ? "linear-gradient(#aaa 0 80%,#fff 81%)" : "linear-gradient(rgba(0,0,0,.33) 0 96.92%,white 96.92%)",
-    zIndex: 1,
-    opacity: 1 - ease(n, 165, 177),
-  });
-  show("menu", n < 165);
-  const choose = ease(n, 129, 141),
-    close = ease(n, 165, 177);
-  style("picker", {
-    display: n >= 129 && n < 177 ? "block" : "none",
-    clipPath: "inset(498px 0 0 round 24px 24px 0 0)",
-    transform: `translateY(${(1 - choose + close) * 270}px)`,
-  });
-  if (n >= 141 && n < 165) {
-    style("menu", { clipPath: "inset(0 0 192px)", opacity: 1 - close });
-  } else style("menu", { clipPath: "none", opacity: 1 });
-  show("draft", n >= 165 && n < 201);
-  show("sent", n >= 201);
-  el("menu").style.zIndex = 1;
-  el("picker").style.zIndex = 2;
-}
-function order(n) {
-  const z = ease(n, 366, 381) - ease(n, 411, 426);
-  position("notice", 1800 * (1 - ease(n, 273, 285)) - 1890 * ease(n, 452, 464) - 438 * z, scale * (1 + 0.6 * z), 6 * z);
-  const a = ease(n, 284, 290);
-  style("alerts", { opacity: a, transform: `translateY(${(a - 1) * 17}px)` });
-  const open = ease(n, 309, 319.5);
-  style("orderLayer", { transform: "translateX(" + (1 - open) * 100 + "%)" });
-  style("notice", { color: open > 0.55 ? "#13141a" : "white" });
-  show("proposal", n < 351);
-  show("pending", n >= 351 && n < 360);
-  show("accepted", n >= 360);
-}
-const cursorX = [
-  87.88, 98.67, 104.43, 109.49, 120.82, 132.57, 144, 154.81, 165.97, 175.52, 186.67, 201.57, 206.63, 217.19, 222.26,
-  230.14, 242.11, 247.87, 260.13, 272.39,
-];
-const pairScale = 1180 / 970;
-function chat(n) {
-  const y = 1630 * (1 - ease(n, 456, 468));
-  for (const [index, id] of roles.entries()) {
-    position(id, y, pairScale, (index ? 1 : -1) * (208 * pairScale + 20));
-    const state = n < 474 ? 0 : n < (index ? 558 : 552) ? 1 : 2;
-    for (let i = 0; i < 3; i++) show(id + i, state === i);
-  }
-  const count = Math.min(20, Math.floor(((n - 516) * 20) / 30) + 1);
-  show("reply", n >= 516 && n < 552);
-  if (n >= 516 && n < 552) {
-    style("letters", { top: (1 - count) * 64 + "px" });
-    style("caret", { left: cursorX[count - 1] + "px", opacity: +((n - 516) % 22 < 15) });
-  }
-}
-function captions(n) {
-  const title = clamp((n - 63.6) / 9) * clamp((93 - n) / 6);
-  style("title", { opacity: title, transform: "translateY(calc(-50% - " + 60 * ease(n, 87, 93) + "px))" });
-  const change = n >= 348 && n < 396,
-    dialog = n >= 474 && n < 558;
-  if (!change && !dialog) {
-    style("pa", { opacity: 0 });
+function caption(n) {
+  const item = labels.find(([a, b]) => n >= a && n < b);
+  if (!item) {
+    style("action", { opacity: 0 });
     return;
   }
-  const [from, to, text, anchorX, anchorY, center, above] = change
-    ? [348, 396, "Замена — одно касание", 274.5, 306.1, 540, false]
-    : [474, 558, "Чат прямо в заказе", 225, 239.4, 666, true];
-  const enter = clamp((n - from) / 7.5);
-  sel("#pa span").textContent = text;
-  el("pa").classList.toggle("above", above);
-  const box = sel(change ? "#notice .glass" : "#buyer .glass").getBoundingClientRect();
-  const k = box.width / 390;
-  const left = center - el("pa").offsetWidth / 2;
-  el("pa").style.setProperty("--tip", box.left + anchorX * k - left + "px");
-  style("pa", {
-    left: center + "px",
-    top: box.top + anchorY * k + (above ? -158 : 34) + "px",
-    opacity: Math.min(enter, clamp((to - n) / 6)),
-    transform: "translateX(-50%) scale(" + (0.92 + 0.08 * enter) + ")",
+  const [a, b, role, label] = item;
+  if (sel("#action span").textContent !== label) {
+    el("action").className = role;
+    sel("#action span").textContent = label;
+    sel("#action .badge").innerHTML =
+      role === "buyer"
+        ? "А"
+        : role === "seller"
+          ? ""
+          : path("M20 12c0 4-3.5 7-8 7a9 9 0 0 1-3-.5L4 21l1.4-4.4A7 7 0 0 1 4 12c0-4 3.5-7 8-7s8 3 8 7Z", 55);
+  }
+  style("action", {
+    opacity: alpha(n, a, b, 7, 5),
+    transform: "translateX(-50%) scale(" + (0.94 + 0.06 * ease(n, a, a + 8)) + ")",
   });
 }
+function position(id, zoom, dy) {
+  style(id, { transform: `translateY(${dy}px) scale(${scale * zoom})` });
+}
+function opening(n) {
+  const title = pulse(n, 126, 136, 181, 189);
+  const fade = 1 - ease(n, 122, 132);
+  style("callScreen", { opacity: 1 - 0.72 * ease(n, 122, 133) });
+  sel(".minor").style.opacity = 1 - ease(n, 24, 30);
+  position("call", 1, -1900 * ease(n, 188, 200));
+  style("call", { filter: title ? `blur(${14 * title}px) brightness(${1 - 0.48 * title})` : "none" });
+  style("incoming", { opacity: fade });
+  [26, 55, 84].forEach((t, i) => {
+    const x = ease(n, t - 1, t + 8);
+    style("q" + i, { opacity: x, transform: `translateY(${(1 - x) * 38}px) scale(${0.93 + 0.07 * x})` });
+  });
+  style("title", {
+    opacity: alpha(n, 130, 188, 9, 7),
+    transform: "translateY(calc(-50% - " + 60 * ease(n, 181, 188) + "px))",
+  });
+}
+function packScene(n) {
+  const arrive = ease(n, 188, 200),
+    move = ease(n, 225, 241),
+    pull = ease(n, 350, 367),
+    back = ease(n, 382, 397);
+  position(
+    "pack",
+    1 + 0.53 * move - 0.13 * pull - 0.4 * back,
+    1850 * (1 - arrive) - 554 * move + 210 * pull + 344 * back - 1880 * ease(n, 405, 417),
+  );
+  const layer = pulse(n, 228, 240, 354, 366);
+  style("shade", { opacity: layer });
+  style("drawer", { display: layer ? "block" : "none", transform: `translateY(${(1 - layer) * 267}px)` });
+  show("packing", n < 354);
+  show("draft", n >= 354 && n < 388);
+  show("sent", n >= 388);
+  const choose = ease(n, 279, 290),
+    amount = ease(n, 320, 331);
+  for (const [name, y, off] of [
+    ["menu", 572, -choose],
+    ["picker", 498, 1 - choose - amount],
+    ["quantity", 561, 1 - amount],
+  ]) {
+    style(name, {
+      display: Math.abs(off) < 1 && layer ? "block" : "none",
+      transform: `translateX(${off * 390}px)`,
+      clipPath: `inset(${y}px 0 0 round 24px 24px 0 0)`,
+    });
+  }
+}
+function customerScene(n) {
+  const arrive = ease(n, 405, 417),
+    zoom = ease(n, 443, 460),
+    total = ease(n, 509, 527),
+    time = ease(n, 551, 568),
+    sheet = pulse(n, 596, 612, 673, 688);
+  const leave = ease(n, 694, 706);
+  position(
+    "notice",
+    1 + 0.46 * zoom + 0.07 * total - 0.13 * time + 0.08 * sheet - 0.4 * leave,
+    1850 * (1 - arrive) + 236 * zoom - 579 * total + 547 * time - 760 * sheet - 2060 * leave,
+  );
+  const open = ease(n, 443, 454);
+  style("alerts", { opacity: span(n, 416, 420), transform: "translateY(" + -12 * (1 - ease(n, 416, 422)) + "px)" });
+  style("orderLayer", { transform: `translateX(${(1 - open) * 100}%)` });
+  style("notice", { color: open > 0.5 ? "#13141a" : "white" });
+  show("proposal", n < 503);
+  show("pending", n >= 503 && n < 512);
+  show("accepted", n >= 512 && n < 674);
+  show("time-request", n >= 674);
+  const lift = pulse(n, 599, 611, 674, 686);
+  style("dimmer", { opacity: lift });
+  for (const name of ["time-open", "time-selected"]) {
+    style(name, {
+      display: lift > 0 && (name === "time-open" ? n < 638 : n >= 638) ? "block" : "none",
+      transform: `translateY(${(1 - lift) * 299}px)`,
+      clipPath: "inset(556px 0 0 round 24px 24px 0 0)",
+    });
+  }
+}
+function approvalScene(n) {
+  const arrive = ease(n, 694, 706),
+    leave = ease(n, 778, 790),
+    into = ease(n, 697, 712) - leave;
+  position("approve", 1 + 0.46 * into, 1850 * (1 - arrive) + 249 * into - 1910 * leave);
+  show("timeProposal", n < 751);
+  show("timeAccepted", n >= 751);
+}
+function conversation(n) {
+  const arrive = ease(n, 778, 790),
+    top = ease(n, 813, 832),
+    chat = ease(n, 862, 873);
+  position("return", 1 + 0.405 * arrive + 0.085 * top, 1850 * (1 - arrive) + 230 * arrive + 118 * top - 43 * chat);
+  style("discussion", { transform: `translateX(${(1 - chat) * 100}%)` });
+  for (const [i, a] of [862, 888, 952].entries()) {
+    // Reveal each incoming bubble under the fixed header.
+    const y = i === 1 ? 290.8 : 375.8;
+    const fade = i ? ease(n, a - 1, a + 6) : 1;
+    style("dialog" + i, {
+      display: n >= a ? "block" : "none",
+      clipPath: i ? `inset(${y - 1}px 0 ${844 - y - 80}px 0)` : "none",
+      transform: "translateY(" + 12 * (1 - fade) + "px)",
+      opacity: fade,
+    });
+  }
+}
 function frame(n) {
-  const end = n >= 696;
+  const end = n >= 1050;
   const phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : `linear-gradient(#7fd6c2,#b9dc9e ${phase}%,#f3e27a)`,
   });
   show("scene", !end);
-  show("call", n < 108);
-  show("pack", n >= 96 && n < 282);
-  show("notice", n >= 273 && n < 464);
-  for (const id of roles) show(id, n >= 456 && !end);
-  if (n < 108) call(n);
-  if (n >= 96 && n < 282) assembly(n);
-  if (n >= 273 && n < 464) order(n);
-  if (n >= 456 && !end) chat(n);
-  touches(n);
-  captions(n);
+  for (const [id, a, b, fn] of [
+    ["call", 0, 200, opening],
+    ["pack", 188, 417, packScene],
+    ["notice", 405, 706, customerScene],
+    ["approve", 694, 790, approvalScene],
+    ["return", 778, 1050, conversation],
+  ]) {
+    const live = n >= a && n < b;
+    show(id, live);
+    if (live) fn(n);
+  }
+  if (n >= 200) {
+    style("title", { opacity: 0 });
+    style("incoming", { opacity: 0 });
+  }
+  highlight(n);
+  caption(n);
   style("end", { opacity: +end });
   [...el("end").children].forEach((child, i) => {
-    child.style.opacity = +(n >= [696, 702, 711, 720][i]);
-    if (!i) child.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 696, 702)) + ")";
+    child.style.opacity = +(n >= [1050, 1056, 1065, 1074][i]);
+    if (!i) child.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 1050, 1056)) + ")";
   });
 }
