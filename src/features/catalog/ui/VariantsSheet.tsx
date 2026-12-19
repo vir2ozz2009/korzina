@@ -98,12 +98,8 @@ export function VariantsSheet({ id }: { id: string }) {
                   quantity,
                   data.currency,
                 );
-              const request = data.madeToOrder || (restock && !variant.available && !!variant.canRestock);
               return (
-                <div
-                  className={`b2-variant-row ${request ? "grid-cols-[minmax(0,1fr)_max-content]!" : ""}`}
-                  key={variant.id}
-                >
+                <div className="b2-variant-row" key={variant.id}>
                   <div className="b2-variant-label">
                     <VariantName name={variant.name} />
                     <small>
@@ -127,9 +123,7 @@ export function VariantsSheet({ id }: { id: string }) {
                       />
                     )}
                   </div>
-                  <div
-                    className={`b2-variant-action ${request ? "col-span-full! justify-stretch! pb-1! [&>div]:w-full! [&_button]:w-full!" : ""}`}
-                  >
+                  <div className="b2-variant-action [&>.made-order]:w-auto">
                     {data.madeToOrder ? (
                       <MadeOrderButton
                         id={id}

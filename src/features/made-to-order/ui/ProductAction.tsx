@@ -28,7 +28,7 @@ export function MadeOrderButton({
         <button
           type="button"
           disabled={disabled}
-          className="h-9 rounded-pill bg-primary px-3 text-caption text-primary-foreground"
+          className="h-11 rounded-pill bg-primary px-3 text-caption text-primary-foreground"
           onClick={() => setOpen(true)}
         >
           Заказать
