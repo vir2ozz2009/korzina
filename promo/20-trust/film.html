@@ -38,10 +38,17 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
 #pa{backdrop-filter:blur(10px);justify-content:center;white-space:nowrap;transform-origin:50% 0}
 #end{pointer-events:none}
+#pa{padding-inline:20px 30px;gap:18px}
+#pa .ok{flex:none}
+#fadeOrder{position:absolute;inset:0;background:rgba(41,41,41,.4)}
+#editor{position:absolute;inset:0}
+#remainder{position:absolute;top:590px;height:24px;right:158px;background:#f3f3f3}
+#caret{position:absolute;top:590px;height:22px;width:1.7px;background:#292929;border-radius:1px}
+
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="pa"><div class="ok"></div><span>Показ решаете вы</span></div>
+<div id="pa"><div class="ok"></div><span>Вы решаете, показывать ли отзывы</span></div>
 <div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вам доверяют</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
 <script src="timeline.js"></script>

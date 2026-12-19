@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 18
+SR, FPS, SECONDS = 48_000, 30, 21
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (66, 129, 234, 366)
-CUTS = ((27.5, 450),)
+TAPS = (66, 129, 234, 264, 342, 456)
+CUTS = ((33, 540),)
 rng = np.random.default_rng(201042)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -117,17 +117,30 @@ for i, (root, chord, melody) in enumerate(bars):
             hat(b+j+.77, .007, -.18, .017)
     for j, (d, pitch) in enumerate(melody):
         lead(b+d, pitch, .083 if j == 0 else .072, .17*(-1)**j, .235)
-pulse(27.5, .337)
-keys(27.5, [52, 57, 61, 64], .053, 1.5)
-bass(27.5, 33, .17, 1.12)
-for beat, pitch in [(27.5,73),(28.5,76),(29,78),(29.5,76)]:
+# A short response for the seller's screen, then the brand cadence at 18 seconds.
+keys(27.5, [52, 57, 61, 64], .046, 1.25)
+keys(30, [54, 57, 61, 64], .039, .76)
+keys(31.5, [52, 56, 59, 62], .038, .69)
+for beat, note in [(27.5,33),(29,45),(30,38),(31.5,40)]:
+    bass(beat, note, .15, .60)
+for j in range(5):
+    pulse(27.5+j, [.31,.181,.249,.19,.23][j])
+    if j % 2:
+        clap(27.5+j)
+    hat(28+j, .012, .25*(-1)**j)
+for beat, pitch in [(27.5,73), (28.25,76), (29,81), (30,78), (30.5,76), (31.5,71)]:
+    lead(beat, pitch, .075, .16, .236)
+pulse(33, .337)
+keys(33, [52, 57, 61, 64], .053, 1.5)
+bass(33, 33, .17, 1.12)
+for beat, pitch in [(33,73),(34,76),(34.5,78),(35,76)]:
     lead(beat, pitch, .08, -.11, .255)
 for j in range(3):
-    pulse(28.5+j, .179-.014*j)
-    hat(28+j, .011, -.12)
-keys(30.5, [57, 61, 64, 71], .05, 1.28)
-bass(30.5, 45, .13, .90)
-lead(30.5, 81, .082, .13, .33)
+    pulse(34+j, .179-.014*j)
+    hat(33.5+j, .011, -.12)
+keys(36, [57, 61, 64, 71], .05, 1.28)
+bass(36, 45, .13, .90)
+lead(36, 81, .082, .13, .33)
 
 
 def rms(signal):
