@@ -49,7 +49,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #lock .indigo{width:493px;height:528px;left:-274px;top:617px;background:radial-gradient(ellipse 78% 80% at 52% 62%,#0a1048 29%,#302993 48%,#5d64de 66%,#a9aaff 82%);box-shadow:0 -1px 2px #c6cbffb0}
 #lock .key{position:absolute;top:65px;width:100%;text-align:center;color:#faf6ff}
 #clock{position:absolute;top:104px;width:100%;text-align:center;font-size:114px;font-weight:650;letter-spacing:-6px;line-height:1;color:#fbfaff;text-shadow:0 2px 12px #36216622;font-variant-numeric:tabular-nums}
-#alerts{position:absolute;left:13px;right:13px;top:284px;display:flex;flex-direction:column;gap:11px}
+#alerts{position:absolute;left:13px;right:13px;top:312px;display:flex;flex-direction:column;gap:11px}
 .alert{position:relative;border-radius:25px;background:linear-gradient(120deg,#fffefaf5,#f6f6ffdf);box-shadow:0 4px 15px #24177621,inset 0 0 0 1px #ffffff88;color:#13141b;padding:19px 13px;display:flex;align-items:center;gap:10px;letter-spacing:-.5px}
 .alert img{width:52px;height:52px;border-radius:50%}
 .alert strong{display:block;font-size:17px;font-weight:670;line-height:23px}
@@ -74,9 +74,44 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #pa{left:auto;right:19px;padding-right:29px;gap:16px;transform-origin:60% 100%;white-space:nowrap}
 #pa:before{top:auto;bottom:-22px;left:calc(55% - 24px);border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
 #title{text-shadow:0 5px 15px #8a133346;white-space:nowrap;letter-spacing:-4px}
+
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:62px;color:white}
+#intro h1{font:700 112px/1.12 Inter,sans-serif;letter-spacing:-4.8px;text-align:center;margin:31px 0 0;white-space:nowrap;text-shadow:0 5px 15px #8a133346}
+#intro h1 span{display:block;color:#ffe27a}
+#intro svg.art{width:358px;height:342px;overflow:visible;filter:drop-shadow(0 20px 24px #89142b42)}
+#intro #plane{transform-origin:273px 228px}
+#arrival{position:absolute;display:flex;align-items:center;gap:18px;left:50%;width:max-content;letter-spacing:-1.5px;white-space:nowrap;background:rgba(28,28,30,.92);border-radius:36px;font-weight:700;font-size:50px;padding:22px 34px 22px 24px;color:white;transform-origin:50% 100%;filter:drop-shadow(0 10px 18px #1a0a2340)}
+#arrival:after{content:"";position:absolute;bottom:-22px;left:calc(50% - 24px);border-top:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
+.badgeTG{position:absolute;left:48px;bottom:15px;width:21px;height:21px;border-radius:50%;background:#fff;padding:1.25px}
+.badgeTG svg{width:100%;height:100%;display:block}
 </style>
 <div id="ground"></div>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="blue" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#42c4ff"/><stop offset="1" stop-color="#0283dd"/></linearGradient>
+<symbol id="telegram" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="url(#blue)"/><path fill="#fff" d="M20 47Q43 37 75 24Q81 22 80 30L71 74Q70 82 63 77L40 60Q37 58 40 55L63 34Q66 31 61 34L32 52Q30 54 26 53L19 50Q14 49 20 47Z"/></symbol>
+</defs></svg>
 <section id="scene"></section>
+<div id="intro">
+<svg viewBox="0 0 358 342" class="art" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="paper" x1="0" x2=".35" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".85" stop-color="#fff7f4"/><stop offset="1" stop-color="#ffe7e1"/></linearGradient>
+    <linearGradient id="spine" x1=".15" x2="1" y1="0" y2="1"><stop stop-color="#ffbc44"/><stop offset="1" stop-color="#ed3c29"/></linearGradient>
+  </defs>
+  <rect x="51" y="54" width="222" height="251" rx="38" fill="#c71839" opacity=".45"/>
+  <rect x="44" y="41" width="239" height="261" rx="39" fill="url(#spine)" stroke="#ffc867" stroke-width="4"/>
+  <rect x="59" y="49" width="210" height="239" rx="25" fill="url(#paper)"/>
+  <path d="M107 51q0-19 19-19h10a29 29 0 0 1 55 0h10q19 0 19 19v9q0 13-14 13h-85q-14 0-14-13z" fill="#ee653a" opacity=".25"/>
+  <path d="M107 47q0-19 19-19h10a29 29 0 0 1 55 0h10q19 0 19 19v9q0 13-14 13h-85q-14 0-14-13z" fill="#ffe27a" stroke="#fff1a0" stroke-width="3"/>
+  <circle cx="163.5" cy="25" r="9" fill="#ff6c37"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+   <path d="M89 115l10 10 19-22m-29 66 10 10 19-22m-29 66 10 10 19-22" stroke="#ff335f" stroke-width="11"/>
+   <path d="M141 115h91m-91 54h74m-74 54h49" stroke="#53304e" stroke-width="13"/>
+  </g>
+  <g id="plane"><circle cx="268" cy="240" r="77" fill="#c82b46" opacity=".18"/><circle cx="270" cy="233" r="77" fill="#fff"/><use href="#telegram" x="200" y="163" width="140" height="140"/></g>
+</svg>
+<h1>Как принять<span>и собрать заказ</span></h1>
+</div>
+<div id="arrival"><div class="ok"></div>Бот прислал вам заказ</div>
 <div id="title">Заказы<br><span>приходят сами</span></div>
 <div id="pa"><div class="ok"></div>Бот сообщил сам</div>
 <div id="end"><div class="logo"><img src="assets/logo.png" alt=""></div><strong>Korzina</strong><div class="cta">Попробовать кабинет</div></div>

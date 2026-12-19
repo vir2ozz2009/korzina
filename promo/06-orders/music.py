@@ -5,11 +5,14 @@ import numpy as np
 
 SR = 48000
 FPS = 30
-LENGTH = 726 * (SR // FPS)
+INTRO = 84
+LENGTH = 810 * (SR // FPS)
 BEAT = 60 / 110
-ANCHOR = 2 - 3 * BEAT
+ANCHOR = INTRO / FPS + 2 - 3 * BEAT
 TAPS = [192, 228, 282, 348, 366, 384, 402, 426]
 NOTICES = [11, 60, 109, 468]
+TAPS = [INTRO + n for n in TAPS]
+NOTICES = [INTRO + n for n in NOTICES]
 rng = np.random.default_rng(61042)
 score = np.zeros((LENGTH, 2))
 effects = np.zeros_like(score)
@@ -90,8 +93,22 @@ motifs = [
     [(0, 72), (1, 69), (1.5, 67), (2.5, 64), (3.25, 69)],
     [(0, 69), (.75, 72), (1.5, 74), (2.25, 78), (3.5, 74)],
 ]
-pluck(0, 67, .089, -.14)
-pluck(.177, 71, .075, .17)
+# Five beats under the opening title. Leave the original pickup and all the later cues intact.
+opening = ANCHOR - 5 * BEAT
+pluck(0, 74, .075, -.19)
+pluck(.17, 71, .052, .21)
+for j, key in enumerate([55, 59, 62, 69]):
+    piano(opening + j*.008, key, .05, (j-1.5)*.36, BEAT*2.7)
+    piano(opening + BEAT*3 + j*.006, [54,57,62,64][j], .042, (1.5-j)*.31, BEAT*1.65)
+for j, key in enumerate([71, 74, 79, 78, 74]):
+    at = opening + j * BEAT
+    drums(at, [.9,.61,.77,.67,.71][j], j in (1,3))
+    hat(at + .5*BEAT, .009, (-1)**j*.34)
+    pluck(at,key,.073,(-1)**j*.18)
+    if j in (0,2,3):
+        bass(at, 43 if j<3 else 38, .145, BEAT*(1.36 if j==0 else .86))
+pluck(INTRO/FPS, 67, .089, -.14)
+pluck(INTRO/FPS+.177, 71, .075, .17)
 for bar,index in enumerate([0,1,2,1,3,0,2,1,0,3,4,5]):
     beats = 3 if bar < 4 else (2 if bar == 11 else 4)
     start = ANCHOR + (bar * 3 if bar < 4 else 12 + (bar - 4)*4) * BEAT

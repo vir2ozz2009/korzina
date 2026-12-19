@@ -41,8 +41,32 @@ studio(async (p) => {
     const transitions = [195, 231, 330];
     let pa = 0,
       tk = 0;
-    for (n = 0; n < 726; n++) {
-      frame(n);
+    assert(introduction === 84, "new opening duration");
+    assert(el("arrival").textContent === "Бот прислал вам заказ", "opening caption");
+    assert(sel("#intro h1").innerText.trim().replace(/\s+/g, " ") === "Как принять и собрать заказ", "opening title");
+    let openingFrames = 0,
+      captionFrames = 0;
+    for (n = -introduction; n < 726; n++) {
+      frame(n + introduction);
+      if (n < 0) {
+        if (visible("#intro")) {
+          openingFrames++;
+          safe("#intro h1");
+          safe("#intro .art");
+          assert(box("#intro h1").width < 976 && box("#intro h1").height < 260, "opening size");
+          assert(box("#intro h1").bottom < box("#single").top, "overlap");
+        }
+        assert(!visible("#pa") && !visible("#arrival") && !visible("#title") && !visible("#end"), "opening isolation");
+        continue;
+      }
+      if (visible("#arrival")) {
+        captionFrames++;
+        safe("#arrival");
+        const d = box("#alert11").top - box("#arrival").bottom;
+        assert(n > 16 && n < 119 && d >= 22 && d <= 40, "opening arrow");
+        assert(box("#arrival").top > box("#clock").bottom, "clock overlap");
+        assert(!visible("#pa"), "one caption");
+      }
       for (const phone of document.querySelectorAll(".phone")) {
         if (!phone.offsetWidth) continue;
         const m = new DOMMatrix(getComputedStyle(phone).transform);
@@ -113,7 +137,8 @@ studio(async (p) => {
       }
     }
     assert(pa === 77 && tk === 29, "duration of captions");
-    return { frames: n, taps: taps.length, pa, tk };
+    assert(openingFrames === 73 && captionFrames === 102, "intro length");
+    return { frames: n + introduction, openingFrames, captionFrames, taps: taps.length, pa, tk };
   });
   console.log(result);
 }).catch((e) => {

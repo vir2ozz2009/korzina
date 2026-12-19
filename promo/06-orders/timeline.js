@@ -7,7 +7,7 @@ const lock = `<div id="lock">
   <i class="wave violet"></i><i class="wave sky"></i><i class="wave indigo"></i>
   <div class="key">${path("M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 15v2", 25)}</div>
   <div id="clock">9:41</div>
-  <div id="alerts">${notices.map(([at, text]) => `<div class="alert" id="alert${at}"><img src="assets/mark.png" alt=""><div><strong>Лавка у Марины</strong><span>${text}</span></div><small>сейчас</small></div>`).join("")}</div>
+  <div id="alerts">${notices.map(([at, text]) => `<div class="alert" id="alert${at}"><img src="assets/mark.png" alt=""><i class="badgeTG"><svg viewBox="0 0 100 100"><use href="#telegram"/></svg></i><div><strong>Лавка у Марины</strong><span>${text}</span></div><small>сейчас</small></div>`).join("")}</div>
   <div class="quick" id="lamp">${path("M7 2h10v5l-3 4v10h-4V11L7 7zM7 6h10M12 13v2", 24)}</div>
   <div class="quick" id="camera">${path("M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0", 26)}</div></div>`;
 const pin = path("M7 17 18 6M7 6h11v11", 15);
@@ -31,8 +31,9 @@ phone("seller", capture("result", "paired"));
 phone("buyer", chat);
 for (const id of ["buyer", "seller"]) el(id).classList.add("pair");
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+sel("#pa .ok").innerHTML = sel("#arrival .ok").innerHTML;
 const taps = [
-  [192, 194, 327],
+  [192, 194, 355],
   [228, 130, 359],
   [282, 195, 682],
   [348, 340, 207],
@@ -61,7 +62,7 @@ function touches(n) {
 function device(n) {
   const zoom = ease(n, 288, 303) - ease(n, 309, 324);
   const z = scale * (1 + 0.6 * zoom);
-  const y = -1950 * ease(n, 444, 456);
+  const y = 1700 * (1 - ease(n, -12, 0)) - 1950 * ease(n, 444, 456);
   // Keep the status text well inside the frame during the close-up.
   style("single", {
     transform: `translate(${27 * zoom}px,${y + 355 * zoom}px) scale(${z})`,
@@ -108,13 +109,29 @@ function duo(n) {
     transform: `scale(${0.92 + 0.08 * fade})`,
   });
 }
-function frame(n) {
+const introduction = 84;
+function frame(absolute) {
+  const n = absolute - introduction;
+  const leave = range(absolute, 64, 73);
+  style("intro", {
+    opacity: 1 - leave,
+    transform: "translateY(" + -60 * leave + "px)",
+  });
+  sel("#intro .art").style.transform = "scale(" + (0.88 + 0.12 * ease(absolute, 0, 10)) + ")";
+  style("plane", { transform: "scale(" + (0.9 + 0.1 * ease(absolute, 3, 13)) + ")" });
   const phase = 50 + 3.6 * Math.sin((Math.PI * (Math.min(n, 636) - 636)) / 180);
   style("ground", { background: `linear-gradient(180deg,#ff004d,#ff3d34 ${phase}%,#ff7a1a)` });
   show("single", n < 456);
   show("seller", n >= 456 && n < 606);
   show("buyer", n >= 456 && n < 606);
   if (n < 456) device(n);
+  const fade = Math.min(range(n, 16, 23.5), range(n, 119, 113));
+  style("arrival", {
+    top: (n < 195 ? el("alert11").getBoundingClientRect().top - 157 : 0) + "px",
+    opacity: fade,
+    transform: "translateX(-50%) scale(" + (0.92 + 0.08 * fade) + ")",
+  });
+
   if (n >= 456 && n < 606) duo(n);
   else style("pa", { opacity: 0 });
   const up = range(n, 627, 633);
