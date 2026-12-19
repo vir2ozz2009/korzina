@@ -1,6 +1,6 @@
 # 02 · Без скачивания
 
-Монтаж 1 на просмотр Андрею. [Сценарий и общие правила](https://github.com/vir2ozz2009/korzina/blob/0a6b64d59b2abec6975d3eda2f64e95690e4b84f/docs/promo/scenarios.md) · [Решения по серии](../../docs/promo/README.md).
+Андрей принял [монтаж 1](https://github.com/vir2ozz2009/korzina/tree/51205821a9516c99679fa460087a0880714829e2/promo/02-no-download) 19.12.2026. [Сценарий и общие правила](https://github.com/vir2ozz2009/korzina/blob/0a6b64d59b2abec6975d3eda2f64e95690e4b84f/docs/promo/scenarios.md) · [Решения по серии](../../docs/promo/README.md).
 
 ## Подпись для Telegram
 
@@ -50,4 +50,4 @@ ffmpeg -v error -i out/Korzina-02.mp4 -vf "$(python3 grid.py --filter)" -fps_mod
 
 Для переданной версии использован локальный кодировщик H.264 с упаковкой MP4 и звуком AAC. При сборке через FFmpeg сжатие может отличаться.
 
-Следующий шаг — просмотр Андреем. Обновление статуса и вливание после одобрения.
+Следующий ролик по очереди — 06 «Заказы приходят сами».

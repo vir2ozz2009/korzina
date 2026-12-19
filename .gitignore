@@ -11,3 +11,6 @@ dist/
 .cloudflare/
 playwright-report/
 test-results/
+
+promo/**/out/
+promo/**/frames/
