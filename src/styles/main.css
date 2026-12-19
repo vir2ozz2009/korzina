@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "@fontsource-variable/inter";
+
+.c34-cart:has(> .ct-topup[data-covers-code-minimum]) [data-code-minimum] {
+  display: none;
+}
+
 @layer base {
   html {
     color-scheme: light;

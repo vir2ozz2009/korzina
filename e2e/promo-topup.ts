@@ -16,8 +16,9 @@ async function topupJourney(page: Page, seller: APIRequestContext) {
   try {
     expect((await seller.post("/__e2e/test2/seller")).status()).toBe(204);
     const terms = {
-      name: "Учебный добор",
-      kind: "automatic",
+      name: "Учебный добор по коду",
+      kind: "code",
+      code: "CTLOCAL01",
       confirmed: false,
       delivery: true,
       scope: { type: "all" },
@@ -50,11 +51,30 @@ async function topupJourney(page: Page, seller: APIRequestContext) {
     });
     expect(delivery.ok(), await delivery.text()).toBe(true);
     await page.getByRole("button", { name: /^Корзина/ }).click();
+    await page.getByRole("textbox", { name: "Промокод" }).fill(terms.code);
+    await page.getByRole("button", { name: "Применить", exact: true }).click();
     const rail = page.locator(".ct-rail");
     const title = page.locator(".ct-goal");
-    await expect(title).toHaveText(/50\s*000/);
     const all = page.getByRole("link", { name: "Все товары", exact: true });
     await expect(all).toBeEnabled();
+    await expect(title).toHaveText(/50\s*000/);
+    const codeMinimum = page.getByText(/До бесплатной доставки по коду ещё 50\s*000/);
+    await expect(codeMinimum).toBeHidden();
+
+    const topup = "**/api/checkout/topup?*";
+    await page.route(topup, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), products: [] } });
+    });
+    await Promise.all([page.waitForResponse(topup), page.reload()]);
+    await expect(page.locator(".ct-skeleton")).toHaveCount(0);
+    await expect(codeMinimum).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(all).toHaveCount(0);
+    await page.unroute(topup);
+    await page.reload();
+    await expect(all).toBeEnabled();
+    await expect(codeMinimum).toBeHidden();
     const order = await rail.locator(".ct-mini-name").allTextContents();
     expect(order.length).toBeGreaterThan(4);
     await rail.evaluate((node) => {
