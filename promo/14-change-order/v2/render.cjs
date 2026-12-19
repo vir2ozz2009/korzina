@@ -9,9 +9,11 @@ studio(async (page) => {
       .filter((k) => /^\d+$/.test(k))
       .map(Number);
   const frames = specific.length ? specific : test ? checks : Array.from({ length: 1050 }, (_, i) => i);
+  const cdp=await page.context().newCDPSession(page);
   for (const n of frames) {
     await page.evaluate((n) => frame(n), n);
-    const img = await page.screenshot({ type: "png", timeout: 30000 });
+    const {data}=await cdp.send("Page.captureScreenshot",{format:"png",optimizeForSpeed:true});
+    const img=Buffer.from(data,"base64");
     if (test || checks.includes(n)) fs.writeFileSync("frames/p" + n + ".png", img);
     if (!test && !process.stdout.write(img)) await once(process.stdout, "drain");
     if (n % 60 === 59) console.error(n + 1);
