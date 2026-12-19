@@ -3,12 +3,12 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 33
+SR, FPS, FRAMES = 48_000, 30, 1088
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (150, 204, 251, 272, 318, 345, 397, 432, 476, 525, 594, 612, 636, 744)
-CUTS = ((55, 900),)
+TAPS = (150, 204, 251, 272, 318, 345, 397, 432, 476, 579, 692, 710, 734, 842)
+CUTS = ((61, 998),)
 rng = np.random.default_rng(101042)
-score = np.zeros((SR * SECONDS, 2))
+score = np.zeros((SR * FRAMES // FPS, 2))
 effects = np.zeros_like(score)
 
 
@@ -108,7 +108,7 @@ bars = [
 ]
 for bar, (root, chord, notes) in enumerate(bars):
     if bar == 1:
-        shift = 22 * BEAT
+        shift = 28 * BEAT
     start = 4 * (bar + 1)
     keys(start, chord, .051, 1.2)
     keys(start + 2.5, chord, .041, .57)
@@ -185,6 +185,22 @@ hat(28.51, .012, .18)
 pulse(29, .183)
 clap(29)
 lead(29, 73, .070, .12)
+# Six extra beats for the publication prompt and active promotion list.
+keys(30, [54, 57, 61, 64], .044, 1.35)
+bass(30, 38, .166, .76)
+lead(30, 73, .07, .1, .26)
+lead(31.5, 76, .07, -.12)
+keys(32.5, [54, 57, 62, 66], .039, .64)
+bass(32.5, 38, .14, .42)
+keys(34, [54, 57, 62, 71], .042, .95)
+bass(34, 35, .165, .7)
+lead(34, 74, .079, .08, .26)
+lead(35.25, 73, .069, -.12)
+for i, gain in enumerate([.28, .19, .24, .18, .26, .20]):
+    pulse(30 + i, gain)
+    if i % 2:
+        clap(30 + i)
+    hat(30.51 + i, .012, .28 * (-1)**i)
 rng = original_rng
 
 
@@ -213,4 +229,4 @@ Path("frames").mkdir(exist_ok=True)
 with wave.open("frames/track.wav", "wb") as f:
     f.setparams((2, 2, SR, 0, "NONE", ""))
     f.writeframes(np.rint(master * 32767).astype("<i2").tobytes())
-print(f"{SECONDS} s, {SR} Hz, peak {np.max(np.abs(master)):.3f}, RMS {20*np.log10(rms(master)):.1f} dBFS")
+print(f"{FRAMES / FPS:.3f} s, {SR} Hz, peak {np.max(np.abs(master)):.3f}, RMS {20*np.log10(rms(master)):.1f} dBFS")

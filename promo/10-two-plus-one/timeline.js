@@ -25,11 +25,11 @@ const taps = [
   [397, 90, 505],
   [432, 195, 718],
   [476, 195, 732],
-  [525, 195, 558],
-  [594, 159, 311],
-  [612, 159, 311],
-  [636, 279, 732],
-  [744, 87.09375, 330],
+  [579, 195, 558],
+  [692, 159, 311],
+  [710, 159, 311],
+  [734, 279, 732],
+  [842, 87.09375, 330],
 ];
 function touch(n) {
   ring.remove();
@@ -37,12 +37,12 @@ function touch(n) {
   if (!event) return;
   const [at, x, y] = event;
   const age = n - at;
-  const factor = el(n < 570 ? "sellerScreen" : "buyerScreen").getBoundingClientRect().width / 390;
+  const factor = el(n < 668 ? "sellerScreen" : "buyerScreen").getBoundingClientRect().width / 390;
   const d = (120 - 40 * clamp(age / 4.5)) / factor;
   ring.style.borderWidth = (6 * scale) / factor + "px";
   let tx = x,
     ty = y;
-  if (at === 744 && n < 747) {
+  if (at === 842 && n < 845) {
     const view = el("buyerScreen").getBoundingClientRect(),
       crop = el("detail").getBoundingClientRect();
     tx = (crop.x - view.x + (crop.width * x) / 390) / factor;
@@ -55,7 +55,7 @@ function touch(n) {
     height: d + "px",
     opacity: 0.6 * clamp((7.2 - age) / 2.7),
   });
-  sel(n < 570 ? "#seller .glass" : "#buyer .glass").append(ring);
+  sel(n < 668 ? "#seller .glass" : "#buyer .glass").append(ring);
 }
 function opening(n) {
   show("open", n < 72);
@@ -95,24 +95,24 @@ const focuses = [
   [334, 348, 24, 194, 235, 44, 13],
   [361, 427, 13, 470, 364, 67, 16],
   [450, 472, 15, 124, 360, 151, 18],
-  [492, 528, 13, 370, 364, 217, 18],
-  [542, 565, 12, 260, 366, 73, 16],
+  [492, 586, 13, 370, 364, 217, 18],
+  [600, 660, 12, 260, 366, 73, 16],
 ];
 function sellerShot(n) {
   const editor = ease(n, 153, 163.5);
   const summary = ease(n, 479, 491);
-  const success = ease(n, 528, 540);
+  const success = ease(n, 586, 598);
   const sheet = (a, b) => 1 - ease(n, a, a + 12) + ease(n, b, b + 12);
   layer("create", n < 164);
   layer("terms", n >= 153 && n < 435, (1 - editor) * 390);
-  layer("review", n >= 435 && n < 528);
+  layer("review", n >= 435 && n < 586);
   layer("buy", n >= 207 && n < 266, 0, 253 * sheet(207, 254));
   layer("gift", n >= 275 && n < 333, 0, 253 * sheet(275, 321));
   layer("choose", n >= 348 && n < 400, 0, 512 * (1 - ease(n, 348, 360)));
   layer("chosen", n >= 400 && n < 447, 0, 512 * ease(n, 435, 447));
-  layer("enabled", n >= 528);
-  layer("veil", n >= 479 && n < 540, 0, 0, summary * (1 - success));
-  layer("publish", n >= 479 && n < 540, 0, (1 - summary + success) * 458);
+  layer("enabled", n >= 586);
+  layer("veil", n >= 479 && n < 598, 0, 0, summary * (1 - success));
+  layer("publish", n >= 479 && n < 598, 0, (1 - summary + success) * 458);
   const gray = 255 - 85 * summary * (1 - success);
   sel("#seller .glass").style.background = "rgb(" + [gray, gray, gray].join(",") + ")";
   // Hold the insertion point for a moment before revealing the typed number.
@@ -164,7 +164,7 @@ function buyerShot(n) {
 }
 function scene(n) {
   opening(n);
-  const b = n - 360;
+  const b = n - 458;
   const swap = ease(b, 204, 216);
   show("seller", n >= 60 && b < 216);
   show("buyer", b >= 204 && b < 540);
@@ -173,7 +173,7 @@ function scene(n) {
     const row = ease(n, 75, 90) - ease(n, 153, 168);
     const fields = ease(n, 211, 227) - ease(n, 250, 266) + ease(n, 279, 295) - ease(n, 317, 333);
     const selection = ease(n, 350, 365) - ease(n, 431, 446);
-    const summary = ease(n, 481, 496) - ease(n, 524, 539);
+    const summary = ease(n, 481, 496) - ease(n, 585, 599);
     const zoom = 1 + 0.52 * row + 0.29 * fields + 0.28 * selection + 0.32 * summary;
     const y = dy - 66 * row - 275 * fields - 170 * selection - 65 * summary;
     style("seller", { transform: "translateY(" + y + "px) scale(" + scale * zoom + ")" });
@@ -194,10 +194,11 @@ function scene(n) {
 }
 function caption(n) {
   const hints = [
-    [85, 149, "Продавец создаёт «2+1»", "sellerScreen", 103, 312, true],
+    [85, 149, "Продавец создает акцию 2+1", "sellerScreen", 103, 312, true],
     [170, 320, "Задаёт условия акции", "sellerScreen", 157, 280, false],
     [353, 427, "Выбирает товар", "sellerScreen", 91, 464, true],
-    [570, 612, "Витрина подскажет сама", "buyerScreen", 59, 172, true],
+    [503, 586, "Кнопка «Опубликовать»\nсразу запускает акцию", "sellerScreen", 195, 584, false],
+    [668, 710, "Витрина подскажет сама", "buyerScreen", 59, 172, true],
   ];
   const h = hints.find(([a, b]) => n >= a && n < b);
   if (!h) return style("pa", { opacity: 0 });
@@ -219,7 +220,7 @@ function caption(n) {
   });
 }
 function frame(n) {
-  const end = n >= 900;
+  const end = n >= 998;
   const phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#ff8fa3,#ffaa97 " + phase + "%,#ffc48a)",
@@ -230,7 +231,7 @@ function frame(n) {
   caption(n);
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
-    node.style.opacity = +(n >= [900, 906, 915, 924][i]);
-    if (!i) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 900, 906)) + ")";
+    node.style.opacity = +(n >= [998, 1004, 1013, 1022][i]);
+    if (!i) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 998, 1004)) + ")";
   });
 }
