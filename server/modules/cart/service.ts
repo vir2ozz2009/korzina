@@ -15,7 +15,6 @@ import { type CartSource, savedQuote } from "./quote";
 import { containsFavorite, persistCart, previousFavoritePrice, reconcileFavoritePrice } from "./read";
 
 export { readCartState } from "./cart-state";
-
 export { persistCart, readCart } from "./read";
 export function removeOrderedLines(
   storage: DurableObjectStorage,

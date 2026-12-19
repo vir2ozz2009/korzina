@@ -11,13 +11,7 @@ import { useCartTopup } from "../topup-api";
 import { TopupMini } from "./TopupMini";
 import { TopupVariantRows } from "./TopupVariantRows";
 import { topupCopy } from "./topup-copy";
-import {
-  alignTopupTile,
-  type RailAnchor,
-  saveTopupPosition,
-  takeTopupPosition,
-  visibleTopupTile,
-} from "./topup-position";
+import { saveTopupPosition, takeTopupPosition, useRailPosition } from "./topup-position";
 
 type Selection = { product: string; anchor: HTMLButtonElement };
 type Hint = NonNullable<NonNullable<Cart["promo"]>["hint"]>;
@@ -46,7 +40,6 @@ export function CartTopup({
   const navigate = useNavigate();
   const rail = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
-  const visibleTile = useRef<RailAnchor | undefined>(undefined);
   const [restoring] = useState(takeTopupPosition);
   const saved = useRef<{ goal: string; descriptor: TopupGoal; products: TopupTile[]; ids: string[] } | undefined>(
     undefined,
@@ -88,7 +81,7 @@ export function CartTopup({
     if (stale && !pending && visible) refresh();
   }, [stale, pending, visible, refresh]);
 
-  const [restored, setRestored] = useState(false);
+  const onRailScroll = useRailPosition(rail, current?.products, id, restoring);
   useLayoutEffect(() => {
     if (!current?.goal || !id) return;
     saved.current = {
@@ -97,13 +90,7 @@ export function CartTopup({
       products: current.products,
       ids: current.products.map(({ tile }) => tile.id),
     };
-    if (rail.current) alignTopupTile(rail.current, visibleTile.current);
-    if (!restored && restoring && rail.current) {
-      setRestored(true);
-      if (restoring.goal === id) rail.current.scrollLeft = restoring.left;
-      requestAnimationFrame(() => window.scrollTo({ top: restoring.top, behavior: "instant" }));
-    }
-  }, [current, id, restored, restoring]);
+  }, [current, id]);
 
   useLayoutEffect(() => {
     if (title) return;
@@ -129,7 +116,6 @@ export function CartTopup({
   });
 
   if (!title) return null;
-
   function remember() {
     const node = rail.current;
     if (!node || !products) return;
@@ -219,9 +205,7 @@ export function CartTopup({
             <div
               className="ct-rail"
               ref={rail}
-              onScroll={(event) => {
-                visibleTile.current = visibleTopupTile(event.currentTarget);
-              }}
+              onScroll={onRailScroll}
               onFocusCapture={(event) => {
                 const tile = event.target.closest("article");
                 if (!tile) return;

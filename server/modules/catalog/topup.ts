@@ -126,7 +126,7 @@ export function rankTopup(
     [tail[i], tail[j]] = [tail[j], tail[i]];
   }
   return [
-    ...order.flatMap((id) => {
+    ...[...retained].flatMap((id) => {
       const item = ranked.get(id);
       return item ? [item.variants] : [];
     }),

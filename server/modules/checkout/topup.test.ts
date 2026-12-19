@@ -108,7 +108,11 @@ it("А-02/04/10/12/15: SKU акции, область после порога, �
   const discount = await topup(cookie);
   expect(discount.goal).toMatchObject({ kind: "discount", baseMinor: 200000, missingMinor: 49000 });
   const ids = discount.products.flatMap(({ offers }) => offers.map(({ id }) => id)).sort();
-  expect(ids).toEqual(["sku-01", "sku-02"]);
+  expect(ids).toEqual(["sku-02"]);
+  expect(discount.products[0].variantCount).toBe(2);
+  const variantPath = new URLSearchParams({ goal: discount.goal?.id ?? "", product: discount.products[0].tile.id });
+  const variants = (await topup(cookie, variantPath.toString())).products[0].offers.map(({ id }) => id).sort();
+  expect(variants).toEqual(["sku-01", "sku-02"]);
   expect(
     (
       await buy(
@@ -137,7 +141,43 @@ it("А-02/04/10/12/15: SKU акции, область после порога, �
   expect(await reached.json<Cart>()).toMatchObject({ adjustments: [{ amount: -24900 }] });
   const scoped = `offer=${encodeURIComponent(discount.goal?.offer ?? "")}`;
   const browse = await topup(cookie, scoped);
-  expect(browse.products.flatMap(({ offers }) => offers.map(({ id }) => id)).sort()).toEqual(ids);
+  expect(browse.products.flatMap(({ offers }) => offers.map(({ id }) => id)).sort()).toEqual(variants);
   const foreign = await read(`topup?${scoped}`, cookie, "test2");
   expect((await foreign.json<{ products: TopupTile[] }>()).products).toEqual([]);
+});
+
+it("А-11: полный отбор даёт 20 разных товаров и удерживает ранее показанный порядок", async () => {
+  await pricing();
+  await publish({ delivery: true, minimumMinor: 250000, discount: { type: "fixed", value: 0 } });
+  await catalogSql(
+    `WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM numbers WHERE n<30)
+     INSERT INTO products (id,name,category_id,visible,published)
+     SELECT 'topup-p-'||n,'Товар '||n,'home',1,1 FROM numbers`,
+  );
+  await catalogSql(
+    `WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM numbers WHERE n<30)
+     INSERT INTO variants(id,product_id,name,price_minor,visible,stock)
+     SELECT 'topup-v-'||n,'topup-p-'||n,'1 шт.',50000+(30-n)*100,1,10 FROM numbers`,
+  );
+  const cookie = await buyer({ mode: "delivery", address: "Лесная, 12" });
+  const initial = await topup(cookie);
+  const order = initial.products.map(({ tile }) => tile.id);
+  expect(new Set(order).size).toBe(20);
+  expect(order.slice(0, 3)).toEqual(["topup-p-30", "topup-p-29", "topup-p-28"]);
+  expect(
+    (
+      await buy(
+        "cart",
+        {
+          variantId: "sku-02",
+          quantity: 1,
+          expectedRevision: initial.revision,
+          topup: initial.goal?.id,
+        },
+        cookie,
+      )
+    ).status,
+  ).toBe(200);
+  const next = await topup(cookie, new URLSearchParams({ order: order.join(",") }).toString());
+  expect(next.products.map(({ tile }) => tile.id)).toEqual(order);
 });

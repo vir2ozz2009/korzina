@@ -2,13 +2,13 @@ import type { Cart, CartAdjustment } from "../../../src/shared/contracts/cart";
 import type { DeliveryBenefit } from "../../../src/shared/contracts/promo";
 import { defaultShopTimeZone } from "../../../src/shared/datetime";
 import { formatMinor } from "../../../src/shared/money";
-import type { TopupPricing } from "../../../src/shared/promo/hint-source";
+import type { CartSource } from "../cart/quote";
 import { currentSelection, pricingReceiving } from "../fulfillment/current-selection";
 import { pauseStatus } from "../fulfillment/pause";
 import { checkFulfillment, parseSelection, resolveFulfillment } from "../fulfillment/service";
 import { assess, type Buyer, type Candidate, calculatePromo, promoLabel } from "./calculate";
 import { automaticPromoWhere, cartPromoPresentation } from "./cart-codes";
-import { type DeliveryContext, deliveryContextFor } from "./delivery-calculation";
+import { deliveryContextFor } from "./delivery-calculation";
 import { bundleComponents } from "./group-catalog";
 import { type OfferRow, offerOf } from "./offers";
 export type PromoSelection = { code: string | null; alternative: string | null; selectedPersonalId?: string | null };
@@ -98,14 +98,11 @@ export function pricePromoCart(
   codes: PromoSelection,
   now = Date.now(),
   hasAutomatic = true,
-  source?: {
-    maps?: boolean;
-    timeZone?: string;
-    deliveryContext?: DeliveryContext;
+  source?: Pick<
+    CartSource,
+    "maps" | "timeZone" | "deliveryContext" | "minimumMinor" | "codesCursor" | "captureTopupPricing"
+  > & {
     withoutGoodsDiscounts?: boolean;
-    minimumMinor?: number;
-    codesCursor?: string;
-    captureTopupPricing?: (pricing: TopupPricing) => void;
   },
 ) {
   if (!cart.currency) return cart;
