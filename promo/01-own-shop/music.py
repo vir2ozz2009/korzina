@@ -27,53 +27,42 @@ def kick(at):
 def tick(at,vol=.03,pan=0,d=.09):
     t=time(d)
     put(at,np.diff(rng.standard_normal(len(t)+1))*np.exp(-t*6/d)*vol,pan)
-def sweep(at,d,v):
-    t=time(d)
-    s=np.convolve(rng.normal(0,1,len(t)),np.hanning(40)/20,'same')
-    put(at,s*np.sin(pi*t/d)**3*v,-.3)
-    put(at+.016,s*np.sin(pi*t/d)**3*v,.3)
-# Nine bars at 108 BPM. Sync the chord change with the macro shot.
+
+# Bar one of the confirmation phrase lands on the cut, 10.2 seconds.
+beat=60/110
+def note(at,*args):
+    if 0<=at<20:tone(at,*args)
 chords=[(38,[57,60,64,65]),(34,[53,57,60,62]),(41,[57,60,64,67]),(36,[55,60,62,64])]
-beat=60/108
-for bar in range(9):
-    root,notes=chords[bar%4 if bar<8 else 2]
-    a=bar*4*beat
+for bar in range(-5,5):
+    a=10.2+bar*beat*4
+    root,notes=chords[(bar+2)%4 if bar<4 else 2]
     for i,n in enumerate(notes):
-        t=time(2.37)
-        env=np.minimum(1,t*9)*np.minimum(1,(2.37-t)*2.8)*np.exp(-t*.85)
-        put(a,env*.036*(np.sin(hz(n)*2*pi*t)+.65*np.sin(hz(n+.07)*2*pi*t)),i*.43-.65)
+        t=time(beat*4.3)
+        env=np.minimum(1,t*11)*np.minimum(1,(t[-1]-t)*3.1)*np.exp(-t*.85)
+        sample=env*.039*(np.sin(hz(n)*2*pi*t)+.54*np.sin(hz(n+.06)*2*pi*t))
+        put(max(a,0),sample[max(0,round(-a*sr)):],i*.43-.65)
     for j in range(4):
         at=a+j*beat
-        if at<1.9 or at>18.95:continue
-        kick(at)
-        if j%2:
-            t=time(.15)
-            put(at,.075*rng.normal(size=len(t))*np.exp(-26*t)*(1-.6*np.cos(t*440)))
-            tone(at,55,.06,.14,0,21)
-        tick(at+beat/2,.021,(-1)**j*.42)
-        if j==3:tick(at+beat*.75,.011,.4)
+        if 0<=at<19.65:
+            kick(at)
+            if j%2:
+                t=time(.15)
+                put(at,.053*rng.normal(size=len(t))*np.exp(-26*t)*(1-.6*np.cos(t*440)))
+                tone(at,55,.046,.14,0,21)
+            tick(at+beat*.5,.013,(-1)**j*.42)
     for j,n in enumerate([0,1,3,2,1]):
-        p=notes[n]+12
-        if bar%2:p=notes[3-n]+12
-        if bar==8 and j>2:break
-        tone(a+[0,.75,1.5,2.5,3.25][j]*beat,p,.082,1,(-1)**j*.3,5)
-        tone(a+[0,.75,1.5,2.5,3.25][j]*beat+.25,p,.019,.7,(-1)**(j+1)*.6)
-    if bar:
-        for j in [0,1.5,2.75]:
-            tone(a+j*beat,root,.19,.6,0,3.9)
-for i in range(18):
-    at=.22+i*.073
-    tick(at,.035,.15,.03)
-    tone(at,78+i%4,.035,.05,0,65)
-for at in [1.83,6.16,9.92]:
-    tick(at,.085,0,.04)
-    tone(at,81,.14,.12,0,29)
-    tone(at+.036,74,.105,.13,0,24)
-for at in [3.73,11.47,16.54]:
-    tone(at,84,.092,1.3,-.2,4)
-    tone(at+.12,88,.067,1.4,.2,4)
-for a,d in [(1.69,.64),(3.02,.69),(4.72,.49),(6.15,.57),(9.86,.84),(15.72,.87)]:
-    sweep(a,d,.17)
+        p=notes[n if bar%2==0 else 3-n]+12
+        at=a+[0,.75,1.5,2.5,3.25][j]*beat
+        note(at,p,.079,1,(-1)**j*.3,5)
+        note(at+.24,p,.019,.65,(-1)**(j+1)*.6)
+    for j in [0,1.5,2.75]:
+        note(a+j*beat,root,.175,.6,0,3.9)
+for at in [5.6,7,7.8,8.8,9.8,12.3]:
+    tick(at,.039,0,.037)
+    tone(at,81,.08,.085,0,37)
+for at in [.3,.8,1.3,1.8,2.3,11.3]:
+    tone(at,86,.068,.37,-.15,11)
+    tone(at+.064,93,.048,.41,.15,10)
 t=time(20)
 mix*=np.minimum(1,(20-t)*1.45)[:,None]
 mix=np.tanh(mix*1.62)
