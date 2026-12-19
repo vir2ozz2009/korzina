@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[19,50,82,98,133,167,196,212,252,282,317,353,386,414,428,470,494,531,553,589]
-assert [n//30 for n in frames]==list(range(20))
+frames=[19, 57, 86, 118, 144, 171, 199, 232, 261, 282, 318, 347, 367, 393, 438, 462, 492, 531, 555, 576, 615, 643]
+assert [n//30 for n in frames]==list(range(22))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -19,14 +19,14 @@ if '--filter' in sys.argv:
     print("select='"+'+'.join(f'eq(n,{n})' for n in frames)+"'")
     sys.exit()
 w,h=432,768
-sheet=Image.new('RGB',(5*(w+20)+20,4*(h+76)+18),'#17161b')
+sheet=Image.new('RGB',(6*(w+20)+20,4*(h+76)+18),'#17161b')
 draw=ImageDraw.Draw(sheet)
 f=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',26)
 f.set_variation_by_axes([600])
 for i,n in enumerate(frames):
-    x=20+(i%5)*(w+20)
-    y=10+(i//5)*(h+76)
+    x=20+(i%6 + int(i>=18))*(w+20)
+    y=10+(i//6)*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-01-v2-Storyboard.png')
-sheet.resize((1138,846)).save('frames/small.jpg',quality=95)
+sheet.save('out/Korzina-01-v3-Storyboard.png')
+sheet.resize((1093,1358)).save('frames/small.jpg',quality=95)

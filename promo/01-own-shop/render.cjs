@@ -18,8 +18,11 @@ async function run() {
     });
     const proof = process.argv.includes("--proof");
     const indexes = proof
-      ? [16, 80, 104, 135, 165, 199, 240, 284, 318, 354, 386, 419, 458, 479, 557]
-      : Array.from({ length: 600 }, (_, i) => i);
+      ? [
+          19, 82, 120, 133, 154, 184, 218, 235, 260, 282, 313, 331, 350, 369, 384, 415, 444, 462, 492, 530, 555,
+          600,
+        ]
+      : Array.from({ length: 651 }, (_, i) => i);
     for (const i of indexes) {
       await page.evaluate((frameNumber) => frame(frameNumber), i);
       const img = await page.screenshot({ type: "png", timeout: 10000 });

@@ -89,18 +89,19 @@ async function run() {
     args: process.env.PROMO_SINGLE ? ["--single-process", "--disable-gpu"] : [],
   });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 3 });
+    const page = await browser.newPage({ viewport: { width: 390, height: 740 }, deviceScaleFactor: 3 });
     page.on("pageerror", (e) => console.error(e.stack.slice(0, 500)));
     await page.route("**/*", (r) => (r.request().url().startsWith("file:") ? r.continue() : r.abort()));
     await page.goto("file://" + path.resolve("capture.html"));
     await page.addStyleTag({
       content:
         css +
-        " html{--app-height:780px;--safe-top:0px;--safe-bottom:0px;--floating-bottom:14px;--tab-height:var(--seller-tab-height)}body{background:#f3f3f3}.r6-canvas{--tab-height:var(--seller-tab-height)}*{transition:none!important;animation:none!important;scrollbar-width:none!important}",
+        " html{--app-height:100dvh;--safe-top:0px;--safe-bottom:0px;--floating-bottom:14px;--tab-height:var(--seller-tab-height)}body{background:#f3f3f3}.r6-canvas{--tab-height:var(--seller-tab-height)}*{transition:none!important;animation:none!important;scrollbar-width:none!important}",
     });
     await page.addScriptTag({ content: script.outputFiles[0].text });
     const targets = {};
     for (const id of ["shop", "first", "both", "cart", "done", "seller"]) {
+      if (id === "seller") await page.setViewportSize({ width: 390, height: 780 });
       if (["first", "both"].includes(id))
         await page
           .locator(".t145-counter")

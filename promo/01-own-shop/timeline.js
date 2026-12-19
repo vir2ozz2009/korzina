@@ -25,7 +25,13 @@ function phone(id, html) {
       '<div class="status"><span>9:41</span><svg width="81" height="17" viewBox="0 0 81 17" fill="currentColor"><path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/><path d="M24 6q9-8 18 0m-15 3q6-5 12 0m-9 3q3-3 6 0" stroke="currentColor" fill="none" stroke-width="2.4"/><circle cx="33" cy="14" r="1.2"/><rect x="49" y="2" width="26" height="13" rx="4" stroke="currentColor" fill="none"/><rect x="51" y="4" width="22" height="9" rx="2"/><rect x="77" y="6" width="2" height="5" rx="1"/></svg></div><div class="island"></div><div class="handle"></div></div></div>',
   );
 }
-const messages = ["Сколько стоит хлеб?", "А круассаны есть?", "Куда перевести?", "Можно к 19:00?", "И молоко добавьте"];
+const messages = [
+  "Сколько стоит хлеб?",
+  "А круассаны есть?",
+  "Куда перевести?",
+  "Можно к 19:00?",
+  "И молоко добавьте",
+];
 const colors = ["#9057d9", "#429adf", "#0bb2a4", "#ff8749", "#e35d95"];
 const arrivals = [0.3, 0.8, 1.3, 1.8, 2.3];
 const counts = [4, 9, 14, 19, 23];
@@ -56,7 +62,7 @@ phone(
       )
       .join("") +
     "</div>" +
-    '<img id="badge" src="frames/mark.png"><div id="brandName">Лавка у Марины</div><div class="tabs">' +
+    '<div class="tabs">' +
     ["Контакты", "Звонки", "Чаты", "Настройки"]
       .map(
         (n, i) =>
@@ -71,18 +77,58 @@ phone(
       .join("") +
     "</div>",
 );
-const shot = (id) => '<div class="shot" id="' + id + '"><img src="frames/' + id + '.png"></div>';
-phone(
-  "buyer",
-  '<div id="bot"><header><div class="back">' +
+
+function chat(sending) {
+  const contact = sending
+    ? '<b>Анна</b><div class="avatar">А</div>'
+    : '<b>Лавка у Марины</b><img src="frames/mark.png">';
+  return (
+    '<div class="chat ' +
+    (sending ? "outgoing" : "incoming") +
+    '"><header><div class="back">' +
     path("M15 5l-7 7 7 7") +
-    'Чаты</div><b>Лавка у Марины</b><small>бот</small><img src="frames/mark.png"></header><div id="bubble"><b>@marina_lavka_bot</b><p>Свежая выпечка каждый день</p><div id="open">Открыть магазин</div></div><div class="composer">' +
+    "Чаты</div>" +
+    contact +
+    "<small>в сети</small></header>" +
+    '<div class="dialog"><div class="msg">Сколько стоит хлеб?<time>9:41</time></div>' +
+    '<div class="msg">А круассаны есть?<time>9:41</time></div>' +
+    '<div class="store"><b><img src="frames/mark.png">Лавка у Марины</b>' +
+    '<div class="open">Открыть магазин</div></div></div>' +
+    '<div class="composer">' +
     path("M8 12l7-7q5-3 6 1q1 2-2 5l-8 8q-6 6-9 0q-2-4 2-8l9-9M7 15l9-9") +
     "<div>Сообщение</div>" +
     path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5") +
-    "</div></div>" +
-    ["shop", "first", "both", "cart", "done"].map(shot).join(""),
-);
+    "</div></div>"
+  );
+}
+const topBar =
+  '<div class="mini"><div class="panel telegram">Закрыть<strong>Лавка у Марины</strong>' +
+  path("M2 12a10 10 0 0 1 20 0a10 10 0 0 1-20 0M7 12h.1M12 12h.1M17 12h.1") +
+  "</div></div>";
+function shot(id) {
+  return (
+    '<div class="shot" id="' +
+    id +
+    '"><img src="frames/' +
+    (id === "site" ? "shop" : id) +
+    '.png">' +
+    (id === "seller" ? "" : topBar) +
+    "</div>"
+  );
+}
+document.querySelector("#chats .glass").insertAdjacentHTML("beforeend", chat(true));
+phone("buyer", chat(false) + ["shop", "first", "both", "cart", "done"].map(shot).join(""));
+phone("browser", shot("site"));
+document
+  .querySelector("#site .mini")
+  .insertAdjacentHTML(
+    "beforeend",
+    '<div class="panel web">' +
+      path("M8 10V6a4 4 0 0 1 8 0v4M6 10h12v10H6Z", 15) +
+      "marina.korzina.app" +
+      path("M19 10a7 7 0 1 0 0 5M19 4v6h-6", 18) +
+      "</div>",
+  );
 phone(
   "vendor",
   '<div id="lock"><div id="locktime">9:41</div><div id="notice"><img src="frames/mark.png"><div><b>Лавка у Марины</b><p>Новый заказ №1042 · 450 ₽</p></div><small>сейчас</small></div>' +
@@ -96,13 +142,6 @@ phone(
 const rows = [...document.querySelectorAll(".row")];
 const ring = document.createElement("div");
 ring.id = "ring";
-const captions = [
-  [0, 3, "Принимаете заказы в личке?"],
-  [3, 5, "Теперь у вас свой магазин"],
-  [5, 11, "Покупатели выбирают сами"],
-  [11, 15, "А вам — готовый заказ"],
-  [15, 17, "В Telegram и на сайте"],
-];
 const clamp = (x) => Math.min(1, Math.max(0, x));
 function ease(t, a, b) {
   const x = clamp((t - a) / (b - a));
@@ -120,105 +159,115 @@ function ease(t, a, b) {
 function visible(id, show) {
   el(id).style.visibility = show ? "visible" : "hidden";
 }
-function tapXY(id) {
-  const r = el(id);
-  return [r.offsetLeft + r.offsetWidth / 2, r.offsetTop + r.offsetHeight / 2];
-}
+const sel = (q) => document.querySelector(q);
+for (const [index, mark] of [...document.querySelectorAll(".ok")].entries())
+  mark.innerHTML = path("M5 12l5 5 9-11", index ? 44 : 56).replace("1.9", "2.8");
+el("before").insertAdjacentHTML("afterbegin", path(icons[2], 46).replace('fill="none"', 'fill="currentColor"'));
 const taps = [
-  [5.6, ...tapXY("open")],
-  ...[7, 7.8, 8.8, 9.8].map((t, i) => {
-    let [x, y] = targets[["shop", "first", "both", "cart"][i]];
-    return [t, x, 48 + y];
-  }),
-  [12.3, ...tapXY("notice")],
+  [3.2, "chats", ".row"],
+  [6.6, "buyer", ".open"],
+  ...[9.2, 9.8, 10.4, 11.2].map((t, i) => [t, "buyer", targets[["shop", "first", "both", "cart"][i]]]),
+  [14.2, "vendor", "#notice"],
 ];
+function pointTip(t, id, start, end) {
+  const item = el(id),
+    alpha = clamp((t - start) / 0.25);
+  item.style.opacity = Math.min(alpha, clamp((end - t) / 0.2));
+  item.style.transform = "translateX(-50%) scale(" + (0.92 + 0.08 * alpha) + ")";
+}
 function frame(i) {
-  const t = i / 30;
-  const c = captions.find((x) => t >= x[0] && t < x[1]);
-  visible("scene", t < 17);
-  visible("who", !!c);
-  visible("title", !!c);
-  visible("end", t >= 17);
-  const offset = 3.6 * Math.sin((Math.PI * t) / 6);
-  el("ground").style.background =
-    "linear-gradient(180deg,#ff004d 0%,rgb(255,61,51) " + (50 + offset) + "%,#ff7a1a 100%)";
-  if (c) {
-    const [start, end, txt] = c;
-    const a = clamp((t - start) / 0.3),
-      b = clamp((end - t) / 0.2);
-    const h = el("title");
-    h.innerText = txt;
-    h.style.opacity = Math.min(a, b);
-    h.style.transform = "translate(-50%," + 16 * (1 - a) + "px) scaleX(" + Math.min(1, 919 / h.offsetWidth) + ")";
-    el("who").innerText = start === 5 ? "Покупатель" : "Вы";
-  }
-  const p = ease(t, 4.9, 5.3),
-    q = ease(t, 10.9, 11.3),
-    z = ease(t, 13.2, 13.7) - ease(t, 14.3, 14.8);
-  for (const [id, dy] of [
-    ["chats", -p],
-    ["buyer", 1 - p - q],
-    ["vendor", 1 - q],
+  const sec = i / 30,
+    t = (i - 36) / 30;
+  const offset = 3.6 * Math.sin((Math.PI * sec) / 6);
+  el("ground").style.background = "linear-gradient(#ff004d 0%,rgb(255,61,51) " + (50 + offset) + "%,#ff7a1a 100%)";
+  const intro = 1 - clamp((sec - 0.95) / 0.25),
+    up = clamp((sec - 0.9) / 0.2);
+  el("scene").style.filter = intro ? "blur(" + intro * 31 + "px) brightness(" + (1 - 0.45 * intro) + ")" : "none";
+  el("title").style.opacity = Math.min(clamp((sec - 0.12) / 0.3), 1 - up);
+  el("title").style.transform = "translateY(calc(-50% - " + up * 60 + "px))";
+  const p = ease(t, 6, 6.4),
+    q = ease(t, 12, 12.4),
+    r = ease(t, 16, 16.4);
+  const bread = ease(t, 7.6, 8.1) - ease(t, 8.3, 8.8);
+  const order = ease(t, 14.6, 15.1) - ease(t, 15.3, 15.8);
+  for (const [id, shift, m, x, y] of [
+    ["chats", -p, 0, 0, 0],
+    ["buyer", 1 - p - q, bread, 190, -350],
+    ["vendor", 1 - q - r, order, 0, -190],
+    ["browser", 1 - r, 0, 0, 0],
   ]) {
-    const m = id === "vendor" ? z : 0;
     const obj = el(id);
-    obj.style.display = Math.abs(dy) === 1 || t >= 17 ? "none" : "block";
-    obj.style.transform = "translateY(" + (dy * 1710 + 48 * m) + "px) scale(" + scale * (1 + 0.6 * m) + ")";
+    obj.style.display = Math.abs(shift) === 1 || t >= 17.5 ? "none" : "block";
+    obj.style.transform =
+      "translate(" + x * m + "px," + (1850 * shift + y * m) + "px) scale(" + scale * (1 + 0.6 * m) + ")";
   }
-  if (t < 5.3) {
-    const u = clamp((t - 3) / 0.6),
-      collapse = u * u * (3 - 2 * u);
-    rows.forEach((row, j) => {
-      const a = ease(t, arrivals[j], arrivals[j] + 0.26);
-      const y = arrivals.slice(j + 1).reduce((sum, u) => sum + 99 * ease(t, u, u + 0.26), -99 * (1 - a));
-      row.style.transform =
-        "translateY(" + (y * (1 - collapse) + 222.5 * collapse) + "px) scale(" + (1 - collapse) + ")";
-      row.style.opacity = a * clamp((1 - collapse) * 3);
-    });
-    const count = arrivals.filter((n) => n <= t).length;
-    el("count").innerText = counts[count - 1] || "";
-    visible("count", count && t < 3.6);
-    el("badge").style.transform = "scale(" + (1.1 * ease(t, 3.6, 3.88) - 0.1 * ease(t, 3.88, 4)) + ")";
-    el("brandName").style.opacity = ease(t, 3.66, 4);
+  rows.forEach((row, j) => {
+    const k = 4 - j;
+    const u = ease(t, arrivals[k], arrivals[k] + 0.26);
+    const y = arrivals.slice(k + 1).reduce((sum, v) => sum + 99 * ease(t, v, v + 0.26), -99 * (1 - u));
+    row.style.transform = "translateY(" + y + "px)";
+    row.style.opacity = u;
+  });
+  const count = arrivals.filter((a) => a <= t).length;
+  el("count").textContent = counts[count - 1] || "";
+  visible("count", count > 0);
+  sel(".outgoing").style.transform = "translateX(" + 100 * (1 - ease(t, 3.3, 3.65)) + "%)";
+  const card = sel(".outgoing .store");
+  card.style.opacity = clamp((t - 4.4 + 0.033) / 0.15);
+  if (t >= 4.6 && t <= 6) {
+    const box = card.getBoundingClientRect();
+    el("pa").style.left = box.x + box.width / 2 + "px";
+    el("pa").style.top = box.bottom + 34 + "px";
   }
-  visible("shop", t >= 5.7);
-  visible("first", t >= 7.1);
-  visible("both", t >= 7.9);
-  visible("cart", t >= 8.9);
-  visible("done", t >= 10.2);
-  el("shop").style.transform = "translateY(" + (1 - ease(t, 5.7, 6.1)) * 100 + "%)";
-  el("shop").style.borderRadius = (1 - ease(t, 5.7, 6.1)) * 28 + "px";
-  el("cart").style.transform = "translateX(" + (1 - ease(t, 8.9, 9.25)) * 100 + "%)";
-  el("cart").style.filter = t >= 9.9 && t < 10.2 ? "brightness(.97)" : "none";
-  const note = ease(t, 11.3, 11.62);
-  el("notice").style.transform = "translateY(" + -440 * (1 - note) + "px)";
+  pointTip(t, "pa", 4.6, 6);
+  pointTip(t, "ps", 12.5, 14);
+  // The initial touch highlights the button. The Mini App sheet starts at 7.0.
+  sel(".incoming .open").style.filter = t >= 6.7 && t < 7.02 ? "brightness(.89)" : "none";
+  visible("shop", t >= 7);
+  visible("first", t >= 9.3);
+  visible("both", t >= 9.9);
+  visible("cart", t >= 10.5);
+  visible("done", t >= 11.6);
+  const sheet = 1 - ease(t, 7, 7.4);
+  el("shop").style.transform = "translateY(" + sheet * 100 + "%)";
+  el("shop").style.borderRadius = sheet * 28 + "px";
+  el("cart").style.transform = "translateX(" + (1 - ease(t, 10.5, 10.85)) * 100 + "%)";
+  el("cart").style.filter = t >= 11.3 && t < 11.6 ? "brightness(.96)" : "none";
+  const note = ease(t, 12.3, 12.55);
+  el("notice").style.transform = "translateY(" + -444 * (1 - note) + "px)";
   el("notice").style.opacity = note;
-  const slide = ease(t, 12.4, 12.75);
+  const slide = ease(t, 14.3, 14.65);
   el("seller").style.transform = "translateX(" + (1 - slide) * 100 + "%)";
   el("vendor").style.color = slide < 0.5 ? "white" : "#111";
-  el("vendor").querySelector(".status span").style.opacity = slide < 0.5 ? 0 : 1;
+  sel("#vendor .status span").style.opacity = slide < 0.5 ? 0 : 1;
+  const cross = ease(t, 16.6, 17);
+  sel("#site .telegram").style.opacity = 1 - cross;
+  sel("#site .web").style.opacity = cross;
   ring.remove();
-  for (const [start, x, y] of taps)
-    if (t >= start && t < start + 0.26) {
-      const r = (120 - 40 * clamp((t - start) / 0.15)) / scale;
+  for (const [start, id, target] of taps)
+    if (t >= start && t < start + 0.24) {
+      const glass = sel("#" + id + " .glass");
+      let x, y;
+      if (typeof target === "string") {
+        const box = glass.querySelector(target).getBoundingClientRect(),
+          rect = glass.getBoundingClientRect();
+        x = (box.x + box.width / 2 - rect.x) / scale;
+        y = (box.y + box.height / 2 - rect.y) / scale;
+      } else [x, y] = [target[0], target[1] + 88];
+      const d = (120 - 40 * clamp((t - start) / 0.15)) / scale;
       Object.assign(ring.style, {
         left: x + "px",
         top: y + "px",
-        width: r + "px",
-        height: r + "px",
-        opacity: 0.6 * clamp((start + 0.26 - t) / 0.11),
+        width: d + "px",
+        height: d + "px",
+        opacity: 0.6 * clamp((start + 0.24 - t) / 0.09),
       });
-      document.querySelector((start > 11 ? "#vendor" : "#buyer") + " .glass").append(ring);
+      glass.append(ring);
     }
-  visible("links", t >= 15 && t < 17);
-  Array.from(el("links").children).forEach((o, j) => {
-    const u = ease(t, 15 + j * 0.2, 15.4 + j * 0.2);
-    o.style.opacity = u;
-    o.style.transform = "translateY(" + (1 - u) * 110 + "px) scale(" + (1 + 0.15 * u) + ")";
-  });
+  el("end").style.opacity = t >= 17.5 ? 1 : 0;
   Array.from(el("end").children).forEach((o, j) => {
-    const start = 17 + [0, 0.2, 0.5, 0.8][j];
-    o.style.opacity = clamp((t - start + 0.033333) / 0.18);
-    if (!j) o.style.transform = "scale(" + (0.8 + 0.2 * ease(t, 17, 17.25)) + ")";
+    const start = 17.5 + [0, 0.2, 0.5, 0.8][j];
+    o.style.opacity = t >= start ? 1 : 0;
+    if (!j) o.style.transform = "scale(" + (0.8 + 0.2 * ease(t, 17.5, 17.7)) + ")";
   });
 }
