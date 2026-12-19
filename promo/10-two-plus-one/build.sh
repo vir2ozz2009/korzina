@@ -8,10 +8,6 @@ fi
 python3 - <<'PY'
 from hashlib import sha256
 from pathlib import Path
-for name in ("buy", "gift", "review"):
-    path = Path("assets") / (name + ".webp")
-    if not path.is_file():
-        raise SystemExit("Нужен снимок продавца " + str(path))
 for line in Path("assets.sha256").read_text().splitlines():
     checksum, file = line.split("  ")
     if not Path(file).is_file() or sha256(Path(file).read_bytes()).hexdigest() != checksum:

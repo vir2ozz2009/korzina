@@ -23,17 +23,39 @@ studio(async (page) => {
         "screen resolution",
       );
       assert(
-        marks.join() === "150,204,251,272,318,345,397,432,476,525,594,612,636,744" && marks.join() === taps.map(([f]) => f).join(),
+        marks.join() === "150,204,251,272,318,345,397,432,476,525,594,612,636,744" &&
+          marks.join() === taps.map(([f]) => f).join(),
         "sound cues",
       );
       const cues = new Map([
-        [90, "create"], [150, "create"], [186, "terms"], [204, "terms"],
-        [220, "buy"], [230, "buy"], [251, "buy"], [272, "terms"],
-        [289, "gift"], [298, "gift"], [318, "gift"], [345, "terms"],
-        [372, "choose"], [397, "choose"], [400, "chosen"], [432, "chosen"],
-        [458, "review"], [476, "review"], [502, "publish"], [525, "publish"],
-        [547, "enabled"], [594, "catalog0"], [597, "catalog1"], [615, "catalog2"],
-        [636, "catalog2"], [657, "suggest"], [744, "suggest"], [747, "cart"]
+        [90, "create"],
+        [150, "create"],
+        [186, "terms"],
+        [204, "terms"],
+        [220, "buy"],
+        [230, "buy"],
+        [251, "buy"],
+        [272, "terms"],
+        [289, "gift"],
+        [298, "gift"],
+        [318, "gift"],
+        [345, "terms"],
+        [372, "choose"],
+        [397, "choose"],
+        [400, "chosen"],
+        [432, "chosen"],
+        [458, "review"],
+        [476, "review"],
+        [502, "publish"],
+        [525, "publish"],
+        [547, "enabled"],
+        [594, "catalog0"],
+        [597, "catalog1"],
+        [615, "catalog2"],
+        [636, "catalog2"],
+        [657, "suggest"],
+        [744, "suggest"],
+        [747, "cart"],
       ]);
       for (let n = 0; n < 990; n++) {
         frame(n);
@@ -68,25 +90,29 @@ studio(async (page) => {
             "touch",
           );
         }
-        const captions = [[85,149,"Продавец создаёт «2+1»"], [170,320,"Задаёт условия акции"],
-          [353,427,"Выбирает товар"],[570,612,"Витрина подскажет сама"]];
-        const cue = captions.find(([a,z]) => n>a && n<z);
-        check(!!cue === (+el("pa").style.opacity > 0), "caption timing");
+        const captions = [
+          [85, 149, "Продавец создаёт «2+1»"],
+          [170, 320, "Задаёт условия акции"],
+          [353, 427, "Выбирает товар"],
+          [570, 612, "Витрина подскажет сама"],
+        ];
+        const cue = captions.find(([a, z]) => n > a && n < z);
+        check(!!cue === +el("pa").style.opacity > 0, "caption timing");
         if (cue) {
           const box = rect("pa");
           check(box.x > 0 && box.right < 1080 && box.y > 0 && box.bottom < 1920, "caption bounds");
           check(sel("#pa span").textContent === cue[2], "caption");
         }
-        if (n>=90 && n<=149) {
-          check(near(rect("seller").height,2280) && visible("sellerFocus"), "2+1 row");
+        if (n >= 90 && n <= 149) {
+          check(near(rect("seller").height, 2280) && visible("sellerFocus"), "2+1 row");
           const f = rect("sellerFocus");
-          check(f.x>0 && f.right<1080 && f.y>rect("pa").bottom, "create button covered");
+          check(f.x > 0 && f.right < 1080 && f.y > rect("pa").bottom, "create button covered");
         }
-        if(n===229 || n===297) check(visible("entry"),"quantity input");
-        if(n===230 || n===298) check(!visible("entry"), "number hidden");
-        if(n===395 || n===410) {
+        if (n === 229 || n === 297) check(visible("entry"), "quantity input");
+        if (n === 230 || n === 298) check(!visible("entry"), "number hidden");
+        if (n === 395 || n === 410) {
           const yogurt = rect("sellerFocus");
-          check(yogurt.y>rect("pa").bottom && yogurt.left>0 && yogurt.right<1080, "selection visible");
+          check(yogurt.y > rect("pa").bottom && yogurt.left > 0 && yogurt.right < 1080, "selection visible");
         }
         if (b >= 290 && b < 540) {
           const before = b < 387;
@@ -130,7 +156,7 @@ studio(async (page) => {
               near(rect("cart").x, rect("buyerScreen").x),
             "total hold",
           );
-        check(visible("scene") === (n < 900) && +el("end").style.opacity === +(n >= 900), "closing");
+        check(visible("scene") === n < 900 && +el("end").style.opacity === +(n >= 900), "closing");
         [...el("end").children].forEach((e, i) =>
           check(+e.style.opacity === +(n >= [900, 906, 915, 924][i]), "closing cue"),
         );

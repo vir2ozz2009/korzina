@@ -118,13 +118,19 @@ function sellerShot(n) {
   // Hold the insertion point for a moment before revealing the typed number.
   const input = (n >= 207 && n < 230) || (n >= 275 && n < 298);
   layer("entry", input, 0, 253 * (1 - ease(n, n < 275 ? 207 : 275, n < 275 ? 219 : 287)));
-  const target = focuses.find(([start,end]) => n >= start && n < end);
-  if (!target) return show("sellerFocus",false);
-  const [start,end,x,y,w,h,radius] = target;
-  const opacity = Math.min(clamp((n-start)/7),clamp((end-n)/4));
+  const target = focuses.find(([start, end]) => n >= start && n < end);
+  if (!target) return show("sellerFocus", false);
+  const [start, end, x, y, w, h, radius] = target;
+  const opacity = Math.min(clamp((n - start) / 7), clamp((end - n) / 4));
   style("sellerFocus", {
-    display: "block", left: x + "px", top: y + "px", width: w + "px", height: h + "px",
-    borderRadius: radius + "px", opacity, boxShadow: "0 0 0 1050px rgba(17,17,28,.36),0 2px 14px #14102a26"
+    display: "block",
+    left: x + "px",
+    top: y + "px",
+    width: w + "px",
+    height: h + "px",
+    borderRadius: radius + "px",
+    opacity,
+    boxShadow: "0 0 0 1050px rgba(17,17,28,.36),0 2px 14px #14102a26",
   });
 }
 el("buyerScreen").insertAdjacentHTML("beforeend", '<div id="spotlight"><div id="detail"></div></div>');
@@ -168,7 +174,7 @@ function scene(n) {
     const fields = ease(n, 211, 227) - ease(n, 250, 266) + ease(n, 279, 295) - ease(n, 317, 333);
     const selection = ease(n, 350, 365) - ease(n, 431, 446);
     const summary = ease(n, 481, 496) - ease(n, 524, 539);
-    const zoom = 1 + .52 * row + .29 * fields + .28 * selection + .32 * summary;
+    const zoom = 1 + 0.52 * row + 0.29 * fields + 0.28 * selection + 0.32 * summary;
     const y = dy - 66 * row - 275 * fields - 170 * selection - 65 * summary;
     style("seller", { transform: "translateY(" + y + "px) scale(" + scale * zoom + ")" });
     sellerShot(n);
