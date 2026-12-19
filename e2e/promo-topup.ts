@@ -1,17 +1,20 @@
-import { type Browser, expect, type Page, test } from "./test";
+import { freshPage } from "./fresh-page";
+import { type APIRequestContext, type Browser, expect, type Page } from "./test";
 
-export async function checkCartTopup({ page, browser, baseURL }: { page: Page; browser: Browser; baseURL?: string }) {
-  test.skip(
-    process.env.E2E_BUILT === "1" || !baseURL?.startsWith("http://127.0.0.1:"),
-    "Публикация учебной акции ограничена локальной фикстурой",
+export async function checkCartTopup({ browser, baseURL }: { browser: Browser; baseURL?: string }) {
+  if (!baseURL || new URL(baseURL).hostname !== "127.0.0.1") throw new Error("CART-TOPUP требует локальный Worker");
+  await freshPage(browser, baseURL, (buyer) =>
+    freshPage(browser, baseURL, (seller) => topupJourney(buyer, seller.request)),
   );
-  const seller = await browser.newContext({ baseURL });
+}
+
+async function topupJourney(page: Page, seller: APIRequestContext) {
   const shop = "?shop=test2&store=test2";
   const promo = `/api/seller/promotions${shop}`;
   const command = () => ({ "Idempotency-Key": crypto.randomUUID() });
   let offer: { id: string; revision: number } | undefined;
   try {
-    expect((await seller.request.post("/__e2e/test2/seller")).status()).toBe(204);
+    expect((await seller.post("/__e2e/test2/seller")).status()).toBe(204);
     const terms = {
       name: "Учебный добор",
       kind: "automatic",
@@ -21,9 +24,9 @@ export async function checkCartTopup({ page, browser, baseURL }: { page: Page; b
       discount: { type: "fixed", value: 0 },
       minimumMinor: 199000,
     };
-    const { offers } = await (await seller.request.get(promo)).json();
+    const { offers } = await (await seller.get(promo)).json();
     const existing = offers.find((row: { terms: { name: string } }) => row.terms.name === terms.name);
-    const published = await seller.request.post(existing ? `/api/seller/promotions/${existing.id}${shop}` : promo, {
+    const published = await seller.post(existing ? `/api/seller/promotions/${existing.id}${shop}` : promo, {
       headers: command(),
       data: { action: existing ? "enable" : "publish", revision: existing?.revision ?? 0, ...(!existing && { terms }) },
     });
@@ -78,12 +81,11 @@ export async function checkCartTopup({ page, browser, baseURL }: { page: Page; b
     await expect(page.getByRole("region", { name: "Итог заказа" })).toContainText("Бесплатно");
   } finally {
     if (offer) {
-      const disabled = await seller.request.post(`/api/seller/promotions/${offer.id}${shop}`, {
+      const disabled = await seller.post(`/api/seller/promotions/${offer.id}${shop}`, {
         headers: command(),
         data: { action: "disable", revision: offer.revision },
       });
       expect(disabled.ok()).toBe(true);
     }
-    await seller.close();
   }
 }

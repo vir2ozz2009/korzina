@@ -1,6 +1,7 @@
 import { browseCatalog, searchCatalog, shopByList } from "./catalog-journeys";
 import { freshPage } from "./fresh-page";
 import { captureApi, cartClick, openCart, openHome } from "./home-cart";
+import { checkCartTopup } from "./promo-topup";
 import { checkRegularOrders } from "./regular-orders";
 import { type APIRequestContext, expect, type Page, test } from "./test";
 
@@ -117,3 +118,5 @@ async function acceptChangedOffer(page: Page, request: APIRequestContext) {
 test("@home-cart 15.1: checkout, saved period, profile and regular order", async ({ page }) => {
   await checkRegularOrders(page);
 });
+
+test("@home-cart CART-TOPUP: пересчёт доставки и возврат из каталога", checkCartTopup);

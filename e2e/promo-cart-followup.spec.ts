@@ -1,5 +1,4 @@
 import { exampleFixture, storefrontFixture } from "./promo-cart-fixture";
-import { checkCartTopup } from "./promo-topup";
 import { expect, type Page, test } from "./test";
 
 const money = (value: number) => new RegExp(`${value.toLocaleString("ru-RU").replace(/\s/gu, "\\s")}\\s*₽`);
@@ -163,5 +162,3 @@ for (const width of [360, 390]) {
     }
   }
 }
-
-test("CART-TOPUP: лента пересчитывает доставку и сохраняет позицию при возврате из каталога", checkCartTopup);
