@@ -1,41 +1,52 @@
 // Master clock at 30 fps. The invitation and its reward are shown before any tap.
 const formSteps = [
-  [468, "open"],
-  [513, "friend"],
-  [522, "discount3"],
-  [525, "discount30"],
-  [528, "discount300"],
-  [573, "bonus"],
-  [582, "bonus3"],
-  [585, "bonus30"],
-  [588, "reward"],
-  [621, "saving"],
+  [664, "open"],
+  [709, "friend"],
+  [718, "discount3"],
+  [721, "discount30"],
+  [724, "discount300"],
+  [769, "bonus"],
+  [778, "bonus3"],
+  [781, "bonus30"],
+  [784, "reward"],
+  [817, "saving"],
 ];
 const stages = formSteps.map(([, name]) => name);
-const screens = ["referrals", "invite", "offer", ...stages, "enabled"];
+const screens = ["referrals", "invite", "accepted", "ordered", "issued", "offer", ...stages, "enabled"];
 const photo = (s) => '<img id="' + s + '" src="assets/' + s + '.webp" alt="">';
 const view = (s) => '<div class="viewport">' + s + "</div>";
 phone("anna", view(photo("referrals")) + picker + chat);
 phone("lena", view(photo("invite")));
+const historySteps = [
+  [378, "accepted"],
+  [453, "ordered"],
+  [509, "issued"],
+];
+phone(
+  "history",
+  view(
+    historySteps.map(([, name]) => photo(name)).join("") + '<div id="friendVeil"></div><div id="friendFocus"></div>',
+  ),
+);
 phone("thanks", view(photo("offer")));
 phone(
   "merchant",
   view(
     photo("enabled") +
-      '<div class="defocus before"></div><div class="defocus after"></div><div id="sunken"></div>' +
+      '<div id="resultsVeil"></div><div id="sunken"></div>' +
       stages.map(photo).join("") +
       '<div id="pending"><i></i></div>',
   ),
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-const starts = [0, 258, 378, 468],
-  units = ["anna", "lena", "thanks", "merchant"];
+const starts = [0, 258, 378, 574, 664],
+  units = ["anna", "lena", "history", "thanks", "merchant"];
 const taps = [
-  [126, 195, 270],
+  [126, 195, 211],
   [162, 115, 652],
-  [510, 90, 407],
-  [570, 90, 488],
-  [618, 195, 604],
+  [706, 90, 407],
+  [766, 90, 488],
+  [814, 195, 604],
 ];
 function touches(n) {
   ring.remove();
@@ -74,32 +85,87 @@ function early(frameNo) {
     transform: "translateY(calc(-50% - " + 60 * ease(frameNo, 63, 75) + "px))",
   });
 }
+// Enlarge the real history row. It appears only after the invitation has been accepted.
+function historyFrame(n) {
+  const state = historySteps.findLast(([at]) => n >= at)[1];
+  for (const [, name] of historySteps) show(name, name === state);
+  const lift = ease(n, 395, 407) - ease(n, 550, 562);
+  style("friendVeil", { opacity: lift });
+  const q = el("friendFocus");
+  q.dataset.state = state;
+  const pulse = ease(n, 453, 462) - ease(n, 466, 477) + ease(n, 509, 518) - ease(n, 525, 537);
+  style("friendFocus", {
+    backgroundImage: 'url("assets/' + state + '.webp")',
+    opacity: clamp(lift * 3),
+    transform: "scale(" + (1 + 0.022 * lift + 0.018 * pulse) + ")",
+  });
+}
+// Project only the four figures from the seller's Results section. The phone stays behind it.
+const metrics = [
+  ["12", "Приглашённые", "M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M19 8v6m-3-3h6"],
+  ["7", "Состоявшиеся покупки", "M4 7h16l1 14H3L4 7ZM8 10V7a4 4 0 0 1 8 0v3"],
+  [
+    "7",
+    "Выдано наград",
+    "M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 2 8 3c2 0 4 6 4 6Zm0 0c10 0 7-7 4-6-2 0-4 6-4 6Z",
+  ],
+  [
+    "2 100 ₽",
+    "Использовано",
+    "M4 5h15v15H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2l12-2v3M21 10h-6a2 2 0 0 0 0 5h6zM16 12.5h.15",
+  ],
+];
+const block = document.createElement("section");
+block.id = "figures";
+block.innerHTML =
+  '<div class="results-heading">Результаты</div><div class="metrics">' +
+  metrics
+    .map(
+      ([number, label, icon]) =>
+        '<div class="metric">' + path(icon, 24) + "<b>" + number + "</b><span>" + label + "</span></div>",
+    )
+    .join("") +
+  "</div>";
+sel("#merchant .viewport").append(block);
+function results(n) {
+  const lift = ease(n, 877, 890) - ease(n, 1047, 1059);
+  style("resultsVeil", { opacity: ease(n, 868, 880) - ease(n, 1054, 1067) });
+  style("figures", {
+    opacity: clamp(lift * 2.4),
+    transform: "translateY(" + 74 * (1 - lift) + "px) scale(" + (0.85 + 0.15 * lift) + ")",
+  });
+  for (const [i, card] of [...block.querySelectorAll(".metric")].entries()) {
+    const a = [891, 920, 956, 986][i];
+    const active = ease(n, a, a + 9) - ease(n, a + 26, a + 36);
+    card.style.setProperty("--highlight", active);
+  }
+}
 function program(n) {
   const chosen = formSteps.findLast(([at]) => n >= at)[1];
-  for (const s of stages) show(s, s === chosen && n < 636);
+  for (const s of stages) show(s, s === chosen && n < 832);
   // After Enabling, the real app closes the sheet and displays both amounts in one card.
-  const slide = ease(n, 623, 635),
+  const slide = ease(n, 819, 831),
     dy = 615 * slide;
   style("saving", { transform: "translateY(" + dy + "px)" });
-  style("pending", { display: n >= 621 && n < 636 ? "grid" : "none", transform: "translateY(" + dy + "px)" });
-  sel("#pending i").style.transform = "rotate(" + (n - 621) * 16 + "deg)";
+  style("pending", { display: n >= 817 && n < 832 ? "grid" : "none", transform: "translateY(" + dy + "px)" });
+  sel("#pending i").style.transform = "rotate(" + (n - 817) * 16 + "deg)";
   style("sunken", { opacity: 1 - slide });
-  const focus = ease(n, 665, 686) - ease(n, 783, 799);
-  for (const pane of document.querySelectorAll(".defocus")) pane.style.opacity = focus;
+
+  results(n);
   sel("#merchant .glass").style.background =
     "linear-gradient(rgb(" +
     [1, 2, 3].map(() => Math.round(170 + 85 * slide)).join(",") +
     ") 0 55px," +
-    (n < 626 ? "white" : "#f3f3f3") +
+    (n < 822 ? "white" : "#f3f3f3") +
     " 55px)";
 }
 function shot(n) {
   const move = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
-  const zooms = [move(65, 146) + move(198, 246), move(282, 360), move(396, 450), move(483, 804)];
-  const offset = [n < 150 ? 514 : -797, 133, 431, -30 + 338 * ease(n, 622, 638) - 545 * ease(n, 664, 683)];
+  const zooms = [move(65, 146) + move(198, 246), move(282, 360), move(396, 565), move(592, 646), move(679, 1069)];
+  const offset = [n < 150 ? 427 : -797, 133, -50, 431, -30 + 338 * ease(n, 818, 834) - 620 * ease(n, 860, 882)];
   for (const [i, name] of units.entries()) {
     const a = starts[i],
-      b = starts[i + 1] || 810;
+      b = starts[i + 1] || 1074;
     const on = n >= a && n < b + 12;
     show(name, on);
     if (!on) continue;
@@ -110,14 +176,15 @@ function shot(n) {
   }
   if (n < 270) early(n);
   else style("title", { opacity: 0 });
-  if (n >= 468) program(n);
+  if (n >= 378 && n < 586) historyFrame(n);
+  if (n >= 664) program(n);
   touches(n);
 }
 function note(n) {
   const hints = [
-    [396, 450, "Награда пригласившему", "#thanks", 195, 249, false],
-    [488, 614, "Обе суммы задаёт продавец", "#merchant", 195, 156, true],
-    [684, 783, "Продавец видит статистику акции", "#merchant", 195, 345, true],
+    [403, 453, "Друг принял приглашение", "#history", 195, 326, true],
+    [684, 810, "Обе суммы задаёт продавец", "#merchant", 195, 156, true],
+    [882, 1047, "Продавец видит статистику акции", "#merchant", 195, 274, true],
   ];
   const hint = hints.find(([a, b]) => n >= a && n < b);
   if (!hint) {
@@ -139,7 +206,7 @@ function note(n) {
   });
 }
 function frame(n) {
-  const end = n >= 810,
+  const end = n >= 1074,
     phase = 50 + 3.8 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#7fd6c2,#b9dc9e " + phase + "%,#f3e27a)",
@@ -155,7 +222,7 @@ function frame(n) {
   }
   style("end", { opacity: +end });
   [...el("end").children].forEach((c, i) => {
-    c.style.opacity = +(n >= [810, 816, 825, 834][i]);
-    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 810, 816)) + ")";
+    c.style.opacity = +(n >= [1074, 1080, 1089, 1098][i]);
+    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 1074, 1080)) + ")";
   });
 }

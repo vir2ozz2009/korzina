@@ -1,13 +1,14 @@
-"""Korzina 17 v3 — call and response in A major, 110 BPM, no samples."""
+"""Korzina 17 v4 — call and response in A major, 110 BPM, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 30
+SR, FPS, SECONDS = 48_000, 30, 38.8
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (126, 162, 510, 570, 618)
-CUTS = ((49, 810),)
-OFFSET = 810 / FPS - 49 * BEAT
+TAPS = (126, 162, 706, 766, 814)
+OFFSET = 1074 / FPS - 65 * BEAT
+RESULTS = (882 / FPS - OFFSET) / BEAT
+CUTS = ((RESULTS, 882), (65, 1074))
 rng = np.random.default_rng(17041)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -94,11 +95,16 @@ bars = [
     (42, [52,57,61,68], [(0,78),(.75,76),(1.5,73),(3,69)]),
     (38, [54,57,61,64], [(0,66),(.75,64),(1.5,61),(3,69)]),
     (40, [56,59,62,66], [(.25,71),(.75,73),(1.5,76),(2.75,71),(3.25,68)]),
+    # Invitation accepted, order placed, reward posted.
     (37, [52,56,59,64], [(0,73),(.75,76),(1.5,80),(3,76)]),
+    (42, [52,57,61,68], [(0,69),(.75,73),(1.5,76),(3,73)]),
+    (38, [54,57,61,64], [(0,74),(.5,76),(1,78),(1.5,81),(3,78)]),
+    (40, [56,59,62,66], [(.25,76),(.75,73),(1.5,71),(3.25,68)]),
     (42, [52,57,61,68], [(0,78),(.75,76),(2,73),(2.75,69),(3.5,66)]),
     (35, [54,57,61,62], [(0,71),(1,73),(1.75,74),(2.5,78),(3.5,76)]),
     (38, [54,57,61,64], [(0,78),(.75,76),(1.5,73),(2.5,69),(3.25,71)]),
-    # Two bars for seller results, easing into the final cadence.
+    # The seller's report opens with an ascending major arpeggio.
+    (33, [52,57,61,64], [(0,69)]),
     (37, [52,57,59,64], [(0,73),(.75,76),(1.5,69),(3,73)]),
     (38, [54,57,61,64], [(0,78),(.75,76),(1.5,73),(2.5,71),(3.25,69)]),
 ]
@@ -118,14 +124,17 @@ for index, (root, voicing, notes) in enumerate(bars):
             hat(start+j+.77,.007,-.32,.019)
     for j,(offset,key) in enumerate(notes):
         lead(start+offset, key, .093 if j==0 else .079, .20*(-1)**index,.25)
+for j, key in enumerate((73,76,81,85)):
+    lead(RESULTS+j*.25, key, .112-j*.005, -.23+j*.15, .33)
+hat(RESULTS,.023,.12,.085)
 turn = len(bars) * 4
 keys(turn,[52,56,59,62],.045,.53)
 bass(turn,40,.158,.47)
 pulse(turn,.21)
 lead(turn,68,.068)
-# The Korzina plate lands on the tonic chord at exactly 27 seconds.
+# The Korzina plate lands on the tonic chord at exactly 35.8 seconds.
 plate = turn + 1
-assert plate == CUTS[0][0]
+assert plate == CUTS[-1][0]
 pulse(plate,.343)
 bass(plate,33,.192,1.03)
 keys(plate,[52,56,59,61],.055,1.36)

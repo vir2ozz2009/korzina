@@ -20,7 +20,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
 #end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
-#end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
+#end span{font-size:52px;line-height:1.14;font-weight:600;letter-spacing:-1.3px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
 #pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
 #pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
@@ -30,9 +30,22 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .viewport{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
 .viewport img{display:none;position:absolute;inset:0;width:100%;height:100%}
 
-.defocus{position:absolute;left:0;right:0;pointer-events:none;opacity:0;backdrop-filter:blur(5px);background:rgba(36,28,36,.32)}
-.defocus.before{top:0;height:342px;mask-image:linear-gradient(black 91%,transparent)}
-.defocus.after{top:644px;bottom:0;mask-image:linear-gradient(transparent,black 17%)}
+#friendVeil,#resultsVeil{position:absolute;inset:0;pointer-events:none;opacity:0;backdrop-filter:blur(5px);background:rgba(16,12,22,.55)}
+#friendVeil{mask-image:linear-gradient(transparent 0,black 21%,black 76%,transparent 100%);background:#13121752}
+#friendFocus{position:absolute;left:13px;top:328.5px;width:363px;height:144.5px;border-radius:23px;background:white -13px -328.5px / 390px 768px no-repeat;box-shadow:0 10px 30px #16102030}
+#friendFocus:after{position:absolute;content:"";border-radius:18px;top:72px;right:17px;height:27px;width:98px;box-shadow:0 0 0 2px #fc2159}
+#friendFocus[data-state=ordered]:after{width:151px;box-shadow:0 0 0 2px #eea73b}
+#friendFocus[data-state=issued]:after{width:137px;box-shadow:0 0 0 2px #2a9c69;background:#00b66f1a}
+#friendFocus[data-state=issued]:before{content:"";position:absolute;left:17px;bottom:14px;width:120px;height:2.5px;background:#fc275e;border-radius:10px}
+#figures{position:absolute;left:17px;width:356px;top:274px;padding:22px 16px 16px;box-shadow:0 12px 46px #22102341;border-radius:26px;background:white;transform-origin:50% 52%;opacity:0;pointer-events:none}
+.results-heading{font-size:25px;line-height:29px;font-weight:750;letter-spacing:-1px;margin:0 0 17px 5px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{--highlight:0;position:relative;padding:15px 12px;display:flex;flex-direction:column;border-radius:16px;background:#f6f5f7;color:#25232a;min-height:143px;box-shadow:inset 0 0 0 2px rgba(255,34,85,var(--highlight));transform:scale(calc(1 + var(--highlight)*.032))}
+.metric svg{color:#eb2054}
+.metric b{font-size:34px;line-height:41px;letter-spacing:-1.5px;font-weight:740;margin-top:7px}
+.metric:last-child b{font-size:31px}
+.metric span{font-size:15px;line-height:18px;font-weight:550;letter-spacing:-.4px;margin-top:3px}
+#figures .metric:before{position:absolute;content:"";inset:0;background:#ff315f;border-radius:inherit;opacity:calc(var(--highlight)*.07)}
 #pa{white-space:nowrap;transform-origin:var(--tip) 0}
 #pa:before{left:calc(var(--tip) - 24px)}
 #pa.above{transform-origin:var(--tip) 100%}
@@ -89,7 +102,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 <section id="scene"></section>
 <div id="title"><div id="gift"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="19" height="4" rx="1.2"/><path d="M4.5 12v7.5q0 1.5 1.5 1.5h12q1.5 0 1.5-1.5V12M12 8v13M12 8C12 4 9.9 2 7.7 2.5C4 3.3 5 8 8.5 8M12 8c0-4 2.1-6 4.3-5.5C20 3.3 19 8 15.5 8"/></svg></div><b>Пригласите друга —</b><br><span>получите скидку</span></div>
 <div id="pa"><div class="ok"></div><span></span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Новые покупатели приходят сами</span><div class="cta">Попробовать кабинет</div></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вы видите, сколько приглашённых<br>сделали заказ</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
 <script src="telegram.js"></script>
 <script src="timeline.js"></script>
