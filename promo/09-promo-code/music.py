@@ -1,0 +1,195 @@
+"""Korzina 09, Vesna. An original electronic miniature in D, 110 BPM.
+All instruments and touchscreen sounds are generated here without samples.
+"""
+import wave
+from pathlib import Path
+
+import numpy as np
+
+TAPS = (108, 121, 156, 186, 216, 230, 246, 258, 270, 284, 414)
+SR, FPS, FRAMES, FINAL_FRAME = 48000, 30, 696, 606
+BEAT, TAU = 60 / 110, 2 * np.pi
+rng = np.random.default_rng(912)
+length = FRAMES * (SR // FPS)
+music = np.zeros((length, 2))
+drums = np.zeros_like(music)
+fx = np.zeros_like(music)
+
+
+def at(beat):
+    # One pickup, nine measures and the logo on the tenth downbeat.
+    return FINAL_FRAME / FPS + (beat - 36) * BEAT
+
+
+def clock(sec):
+    return np.arange(round(sec * SR)) / SR
+
+
+def phase(note, t):
+    return TAU * 440 * 2 ** ((note - 69) / 12) * t
+
+
+def env(t, rise, decay, tail):
+    return -np.expm1(-t / rise) * np.exp(-t / decay) * np.minimum(1, (t[-1] - t) / tail)
+
+
+def put(start, signal, pan=0., bus=music):
+    a = round(start * SR)
+    assert a >= 0
+    n = min(len(signal), len(bus) - a)
+    if n > 0:
+        bus[a:a+n] += signal[:n, None] * np.sqrt([1-pan, 1+pan])
+
+
+def keys(b, chord, duration, strength=.048):
+    # Soft tines with close stereo reflections.
+    t = clock(duration * BEAT)
+    w = env(t, .010, .69, min(.115, duration * BEAT / 3))
+    for i, note in enumerate(chord):
+        p = phase(note, t)
+        f = np.sin(p + .35 * np.sin(2 * p) * np.exp(-9*t))
+        f += .31 * np.sin(.996 * p) + .20 * np.sin(2.005*p) * np.exp(-4*t)
+        sec = at(b) + i * .007
+        pan = (-.16, .44, -.46, .14)[i]
+        put(sec, f * w * strength, pan)
+        put(sec + .029, f * w * strength * .15, -pan)
+
+
+def bass(b, note, duration, gain=.153):
+    t = clock(duration * BEAT)
+    p = phase(note, t)
+    f = np.sin(p) + .39*np.sin(2*p) + .18*np.sin(3*p)*np.exp(-6*t)
+    put(at(b), f * gain * env(t, .009, .55, min(.067, duration * BEAT / 3)))
+
+
+def mallet(b, note, gain=.082, decay=.204, pan=.12):
+    t = clock(1.3)
+    p = phase(note, t + .00037 * (1 - np.exp(-55*t)))
+    f = np.sin(p + .69*np.sin(p)*np.exp(-22*t))
+    f += .21*np.sin(2.003*p) + .17*np.sin(.996*p) + .11*np.sin(3.018*p)*np.exp(-19*t)
+    line = gain * f * env(t, .0025, decay, .14)
+    put(at(b), line, pan)
+    put(at(b + .75), line*.16, -.5 if pan >= 0 else .5)
+    put(at(b + 1.5), line*.06, .39 if pan >= 0 else -.39)
+
+
+def kick(b, gain):
+    t = clock(.41)
+    p = TAU * (54 * t + 2.34 * (1 - np.exp(-44*t)))
+    put(at(b), gain * (np.sin(p)+.09*np.sin(2*p)) * env(t, .001, .09, .043), bus=drums)
+
+
+def snap(b, gain):
+    t = clock(.20)
+    rim = np.sin(phase(58, t)) + .37 * np.sin(phase(65, t))
+    put(at(b), gain * .084 * rim * env(t, .0012, .029, .02), bus=drums)
+    for j, amp in enumerate((.032, .026, .024)):
+        n = rng.standard_normal(len(t))
+        noise = n + .64*np.roll(n, 1) - .50*np.roll(n, 3) - .36*np.roll(n, 6)
+        curve = env(t, .0008, .012 if j < 2 else .045, .032)
+        put(at(b) + .008*j, noise * curve * gain * amp, .32*(j-1), drums)
+
+
+def brush(b, gain, side=.23):
+    t = clock(.14)
+    f = np.diff(rng.standard_normal(len(t)+1))
+    put(at(b), gain * f * env(t, .0019, .030, .019), side, drums)
+
+
+D69 = [54, 57, 59, 64]
+BM9 = [54, 57, 61, 62]
+G9 = [54, 57, 59, 62]
+A13 = [55, 59, 61, 66]
+FM7 = [52, 57, 61, 66]
+EM9 = [55, 59, 62, 66]
+keys(-1, A13, .99, .043)
+mallet(-1, 69, .088, .22)
+mallet(-.48, 73, .065, .15, -.16)
+brush(-.47, .008)
+for bar, (root, chord) in enumerate([
+    (38, D69), (35, BM9), (43, G9), (33, A13), (35, BM9),
+    (42, FM7), (43, G9), (42, D69), (40, EM9),
+]):
+    i = 4*bar
+    keys(i, chord, 1.87)
+    keys(i+1.52, chord, .77, .033)
+    bass(i, root, 1.31)
+    bass(i+1.53, root+12, .36, .101)
+    if bar != 8:
+        keys(i+2.77, chord, 1.18, .037)
+        bass(i+2.25, root, .93, .139)
+        bass(i+3.52, root+7, .38, .098)
+    else:
+        keys(34, A13, 1.88)
+        bass(34, 33, 1.22)
+    for j in range(4):
+        b = i+j
+        if b == 35:
+            continue
+        kick(b, (.313, .186, .255, .201)[j])
+        if j % 2:
+            snap(b+.009, .68 if bar == 0 else .96)
+        brush(b+.52, .010 if bar == 0 else .014, .33*(-1)**j)
+        if j == 3 or j == 1 and bar in (2, 5, 6):
+            brush(b+.77, .0067, -.29)
+
+# The rising third at the start comes back one octave higher in the reveal.
+phrases = [
+    [(0, 74), (.75, 78), (1.53, 76), (2.50, 69), (3.52, 71)],
+    [(.50, 73), (1, 74), (1.76, 69), (2.53, 66)],
+    [(0, 67), (.75, 71), (1.53, 69), (2.5, 66), (3.52, 67)],
+    [(.50, 69), (1, 73), (1.76, 76), (2.53, 73), (3.27, 69)],
+    [(0, 71), (.75, 74), (1.53, 73), (2.50, 69)],
+    [(.5, 66), (1, 69), (1.76, 73), (2.52, 76), (3.53, 73)],
+    [(0, 79), (.75, 83), (1.53, 81), (2.5, 78), (3.52, 79)],
+    [(0, 78), (.75, 74), (1.53, 76), (2.50, 69)],
+    [(0, 71), (.75, 74), (1.53, 78), (2, 76), (3, 73), (3.52, 69)],
+]
+for bar, line in enumerate(phrases):
+    for j, (offset, note) in enumerate(line):
+        strength = (.084 if j == 0 else .074) * (.83 if note >= 79 else 1)
+        mallet(4*bar+offset, note, strength, .248 if j == 0 else .183, .13*(-1)**j)
+
+kick(36, .328)
+keys(36, D69, 2.35)
+bass(36, 38, 1.65)
+mallet(36, 74, .092, .264)
+for b, key in ((36.75, 78), (37.53, 76), (38.5, 73)):
+    mallet(b, key, .073, .199, -.12)
+snap(37, .74)
+for b in (37, 38):
+    kick(b, .209)
+    brush(b-.47, .011)
+keys(38, A13, .93, .034)
+bass(38, 33, .83, .132)
+kick(39, .259)
+bass(39, 38, 2.05, .148)
+keys(39, D69, 2.34)
+mallet(39, 74, .087, .384, 0)
+
+
+def rms(signal):
+    return np.sqrt(np.mean(signal**2))
+
+
+assert round(at(36)*SR) == FINAL_FRAME * (SR//FPS)
+bed = music + drums
+for frame in TAPS:
+    t = clock(.048)
+    contact = np.sin(phase(88, t)) + .33*np.sin(phase(95, t))
+    contact += .17 * np.diff(rng.standard_normal(len(t)+1))
+    cue = .075 * contact * env(t, .00025, .013, .008)
+    start = frame * (SR//FPS)
+    level = rms(bed[start:start+len(t)])
+    cue *= min(1., .40 * level / rms(cue))
+    put(frame/FPS, cue, bus=fx)
+    assert rms(fx[start:start+len(t)]) < .41 * level
+
+track = np.tanh(1.79 * (bed+fx))
+track *= .866 / np.max(np.abs(track))
+track[-24000:] *= np.cos(np.linspace(0, np.pi/2, 24000))[:, None]**2
+Path("frames").mkdir(exist_ok=True)
+with wave.open("frames/track.wav", "wb") as wav:
+    wav.setparams((2, 2, SR, 0, "NONE", ""))
+    wav.writeframes(np.rint(track*32767).astype("<i2").tobytes())
+print(f"{FRAMES/FPS} s at {SR} Hz, peak {np.max(abs(track)):.3f}, RMS {20*np.log10(rms(track)):.1f} dBFS")
