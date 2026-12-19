@@ -14,7 +14,7 @@ const js=await bundle({entryPoints:['entry.jsx'],write:false,bundle:true,platfor
    b.onResolve({filter:/.*/},a=>{
      if(!a.importer||a.importer.includes('node_modules'))return;
      if(a.path.endsWith('/order-chat'))return {path:path.join(root,'src/features/order-chat/ui/SellerChatButton.tsx')};
-     if(a.path==='@tanstack/react-router'||/\/(api|orders-api|useBack|useViewport|QueryBoundary|tab-history|PackingCarousel|r6-return|CabinetLogin|showcase|customer-navigation|workday-ui|order-list-filters|http-error|contracts\/workday|sales\/dates)$/.test(a.path))return {path:path.resolve('support.cjs')};
+     if(a.path==='@tanstack/react-router'||/\/(bootstrap|StoreLogo|api|orders-api|useBack|useViewport|QueryBoundary|tab-history|PackingCarousel|r6-return|CabinetLogin|showcase|customer-navigation|workday-ui|order-list-filters|http-error|contracts\/workday|sales\/dates)$/.test(a.path))return {path:path.resolve('support.cjs')};
    })
  }}]});
 const browser=await chromium.launch();
