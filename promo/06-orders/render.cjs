@@ -3,8 +3,9 @@ const fs = require("node:fs"),
   studio = require("./studio.cjs");
 const checks = [
   0, 15, 46, 63, 110, 134, 168, 206, 233, 265, 299, 327, 340, 380, 405, 438, 450, 465, 502, 525, 533, 556, 574, 615,
-  640, 679, 709, 743, 776, 800, 815, 853, 885, 895, 924, 956, 987, 993, 1019, 1046, 1078, 1098, 1130, 1169, 1185, 1215,
-  1240, 1260, 1277, 1308, 1349,
+  640, 679, 709, 743, 776, 800, 824, 826, 837, 853, 876, 886, 897, 899, 909, 910, 927, 945, 962, 965, 970, 1004, 1035,
+  1074, 1106, 1127, 1130, 1135, 1140, 1160, 1171, 1187, 1199, 1202, 1219, 1258, 1278, 1310, 1320, 1349, 1365, 1395,
+  1420, 1440, 1457, 1488, 1529,
 ];
 studio(async (page) => {
   const test = process.argv.includes("--proof"),
@@ -12,7 +13,7 @@ studio(async (page) => {
       .slice(2)
       .filter((k) => /^\d+$/.test(k))
       .map(Number);
-  const frames = specific.length ? specific : test ? checks : Array.from({ length: 1350 }, (_, i) => i);
+  const frames = specific.length ? specific : test ? checks : Array.from({ length: 1530 }, (_, i) => i);
   for (const n of frames) {
     await page.evaluate((n) => frame(n), n);
     const img = await page.screenshot({ type: "png", timeout: 10000 });

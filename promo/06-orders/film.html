@@ -96,6 +96,16 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #title{font-size:85px;line-height:1.22;letter-spacing:-3.5px}
 #title span{display:block}
 #title svg{display:block;margin:0 auto 46px;filter:drop-shadow(0 13px 22px #a00b2b38)}
+#pa{left:50%;right:auto;gap:21px;padding:24px 34px 24px 25px;line-height:1.15;transform-origin:var(--to) 100%;letter-spacing:-1.55px}
+#pa:before{left:calc(var(--to) - 24px)}
+#pa>svg{width:86px;height:86px;flex:none}
+.message strong{color:#0a663e}
+#note .message{box-shadow:0 0 0 3px rgba(255,51,95,var(--light,0)),0 0 0 5px rgba(255,255,255,var(--light,0)),0 4px 16px #102e3824}
+#veil{position:absolute;inset:0;background:rgb(41,41,41);opacity:0}
+#options{position:absolute;inset:50px 0 0;overflow:hidden}
+#options img{position:absolute;top:0;left:0;width:390px}
+#options:after{content:"";position:absolute;top:763px;left:0;width:100%;height:32px;background:white}
+#spot.sheet svg>rect{opacity:0}
 </style>
 <div id="ground"></div>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -129,6 +139,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
   <path d="M87 9h86q68 0 68 68v34q0 68-68 68h-39l-61 36q-10 6-10-6v-33q-44-10-44-65V77Q19 9 87 9" fill="#fff"/>
   <path d="m78 96 35 34 68-73" fill="none" stroke="#ff335f" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
 </svg><b style="font-weight:700">Заказ под контролем.</b><span>Покупатель в курсе.</span></div>
-<div id="pa"><div class="ok"></div>Бот написал сам</div>
+<div id="pa"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#telegram"/></svg><div>Бот сам сообщает покупателю,<br>что заказ можно забрать</div></div>
 <div id="end"><div class="logo"><img src="assets/logo.png" alt=""></div><strong>Korzina</strong><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script><script src="timeline.js"></script></html>

@@ -6,11 +6,11 @@ import numpy as np
 SR = 48000
 FPS = 30
 INTRO = 84
-LENGTH = 1350 * (SR // FPS)
+LENGTH = 1530 * (SR // FPS)
 BEAT = 60 / 110
 ANCHOR = INTRO / FPS + 2 - 3 * BEAT
-TAPS = [192, 366, 418, 489, 692, 758, 776, 794, 812, 893]
-NOTICES = [11, 60, 109, 935]
+TAPS = [192, 366, 418, 489, 692, 739, 802, 815, 878, 908, 926, 944, 962, 1043]
+NOTICES = [11, 60, 109, 1115]
 TAPS = [INTRO + n for n in TAPS]
 NOTICES = [INTRO + n for n in NOTICES]
 rng = np.random.default_rng(61042)
@@ -109,8 +109,8 @@ for j, key in enumerate([71, 74, 79, 78, 74]):
         bass(at, 43 if j<3 else 38, .145, BEAT*(1.36 if j==0 else .86))
 pluck(INTRO/FPS, 67, .089, -.14)
 pluck(INTRO/FPS+.177, 71, .075, .17)
-for bar,index in enumerate([0,1,2,1,3,0,2,1,0,3,4,5,2,0,3,1,0,3,4,5]):
-    beats = 3 if bar < 4 else (3 if bar == 19 else 4)
+for bar,index in enumerate([0,1,2,1,3,0,2,1,0,3,4,5,2,0,3,1,4,2,1,0,3,4,5]):
+    beats = 3 if bar < 4 else (2 if bar == 22 else 4)
     start = ANCHOR + (bar * 3 if bar < 4 else 12 + (bar - 4)*4) * BEAT
     root, notes = chords[index]
     for j,key in enumerate(notes):
@@ -124,20 +124,20 @@ for bar,index in enumerate([0,1,2,1,3,0,2,1,0,3,4,5,2,0,3,1,0,3,4,5]):
         bass(start + offset*BEAT,root+step,level,(.96 if offset<2 else .65)*BEAT)
     for j in range(beats):
         at=start+j*BEAT
-        if not (bar==19 and j==3):
+        if not (bar==22 and j==3):
             drums(at, [1.08,.76,.87,.78][j], j%2==1)
             hat(at + .5*BEAT,.013,(-1)**j*.42)
             if j%2 and 4<=bar<9:
                 hat(at + .76*BEAT,.005,-.26)
     for j,(offset,key) in enumerate(motifs[index]):
-        if offset >= beats or (bar in (0,1,2,7,8,11,12,16,18) and j in (1,3)):
+        if offset >= beats or (bar in (0,1,2,7,8,11,12,16,17,19,21) and j in (1,3)):
             continue
-        if bar==19 and offset>3:
+        if bar==22 and offset>3:
             continue
         pluck(start+offset*BEAT,key,.084 if not j else .068,(-1)**j*.21)
 
 # The last beat lands with room for a short natural release.
-final = ANCHOR + 75 * BEAT
+final = ANCHOR + 86 * BEAT
 drums(final,.87,False)
 bass(final,43,.155,.68)
 for j,key in enumerate([55,59,62,64,69]):

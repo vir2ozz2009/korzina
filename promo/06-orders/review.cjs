@@ -13,14 +13,14 @@ studio(async (p) => {
       const r = box(s);
       assert(r.left >= 0 && r.top >= 0 && r.right <= 1080 && r.bottom <= 1920, s);
     };
-    assert(document.fonts.check("700 50px Inter", "Бот написал сам"), "font");
+    assert(document.fonts.check("700 50px Inter", "Бот сам сообщает покупателю,что заказ можно забрать"), "font");
     assert(
-      document.images.length === 17 && Array.from(document.images).every((o) => o.complete && o.naturalWidth),
+      document.images.length === 19 && Array.from(document.images).every((o) => o.complete && o.naturalWidth),
       "assets",
     );
     assert(
       el("title").textContent.trim() === "Заказ под контролем.Покупатель в курсе." &&
-        el("pa").textContent === "Бот написал сам",
+        el("pa").textContent === "Бот сам сообщает покупателю,что заказ можно забрать",
       "copy",
     );
     assert(el("end").textContent === "KorzinaПопробовать кабинет", "final");
@@ -29,7 +29,7 @@ studio(async (p) => {
         sel(".message strong").textContent === "Заказ готов к выдаче",
       "notification",
     );
-    assert(taps.map(([i]) => i).join() === "192,366,418,489,692,758,776,794,812,893", "touch times");
+    assert(taps.map(([i]) => i).join() === "192,366,418,489,692,739,802,815,878,908,926,944,962,1043", "touch times");
     const cues = [
       [0, "lock"],
       [206, "list"],
@@ -37,14 +37,14 @@ studio(async (p) => {
       [454, "found"],
       [503, "placed"],
       [695, "accepted"],
-      [751, "packing0"],
-      [761, "packing1"],
-      [779, "packing2"],
-      [797, "packing3"],
-      [815, "packing4"],
-      [896, "ready"],
+      [901, "packing0"],
+      [911, "packing1"],
+      [929, "packing2"],
+      [947, "packing3"],
+      [965, "packing4"],
+      [1046, "ready"],
     ];
-    const transitions = [195, 492, 740];
+    const transitions = [195, 492, 890];
     const counts = {};
     let pa = 0,
       tk = 0;
@@ -53,7 +53,7 @@ studio(async (p) => {
     assert(sel("#intro h1").innerText.trim().replace(/\s+/g, " ") === "Как принять и собрать заказ", "opening title");
     let openingFrames = 0,
       captionFrames = 0;
-    for (n = -introduction; n < 1266; n++) {
+    for (n = -introduction; n < 1446; n++) {
       frame(n + introduction);
       if (n < 0) {
         if (visible("#intro")) {
@@ -87,7 +87,16 @@ studio(async (p) => {
         const targets = document.querySelectorAll("#spot .outline rect");
         assert(targets.length === areas.length + Number(icon === "search" && n >= 454), "focus count");
         const first = targets[0].getBoundingClientRect();
-        const distance = side === "above" ? first.top - bounds.bottom : bounds.top - first.bottom;
+        const sheet = sheets.find(([id]) => id === icon);
+        const distance = sheet
+          ? box("#options").top + sheet[5] * scale - bounds.bottom
+          : side === "above"
+            ? first.top - bounds.bottom
+            : bounds.top - first.bottom;
+        if (sheet) {
+          assert(visible("#accepted") && visible("#" + icon), "open order actions");
+          assert(!visible("#assembly"), "no change of order");
+        }
         assert(distance > 22 && distance < 40, "pointer position");
         for (const node of targets) {
           const rect = node.getBoundingClientRect();
@@ -104,10 +113,10 @@ studio(async (p) => {
         const m = new DOMMatrix(getComputedStyle(phone).transform);
         assert(!m.b && !m.c && near(m.a, m.d), "rotation");
       }
-      if (n < 923) {
+      if (n < 1103) {
         const a = box("#single");
         if (n < 698 || n >= 734) assert(near(a.height, 1500) && near(a.left + a.width / 2, 540), "T1");
-        if (n < 698 || (n >= 734 && n < 911)) assert(near(a.top + a.height / 2, 1050), "T1 height");
+        if (n < 698 || (n >= 734 && n < 1091)) assert(near(a.top + a.height / 2, 1050), "T1 height");
         if (n >= 713 && n <= 719) assert(near(a.height, 2400), "P1");
         if (!transitions.some((start) => n >= start && n < start + 11)) {
           const key = cues.filter(([time]) => time <= n).at(-1)[1];
@@ -137,7 +146,7 @@ studio(async (p) => {
           );
         }
       }
-      if (n >= 935 && n <= 1061) {
+      if (n >= 1115 && n <= 1241) {
         const left = box("#seller"),
           right = box("#buyer");
         safe("#seller");
@@ -150,8 +159,14 @@ studio(async (p) => {
         pa++;
         safe("#pa");
         const d = box("#note").top - box("#pa").bottom;
-        assert(n > 941 && n < 1019 && d >= 22 && d <= 40, "pointer");
-        assert(box("#pa").left > box("#paired").left + 362 * pairScale, "counter");
+        assert(n > 1121 && n < 1237 && d >= 22 && d <= 40, "pointer");
+        const paBox = box("#pa"),
+          noteBox = box("#note");
+        const tip =
+          paBox.left + (parseFloat(el("pa").style.getPropertyValue("--to")) * paBox.width) / el("pa").offsetWidth;
+        assert(near(tip, noteBox.left + noteBox.width / 2), "buyer message pointer");
+        assert(paBox.left > 38 && paBox.right < 1042, "notification margins");
+        assert(paBox.top > box("#paired").top + 205 * pairScale, "status visible");
       }
       if (visible("#title")) {
         tk++;
@@ -159,21 +174,21 @@ studio(async (p) => {
         safe("#title span");
         safe("#title svg");
         assert(box("#title b").width < 985, "title width");
-        assert(n >= 1071 && n < 1173 && box("#title").height <= 500, "title time");
+        assert(n >= 1251 && n < 1353 && box("#title").height <= 500, "title time");
       }
-      assert(visible("#end") === n >= 1176, "brand");
-      if (n >= 1176) {
-        assert(visible("#end strong") === n >= 1182 && visible("#end .cta") === n >= 1200, "card");
-        if (n >= 1200) {
+      assert(visible("#end") === n >= 1356, "brand");
+      if (n >= 1356) {
+        assert(visible("#end strong") === n >= 1362 && visible("#end .cta") === n >= 1380, "card");
+        if (n >= 1380) {
           safe("#end .logo");
           safe("#end .cta");
           assert(near(box("#end .logo").width, 260), "mark");
         }
       }
     }
-    assert(pa === 77 && tk === 102, "duration of captions");
+    assert(pa === 115 && tk === 102, "duration of captions");
     assert(openingFrames === 73 && captionFrames === 102, "intro length");
-    assert(guides.length === 9 && guides.every(([a, b, icon]) => counts[icon] === b - a - 1), "guide duration");
+    assert(guides.length === 12 && guides.every(([a, b, icon]) => counts[icon] === b - a - 1), "guide duration");
     return { counts, frames: n + introduction, openingFrames, captionFrames, taps: taps.length, pa, tk };
   });
   console.log(result);
