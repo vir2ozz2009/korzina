@@ -1,0 +1,121 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Данные под защитой</title>
+<style>
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+20BD}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0400-04FF,U+2116}
+*{box-sizing:border-box}
+body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;color:#13141a;font:500 17px Inter,sans-serif;letter-spacing:-.4px}
+#ground{position:absolute;inset:0;background:linear-gradient(180deg,#ff004d 0%,#ff7a1a 100%)}
+#scene{position:absolute;inset:0;overflow:hidden}
+.phone{width:416px;height:870px;position:absolute;top:615px;left:332px;border-radius:70px;background:linear-gradient(112deg,#4f4a48,#f7eee5 15%,#736b62 30%,#ece1d6 52%,#847a71 80%,#fdf7ee 94%,#645749);box-shadow:0 17px 35px #2910504F,inset 0 0 0 1px #312b27,inset 0 0 0 2.5px #f5ebe3}
+.phone:before{content:"";position:absolute;inset:4px;border-radius:67px;background:#080809;box-shadow:0 0 0 1px #4d4643, inset 0 0 0 1px #403e3b}
+.phone:after{content:"";position:absolute;inset:12px;border-radius:59px;box-shadow:0 0 0 2px black;pointer-events:none}
+.side{position:absolute;left:-2px;top:251px;width:3px;height:60px;border-radius:2px;background:#867a75;box-shadow:0 76px #7c716c,417px 44px #756963}
+.glass{position:absolute;inset:13px;border-radius:58px;overflow:hidden;background:white;isolation:isolate}
+.status{position:absolute;top:13px;height:24px;left:51px;right:35px;font-size:16px;font-weight:690;display:flex;justify-content:space-between;align-items:center;z-index:8}
+.island{position:absolute;top:10px;left:139px;width:112px;height:32px;border-radius:18px;background:#020204;z-index:9}
+.island:after{content:"";position:absolute;right:13px;top:11px;width:10px;height:10px;background:radial-gradient(circle at 47% 32%,#232942,#0e1020 40%,#050508 83%);border-radius:99px}
+.handle{position:absolute;bottom:6px;left:130px;width:130px;height:5px;border-radius:9px;background:currentColor;z-index:8}
+#end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
+#end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
+#end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
+#end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
+
+#title{position:absolute;left:0;top:50%;width:100%;font-size:112px;font-weight:700;line-height:1.21;text-align:center;letter-spacing:-3.6px;color:white;text-shadow:0 5px 5px #0006}
+#title span{color:#ffe27a}
+#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
+#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
+#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
+.ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
+#title,#pa,#end{opacity:0}
+.capture{position:absolute;inset:0;background:linear-gradient(white 45%,#f3f3f3 55%);overflow:hidden}
+.capture img{display:block;position:absolute;left:0;top:50px;width:390px}
+#night{position:absolute;inset:0;background:linear-gradient(#1E2A5A,#3B2A6B)}
+#phone{top:525px;transform-origin:50% 50%}
+.banner{position:absolute;top:49px;left:9px;width:372px;height:94px;display:flex;align-items:center;gap:11px;padding:0 11px;background:linear-gradient(115deg,#fcfdfffa,#edf0fffa);box-shadow:0 4px 17px #19184435,inset 0 0 0 1px white;border-radius:25px;overflow:hidden;z-index:3}
+.banner img{height:49px;width:49px;border-radius:50%}
+.banner strong{font-weight:660;font-size:16px;letter-spacing:-.38px}
+.banner b{display:block;white-space:nowrap;font-weight:575;font-size:20px;letter-spacing:-.74px;margin-top:5px}
+.banner small{position:absolute;top:23px;right:16px;font-size:12px;color:#64657b}
+#clock{position:absolute;left:385px;top:194px;height:112px;width:310px;display:flex;align-items:center;justify-content:center;gap:22px;box-shadow:inset 0 0 0 2px #fff4,0 9px 20px #20154324;background:#ffffff20;border-radius:64px;color:white;font-size:62px;letter-spacing:-2px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+#diagram{position:absolute;inset:0}
+#link{position:absolute;top:0;left:0}
+.tile{position:absolute;left:703px;width:260px;height:260px;border-radius:62px;background:linear-gradient(162deg,#fff 48%,#f1f4ff);box-shadow:0 20px 50px #110c4c32,0 4px 8px #23144717,inset 0 0 0 3px #ffffffb3;color:#22264b;text-align:center}
+.tile strong{display:block;font-weight:720;font-size:38px;letter-spacing:-1.6px;line-height:1.03}
+#cloud{top:467px}
+#cloud svg{display:block;margin:25px auto 7px}
+#safe{top:995px}
+#safe svg{display:block;margin:15px auto 0}
+#safe strong{font-size:34px;letter-spacing:-1.1px}
+#shield{position:absolute;left:624px;top:380px;filter:drop-shadow(0 0 16px #f9fbffd0)}
+#door{transform-origin:34px 58px}
+#ribbon{position:absolute;left:642px;top:1300px;width:382px;display:flex;align-items:center;gap:26px}
+#days,#months{display:grid;gap:6px;grid-template-columns:repeat(10,17px)}
+#months{grid-template-columns:repeat(4,28px)}
+#ribbon i{border-radius:5px;aspect-ratio:1;display:block;background:#8bf3df;box-shadow:0 0 11px #82eccf61}
+#months i{background:#ffe27a;border-radius:8px;box-shadow:0 1px 13px #ffde7163}
+#packet{position:absolute;left:0;top:0;width:232px;height:146px;transform-origin:50% 50%;filter:drop-shadow(0 10px 12px #0d094447);pointer-events:none}
+#packet div{width:108px;height:118px;border-radius:28px;position:absolute;top:15px;display:grid;place-items:center;background:white;box-shadow:0 1px 6px #282a6555,inset 0 0 0 2px #e3e6ff}
+#packet div:nth-child(1){left:0;transform:rotate(-12deg);color:#6456e5}
+#packet div:nth-child(2){left:124px;transform:rotate(12deg);color:#058975}
+#packet div:nth-child(3){left:62px;top:0;color:#2774ee}
+#packet div:nth-child(1) svg{margin-right:14px}
+#packet div:nth-child(2) svg{margin-left:14px}
+#pa{left:auto;right:60px;white-space:nowrap;transform-origin:var(--x) 0}
+#pa:before{left:calc(var(--x) - 24px)}
+#pa.up{transform-origin:var(--x) 100%}
+#pa.up:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
+#pa .ok{background:linear-gradient(145deg,#59d7bc,#10ad9e);flex:none}
+#title{line-height:1.1;text-shadow:0 4px 28px #46287980;letter-spacing:-4.6px}
+</style>
+<div id="ground"></div><div id="night"></div>
+<section id="scene"></section>
+<div id="clock"><svg width="55" height="55" viewBox="0 0 56 56"><path d="M31 5A23 23 0 1 0 51 34 19 19 0 0 1 31 5Z" fill="#FFE27A"/><path d="m42 4 2.7 7.3L52 14l-7.3 2.7L42 24l-2.7-7.3L32 14l7.3-2.7Z" fill="white"/></svg>04:00</div>
+<section id="diagram">
+ <svg id="link" width="1080" height="1920" fill="none" stroke="white">
+   <path id="route" d="M577 722C645 722 623 597 703 597" pathLength="1" stroke-width="6" stroke-linecap="round" stroke-dasharray="1"/>
+   <circle cx="577" cy="722" r="10" fill="white"/>
+ </svg>
+ <svg id="shield" width="418" height="468" viewBox="0 0 418 468">
+   <path d="M209 15Q282 59 382 77Q399 81 398 99V199Q398 373 209 453Q20 373 20 199V99Q19 81 36 77Q136 59 209 15Z" fill="#ffffff12" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+ </svg>
+ <div class="tile" id="cloud">
+   <svg width="180" height="145" viewBox="0 0 180 145" fill="none">
+    <defs>
+     <linearGradient id="blue" x2=".36" y2="1"><stop stop-color="#68cdff"/><stop offset="1" stop-color="#3d63ec"/></linearGradient>
+     <linearGradient id="blue2" x2=".25" y2="1"><stop stop-color="#9ddfff"/><stop offset="1" stop-color="#4a7df5"/></linearGradient>
+    </defs>
+    <path fill="url(#blue)" d="M45 125A37 37 0 0 1 39 52A51 51 0 0 1 138 57A34 34 0 1 1 137 125Z"/>
+    <path fill="url(#blue2)" d="M45 125A37 37 0 0 1 39 52A51 51 0 0 1 128 37C88 41 112 118 45 125Z"/>
+    <path d="M61 79 82 99 119 57" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg><strong id="cloudName"></strong>
+ </div>
+ <div class="tile" id="safe">
+   <svg width="154" height="155" viewBox="0 0 156 156" fill="none">
+    <defs>
+     <linearGradient id="violet" x2=".2" y2="1"><stop stop-color="#9285fb"/><stop offset="1" stop-color="#5042c7"/></linearGradient>
+     <linearGradient id="front" x1=".2" x2=".8" y2="1"><stop stop-color="#e0deff"/><stop offset="1" stop-color="#ada9ff"/></linearGradient>
+    </defs>
+    <rect x="30" y="130" width="21" height="16" rx="5" fill="#493cab"/><rect x="105" y="130" width="21" height="16" rx="5" fill="#493cab"/>
+    <rect x="9" y="10" width="138" height="128" rx="28" fill="url(#violet)"/>
+    <rect x="20" y="21" width="116" height="106" rx="20" fill="#352d8a"/>
+    <path d="M38 88H118M38 100H118" stroke="#8377ec" stroke-width="5"/>
+    <g id="door">
+      <rect x="24" y="25" width="108" height="98" rx="17" fill="url(#front)" stroke="#eae9ff" stroke-width="2"/>
+      <circle cx="78" cy="74" r="32" fill="url(#violet)"/>
+      <circle cx="78" cy="74" r="24" fill="#5349c9" stroke="#4f40be" stroke-width="4"/>
+      <g id="dial" stroke="white" stroke-width="8" stroke-linecap="round">
+       <path d="M78 54V94M58 74H98"/><circle cx="78" cy="74" r="9" fill="#a8b0ff" stroke-width="4"/>
+      </g>
+    </g>
+    <rect x="17" y="38" width="13" height="24" rx="5" fill="#6256d2"/><rect x="17" y="86" width="13" height="24" rx="5" fill="#6256d2"/>
+   </svg>
+   <strong>Резервная<br>копия</strong>
+ </div>
+ <div id="ribbon"><div id="days"></div><div id="months"></div></div>
+ <div id="packet"></div>
+</section>
+<div id="pa"><div class="ok"></div><span></span></div>
+<div id="title">Ваши данные<br><span>в безопасности</span></div>
+<div id="end"><div class="logo"><img src="assets/logo.png" alt=""></div><strong>Korzina</strong><div class="cta">Попробовать кабинет</div></div>
+<script src="base.js"></script><script src="copy.js"></script><script src="timeline.js"></script></html>
