@@ -13,9 +13,9 @@ studio(async (page) => {
     const touches = [];
     let lastTap = false,
       titleDuration = 0;
-    for (let n = 0; n < 876; n++) {
+    for (let n = 0; n < 942; n++) {
       frame(n);
-      const final = n >= 786;
+      const final = n >= 852;
       const active = (o) => +o.style.opacity > 0;
       const hint = active(el("pa")),
         question = active(el("title"));
@@ -24,7 +24,7 @@ studio(async (page) => {
       check(+hint + +question + +final <= 1, "caption overlap");
       if (final) {
         [...el("end").children].forEach((node, i) => {
-          check(active(node) === n >= [786, 792, 801, 810][i], "end timing");
+          check(active(node) === n >= [852, 858, 867, 876][i], "end timing");
           const r = node.getBoundingClientRect();
           check(r.x > 27 && r.right < 1053 && r.y > 0 && r.bottom < 1920, "clipped end card");
         });
@@ -33,11 +33,11 @@ studio(async (page) => {
       }
       if (question) {
         titleDuration++;
-        check(n >= 240 && n < 276, "question time");
-        check(el("title").innerText.replace(/\s+/g, " ") === "Работаете не один?", "question");
+        check(n >= 135 && n < 188, "question time");
+        check(el("title").innerText.replace(/\s+/g, " ") === "А как скрыть раздел «Деньги»?", "question");
         check(el("title").offsetHeight <= 262, "question wrapped");
       }
-      check(hint === ((n > 72 && n < 144) || (n > 552 && n < 618)), "hint timing");
+      check(hint === ((n > 251 && n < 307) || (n > 552 && n < 618) || (n > 732 && n < 839)), "hint timing");
       if (hint) {
         const r = el("pa").getBoundingClientRect();
         check(r.x > 20 && r.right < 1060 && r.top > 0 && r.bottom < 1920, "caption margins");
@@ -59,7 +59,17 @@ studio(async (page) => {
         check(z >= 0.999 && z < 1.601, "camera limits");
         if (z > 1.599) zooms.add(id);
         for (const name of content) if (el(name).style.display === "block") seen.add(name);
-        if (id === "staff" && el("drawer").style.display === "block") seen.add(n < 276 ? "olga" : "dima");
+        if (id === "chat" && n < 122) {
+          const first = el("request").getBoundingClientRect(),
+            second = el("access").getBoundingClientRect();
+          check(first.left > 35 && first.right < 1045, "first message");
+          seen.add("request");
+          if (+el("access").style.opacity > 0) {
+            check(second.left > 35 && second.right < 1045 && second.bottom < first.top, "second message");
+            seen.add("access");
+          }
+        }
+        if (id === "staff" && el("drawer").style.display === "block") seen.add(n < 249 ? "olga-off" : "olga-on");
       }
       check(visible > 0, "empty scene");
       if (ring.isConnected && !lastTap) {
@@ -70,19 +80,20 @@ studio(async (page) => {
       }
       lastTap = ring.isConnected;
     }
-    return { frames: 876, seen: [...seen], texts: [...texts], zooms: [...zooms], touches, titleDuration };
+    return { frames: 942, seen: [...seen], texts: [...texts], zooms: [...zooms], touches, titleDuration };
   });
-  assert.deepEqual(report.zooms, ["staff", "owner", "history"]);
-  assert.deepEqual(report.texts, ["Деньги — только вам", "Оплата подтверждена"]);
-  assert.deepEqual(report.touches, [36, 162, 282, 300, 318, 373, 393, 411, 498, 534]);
+  assert.deepEqual(report.zooms, ["staff", "owner", "history", "picker"]);
+  assert.deepEqual(report.texts, ["Деньги — только вам", "Оплата подтверждена", "Ольга собирает заказ"]);
+  assert.deepEqual(report.touches, [212, 246, 313, 343, 373, 393, 411, 498, 534, 758, 790]);
   const soundtrack = fs.readFileSync("music.py", "utf8");
   assert.equal(soundtrack.includes("TAPS = (" + report.touches.join(", ") + ")"), true);
   assert.deepEqual(report.seen, [
+    "request",
+    "access",
     "team",
-    "olga",
-    "dima",
-    "revoke",
-    "after",
+    "olga-off",
+    "olga-on",
+    "saveDialog",
     "cart",
     "checkout",
     "chosen",
@@ -93,8 +104,11 @@ studio(async (page) => {
     "order",
     "paid",
     "operations",
+    "packing0",
+    "packing1",
+    "packing2",
   ]);
-  assert.equal(report.titleDuration, 29);
+  assert.equal(report.titleDuration, 50);
   console.log(report);
 }).catch((e) => {
   console.error(e);

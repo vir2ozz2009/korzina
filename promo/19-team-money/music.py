@@ -3,9 +3,9 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 29.2
+SR, FPS, SECONDS = 48_000, 30, 31.4
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (36, 162, 282, 300, 318, 373, 393, 411, 498, 534)
+TAPS = (212, 246, 313, 343, 373, 393, 411, 498, 534, 758, 790)
 CUTS = ((23, 376), (25, 409))
 rng = np.random.default_rng(191042)
 score = np.zeros((round(SR * SECONDS), 2))
@@ -114,7 +114,7 @@ for bar, (root, chord, notes) in enumerate(bars):
         bass(start + 3.25, root + 12, .082, .24)
     for n in range(4):
         beat = start + n
-        if beat in (15, 16):  # let the question breathe
+        if beat in (9, 10):  # let the question breathe
             continue
         pulse(beat, .34 if beat in (23, 25) else [.310, .185, .252, .197][n])
         if n % 2 and bar:
@@ -125,25 +125,43 @@ for bar, (root, chord, notes) in enumerate(bars):
     for j, (offset, key) in enumerate(notes):
         lead(start + offset, key, .088 if j == 0 else .073, .2 * (-1) ** j, .25)
 
+# The last pair of ticks follows the two items in Olga's list.
+keys(48, A, .046, 1.54)
+keys(50.5, E, .039, .72)
+for beat, note in [(48, 73), (49, 76), (50, 74), (51, 71)]:
+    pulse(beat, .294 if beat % 2 == 0 else .202)
+    if beat % 2:
+        clap(beat)
+    hat(beat + .51, .012, .26 * (-1) ** beat)
+    bass(beat, 33 if beat < 50 else 40, .125, .39)
+    lead(beat + .25, note, .076, -.15, .19)
+
 # Resolve the melody on the logo. A gentle final chord under the button.
-pulse(48, .317)
-bass(48, 33, .184, 1.02)
-keys(48, A, .055, 1.46)
+pulse(52, .317)
+bass(52, 33, .184, 1.02)
+keys(52, A, .055, 1.46)
 for i, key in enumerate([81, 76, 73]):
-    lead(48 + i * .75, key, .092 - .009 * i, .12 * (-1) ** i, .32)
-    hat(48.5 + i, .011 - .002 * i, .24 * (-1) ** i)
-pulse(49, .178)
-pulse(50, .210)
-bass(50.5, 40, .119, .46)
-keys(51, [52, 54, 59, 61], .054, 1.28)
-pulse(51, .230)
-bass(51, 33, .147, .95)
-lead(51, 69, .090, 0, .37)
+    lead(52 + i * .75, key, .092 - .009 * i, .12 * (-1) ** i, .32)
+    hat(52.5 + i, .011 - .002 * i, .24 * (-1) ** i)
+pulse(53, .178)
+pulse(54, .210)
+bass(54.5, 40, .119, .46)
+keys(55, [52, 54, 59, 61], .054, 1.28)
+pulse(55, .230)
+bass(55, 33, .147, .95)
+lead(55, 69, .090, 0, .37)
 
 
 def rms(signal):
     return np.sqrt(np.mean(signal ** 2))
 
+
+# One quiet new-message chime as the second request arrives.
+for offset, key in [(0, 81), (.084, 88)]:
+    t=clock(.40)
+    tone=(np.sin(phase(key,t))+.11*np.sin(phase(key+12,t)))
+    play(54/FPS+offset,.038*tone*envelope(t,.002,.083,.09),bus=effects)
+assert rms(effects[86400:110400]) < .45*rms(score[86400:110400])
 
 # A dry fingertip sound for each visible tap, at least 7 dB under the music.
 for frame in TAPS:
