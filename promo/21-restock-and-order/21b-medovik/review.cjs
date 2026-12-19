@@ -5,10 +5,8 @@ studio(async page=>{
     const rect=id=>el(id).getBoundingClientRect();
     const visible=id=>getComputedStyle(el(id)).display!=='none';
     const step=(a,b,n)=>ok(Math.abs(a-b)<.3,a+' != '+b,n);
-    const isBerry=first==='fruit';
-    const cues=isBerry?[[108,173],[310,426],[495,556]]:[[232,295],[601,674],[822,885]];
-    const targets=isBerry?[[85,734],[181,671],[133,732],[322,732],[195,726]]:
-      [[195,650],[338,327],[195,732],[133,732],[195,714],[195,650],[195,714],[167,368],[167,368],[195,726]];
+    const cues=[[232,295],[401,515],[601,674]];
+    const targets=[[195,650],[338,327],[195,732],[133,732],[195,714],[195,650],[195,714],[167,368],[167,368],[195,726]];
     const tapsChecked=[];
     let n=0;
     for(;n<last+90;n++){
@@ -33,34 +31,24 @@ studio(async page=>{
         step(r.left+60,scr.left+scr.width*x/390,n);
         step(r.top+60,scr.top+scr.width*(y+54)/390,n);
         ok(r.top>0&&r.bottom<1920&&r.left>0&&r.right<1080,'tap clipped',n);
-        if(n===570&&isBerry){
-          const a=rect('openItem');
-          step(r.top+60,a.top+a.height/2,n);
-        }
         tapsChecked.push(n);
       }
-      if(n===72)step(rect(first).height,1500,n);
+      if(n===60)step(rect(first).height,1500,n);
       if(n===129)step(rect(first).height,2400,n);
-      if(isBerry){
-        if(n>=177&&n<180)ok(visible('waiting'),'waiting',n);
-        if(n>=180&&n<252)ok(visible('confirmed'),'Telegram confirmation',n);
-        if(n===360)ok(+el('hotCount').style.opacity>.5&&rect('hotCount').top>640,'seller demand',n);
-        if(n===504)ok(+el('arrival').style.opacity===1&&el('arrival').innerText.includes('Привезли: Клубника'),'bot message',n);
-        if(n>=586&&n<last)ok(visible('store')&&visible('added')===(n>=618),'bought after restock',n);
-        if(n>=665&&n<last)ok(visible('cart')&&visible('done')===(n>=754),'strawberry order',n);
-        if(n===810)ok(rect('done').top+225*rect('done').width/390<1000,'receipt position',n);
-      } else {
-        if(n===25)ok(sel('#title div').textContent==='Товары на заказ —это просто','opening text',n);
-        if(n===125)ok(+el('hotExample').style.opacity>.5,'cake description',n);
-        if(n===210)ok(visible('creator')&&+el('hotAdd').style.opacity>.5,'add product',n);
-        if(n>=233&&n<=306)ok(visible('editor')&&visible('enabled')===(n>=277),'made-to-order switch',n);
-        if(n===304)ok(+el('hotSave').style.opacity>.3,'save new product',n);
-        if(n===520)ok(el('write').textContent===question,'request text',n);
-        if(n===731)ok(visible('quote2400')&&visible('quoteSheet'),'amount',n);
-        if(n>=814&&n<931)ok(+el('newCard').style.opacity===1&&visible('buyerCart')===(n>=888),'chat button',n);
-        if(n>=822&&n<927)step(rect('buyer').height,2400,n);
-        if(n>=943&&n<last)ok(visible('cart')&&visible('done')===(n>=1017),'cake order',n);
-      }
+      if(n===25)ok(sel('#title div').innerText.replace(/\s+/g,' ')==='Товары на заказ — это просто','opening text',n);
+      if(n===125)ok(+el('hotExample').style.opacity>.5,'cake description',n);
+      if(n===210)ok(visible('creator')&&+el('hotAdd').style.opacity>.5,'add product',n);
+      if(n>=233&&n<=306)ok(visible('editor')&&visible('enabled')===(n>=277),'made-to-order switch',n);
+      if(n===304)ok(+el('hotSave').style.opacity>.3,'save new product',n);
+      if(n>=402&&n<515)ok(rect('pa').bottom<rect('requestSheet').top,'request obscured',n);
+      if(n===463)ok(sel('#pa span').textContent==='Покупатель пишет свои пожелания'&&visible('write')&&el('write').textContent.includes('С вишней'),'buyer identity',n);
+      if(n===865)ok(+el('hotBuy').style.opacity>.5,'chat purchase call to action',n);
+      if(n===1179)ok(sel('#end span').textContent==='На заказ — это просто','closing text',n);
+      if(n===520)ok(el('write').textContent===question,'request text',n);
+      if(n===731)ok(visible('quote2400')&&visible('quoteSheet'),'amount',n);
+      if(n>=814&&n<931)ok(+el('newCard').style.opacity===1&&visible('buyerCart')===(n>=888),'chat button',n);
+      if(n>=822&&n<927)step(rect('buyer').height,2400,n);
+      if(n>=943&&n<last)ok(visible('cart')&&visible('done')===(n>=1017),'cake order',n);
       if(n>=last+24)ok([...el('end').children].every(node=>node.style.opacity==='1'&&node.getBoundingClientRect().width<1040),'closing slate',n);
     }
     ok(tapsChecked.length===targets.length,'missing tap',n);

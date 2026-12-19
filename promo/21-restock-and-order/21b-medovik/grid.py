@@ -29,4 +29,4 @@ for i,n in enumerate(frames):
     y=10+i//cols*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-21B-v4-Storyboard.png')
+sheet.save('out/Korzina-21B-v5-Storyboard.png')

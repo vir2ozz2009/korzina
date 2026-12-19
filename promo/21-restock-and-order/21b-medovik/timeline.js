@@ -1,7 +1,7 @@
 // 21B. 40.4 s. A baker creates a made-to-order cake. The customer specifies the occasion and orders it.
 const first='intro',last=1122,tint=['#ff8fa3','#ffa88a','#ffc48a'];
-setText('Товары на заказ —<span>это просто</span>',99,'Заявка стала заказом');
-const question='К субботе, с надписью «С днём рождения!»';
+setText('Товары на заказ —<span>это просто</span>',99,'На заказ — это просто');
+const question='С вишней к субботе. Надпись «С днём рождения!»';
 const offset=264;
 phone('intro',screen(picture('example','cake')+focus('hotExample')));
 phone('creator',screen(picture('catalog')+focus('hotAdd')+
@@ -17,11 +17,11 @@ function sheet(id,dim,p) {
   style(id,{display:p>0?'block':'none',transform:'translateY('+(100*(1-p))+'%)'});
 }
 function sequence(f) {
-  const close=ease(f,73,88)-ease(f,149,164);
-  move(f,'intro',-278*close-1970*ease(f,164,176),1+.6*close,0,f<176);
-  highlight(f,'hotExample',84,150);
+  const close=ease(f,62,77)-ease(f,154,169);
+  move(f,'intro',-354*close-1970*ease(f,167,179),1+.6*close,0,f<179);
+  highlight(f,'hotExample',73,156);
   const edit=ease(f,230,242)-ease(f,286,298);
-  move(f,'creator',1840*(1-ease(f,176,188))-1970*ease(f,309,321),1+.18*edit,0,f>=176&&f<321);
+  move(f,'creator',1840*(1-ease(f,179,191))-1970*ease(f,309,321),1+.18*edit,0,f>=179&&f<321);
   highlight(f,'hotAdd',188,222);
   slide(f,'editor',222);
   highlight(f,'hotSwitch',233,293);
@@ -33,6 +33,7 @@ function sequence(f) {
   move(n,'cakePhone',1840*(1-ease(n,57,69))-545*z-1970*ease(n,299,311),1+.6*z,0,n>=57&&n<311);
   highlight(n,'hotCake',79,112);
   sheet('requestSheet','dimCake',ease(n,112,124));
+  note(n,137,251,'#cakePhone .screen',160,335,true,'Покупатель пишет свои пожелания');
   show('typed',n>=155);
   show('write',n>=155&&n<263);
   const typed=Math.min(question.length,1+Math.floor(clamp((n-155)/99)*question.length));
@@ -42,7 +43,7 @@ function sequence(f) {
   const b=ease(n,353,368)-ease(n,480,495),q=ease(n,413,428)-ease(n,480,495);
   move(n,'seller',1840*(1-ease(n,311,323))-91*b-389*q-1970*ease(n,496,508),1+.16*b+.44*q,0,n>=311&&n<508);
   highlight(n,'hotPrice',340,413);
-  note(n,337,410,'#seller .screen',195,628,true,'Вы предлагаете цену');
+  note(n,337,410,'#seller .screen',195,628,true,'Продавец предлагает цену');
   sheet('quoteSheet','dimQuote',ease(n,413,425));
   for(const [key,at] of [['quote2',443],['quote24',449],['quote240',455],['quote2400',461]]) show(key,n>=at);
   show('sellerPrice',n>=493);
@@ -52,8 +53,7 @@ function sequence(f) {
   const quote=ease(n,537,547);
   style('newCard',{opacity:quote,transform:'translateY('+(1-quote)*28+'px)'});
   show('buyerCart',n>=624);
-  highlight(n,'hotBuy',563,624);
-  note(n,558,621,'#buyer .screen',167,395,false,'Покупка прямо из чата');
+  highlight(n,'hotBuy',555,624);
   slide(n,'cart',667);
   // A direct editorial cut skips the form, which still exists in the store.
   show('done',n>=753);
