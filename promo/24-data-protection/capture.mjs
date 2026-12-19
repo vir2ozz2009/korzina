@@ -11,9 +11,13 @@ const built=await build({root,configFile:false,plugins:[tailwindcss()],build:{
 const css=[built].flat().flatMap(b=>b.output).filter(o=>o.fileName.endsWith(".css")).map(o=>o.source).join("\n");
 assert(css.includes('r6-'));
 const js=await bundle({entryPoints:['entry.jsx'],write:false,bundle:true,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'local-fixture',setup(b){
+   b.onLoad({filter:/order-chat$/,namespace:'promo'},()=>({
+     contents:'export {SellerChatButton} from "./src/features/order-chat/ui/SellerChatButton"; export const ChatHeader=()=>null;',
+     resolveDir:root,loader:'js'
+   }));
    b.onResolve({filter:/.*/},a=>{
      if(!a.importer||a.importer.includes('node_modules'))return;
-     if(a.path.endsWith('/order-chat'))return {path:path.join(root,'src/features/order-chat/ui/SellerChatButton.tsx')};
+     if(a.path.endsWith('/order-chat'))return {path:'order-chat',namespace:'promo'};
      if(a.path==='@tanstack/react-router'||/\/(bootstrap|StoreLogo|api|orders-api|useBack|useViewport|QueryBoundary|tab-history|PackingCarousel|r6-return|CabinetLogin|showcase|customer-navigation|workday-ui|order-list-filters|http-error|contracts\/workday|sales\/dates)$/.test(a.path))return {path:path.resolve('support.cjs')};
    })
  }}]});
