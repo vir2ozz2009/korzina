@@ -1,140 +1,154 @@
-const assert = require("node:assert/strict");
 const studio = require("./studio.cjs");
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
 studio(async (page) => {
-  const info = await page.evaluate(() => {
-    const $ = (q) => document.querySelector(q),
-      box = (q) => $(q).getBoundingClientRect();
-    const alpha = (q) => Number(getComputedStyle($(q)).opacity);
-    const verify = (ok, label, i) => {
-      if (!ok) throw Error(label + " at frame " + i);
+  const proof = await page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const alpha = (q) => Number(getComputedStyle(document.querySelector(q)).opacity);
+    const near = (a, b) => Math.abs(a - b) < 0.15;
+    const fits = (q) => {
+      const b = r(q);
+      return b.left >= 0 && b.right <= 1080 && b.top >= 0 && b.bottom <= 1920 && b.width > 0;
     };
-    const visible = (q) => {
-      const r = box(q);
-      return r.left >= 0 && r.top >= 0 && r.right <= 1080 && r.bottom <= 1920 && r.width > 0;
+    let n = 0;
+    const check = (ok, key) => {
+      if (!ok) throw new Error(key + " at frame " + n);
     };
-    const near = (x, y) => Math.abs(x - y) < 0.12;
-    const counts = { frames: 0, botCaption: 0, siteCaption: 0, pair: 0, tap: 0, card: 0 };
-    const expected = ["Заказ оформлен", "Заказ принят", "Курьер в пути"];
-    for (const [n, status] of expected.entries()) {
-      verify(
-        $("#n" + n).textContent.includes(status) && $("#n" + n).textContent.includes("№1042"),
-        "status " + status,
-        0,
-      );
-    }
-    for (const [q, lines] of [
-      ["#title", 2],
-      ["#end span", 1],
-      ["#end .cta", 1],
-      ["#contacts div", 1],
-      ["#contacts div+div", 1],
-    ]) {
-      const node = $(q),
-        range = document.createRange();
-      range.selectNodeContents(node);
-      if (q === "#title") verify(near(box(q).height, 2 * 112 * 1.21), "two-line opener", 0);
-      else
-        verify(
-          node.scrollWidth <= node.clientWidth + 1 &&
-            (q.startsWith("#contacts") ? node.offsetHeight <= 90 : node.offsetHeight <= 145),
-          "one line " + q,
-          0,
-        );
-    }
-    for (let i = 0; i < 696; i++) {
-      frame(i);
-      counts.frames++;
-      verify(i < 576 === (getComputedStyle($("#scene")).display !== "none"), "scene", i);
-      verify((i > 3 && i < 33) === alpha("#title") > 1e-5, "title timing", i);
-      if (i < 36) verify(visible("#title") && visible("#title span"), "safe title", i);
-      if (i >= 36 && i < 138) {
-        for (const [n, k] of [45, 69, 93].entries()) {
-          verify(i >= k === (getComputedStyle($("#n" + n)).visibility === "visible"), "notice " + n, i);
-          if (i >= k + 11) verify(visible("#n" + n), "safe alert " + n, i);
+    const counters = { title: 0, captions: [0, 0, 0], alerts: [0, 0], touches: [], finish: 0 };
+    check(document.querySelectorAll(".phone").length === 1, "single phone");
+    const taps = [
+      [324, "#begin div"],
+      [360, "#welcome .action"],
+      [384, "bread"],
+      [409, "#basket"],
+      [425, "checkout"],
+      [720, "croissant"],
+      [736, "#basket"],
+      [752, "checkout"],
+    ];
+    const order = el("orderNote").textContent;
+    check(
+      order.includes("Заказ №1042") && order.includes("290 ₽") && order.includes("Заказ оформлен"),
+      "order message",
+    );
+    for (n = 0; n < 966; n++) {
+      frame(n);
+      const name = el("nameText").innerText;
+      if (n >= 87 && n < 174) check(name === "Лавка у Марины", "name");
+      if (n < 45) check(!name, "empty name");
+      if (n === 36) check(near(r("#name").width, 840) && near(r("#name").top, 808), "initial card");
+      if (n === 107) check(near(r("#name").width / 840, 1.04), "name accepted");
+      if (n >= 186 && n < 240) {
+        check(fits("#appCard") && fits("#siteCard"), "address cards");
+        check(sel("#appCard .address").textContent.replace("____________", "") === "@marina_lavka_bot", "bot name");
+        check(sel("#siteCard .address").textContent.replace("______", "") === "marina.korzina.app", "domain");
+        for (const row of rows) {
+          check(row.querySelector(".slot b").style.color === "rgb(255, 51, 95)", "accent");
+          check(row.querySelector("i").style.opacity === "0", "placeholders gone");
         }
       }
-      if ($("#ring")) {
-        const r = box("#ring"),
-          n = box("#n2");
-        verify(
-          i >= 138 && i < 146 && r.x > n.x && r.right < n.right && r.top >= n.top && r.bottom < n.bottom,
-          "tap bounds",
-          i,
+      if (n === 159)
+        check(
+          [...document.querySelectorAll(".glyph")].filter((o) => o.style.display !== "none").length === 15,
+          "letter paths",
         );
-        counts.tap++;
+      if (n < 246) check(!alpha("#device"), "opening has no device");
+      if (n >= 591 && n < 603) check(fits("#appCard") && fits("#siteCard") && !alpha("#device"), "return to cards");
+      if ((n >= 306 && n <= 576) || (n >= 636 && n < 876)) {
+        check(near(r(".phone").height, 1500) && near(r(".phone").top, 300) && alpha("#device") === 1, "phone");
       }
-      if (i === 138) verify(near(box("#ring").width, 120), "tap size", i);
-      if (i === 141) verify(getComputedStyle($("#chat")).visibility === "hidden", "tap latency", i);
-      if (i === 142) verify(getComputedStyle($("#chat")).visibility === "visible", "chat opens", i);
-      if (i >= 152 && i < 276) verify(visible("#message"), "chat in frame", i);
-      const first = i > 186 && i < 264,
-        second = i > 306 && i < 366;
-      verify(alpha("#pa") > 0 === (first || second), "tip times", i);
-      if (first || second) {
-        const r = box("#pa"),
-          origin = box(first ? "#card" : "#url");
-        verify(visible("#pa") && origin.top - r.bottom <= 40 && origin.top - r.bottom >= 22, "tip distance", i);
-        verify($("#pa span").textContent === (first ? "Бот вашего магазина" : "Ваш сайт"), "tip copy", i);
-        if (first) counts.botCaption++;
-        else counts.siteCaption++;
+      check(alpha("#title") > 0.00001 === (n > 3 && n < 33), "opening time");
+      if (alpha("#title") > 0) {
+        counters.title++;
+        check(fits("#title span") && near(r("#title").height, 2 * 1.21 * 112), "title width");
       }
-      for (const [from, to, id] of [
-        [201, 249, "#start"],
-        [321, 351, "#web"],
-        [435, 465, "#seller"],
+      if (n === 312) check(fits("#chat header") && fits("#begin div"), "start");
+      if (n === 336) check(fits("#welcome") && sel("#welcome .action").textContent === "Открыть витрину", "welcome");
+      if (n === 375 || n === 636)
+        check(fits("#stock") && near(r("#stock").top, r(".glass").top + 88 * scale), "storefront");
+      if (n === 387 || n === 723) check(fits(n === 387 ? "#sum290" : "#sum160"), "cart total");
+      if (n === 456) check(fits("#orderNote"), "order note");
+      if (n === 636) check(sel("#webBar").textContent === "marina.korzina.app", "browser address");
+      for (const [id, start, end] of [
+        ["cart1042", 412, 428],
+        ["cart1043", 739, 755],
+        ["done1042", 428, 468],
+        ["done1043", 755, 786],
       ]) {
-        if (i >= from && i <= to) verify(near(box(id).height, 2400), "zoom x1.6", i);
+        const item = el(id);
+        check(item.naturalWidth === 780 && item.naturalHeight === 1480, "asset " + id);
+        check((item.style.display === "block") === (n >= start && n < end), "cut " + id);
       }
-      for (const [from, to, id] of [
-        [0, 186, "#start"],
-        [264, 276, "#start"],
-        [288, 306, "#web"],
-        [366, 396, "#web"],
-        [408, 420, "#seller"],
-        [480, 575, "#seller"],
-      ]) {
-        if (i >= from && i <= to) verify(near(box(id).height, 1500) && near(box(id).top, 300), "base phone", i);
+      if (n >= 786 && n < 876) check(fits("#stock") && !r("#sum160").width, "back to storefront");
+      for (const [at, q] of taps) {
+        if (n !== at) continue;
+        const b = r("#ring"),
+          g = r(".glass"),
+          cx = b.x + b.width / 2,
+          cy = b.y + b.height / 2;
+        check(near(b.width, 120) && near(alpha("#ring"), 0.6), "touch");
+        if (q.startsWith("#")) {
+          const dest = r(q);
+          check(cx > dest.x && cx < dest.right && cy > dest.y && cy < dest.bottom, "tap " + q);
+        } else {
+          const dest = q === "checkout" ? [195, 786] : [q === "bread" ? 159 : 348, 573];
+          check(near(cx, g.x + scale * dest[0]) && near(cy, g.y + scale * dest[1]), q);
+        }
+        counters.touches.push(at);
       }
-      if (i >= 288 && i <= 396) verify(visible("#url"), "url", i);
-      const contactPair = i > 486 && i < 576;
-      verify(alpha("#contacts") > 0 === contactPair, "contact times", i);
-      if (contactPair) {
-        counts.pair++;
-        verify(!alpha("#pa") && visible("#contacts div") && visible("#contacts div+div"), "contact bounds", i);
+      const hints = [
+        [186, 234, "#siteCard", "Ваше название в адресе"],
+        [474, 522, "#orderNote", "Бот работает за вас"],
+        [666, 714, "#webBar", "Сайт тоже принимает заказы"],
+      ];
+      const k = hints.findIndex(([a, b]) => n > a && n < b);
+      check(alpha("#pa") > 0 === (k !== -1), "caption time");
+      if (k !== -1) {
+        counters.captions[k]++;
+        const tip = r("#pa"),
+          target = r(hints[k][2]),
+          gap = k ? target.top - tip.bottom : tip.top - target.bottom;
+        check(fits("#pa") && gap >= 22 && gap <= 40 && sel("#pa span").textContent === hints[k][3], "caption geometry");
+        if (k === 1) check(r("#welcome").bottom < tip.top, "greeting not obscured");
       }
-      if (i >= 498 && i < 576) verify(box("#contacts div+div").bottom < box("#seller").top, "contact spacing", i);
-      if (i >= 576) {
-        counts.card++;
+      const a = n > 498 && n < 564,
+        b = n > 792 && n < 858;
+      check(alpha("#sellerAlert") > 0 === (a || b), "notice time");
+      if (a || b) {
+        counters.alerts[+b]++;
+        check(
+          sel("#sellerAlert span").textContent ===
+            (b ? "Вам: новый заказ №1043 · 160 ₽" : "Вам: новый заказ №1042 · 290 ₽"),
+          "notice text",
+        );
+        if ((n >= 510 && n <= 552) || (n >= 804 && n <= 846))
+          check(
+            fits("#sellerAlert") && r("#sellerAlert").bottom < r("#mobile").top && near(r("#sellerAlert").width, 966),
+            "raised seller notice",
+          );
+      }
+      check((alpha("#end") === 1) === n >= 876, "final timing");
+      if (n >= 876) {
+        counters.finish++;
         for (const [id, at] of [
-          [".logo", 576],
-          ["strong", 582],
-          ["span", 591],
-          [".cta", 600],
+          [".logo", 876],
+          ["strong", 882],
+          ["span", 891],
+          [".cta", 900],
         ]) {
           const q = "#end " + id;
-          verify(alpha(q) === +(i >= at) && visible(q), "end " + id, i);
+          check(alpha(q) === +(n >= at) && fits(q), "end item " + id);
         }
       }
     }
-    return counts;
+    return counters;
   });
-  assert.equal(info.card, 120);
-  assert.equal(info.tap, 8);
-  const [order, bot] = await Promise.all(
-    ["order", "bot"].map(async (name) => {
-      const frame = page.frames().find((f) => f.url().endsWith("/" + name + ".html"));
-      return frame.evaluate(() => ({
-        text: document.body.innerText,
-        images: [...document.images].every((im) => im.naturalWidth > 0),
-        secret: !!document.querySelector("input,textarea,form,script"),
-      }));
-    }),
-  );
-  for (const word of ["Заказ №1042", "Передан курьеру", "ул. Садовая, 12", "Хлеб на закваске", "Круассан", "450"])
-    assert.ok(order.text.includes(word), word);
-  assert.ok(order.images && bot.text.includes("Бот подключён · @marina_lavka_bot"));
-  assert.ok(!order.secret && !bot.secret);
-  console.log(info, "Order, bot and all cue checks passed");
+  assert.equal(proof.finish, 90);
+  assert.equal(proof.touches.length, 8);
+  const score = fs.readFileSync("music.py", "utf8");
+  assert.ok(score.includes("TAPS = [" + proof.touches.join(", ") + "]"));
+  assert.ok(score.includes("NOTICES = [456, 498, 792]"));
+  console.log("966 frames checked", proof);
 }).catch((e) => {
   console.error(e);
   process.exitCode = 1;
