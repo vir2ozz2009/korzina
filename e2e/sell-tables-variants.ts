@@ -160,6 +160,7 @@ export function registerSellTablesVariantsTests() {
           priceMinor: v.priceMinor,
           oldPriceMinor: v.oldPriceMinor,
           stock: index ? 5 : 0,
+          stockBaseline: { stock: v.stock, revision: v.stockRevision, purchased: v.purchased },
           visible: v.visible,
         })),
       },
