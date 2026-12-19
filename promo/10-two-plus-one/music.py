@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 18
+SR, FPS, SECONDS = 48_000, 30, 21
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (78, 132, 168, 234, 252, 270, 288)
-CUTS = ((27.5, 450),)
+TAPS = (78, 132, 168, 234, 252, 276, 384)
+CUTS = ((33, 540),)
 rng = np.random.default_rng(101042)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -124,20 +124,33 @@ for bar, (root, chord, notes) in enumerate(bars):
     for j, (offset, key) in enumerate(notes):
         lead(start + offset, key, .088 if j == 0 else .079, .16 * (-1) ** j)
 
+# Keep the beat under the hint, accent the free item, then pause for the total.
+keys(27.5, [52, 57, 61, 71], .049, 1.72)
+bass(27.5,33,.156,1.38)
+for beat, note in [(27.5,69),(28.5,73),(29.25,76),(30,81),(31,76),(32,71)]:
+    lead(beat,note,.083,.09,.23)
+for i in range(5):
+    pulse(28+i,.256 if i%2==0 else .206)
+    if i % 2: clap(28+i)
+    if i<4: hat(28.5+i, .012, (-1)**i * .28)
+keys(30.5,[56,59,62,66],.045,1.22)
+bass(30.5,40,.15,.94)
+bass(32,40,.13,.43)
+
 # Resolve on the logo, repeat the three notes as a signature.
-pulse(27.5, .315)
-keys(27.5, [52, 57, 61, 71], .053, 1.39)
-bass(27.5, 33, .187, 1.23)
-for beat, key, pan in [(27.5, 69, -.26), (28.25, 73, .26), (29, 76, 0)]:
+pulse(33.0, .315)
+keys(33.0, [52, 57, 61, 71], .053, 1.39)
+bass(33.0, 33, .187, 1.23)
+for beat, key, pan in [(33.0, 69, -.26), (33.75, 73, .26), (34.5, 76, 0)]:
     lead(beat, key, .090, pan, .30)
 for i in range(2):
-    hat(28.5 + i, .012, (-1)**i * .28)
-    pulse(29 + i, .221)
-bass(30, 40, .143, .50)
-keys(31, [52, 57, 61, 66], .056, 1.04)
-lead(31, 81, .080, 0, .29)
-bass(31, 33, .165, 1.04)
-pulse(31, .234)
+    hat(34.0 + i, .012, (-1)**i * .28)
+    pulse(34.5 + i, .221)
+bass(35.5, 40, .143, .50)
+keys(36.5, [52, 57, 61, 66], .056, 1.04)
+lead(36.5, 81, .080, 0, .29)
+bass(36.5, 33, .165, 1.04)
+pulse(36.5, .234)
 
 
 

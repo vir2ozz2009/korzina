@@ -1,6 +1,6 @@
 // All cues use the same 30 fps clock. Screen coordinates are 390 × 768 CSS pixels.
 const sellerStates = ["create", "terms", "choose", "chosen", "enabled", "publish"];
-const buyerStates = ["catalog0", "catalog1", "catalog2", "catalog3", "cart"];
+const buyerStates = ["catalog0", "catalog1", "catalog2", "suggest", "cart"];
 function handset(id, states) {
   phone(
     id,
@@ -21,8 +21,8 @@ const taps = [
   [168, 195, 558],
   [234, 159, 311],
   [252, 159, 311],
-  [270, 159, 311],
-  [288, 279, 732],
+  [276, 279, 732],
+  [384, 87.09375, 330],
 ];
 function touch(n) {
   ring.remove();
@@ -30,10 +30,20 @@ function touch(n) {
   if (!event) return;
   const [at, x, y] = event;
   const age = n - at;
-  const d = (120 - 40 * clamp(age / 4.5)) / scale;
+  const factor = el(n < 210 ? "sellerScreen" : "buyerScreen").getBoundingClientRect().width / 390;
+  const d = (120 - 40 * clamp(age / 4.5)) / factor;
+  ring.style.borderWidth = (6 * scale) / factor + "px";
+  let tx = x,
+    ty = y;
+  if (at === 384 && n < 387) {
+    const view = el("buyerScreen").getBoundingClientRect(),
+      crop = el("detail").getBoundingClientRect();
+    tx = (crop.x - view.x + (crop.width * x) / 390) / factor;
+    ty = (crop.y - view.y + (crop.height * y) / 768) / factor;
+  }
   Object.assign(ring.style, {
-    left: x + "px",
-    top: 54 + y + "px",
+    left: tx + "px",
+    top: 54 + ty + "px",
     width: d + "px",
     height: d + "px",
     opacity: 0.6 * clamp((7.2 - age) / 2.7),
@@ -82,24 +92,54 @@ function sellerShot(n) {
   sel("#seller .glass").style.background = "rgb(" + [gray, gray, gray].join(",") + ")";
   layer("publish", n >= 146 && n < 183, 0, (1 - summary + success) * 458);
 }
+el("buyerScreen").insertAdjacentHTML("beforeend", '<div id="spotlight"><div id="detail"></div></div>');
 function buyerShot(n) {
-  for (let i = 0; i < 4; ++i) show("catalog" + i, n >= [204, 237, 255, 273][i] && n < [237, 255, 273, 302][i]);
-  layer("cart", n >= 291, 390 * (1 - ease(n, 291, 301.5)));
+  for (let i = 0; i < 3; ++i) show("catalog" + i, n >= [204, 237, 255][i] && n < [237, 255, 290][i]);
+  layer("suggest", n >= 279 && n < 387, 390 * (1 - ease(n, 279, 289.5)));
+  layer("cart", n >= 387);
+  // Coordinates measured on the two cart screens. Leave item count and both prices in view.
+  const gift = n >= 387;
+  const opacity = gift ? ease(n, 390, 406) - ease(n, 456, 469) : ease(n, 305, 317) - ease(n, 384, 387);
+  const [x, y, width, height, radius] = gift ? [247, 185, 119, 52, 18] : [18, 278, 296, 83, 15];
+  const extra = opacity * (gift ? 0.22 : 0.15);
+  // A small magnification of the actual screen crop. The tap follows the button.
+  const anchor = gift ? 114 : 10;
+  style("detail", {
+    left: -x + "px",
+    top: -y + "px",
+    backgroundImage: "url(assets/" + (gift ? "cart" : "suggest") + ".webp)",
+  });
+  style("spotlight", {
+    transformOrigin: anchor + "px 50%",
+    transform: "scale(" + (1 + extra) + ")",
+    display: opacity > 0 ? "block" : "none",
+    left: x + "px",
+    top: y + "px",
+    width: width + "px",
+    height: height + "px",
+    borderRadius: radius + "px",
+    boxShadow: "0 0 0 1100px rgba(17,17,28," + opacity * 0.32 + "),0 3px 12px rgba(20,16,42," + opacity * 0.15 + ")",
+  });
 }
 function scene(n) {
   opening(n);
   const swap = ease(n, 204, 216);
   show("seller", n >= 60 && n < 216);
-  show("buyer", n >= 204 && n < 450);
+  show("buyer", n >= 204 && n < 540);
   if (n >= 60 && n < 216) {
     const dy = 1760 * (1 - ease(n, 60, 72)) - 2010 * swap;
     style("seller", { transform: "translateY(" + dy + "px) scale(" + scale + ")" });
     sellerShot(n);
   }
-  if (n >= 204 && n < 450) {
-    const k = ease(n, 306, 321) - ease(n, 339, 354);
-    const dy = 2010 * (1 - swap) - k * (90 + (496 + 54 - 422) * (scale * 1.6));
-    style("buyer", { transform: "translateY(" + dy + "px) scale(" + scale * (1 + 0.6 * k) + ")" });
+  if (n >= 204 && n < 540) {
+    // Track the hint first, then settle on the green gift badge in the same shot.
+    const hint = ease(n, 300, 315);
+    const gift = ease(n, 389, 406);
+    const reset = ease(n, 465, 480);
+    const dy = 2010 * (1 - swap) + (-36 * hint + 55 * gift) * (1 - reset);
+
+    const factor = scale * (1 + (0.6 * hint + 0.075 * gift) * (1 - reset));
+    style("buyer", { transform: "translateY(" + dy + "px) scale(" + factor + ")" });
     buyerShot(n);
   }
   touch(n);
@@ -129,7 +169,7 @@ function caption(n) {
   });
 }
 function frame(n) {
-  const end = n >= 450;
+  const end = n >= 540;
   const phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#ff8fa3,#ffaa97 " + phase + "%,#ffc48a)",
@@ -140,7 +180,7 @@ function frame(n) {
   caption(n);
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
-    node.style.opacity = +(n >= [450, 456, 465, 474][i]);
-    if (!i) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 450, 456)) + ")";
+    node.style.opacity = +(n >= [540, 546, 555, 564][i]);
+    if (!i) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 540, 546)) + ")";
   });
 }
