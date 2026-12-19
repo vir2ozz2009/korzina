@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Привезите ещё · На заказ</title>
+<style>
+@font-face {
+  font-family: Inter;
+  src: url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Inter;
+  src: url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);
+  font-weight: 100 900;
+  unicode-range: U+20BD;
+}
+@font-face {
+  font-family: Inter;
+  src: url(node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2);
+  font-weight: 100 900;
+  unicode-range: U+0400-04FF, U+2116;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: #ff004d;
+  color: #13141a;
+  font:
+    500 17px Inter,
+    sans-serif;
+  letter-spacing: -0.4px;
+}
+#ground {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ff004d 0%, #ff7a1a 100%);
+}
+#scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.phone {
+  width: 416px;
+  height: 870px;
+  position: absolute;
+  top: 615px;
+  left: 332px;
+  border-radius: 70px;
+  background: linear-gradient(
+    112deg,
+    #4f4a48,
+    #f7eee5 15%,
+    #736b62 30%,
+    #ece1d6 52%,
+    #847a71 80%,
+    #fdf7ee 94%,
+    #645749
+  );
+  box-shadow:
+    0 17px 35px #2910504f,
+    inset 0 0 0 1px #312b27,
+    inset 0 0 0 2.5px #f5ebe3;
+}
+.phone:before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 67px;
+  background: #080809;
+  box-shadow:
+    0 0 0 1px #4d4643,
+    inset 0 0 0 1px #403e3b;
+}
+.phone:after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 59px;
+  box-shadow: 0 0 0 2px black;
+  pointer-events: none;
+}
+.side {
+  position: absolute;
+  left: -2px;
+  top: 251px;
+  width: 3px;
+  height: 60px;
+  border-radius: 2px;
+  background: #867a75;
+  box-shadow:
+    0 76px #7c716c,
+    417px 44px #756963;
+}
+.glass {
+  position: absolute;
+  inset: 13px;
+  border-radius: 58px;
+  overflow: hidden;
+  background: white;
+  isolation: isolate;
+}
+.status {
+  position: absolute;
+  top: 13px;
+  height: 24px;
+  left: 51px;
+  right: 35px;
+  font-size: 16px;
+  font-weight: 690;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 8;
+}
+.island {
+  position: absolute;
+  top: 10px;
+  left: 139px;
+  width: 112px;
+  height: 32px;
+  border-radius: 18px;
+  background: #020204;
+  z-index: 9;
+}
+.island:after {
+  content: "";
+  position: absolute;
+  right: 13px;
+  top: 11px;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at 47% 32%, #232942, #0e1020 40%, #050508 83%);
+  border-radius: 99px;
+}
+.handle {
+  position: absolute;
+  bottom: 6px;
+  left: 130px;
+  width: 130px;
+  height: 5px;
+  border-radius: 9px;
+  background: currentColor;
+  z-index: 8;
+}
+#ring {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  border: 7px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 5px #0006,
+    inset 0 1px 5px #0006;
+}
+#end {
+  position: absolute;
+  inset: 0;
+  color: white;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 50px;
+}
+#end .logo {
+  width: 260px;
+  height: 260px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 20px 58px #98012a47;
+}
+#end strong {
+  display: block;
+  margin: 47px 0 17px;
+  font-size: 137px;
+  font-weight: 750;
+  letter-spacing: -7px;
+  line-height: 155px;
+}
+#end span {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -1.3px;
+}
+#end .logo img {
+  width: 284px;
+  height: 284px;
+  margin: -12px;
+}
+#end .cta {
+  margin-top: 95px;
+  border-radius: 100px;
+  background: white;
+  color: #e51548;
+  font-weight: 670;
+  font-size: 50px;
+  line-height: 144px;
+  padding: 0 65px;
+  letter-spacing: -1.8px;
+  box-shadow: 0 10px 32px #9b182641;
+}
+#pa {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  color: white;
+  display: flex;
+  align-items: center;
+  letter-spacing: -1.35px;
+  filter: drop-shadow(0 10px 18px #1a0a2340);
+  font-weight: 700;
+}
+#pa {
+  background: rgba(28, 28, 30, 0.92);
+  border-radius: 36px;
+  gap: 21px;
+  font-size: 50px;
+  padding: 22px 38px 22px 24px;
+  transform-origin: 50% 0;
+}
+#pa:before {
+  content: "";
+  position: absolute;
+  top: -22px;
+  left: calc(50% - 24px);
+  border-bottom: 22px solid rgba(28, 28, 30, 0.92);
+  border-left: 24px solid transparent;
+  border-right: 24px solid transparent;
+}
+.ok {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #ff335f;
+  display: grid;
+  place-items: center;
+}
+.glass {
+  background: #f3f3f3;
+}
+#ring {
+  border-width: 6px;
+  box-shadow:
+    0 1px 5px #16032280,
+    inset 0 1px 5px #16032265;
+}
+#pa {
+  min-width: 590px;
+  justify-content: center;
+  white-space: nowrap;
+  transform-origin: var(--tip) 0;
+}
+#pa:before {
+  left: calc(var(--tip) - 24px);
+}
+#pa.above {
+  transform-origin: var(--tip) 100%;
+}
+#pa.above:before {
+  top: auto;
+  bottom: -22px;
+  border-top: 22px solid rgba(28, 28, 30, 0.92);
+  border-bottom: 0;
+}
+
+#title {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 112px / 1.05 Inter;
+  letter-spacing: -5.25px;
+  text-align: center;
+  color: white;
+  text-shadow: 0 3px 26px #23141078;
+  white-space: nowrap;
+}
+#title span {
+  display: block;
+  color: #ffe27a;
+}
+#title div {
+  display: inline-block;
+}
+#title .key {
+  color: #ffe27a;
+}
+.phone {
+  transform-origin: center;
+}
+.screen {
+  position: absolute;
+  left: 0;
+  top: 54px;
+  right: 0;
+  height: 768px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.screen img {
+  display: block;
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pair {
+  width: 376px;
+  left: 352px;
+}
+.pair .island {
+  left: 119px;
+  width: 109px;
+}
+.pair .status {
+  left: 42px;
+  right: 25px;
+}
+.pair .handle {
+  left: 110px;
+}
+.pair .side {
+  box-shadow:
+    0 76px #7c716c,
+    377px 44px #756963;
+}
+#form {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 335px;
+  height: 460px;
+  border-radius: 24px 24px 0 0;
+  background: white;
+  overflow: hidden;
+}
+#form img {
+  top: -335px;
+}
+#right .screen {
+  height: 790px;
+}
+#cover {
+  position: absolute;
+  inset: 0;
+  background: #1e1e1e;
+  pointer-events: none;
+  z-index: 2;
+}
+#form {
+  z-index: 4;
+}
+#chatRight,
+#chatLeft {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+}
+#write,
+#sendText {
+  background: #f3f3f3;
+  position: absolute;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  letter-spacing: normal;
+  z-index: 2;
+}
+#write {
+  height: 57px;
+}
+#sendText {
+  height: 28px;
+}
+.cursor {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  width: 0;
+  height: 1.15em;
+}
+.cursor:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: 1px;
+  width: 1.6px;
+  background: #ff335f;
+}
+#write {
+  left: 34px;
+  top: 197px;
+  width: 281px;
+  padding: 3px 2px;
+  background: #f3f3f3;
+  font: 600 16px / 22px Inter;
+  color: #292929;
+}
+#sendText {
+  left: 78px;
+  top: 696px;
+  width: 192px;
+  padding: 3px 2px;
+  background: #f3f3f3;
+  font: 600 15px / 21px Inter;
+  color: #292929;
+}
+#left .screen {
+  height: 790px;
+}
+#chatLeft,
+#chatRight {
+  background: white;
+}
+#ring {
+  z-index: 10;
+}
+#smallStock {
+  width: 100%;
+  height: auto;
+  object-fit: fill;
+}
+#left .screen {
+  background: #f3f3f3;
+}
+</style>
+<div id="ground"></div>
+<section id="scene"></section>
+<div id="title"><div>Чего ждут <b class="key" style="font-weight:700">ваши</b><span>покупатели?</span></div></div>
+<div id="pa"><div class="ok"></div><span></span></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вы знаете, чего ждут</span><div class="cta">Попробовать кабинет</div></div>
+<script src="base.js"></script>
+<script src="timeline.js"></script>
+</html>
