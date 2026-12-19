@@ -44,15 +44,15 @@ studio(async (page) => {
         must(hint.left > 60 && hint.right < 1020 && offset >= 14 && offset <= 25 && on("found"), "label position");
         closest = Math.min(closest, hint.top - (p.top + 554.19 * s));
       }
-      if (n === 60) must(el("type").textContent.endsWith("сд"), "typo");
-      if (n === 61) must(el("type").textContent.endsWith("сд"), "typo hold");
-      if (n === 63) must(el("type").textContent.endsWith("ос"), "backspace");
-      if (n === 84) must(el("type").textContent === "ул. Новослободская, д. 2…", "input");
-      if (n === 90) must(el("type").textContent === "", "reset");
-      if (n === 102)
+      if (n === 66) must(el("type").textContent.endsWith("сд"), "typo");
+      if (n === 67) must(el("type").textContent.endsWith("сд"), "typo hold");
+      if (n === 68) must(el("type").textContent.endsWith("ос"), "backspace");
+      if (n === 94) must(el("type").textContent === "ул. Новослободская, д. 2…", "input");
+      if (n === 134) must(el("type").textContent === "", "reset");
+      if (n === 150)
         must(rect("keyboard").top >= sel(".glass").getBoundingClientRect().bottom - 0.1, "keyboard exit");
-      if (n >= 139 && n < 435) {
-        must(on("found") === n >= 252, "address timing");
+      if (n >= 216 && n < 435) {
+        must(on("found") && rect("found").width > 0 && !el("mapCredit"), "immediate address and original drawing");
         must(!!opacity("point") === n >= 216, "marker timing");
         const blocks = rect("blocks"),
           point = rect("point");
@@ -60,24 +60,42 @@ studio(async (page) => {
         if (n === 378) mark = center("point");
         if (n === 408) shift = center("point") - mark;
       }
+
+      if (n >= 55 && n < 128) must(opacity("problem") === 1, "cross during handwriting");
+      if (n >= 105 && n < 128)
+        must(opacity("strike") === 1 && +sel("#strike path").style.strokeDashoffset === 0, "strike complete");
+      if (n >= 154 && n <= 202) {
+        const focus = rect("focusButton"),
+          sheet = rect("sheet"),
+          s = rect("content").width / 390;
+        must(opacity("spot") > 0.6 && opacity("focusButton") === 1 && focus.width > 900, "geolocation spotlight");
+        must(
+          Math.abs(center("focusButton") - 540) < 0.1 &&
+            Math.abs(focus.top + focus.height / 2 - sheet.top - 198 * s) < 0.25,
+          "same control",
+        );
+        must(focus.left > 45 && focus.right < 1035 && focus.top > 950 && focus.bottom < 1320, "button safe area");
+      }
+      if (n === 219)
+        must(!!opacity("point") && on("found") && rect("mapBox").top > 0, "map and address after tap");
       if (n === 447 || n === 459) must(rect("finish").top > rect("content").top && on("finish"), "details");
       if (n >= 474) must(on("ready") && !on("finish") && !on("mapPanel") && !on("before"), "checkout");
       if (ring.isConnected && Math.abs(rect("ring").width - 120) < 0.2) {
         stamps.push(n);
-        const target = { 126: 674, 432: 688, 459: 728.5, 510: 726 }[n],
+        const target = { 202: 674, 432: 688, 459: 728.5, 510: 726 }[n],
           rr = rect("ring");
         must(
           Math.abs(center("ring") - 540) < 0.4 &&
-            Math.abs(rr.top + 60 - rect("content").top - target * scale) < 0.4,
+            Math.abs(rr.top + 60 - rect("content").top - target * (rect("content").width / 390)) < 0.4,
           "tap coordinates",
         );
       }
     }
-    require(stamps.join() === "126,432,459,510", "touches");
+    require(stamps.join() === "202,432,459,510", "touches");
     require(closest > 3, "caption overlaps delivery");
     require(Math.abs(shift - 60) < 0.2, "map displacement");
-    require(labels.join() === Array.from({ length: 83 }, (_, k) => 265 + k).join(), "caption timing");
-    require(cameraScale.includes(160) && cameraScale.includes(295), "zoom");
+    require(labels.join() === Array.from({ length: 107 }, (_, k) => 241 + k).join(), "caption timing");
+    require(cameraScale.includes(222) && cameraScale.includes(295), "zoom");
     return { frames: 636, taps: stamps, caption: [labels[0], labels.at(-1)], nearestTextGap: closest, pan: shift };
   });
   console.log(result);

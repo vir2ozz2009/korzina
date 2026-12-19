@@ -28,14 +28,11 @@ const keys =
   "</div></div>";
 const mapView =
   '<div id="mapPanel">' +
-  image("locate") +
-  image("waiting") +
   image("found") +
   '<div id="mapBox"><div id="blocks">' +
   district() +
-  '<div id="pulse"></div><div id="point"></div><div id="drop"></div></div>' +
+  '<div id="pulse"></div><div id="point"></div></div>' +
   image("zoom", "mapScale") +
-  image("credit", "mapCredit") +
   "</div></div>";
 phone(
   "device",
@@ -47,9 +44,15 @@ phone(
     image("search") +
     image("start") +
     image("typing") +
-    '<div id="type"></div></div>' +
+    '<div id="type"></div><div id="problem">' +
+    '<svg id="strike" viewBox="0 0 240 28"><path pathLength="1" d="M3 19C53 15 135 13 236 7"/></svg>' +
+    '<div id="cancel">' +
+    path("M6 6l12 12M18 6 6 18", 34).replace("1.9", "3.2") +
+    "</div></div></div>" +
     keys +
-    "</div>" +
+    '<div id="spot"></div><div id="focusButton"><div id="buttonImage">' +
+    image("search", "nativeButton") +
+    '</div><div id="tapButton"></div></div></div>' +
     mapView +
     '<div id="finish">' +
     image("details") +
@@ -62,7 +65,7 @@ sel("#old i").innerHTML = path(
 el("arrow").innerHTML = path("M2 12h19M14 5l7 7-7 7", 66).replace("1.9", "2.6");
 sel("#new i").innerHTML = path("M5 12l5 5 9-11", 40).replace("1.9", "3");
 const taps = [
-  [126, 195, 674],
+  [202, 195, 674],
   [432, 195, 688],
   [459, 195, 728.5],
   [510, 195, 726],
@@ -73,9 +76,11 @@ function touches(n) {
   if (!event) return;
   const [at, x, y] = event,
     age = n - at;
-  const d = (120 - 40 * clamp(age / 4.5)) / scale;
+  const zoom = el("device").getBoundingClientRect().height / 870;
+  const d = (120 - 40 * clamp(age / 4.5)) / zoom;
   Object.assign(ring.style, {
     left: x + "px",
+    borderWidth: 6 / zoom + "px",
     top: 54 + y + "px",
     width: d + "px",
     height: d + "px",
@@ -105,45 +110,63 @@ const typed = [
   "ул. Новослободская, д. 2…",
 ];
 function search(n) {
-  const keysDown = 1 - ease(n, 90, 102);
-  const k = n < 42 || n >= 90 ? 0 : Math.min(17, 1 + Math.floor((n - 42) / 2.5));
-  const shift = -260 * keysDown + (k ? 56 * (1 - ease(n, 42, 48)) : 0);
-  style("keyboard", { transform: "translateY(" + 282 * (1 - keysDown) + "px)" });
+  // A mistake, a correction, then a deliberate strike through the entire manual entry.
+  const exit = ease(n, 134, 150),
+    first = 46,
+    erase = 134;
+  const k = n < first || n >= erase ? 0 : Math.min(17, 1 + Math.floor((n - first) / 2.75));
+  const shift = -260 * (1 - exit) + (k ? 56 * (1 - ease(n, first, first + 6)) : 0);
+  style("keyboard", { transform: "translateY(" + 282 * exit + "px)" });
   style("sheet", { height: 314 + (k ? 56 : 0) + "px", transform: "translateY(" + shift + "px)" });
   show("typing", k > 0);
-  show("search", n >= 90);
-  show("start", k === 0 && n < 90);
+  show("search", n >= erase);
+  show("start", !k && n < erase);
   el("type").textContent = typed[k];
-  show("type", n < 90);
-  el("type").style.setProperty("--blink", +(n < 54 || (n >= 60 && n < 75) || n >= 80));
-  const keychar = n >= 42 && n < 85 && (n - 42) % 2.5 < 1.25 ? typed[k].slice(-1) : "";
+  show("type", n < erase);
+  el("type").style.setProperty("--blink", +(n < 57 || (n >= 62 && n < 77) || (n >= 81 && n < 94)));
+  const keychar = n >= first && n < 92 && (n - first) % 2.75 < 1.5 ? typed[k].slice(-1) : "";
   for (const key of document.querySelectorAll(".key"))
     key.classList.toggle("down", keychar !== "" && key.textContent === keychar && k !== 9);
+  const no = ease(n, 46, 55),
+    clear = ease(n, 128, 134);
+  style("problem", { opacity: no * (1 - clear) });
+  style("cancel", { transform: "scale(" + (0.74 + 0.26 * no) + ")" });
+  style("strike", { opacity: +(n > 94) });
+  sel("#strike path").style.strokeDashoffset = 1 - ease(n, 94, 105);
+  // Reframe the same native control. Match the keyboard movement so the button stays steady.
+  const highlight = ease(n, 139, 154),
+    hit = ease(n, 202, 205);
+  const lift = highlight - 0.56 * hit;
+  style("spot", { opacity: 0.62 * highlight });
+  style("focusButton", {
+    top: 674 - 260 * (1 - exit) - 22 + "px",
+    opacity: highlight,
+    transform: "scale(" + (1 + 0.055 * lift) + ")",
+    filter: "brightness(" + (1 + 0.055 * highlight) + ")",
+  });
+  el("focusButton").style.setProperty("--light", highlight);
+  style("nativeButton", { transformOrigin: "50% 198px", transform: "scale(" + (1 + 0.165 * highlight) + ")" });
+  style("tapButton", { opacity: 0.28 * hit });
 }
 function mapFrame(n) {
   const delta = (60 / scale) * ease(n, 378, 408);
   style("blocks", { transform: "translateX(" + delta + "px)" });
-  show("locate", n < 216);
-  show("waiting", n >= 216 && n < 252);
-  show("found", n >= 252);
-  const pulse = ((n - 216) % 21) / 21;
-  style("pulse", {
-    opacity: n < 216 || n >= 249 ? 0 : 0.44 * (1 - pulse) * clamp((249 - n) / 6),
-    transform: "scale(" + (1 + 2.6 * pulse) + ")",
+  // The map arrives with its address. One circular marker lands on the house, then pulses.
+  const land = ease(n, 210, 219);
+  style("point", {
+    opacity: clamp((n - 209) / 3),
+    transform: "translateY(" + -39 * (1 - land) + "px) scale(" + (1.25 - 0.25 * land) + ")",
   });
-  const jump = ease(n, 240, 249);
-  style("point", { opacity: +(n >= 216), transform: "scale(" + (n < 240 ? 0.68 : 0.68 + 0.32 * jump) + ")" });
-  style("drop", {
-    opacity: n < 240 || n >= 249 ? 0 : Math.min(clamp((n - 239) / 2), clamp((249 - n) / 2)),
-    transform: "translateY(" + -58 * (1 - jump) + "px) scale(" + (1 - 0.22 * jump) + ")",
-  });
+  const pulse = clamp((n - 218) / 23);
+  style("pulse", { opacity: n < 218 ? 0 : 0.49 * (1 - pulse), transform: "scale(" + (1 + 2.6 * pulse) + ")" });
 }
 function camera(n) {
-  const move = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
-  const geo = move(129, 210),
-    addr = move(264, 348);
-  const z = scale * (1 + 0.6 * (geo + addr));
-  const y = -50 * geo - 379 * addr;
+  const near = ease(n, 36, 51),
+    hideKeyboard = ease(n, 134, 150),
+    map = ease(n, 205, 217),
+    out = ease(n, 333, 348);
+  const z = scale * (1 + 0.44 * near + 0.16 * map - 0.6 * out);
+  const y = 122 * near - 704 * hideKeyboard + 252 * map + 330 * out;
   style("device", { transform: "translateY(" + y + "px) scale(" + z + ")" });
 }
 function title(n) {
@@ -158,7 +181,7 @@ function title(n) {
   });
 }
 function caption(n) {
-  const entry = clamp((n - 264) / 7.5);
+  const entry = clamp((n - 240) / 7.5);
   const r = el("content").getBoundingClientRect();
   const upper = r.top + (r.width / 390) * 630.19;
   style("ps", {
@@ -168,12 +191,12 @@ function caption(n) {
   });
 }
 function shot(n) {
-  const mapIn = ease(n, 129, 139.5),
+  const mapIn = ease(n, 205, 215.5),
     detailsIn = ease(n, 435, 447),
     closed = ease(n, 462, 474);
-  show("searchPanel", n < 140);
-  if (n < 140) search(n);
-  const showMap = n >= 129 && n < 447;
+  show("searchPanel", n < 216);
+  if (n < 216) search(n);
+  const showMap = n >= 205 && n < 447;
   style("mapPanel", {
     display: showMap ? "block" : "none",
     transform: "translateX(" + 100 * (1 - mapIn) + "%) translateY(" + 100 * detailsIn + "%)",
@@ -187,7 +210,7 @@ function shot(n) {
   show("before", n < 462);
   show("ready", n >= 462);
   style("tapState", { opacity: n >= 513 ? clamp((522 - n) / 6) : 0 });
-  sel(".glass").style.background = n < 136 ? "#f3f3f3" : n < 440 ? "#fff" : "#f3f3f3";
+  sel(".glass").style.background = n < 211 ? "#f3f3f3" : n < 440 ? "#fff" : "#f3f3f3";
   touches(n);
 }
 function frame(n) {

@@ -32,11 +32,9 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #mapBox{position:absolute;top:168px;left:12px;width:366px;height:307.19px;border-radius:16px;overflow:hidden;background:#f1f0ea}
 #blocks{position:absolute;left:-60px;top:0;width:486px;height:308px}
 #mapBox img#mapScale{top:10px;left:10px;width:34px;height:64px;border-radius:5px;box-shadow:0 1px 5px #584d3f2a}
-#mapBox img#mapCredit{top:auto;right:0;left:auto;bottom:0;width:237.25px;height:16.8px}
-#point,#pulse,#drop{position:absolute;left:233px;top:143px;width:20px;height:20px;border-radius:50%}
+#point,#pulse{position:absolute;left:233px;top:143px;width:20px;height:20px;border-radius:50%}
 #point{box-shadow:0 3px 8px #0004;background:#ff335f;border:2px solid white}
 #pulse{background:#ff335f}
-#drop{width:26px;height:26px;top:140px;left:230px;border:2px solid white;box-shadow:0 3px 8px #8c0c2440;background:#ff335f}
 #sheet{background:white;inset:auto 0 -22px;height:314px;border-radius:24px 24px 0 0;box-shadow:0 -6px 13px #0001}
 #sheet>img{bottom:22px}
 #type{position:absolute;top:79px;left:64px;white-space:pre;font:600 16px/22px Inter,sans-serif;letter-spacing:0;color:#1d1c1f}
@@ -67,6 +65,18 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #title div+div{transform:translateX(-50%)}
 #tapState{position:absolute;bottom:12px;left:12px;background:#5406262b;width:366px;height:60px;border-radius:55px}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
+
+/* The cross and the spotlight are editorial layers. Both use the original field and button. */
+#problem{position:absolute;top:68px;left:20px;width:350px;height:44px;isolation:isolate}
+#cancel{position:absolute;display:grid;place-items:center;right:-4px;top:-3px;width:50px;height:50px;border:2.5px solid white;background:#f5294a;color:white;border-radius:50%;box-shadow:0 4px 11px #b5173750}
+#strike{position:absolute;left:37px;top:10px;width:240px;height:28px;overflow:visible;filter:drop-shadow(0 1px 1px #b70d2938)}
+#strike path{stroke:#f6294b;stroke-width:5.3;stroke-linecap:round;fill:none;stroke-dasharray:1}
+#spot{position:absolute;inset:-54px 0 -22px;background:#15171f;pointer-events:none}
+#focusButton{position:absolute;left:20px;width:350px;height:44px;top:652px;border-radius:45px;isolation:isolate;background:#f1f1f1}
+#buttonImage{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+#buttonImage img{bottom:-72px;left:-20px;width:390px;max-width:none}
+#focusButton:after{position:absolute;content:"";inset:-2.5px;border-radius:inherit;box-shadow:0 0 0 2.5px #ff335f,0 0 0 5px #fff,0 8px 25px #0b071d50;opacity:var(--light)}
+#tapButton{position:absolute;inset:0;border-radius:inherit;background:#ff335f;mix-blend-mode:multiply}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>

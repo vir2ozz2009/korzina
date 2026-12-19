@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 SR, FPS, FRAMES = 48_000, 30, 636
-TAPS = (126, 432, 459, 510)
+TAPS = (202, 432, 459, 510)
 FINAL_FRAME = 546
 BEAT, TAU = 60 / 110, 2 * np.pi
 rng = np.random.default_rng(8042)
