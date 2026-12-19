@@ -22,7 +22,7 @@ studio(async (page) => {
     check(document.images.length > 20 && [...document.images].every((i) => i.complete && i.naturalWidth), "image");
     for (const s of [...screens, ...sheets])
       check(el(s).naturalWidth === 1170 && Math.abs(el(s).naturalHeight - 2316) < 2, s + " resolution");
-    check(taps.map((t) => outputFrame(t[0])).join() === cues.join() && cues.length === 14, "audio");
+    check(taps.map((t) => outputFrame(t[0])).join() === cues.join() && cues.length === 15, "audio");
     check(el("end").textContent === "KorzinaЛюбимый товар со скидкойПопробовать кабинет", "brand copy");
     check(
       sel("#title strong").textContent === "Любимый товар" && sel("#title span").textContent === "со скидкой",
@@ -31,7 +31,8 @@ studio(async (page) => {
     check(sel("#mark svg.lucide-star") && el("benefit").textContent === "−20%", "star and discount");
     check(sel(".status span").textContent === "9:41", "clock");
     const events = new Map([
-      [36, "hero"],
+      [-84, "hero"],
+      [-12, "home"],
       [108, "start"],
       [134, "pick"],
       [161, "type7"],
@@ -53,7 +54,8 @@ studio(async (page) => {
       [750, "cart"],
     ]);
     const marks = new Set();
-    let simpleHold = 0,
+    let homeHold = 0,
+      simpleHold = 0,
       savingsHold = 0,
       repeatHold = 0,
       cartHold = 0,
@@ -61,7 +63,7 @@ studio(async (page) => {
       publishHold = 0,
       activeHold = 0,
       favoriteHold = 0;
-    for (k = 0; k < 1476; k++) {
+    for (k = 0; k < 1596; k++) {
       const n = uiFrame(k);
       frame(k);
       check(visible("#title") === k < 78, "opening");
@@ -70,57 +72,59 @@ studio(async (page) => {
         inside("#title strong");
         inside("#title span");
       }
-      check(visible("#end") === k >= 1386, "end");
-      check(visible("#scene") === (k >= 66 && k < 1386), "phone");
-      if (k >= 1386) {
+      check(visible("#end") === k >= 1506, "end");
+      check(visible("#scene") === (k >= 66 && k < 1506), "phone");
+      if (k >= 1506) {
         for (const [q, start] of [
-          [".logo", 1386],
-          ["#end strong", 1392],
-          ["#end span", 1401],
-          [".cta", 1410],
+          [".logo", 1506],
+          ["#end strong", 1512],
+          ["#end span", 1521],
+          [".cta", 1530],
         ]) {
           check(visible(q) === k >= start, q + " cue");
           if (k >= start) inside(q);
         }
-        if (k >= 1392) check(near(box(".logo").width, 260), "logo size");
+        if (k >= 1512) check(near(box(".logo").width, 260), "logo size");
         continue;
       }
       if (k < 78) continue;
       for (const [id, from, to] of [
         ["favorite", 102, 203],
+        ["homeFocus", 237, 336],
+        ["homeHint", 243, 326],
         ["benefit", 125, 203],
-        ["chooseFocus", 231, 303],
-        ["simple", 229, 302],
-        ["chosen", 432, 599],
-        ["priceFocus", 433, 596],
-        ["percent", 440, 593],
-        ["priceChange", 446, 593],
-        ["draftFocus", 619, 686],
-        ["sellerIntro", 619, 686],
-        ["publishFocus", 1032, 1093],
-        ["activeFocus", 1104, 1169],
-        ["enabled", 1104, 1169],
-        ["repeat", 1220, 1370],
-        ["receipt", 1201, 1377],
-        ["saving", 1207, 1377],
+        ["chooseFocus", 351, 423],
+        ["simple", 349, 422],
+        ["chosen", 552, 719],
+        ["priceFocus", 553, 716],
+        ["percent", 560, 713],
+        ["priceChange", 566, 713],
+        ["draftFocus", 739, 806],
+        ["sellerIntro", 739, 806],
+        ["publishFocus", 1152, 1213],
+        ["activeFocus", 1224, 1289],
+        ["enabled", 1224, 1289],
+        ["repeat", 1340, 1490],
+        ["receipt", 1321, 1497],
+        ["saving", 1327, 1497],
       ]) {
         const q = "#" + id;
         check(visible(q) === (k > from && k < to), q + " window");
         if (visible(q)) inside(q);
       }
-      if (k >= 629 && k <= 676) {
+      if (k >= 749 && k <= 796) {
         check(
           visible("#s10") &&
-            el("sellerIntro").textContent === "Акцию включает продавец" &&
+            el("sellerIntro").innerText.replace(/\s+/g, " ") === "Вы включаете акцию в своём кабинете" &&
             el("draftFocus").style.opacity === "1",
           "seller draft",
         );
         check(box("#draftFocus").bottom + 28 < box("#sellerIntro").top, "draft label");
         draftHold++;
       }
-      if (k >= 1044 && k <= 1087) {
+      if (k >= 1164 && k <= 1207) {
         check(visible("#ssummary") && el("publishFocus").style.opacity === "1" && visible("#modal"), "publish button");
-        if (k === 1087)
+        if (k === 1207)
           check(
             near(
               box("#ring").top + box("#ring").height / 2,
@@ -130,7 +134,7 @@ studio(async (page) => {
           );
         publishHold++;
       }
-      if (k >= 1115 && k <= 1159) {
+      if (k >= 1235 && k <= 1279) {
         check(
           visible("#sactive") &&
             el("enabled").textContent === "Акция включена" &&
@@ -141,6 +145,28 @@ studio(async (page) => {
         check(box("#activeMask").bottom + 32 < box("#enabled").top, "status clearance");
         activeHold++;
       }
+      if (k >= 255 && k <= 316) {
+        check(
+          visible("#home") && el("homeFocus").style.opacity === "1" && el("homeHint").style.opacity === "1",
+          "home focus",
+        );
+        check(box("#homeHint").top - box("#homeFocus").bottom > 45, "home clearance");
+        check(
+          el("homeHint").innerText.replace(/\s+/g, " ") === "Покупатель открывает «Любимый товар» с главной",
+          "home caption",
+        );
+        homeHold++;
+      }
+      if (k === 333) {
+        const spot = box("#homeFocus"),
+          ring = box("#ring");
+        check(
+          visible("#home") &&
+            Math.abs(spot.x + spot.width / 2 - ring.x - ring.width / 2) < 2 &&
+            Math.abs(spot.y + spot.height / 2 - ring.y - ring.height / 2) < 2,
+          "home tap",
+        );
+      }
       if (k >= 136 && k <= 193) {
         check(
           visible("#hero") && box("#benefit").left > box("#favorite").right + 27 && el("benefit").style.opacity === "1",
@@ -148,7 +174,7 @@ studio(async (page) => {
         );
         favoriteHold++;
       }
-      if (k >= 241 && k <= 293) {
+      if (k >= 361 && k <= 413) {
         check(
           visible("#start") && el("simple").style.opacity === "1" && el("chooseFocus").style.opacity === "1",
           "choice hint",
@@ -160,7 +186,7 @@ studio(async (page) => {
         check(box("#simple").top > box("#chooseFocus").bottom + 40, "button clearance");
         simpleHold++;
       }
-      if (k >= 1216 && k <= 1364) {
+      if (k >= 1336 && k <= 1484) {
         check(
           visible("#cart") &&
             el("saving").style.opacity === "1" &&
@@ -170,7 +196,7 @@ studio(async (page) => {
         );
         cartHold++;
       }
-      if (k >= 468 && k <= 583) {
+      if (k >= 588 && k <= 703) {
         check(
           visible("#success") && el("priceChange").style.opacity === "1" && el("economy").style.opacity === "1",
           "choice close-up",
@@ -197,7 +223,7 @@ studio(async (page) => {
         );
         savingsHold++;
       }
-      if (k >= 1231 && k <= 1360) {
+      if (k >= 1351 && k <= 1480) {
         check(
           visible("#cart") && el("repeat").style.opacity === "1" && el("saving").style.opacity === "1",
           "repeat purchase hold",
@@ -222,20 +248,21 @@ studio(async (page) => {
         }
         repeatHold++;
       }
-      const move = [96, 276, 738].some((a) => n >= a && n < a + 12);
+      const move = [-24, 276, 738].some((a) => n >= a && n < a + 12);
       const ph = box("#device"),
         v = box("#viewport");
       const matrix = new DOMMatrix(getComputedStyle(el("device")).transform);
       check(matrix.is2D && matrix.b === 0 && matrix.c === 0 && matrix.a === matrix.d, "rotation");
       const zooms = [
         [92, 211],
-        [228, 300],
-        [431, 601],
-        [618, 689],
-        [714, 774],
-        [1019, 1102],
-        [1102, 1172],
-        [1199, 1379],
+        [235, 333],
+        [348, 420],
+        [551, 721],
+        [738, 809],
+        [834, 894],
+        [1139, 1222],
+        [1222, 1292],
+        [1319, 1499],
       ];
       if (!move && !zooms.some(([a, b]) => k > a && k < b))
         check(near(ph.height, 1500) && near(ph.top, 300) && near(ph.left + ph.width / 2, 540), "position");
@@ -274,7 +301,7 @@ studio(async (page) => {
         }
       }
     }
-    check(marks.size === 3, "captions count");
+    check(marks.size === 3 && [...marks].every((t) => t.startsWith("Вы ")) && homeHold === 62, "captions count");
     check(
       favoriteHold >= 57 &&
         simpleHold >= 53 &&
@@ -288,6 +315,7 @@ studio(async (page) => {
     );
     return {
       frames: k,
+      homeHold,
       simpleHold,
       favoriteHold,
       savingsHold,

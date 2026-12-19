@@ -1,6 +1,6 @@
 // k is the output frame, n is the interface timeline. The holds leave
 // the native buyer and seller gestures at their original speed.
-const brandStart = 1386;
+const brandStart = 1506;
 const holds = [
   [110, 60],
   [255, 150],
@@ -8,16 +8,18 @@ const holds = [
   [645, 45],
 ];
 function uiFrame(k) {
-  let n = Math.max(0, k - 120);
+  // Keep the existing profile and later gestures on their original UI clock.
+  let n = Math.max(-120, k - 240);
   for (const [at, duration] of holds) n -= Math.min(duration, Math.max(0, n - at));
   return n;
 }
-const outputFrame = (n) => 120 + n + holds.reduce((delay, [at, duration]) => delay + (n > at ? duration : 0), 0);
+const outputFrame = (n) => 240 + n + holds.reduce((delay, [at, duration]) => delay + (n > at ? duration : 0), 0);
 const viewportTop = 52,
   buyer = 390 / 354;
 const states = [
-  [0, "hero"],
-  [96, "start"],
+  [-120, "hero"],
+  [-24, "home"],
+  [96, "start", 1],
   [123, "pick", 1],
   [146, "type1"],
   [149, "type2"],
@@ -47,11 +49,12 @@ phone(
   '<div id="viewport">' +
     screens.map(art).join("") +
     '<div id="favorite" class="focus"></div><div id="benefit">−20%</div>' +
+    '<div id="homeShade"></div><div id="homeFocus" class="focus"></div><div id="homeHint" class="note">Покупатель открывает<br>«Любимый товар» с главной</div>' +
     '<div id="chooseFocus" class="focus"></div><div id="simple" class="note">Выбрать любимый товар<br><strong>очень просто</strong></div>' +
     '<div id="chosen"></div><div id="priceFocus" class="focus"></div><div id="percent">−20%</div>' +
     '<div id="priceChange" class="note"><div class="amounts"><span id="oldPrice">450 ₽</span><span id="priceArrow"></span><strong id="newPrice">360 ₽</strong></div>' +
     '<div id="economy">Экономия <b>90 ₽</b></div></div>' +
-    '<div id="draftMask" class="mask"></div><div id="draftFocus" class="focus"></div><div id="sellerIntro" class="note">Акцию включает продавец</div>' +
+    '<div id="draftMask" class="mask"></div><div id="draftFocus" class="focus"></div><div id="sellerIntro" class="note">Вы включаете акцию<br>в своём кабинете</div>' +
     '<div id="activeMask" class="mask"></div><div id="activeFocus" class="focus"></div><div id="enabled" class="note">Акция включена</div>' +
     '<div id="repeat" class="note"><span>Скидка на любимый товар</span><span>может стать поводом вернуться</span></div>' +
     '<div id="receipt"></div><div id="saving" class="focus"></div>' +
@@ -69,6 +72,7 @@ sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 el("priceArrow").innerHTML = path("M3 12h18m-7-7 7 7-7 7", 26);
 
 const taps = [
+  [93, 207.375 * buyer, 78 * buyer],
   [120, 177 * buyer, 157.2 * buyer],
   [186, 275.6 * buyer, 231.2 * buyer],
   [234, 177 * buyer, 470.5 * buyer],
@@ -90,7 +94,7 @@ function touches(n, k) {
   if (!tap) return;
   const [at, x, y] = tap,
     age = n - at;
-  const zoom = at === 652 ? 1 + 0.6 * (1 - ease(k, 1087, 1102)) : 1;
+  const zoom = at === 652 ? 1 + 0.6 * (1 - ease(k, 1207, 1222)) : 1;
   const d = (120 - 40 * clamp(age / 4.5)) / (scale * zoom);
   ring.style.borderWidth = 4 / zoom + "px";
   Object.assign(ring.style, {
@@ -156,28 +160,33 @@ function shot(n, k) {
 function focusDetails(k) {
   const button = ease(k, 102, 112) - ease(k, 193, 203);
   const benefit = ease(k, 125, 136) - ease(k, 193, 203);
-  const simple = ease(k, 229, 240) - ease(k, 293, 302);
-  const chooseFocus = ease(k, 231, 241) - ease(k, 300, 303);
+  const home = ease(k, 237, 249) - ease(k, 331, 336);
+  const hint = ease(k, 243, 255) - ease(k, 316, 326);
+  style("homeShade", { opacity: hint });
+  style("homeFocus", { opacity: home });
+  style("homeHint", { opacity: hint, transform: "translateY(" + (1 - hint) * 6 + "px)" });
+  const simple = ease(k, 349, 360) - ease(k, 413, 422);
+  const chooseFocus = ease(k, 351, 361) - ease(k, 420, 423);
   style("simple", { opacity: simple, transform: "scale(" + (0.93 + 0.07 * simple) + ")" });
   style("chooseFocus", { opacity: chooseFocus });
-  const selected = ease(k, 432, 445) - ease(k, 587, 599);
-  const current = ease(k, 433, 446) - ease(k, 584, 596);
-  const percent = ease(k, 440, 451) - ease(k, 583, 593);
-  const callout = ease(k, 446, 457) - ease(k, 583, 593);
-  const reduced = ease(k, 452, 463);
-  const saved = ease(k, 457, 468);
+  const selected = ease(k, 552, 565) - ease(k, 707, 719);
+  const current = ease(k, 553, 566) - ease(k, 704, 716);
+  const percent = ease(k, 560, 571) - ease(k, 703, 713);
+  const callout = ease(k, 566, 577) - ease(k, 703, 713);
+  const reduced = ease(k, 572, 583);
+  const saved = ease(k, 577, 588);
   style("success", { filter: selected > 0 ? "blur(" + selected * 3.3 + "px)" : "none" });
   style("chosen", { opacity: selected });
   style("priceFocus", { opacity: current });
   style("percent", { opacity: percent, transform: "scale(" + (0.7 + 0.3 * percent) + ")" });
   style("priceChange", { opacity: callout, transform: "scale(" + (0.92 + 0.08 * callout) + ")" });
-  el("oldPrice").style.setProperty("--strike", ease(k, 450, 459));
+  el("oldPrice").style.setProperty("--strike", ease(k, 570, 579));
   style("priceArrow", { opacity: reduced });
   style("newPrice", { opacity: reduced, transform: "translateX(" + -9 * (1 - reduced) + "px)" });
   style("economy", { opacity: saved, transform: "translateY(" + 7 * (1 - saved) + "px)" });
-  const sellerIntro = ease(k, 619, 629) - ease(k, 676, 686);
-  const publish = ease(k, 1032, 1044) - ease(k, 1087, 1093);
-  const active = ease(k, 1104, 1115) - ease(k, 1159, 1169);
+  const sellerIntro = ease(k, 739, 749) - ease(k, 796, 806);
+  const publish = ease(k, 1152, 1164) - ease(k, 1207, 1213);
+  const active = ease(k, 1224, 1235) - ease(k, 1279, 1289);
   for (const [id, mask, amount] of [
     ["s10", "draftMask", sellerIntro],
     ["sactive", "activeMask", active],
@@ -190,9 +199,9 @@ function focusDetails(k) {
   style("publishFocus", { opacity: publish });
   style("activeFocus", { opacity: active });
   style("enabled", { opacity: active, transform: "translateY(" + -5 * (1 - active) + "px)" });
-  const receipt = ease(k, 1201, 1214) - ease(k, 1365, 1377);
-  const saving = ease(k, 1207, 1216) - ease(k, 1365, 1377);
-  const repeat = ease(k, 1220, 1231) - ease(k, 1360, 1370);
+  const receipt = ease(k, 1321, 1334) - ease(k, 1485, 1497);
+  const saving = ease(k, 1327, 1336) - ease(k, 1485, 1497);
+  const repeat = ease(k, 1340, 1351) - ease(k, 1480, 1490);
   style("repeat", { opacity: repeat, transform: "scale(" + (0.93 + 0.07 * repeat) + ")" });
   style("favorite", {
     opacity: button,
@@ -205,17 +214,19 @@ function focusDetails(k) {
 function camera(n, k) {
   const hold = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
   const price = ease(k, 92, 107) - ease(k, 196, 211),
-    choosing = ease(k, 228, 243) - ease(k, 285, 300),
-    selected = ease(k, 431, 446) - ease(k, 586, 601),
-    cart = ease(k, 1199, 1214) - ease(k, 1364, 1379),
+    shop = ease(k, 235, 250) - ease(k, 318, 333),
+    choosing = ease(k, 348, 363) - ease(k, 405, 420),
+    selected = ease(k, 551, 566) - ease(k, 706, 721),
+    cart = ease(k, 1319, 1334) - ease(k, 1484, 1499),
     discount = hold(324, 384),
-    draft = ease(k, 618, 633) - ease(k, 674, 689),
-    summary = ease(k, 1019, 1034) - ease(k, 1087, 1102),
-    active = ease(k, 1102, 1117) - ease(k, 1157, 1172);
-  const size = scale * (1 + 0.6 * (price + draft + discount + summary + active + cart + selected + choosing));
+    draft = ease(k, 738, 753) - ease(k, 794, 809),
+    summary = ease(k, 1139, 1154) - ease(k, 1207, 1222),
+    active = ease(k, 1222, 1237) - ease(k, 1277, 1292);
+  const size = scale * (1 + 0.6 * (price + shop + draft + discount + summary + active + cart + selected + choosing));
   const x = 0;
   const y =
     -477 * price +
+    330 * shop +
     285 * discount +
     300 * draft +
     340 * active -
@@ -223,23 +234,23 @@ function camera(n, k) {
     309 * cart -
     35 * selected +
     327 * choosing;
-  const scene = [96, 276, 738].find((at) => n >= at && n < at + 12);
+  const scene = [-24, 276, 738].find((at) => n >= at && n < at + 12);
   const f = scene ? ease(n, scene, scene + 12) : 1;
   const step = 1920;
   style("device", { transform: "translate(" + x + "px," + (y + step * (1 - f)) + "px) scale(" + size + ")" });
   show("depart", !!scene);
   if (scene) {
-    show("leaveHero", scene === 96);
+    show("leaveHero", scene === -24);
     show("leaveProfile", scene === 276);
     show("leaveActive", scene === 738);
     style("depart", { transform: "translateY(" + -step * f + "px) scale(" + scale + ")" });
-    sel("#depart .glass").style.background = scene !== 96 ? "linear-gradient(white 0 54px,#f3f3f3 54px)" : "#f3f3f3";
+    sel("#depart .glass").style.background = scene !== -24 ? "linear-gradient(white 0 54px,#f3f3f3 54px)" : "#f3f3f3";
   }
 }
 const hints = [
-  [324, 384, "Скидку задаёте вы", 119, 161, true],
-  [450, 498, "Товары — тоже", 83, 407, true],
-  [546, 588, "И как часто менять", 60, 519, false],
+  [324, 384, "Вы задаёте скидку", 54, 161, true],
+  [450, 498, "Вы выбираете товары", 83, 262, true],
+  [546, 608, "Вы решаете, как часто\nможно менять товар", 60, 519, false],
 ];
 function caption(n) {
   const hint = hints.find(([a, b]) => n >= a && n < b);
@@ -253,6 +264,7 @@ function caption(n) {
   const entry = clamp((n - a) / 7.5);
   sel("#pa span").textContent = label;
   el("pa").classList.toggle("above", above);
+  el("pa").classList.toggle("multiline", label.includes("\n"));
   const w = el("pa").offsetWidth,
     anchor = r.left + x * k;
   const left = Math.max(50, Math.min(540 - w / 2, anchor - 76));

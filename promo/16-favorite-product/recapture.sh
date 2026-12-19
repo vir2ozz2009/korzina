@@ -15,11 +15,12 @@ ln -s "$modules" "$root/node_modules"
 cp pack.cjs input/granola.jpg "$root"
 mkdir -p "$root/assets"
 cp assets/logo.png "$root/assets"
-for d in buyer seller cart; do
+for d in buyer seller cart home; do
   mkdir -p "$root/$d"
   cp "capture/$d/"* "$root/$d/"
   cp input/demo.css "$root/$d"
   if [[ "$d" = buyer ]]; then cp input/*.webp "$root/$d"; fi
+  if [[ "$d" = home ]]; then cp input/granola.webp input/milk.webp input/home-* "$root/$d/"; fi
   while IFS= read -r file; do
     mkdir -p "$root/$d/$(dirname "$file")"
     git -C "$repo" show "$revision:$file" > "$root/$d/$file"

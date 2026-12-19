@@ -87,7 +87,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #draftMask{height:90px;background:white url(assets/s10.webp) -12px -84px / 390px 772px no-repeat}
 #activeMask{height:114px;background:white url(assets/sactive.webp) -12px -84px / 390px 772px no-repeat}
 #draftFocus{left:64px;top:136px;width:185px;height:32px;border-radius:18px;border-width:1.8px;box-shadow:0 0 0 3px #ff335f16}
-#sellerIntro{top:200px;left:24px;width:342px;font-size:23px;font-weight:570;text-align:center;letter-spacing:-.7px;padding:17px 0}
+#sellerIntro{top:200px;line-height:1.26;left:24px;width:342px;font-size:23px;font-weight:570;text-align:center;letter-spacing:-.7px;padding:17px 0}
 #sellerIntro:before{top:-21.5px;left:122px;border-bottom-color:#211e26}
 #publishFocus{top:647px;left:15px;width:360px;height:58px;border-radius:34px;box-shadow:0 0 0 3px #ff335f20}
 #activeFocus{left:282px;top:100px;width:85px;height:32px;border-radius:18px;border-width:1.8px;border-color:#149557;box-shadow:0 0 0 3px #059f5819}
@@ -95,6 +95,11 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #enabled:before{top:-21.5px;left:auto;right:32px;border-bottom-color:#116c47}
 #repeat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;left:17px;top:336px;width:356px;height:90px;font-size:20px;font-weight:440;line-height:1.28;letter-spacing:-.55px;transform-origin:50% 100%;white-space:nowrap}
 #repeat:before{bottom:-21.5px;border-top-color:#211e26}
+#pa.multiline span{white-space:pre;line-height:1.13;font-weight:640;font-size:46px}
+#homeShade{position:absolute;inset:121px 0 0;z-index:3;background:#17102035;backdrop-filter:blur(3.2px);mask-image:linear-gradient(transparent,#000 16px);opacity:0}
+#homeFocus{left:133px;top:58px;width:191px;height:56px;border-radius:33px;border-width:2px;box-shadow:0 0 0 3.5px #ff335f1c}
+#homeHint{left:16px;top:143px;width:358px;letter-spacing:-.59px;line-height:1.27;font-size:22px;text-align:center;padding:14px 0;font-weight:550}
+#homeHint:before{left:201px;top:-21.5px;border-bottom-color:#211e26}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
