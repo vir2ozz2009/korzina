@@ -1,7 +1,7 @@
-// Use one representative decoded frame from every second, including the last 0.2 s.
+// Use one representative decoded frame from every second, including the last 0.6 s.
 const fs = require("node:fs");
 const sharp = require("sharp");
-const frames = [19,55,75,117,144,174,186,227,248,284,323,351,379,412,424,472,497,523,553,584,623,650,685,709,737,755];
+const frames = [19, 50, 77, 96, 136, 164, 191, 231, 252, 292, 311, 347, 373, 407, 437, 476, 501, 522, 563, 585, 605, 649, 673, 708, 737, 775, 797, 826, 858, 880, 920, 946, 978, 1006, 1037, 1057, 1095, 1135, 1157, 1175, 1218, 1245, 1274];
 if (!frames.every((n,i)=>Math.floor(n/30)===i)) throw Error("Storyboard timestamps");
 if (process.argv.includes("--filter")) {
   console.log("select='" + frames.map(n=>"eq(n,"+n+")").join("+") + "'");
@@ -34,7 +34,7 @@ function getRGB(n) {
   return rgb;
 }
 async function build(){
-  const w=432,h=768,gap=20,cols=4,rows=Math.ceil(frames.length/cols);
+  const w=432,h=768,gap=20,cols=5,rows=Math.ceil(frames.length/cols);
   const pieces=[];
   for (const [i,n] of frames.entries()) {
     const row=Math.floor(i/cols), rowLen=Math.min(cols,frames.length-row*cols);
@@ -46,6 +46,6 @@ async function build(){
     pieces.push({input,left,top:top+54});
   }
   await sharp({create:{width:cols*(w+gap)+gap,height:rows*(h+76)+18,channels:3,background:"#17161b"}})
-    .composite(pieces).png({compressionLevel:7}).toFile("out/Korzina-23-Storyboard.png");
+    .composite(pieces).png({compressionLevel:7}).toFile("out/Korzina-23-v2-Storyboard.png");
 }
 build().catch(e=>{console.error(e);process.exitCode=1});

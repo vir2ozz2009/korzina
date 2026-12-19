@@ -1,112 +1,152 @@
-// 30 fps. All event positions are in CSS pixels of the captured shop screen.
+// 30 fps. Coordinates refer to the original 390 × 768 (paired phones 350 × 768) capture.
 const pairScale = 1180 / 870;
-const pic = (id, source = id) => '<img id="' + id + '" alt="" src="assets/' + source + '.webp">';
-const screen = html => '<div class="screen">' + html + '</div>';
+const pic = (id) => '<img id="' + id + '" alt="" src="assets/' + id + '.webp">';
+const screen = (html) => '<div class="screen">' + html + '</div>';
 const editSteps = [
-  [0, "editor"], [99, "focused"], [108, "one"], [111, "twelve"], [113, "discount"],
-  [179, "period"], [285, "dates"], [306, "start"], [342, "through"], [381, "saved"],
+  [0, "editor"], [308, "focused"], [324, "one"], [327, "twelve"], [330, "discount"],
+  [366, "period"], [447, "dates"], [470, "start"], [506, "through"], [860, "saved"],
 ];
 phone("opening", screen(pic("home") + pic("before")));
-phone("seller", screen(editSteps.map(([,id]) => pic(id)).join("") + '<i id="caret"></i>' + pic("preview")));
+phone("seller", screen(editSteps.map(([,id]) => pic(id)).join("") + '<i id="caret"></i>' +
+  '<div id="preview">' + pic("long") + pic("during") + '</div>'));
 phone("left", screen(pic("s2")));
 phone("right", screen(pic("b2") + pic("noCroissant2") +
   '<div id="slide">' + pic("croissantLayer2") + '</div>' + pic("a2")));
-phone("order", screen(pic("homeafter") + pic("after") + pic("plus1") + pic("plus2")));
-for (const id of ["left", "right"]) el(id).classList.add("pair");
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9","2.8");
+phone("order", screen(pic("after") + pic("plus1") + pic("plus2")));
+for (const id of ["left","right"]) el(id).classList.add("pair");
+sel(".ok").innerHTML = path("M5 12l5 5 9-11",56).replace("1.9","2.8");
+const focusBox = document.createElement("i");
+focusBox.id = "focus";
 const taps = [
-  [18, "opening", 315.11, 250],
-  [96, "seller", 131, 464],
-  [282, "seller", 330, 351],
-  [378, "seller", 195, 732],
-  [552, "order", 315.11, 250],
-  [582, "order", 159, 311],
-  [600, "order", 348, 311],
+  [96, "opening", 315.11, 250],
+  [305, "seller", 110, 276],
+  [444, "seller", 330, 351],
+  [607, "seller", 195, 569],
+  [857, "seller", 195, 676],
+  [1047, "order", 159, 311],
+  [1092, "order", 348, 311],
 ];
+const activeAt = (items,n) => items.find(([a,b]) => n>=a && n<b);
 function touch(n) {
   ring.remove();
-  const active = taps.find(([f]) => n >= f && n < f + 7.2);
+  const active = taps.find(([f]) => n>=f && n<f+7.2);
   if (!active) return;
-  const [f,id,x,y] = active, age = n - f;
-  const d = (120 - 40 * clamp(age/4.5))/scale;
+  const [f,id,x,y] = active, age = n-f;
+  const k = sel("#"+id+" .screen").getBoundingClientRect().width/390;
+  const d = (120 - 40 * clamp(age/4.5))/k;
   Object.assign(ring.style, {
-    left: x+"px", top: 54+y+"px", width: d+"px", height: d+"px",
-    opacity: .6 * clamp((7.2-age)/2.7),
+    left:x+"px",top:54+y+"px",width:d+"px",height:d+"px",
+    opacity:.6*clamp((7.2-age)/2.7),borderWidth:6/k+"px"
   });
   sel("#"+id+" .glass").append(ring);
 }
 function shop(n) {
-  const push = (from,to,start) => {
-    show(from, n < start+10.5);
-    style(to, {display:n < start ? "none" : "block",
-      transform:"translateX(" + 100*(1-ease(n,start,start+10.5)) + "%)"});
-  };
-  push("home","before",27);
-  push("homeafter","after",555);
-  show("plus1", n >= 585 && n < 603);
-  show("plus2", n >= 603);
+  show("home",n<111);
+  style("before",{display:n>=99?"block":"none",transform:"translateX("+(1-ease(n,99,111))*100+"%)"});
+  show("after",n<1050);
+  show("plus1",n>=1050 && n<1095);
+  show("plus2",n>=1095);
 }
 function product(n) {
-  const current = editSteps.findLast(([at])=>n>=at)[1];
-  for (const [,id] of editSteps) show(id, current === id);
-  el("seller").classList.toggle("editing", n<381);
-  const pos = {focused:44, one:52, twelve:61, discount:72}[current];
-  style("caret", {display:pos && n<120 && ((n-99)%15 < 9 || n>=108) ? "block" : "none",
+  const current=editSteps.findLast(([at])=>n>=at)[1];
+  for(const [,id] of editSteps) show(id,current===id);
+  el("seller").classList.toggle("editing",n<860);
+  const pos = {focused:44,one:52,twelve:61,discount:72}[current];
+  style("caret",{display:pos && n<363 && ((n-308)%15<9 || n>=324 && n<=333)?"block":"none",
     left:(pos||0)+"px"});
-  // The preview is a full-screen sheet. The form underneath is positioned at the dates on return.
-  const progress = ease(n,120,132)-ease(n,258,270);
-  style("preview", {display:progress ? "block":"none", transform:"translateY(" + (1-progress)*800 + "px)"});
+  const progress = ease(n,610,624)-ease(n,860,873);
+  style("preview",{display:progress?"block":"none",transform:"translateY("+(1-progress)*800+"px)"});
+  // The actual sheet has a fixed header above its scrollable body.
+  style("long",{transform:"translateY("+(-776*ease(n,726,770))+"px)"});
 }
 function split(n) {
-  show("b2", n<480);
-  show("noCroissant2", n>=480 && n<489);
-  show("slide", n>=480 && n<489);
-  const shift = 1 - (1-clamp((n-480)/9))**2;
-  style("croissantLayer2", {opacity:clamp(.22+shift),transform:"translateY(-" + (1-shift)*39 + "px)"});
-  show("a2", n>=489);
-  const t = ease(n,450,462);
-  style("clock", {opacity:Math.min(ease(n,449,455),clamp((486-n)/6)),
-    transform:"translate(-50%," + (1-t)*126 + "px) scale(" + (1+.15*t) + ")"});
+  show("b2",n<948);
+  show("noCroissant2",n>=948 && n<960);
+  show("slide",n>=948 && n<960);
+  const shift=1-(1-clamp((n-948)/12))**2;
+  style("croissantLayer2",{opacity:clamp(.22+shift),transform:"translateY(-"+(1-shift)*39+"px)"});
+  show("a2",n>=960);
+  const t=ease(n,896,908);
+  style("clock",{opacity:Math.min(ease(n,896,904),clamp((957-n)/6)),
+    transform:"translate(-50%,"+(1-t)*96+"px) scale("+(.94+.06*t)+")"});
 }
 function camera(n) {
-  const zoom = (from,to)=>ease(n,from,from+15)-ease(n,to-15,to);
-  const fruit = zoom(39,72), pastry = zoom(150,210), period = zoom(390,438);
   function place(id,visible,x,y,z) {
-    style(id, {display:visible?"block":"none", transform:"translate("+x+"px,"+y+"px) scale("+z+")"});
+    style(id,{display:visible?"block":"none",transform:"translate("+x+"px,"+y+"px) scale("+z+")"});
   }
-  place("opening", n<87, 50*fruit, -32*fruit-1900*ease(n,75,87), scale*(1+.6*fruit));
-  place("seller", n>=75 && n<456, 198*pastry,
-    1900*(1-ease(n,75,87))-1900*ease(n,444,456)-36*pastry-37*period, scale*(1+.6*(pastry+period)));
-  const dx=pairScale*188+20, dy=-90+1730*(1-ease(n,444,456))-1730*ease(n,540,552);
-  place("left",n>=444 && n<552,-dx,dy,pairScale);
-  place("right",n>=444 && n<552,dx,dy,pairScale);
-  place("order", n>=540 && n<636, 0, 1900*(1-ease(n,540,552))+1760*ease(n,624,636),scale);
+  const shopZoom=ease(n,7,22), list=ease(n,99,114);
+  place("opening",n<213,-17*shopZoom*(1-list),-1900*ease(n,201,213)+shopZoom*(15+22*list),
+    scale*(1+.44*shopZoom+.10*list));
+  const form=ease(n,272,287), detail=ease(n,630,645)-ease(n,708,723);
+  const setting=form-ease(n,610,630);
+  const summary=ease(n,733,769), away=ease(n,860,875);
+  place("seller",n>=201 && n<897,14*detail,
+    1900*(1-ease(n,201,213))-1900*ease(n,885,897)
+      +14*form+40*setting+8*detail-106*(summary-away),
+    scale*(1+.45*form-.04*setting+.075*detail-.12*summary+.12*away));
+  const dx=pairScale*188+20, dy=-90+1730*(1-ease(n,885,897))-1730*ease(n,1014,1026);
+  place("left",n>=885 && n<1026,-dx,dy,pairScale);
+  place("right",n>=885 && n<1026,dx,dy,pairScale);
+  const buy=ease(n,1022,1037), bag=ease(n,1104,1122);
+  place("order",n>=1014 && n<1188,-57*bag,1900*(1-ease(n,1014,1026))+
+    36*buy-600*bag+2680*ease(n,1176,1188),scale*(1+.48*buy+.12*bag));
 }
+const highlights=[
+  // start, end, phone, x, y, width, height, radius
+  [12,100,"opening",262,228,106,44,24],
+  [291,310,"seller",28,254,334,44,23],
+  [388,455,"seller",28,331,334,41,23],
+  [459,493,"seller",28,412,334,41,23],
+  [494,538,"seller",28,493,334,41,23],
+  [548,611,"seller",28,547,334,44,23],
+  [650,709,"seller",28,484,122,31,13],
+  [788,861,"seller",12,652,366,48,25],
+  [1121,1175,"order",180,708,198,48,25]
+];
+function focusAt(n) {
+  const item=activeAt(highlights,n);
+  focusBox.remove();
+  if (!item) return;
+  const [a,b,id,x,y,w,h,r]=item;
+  sel("#"+id+" .screen").append(focusBox);
+  style("focus",{left:x+"px",top:y+"px",width:w+"px",height:h+"px",borderRadius:r+"px",
+    opacity:Math.min(clamp((n-a+1)/7),clamp((b-n)/6))});
+}
+const notes=[
+  // The tips point to the actual controls, always outside their tap areas.
+  [8,99,"opening",315,272,false,"Покупатель открывает<br><b>все скидки</b> одним касанием"],
+  [369,448,"seller",195,373,false,"<b>Без срока</b> или <b>по датам</b>"],
+  [542,610,"seller",195,588,false,"Сначала — <b>предпросмотр</b>"],
+  [771,860,"seller",195,428,true,"Чтобы применить скидку,<br><b>нажмите «Сохранить»</b>"],
+  [958,1014,"right",90.5,469,false,"Скидка <b>включилась сама</b>"],
+];
 function caption(n) {
-  const dates = n>=390 && n<438, sale = n>=486 && n<534;
-  if (!dates && !sale) return style("pa", {opacity:0});
-  const start = dates ? 390 : 486;
-  const r = sel(dates ? "#seller .screen" : "#right .screen").getBoundingClientRect();
-  const k = r.width/(dates ? 390:350);
-  const p = clamp((n-start+1)/7.5);
-  sel("#pa span").textContent = dates ? "Сроки — ваши" : "Включилась сама";
-  const width = el("pa").offsetWidth;
-  const x = dates ? 540-width/2:1035-width, tip = r.left + k*(dates?141:90.5);
-  el("pa").style.setProperty("--tip", tip-x+"px");
-  style("pa", {left:x+"px",top:r.top+(dates?535:469)*k+33+"px",
-    opacity:Math.min(p,clamp((start+48-n)/6)),transform:"scale("+(.92+.08*p)+")"});
+  const active=activeAt(notes,n);
+  if(!active) return style("pa",{opacity:0});
+  const [a,b,id,x,y,above,copy]=active;
+  const r=sel("#"+id+" .screen").getBoundingClientRect(), k=r.width/(id==="right"?350:390);
+  const p=clamp((n-a+1)/7.5);
+  el("pa").classList.toggle("above",above);
+  if(sel("#pa span").innerHTML!==copy) sel("#pa span").innerHTML=copy;
+  const width=el("pa").offsetWidth;
+  const left=id==="right"?1032-width:id==="opening"?50:!above && a===542?r.left+24:540-width/2;
+  const tip=r.left+x*k-left;
+  el("pa").style.setProperty("--tip",tip+"px");
+  style("pa",{left:left+"px",top:r.top+y*k+(above?-43-el("pa").offsetHeight:43)+"px",
+    opacity:Math.min(p,clamp((b-n)/7)),transform:"scale("+(.92+.08*p)+")"});
 }
 function frame(n) {
-  const final = n>=666, mid = 50+3.6*Math.sin(Math.PI*n/180);
+  const final=n>=1188, mid=50+3.6*Math.sin(Math.PI*n/180);
   style("ground",{background:final?"linear-gradient(#ff004d,#ff7a1a)":
-    "linear-gradient(#ff8fa3,#ffaa97 "+mid+"%,#ffc48a)"});
-  show("scene", n<636);
-  camera(n); shop(n); product(n); split(n); touch(n); caption(n);
-  const exit = ease(n,657,663);
-  style("title",{opacity:clamp((n-633.6)/9)*(1-exit),transform:"translateY("+(-60*exit)+"px)"});
+    "linear-gradient(#ff8fa3,#ffaa97 "+mid.toFixed(2)+"%,#ffc48a)"});
+  show("scene",!final);
+  camera(n); shop(n); product(n); split(n); focusAt(n); touch(n); caption(n);
+  const title=ease(n,206,218)-ease(n,272,284);
+  style("seller",{filter:title?"blur("+11*title+"px)":"none"});
+  style("title",{opacity:title,visibility:title?"visible":"hidden"});
   style("end",{opacity:+final});
   [...el("end").children].forEach((node,i)=>{
-    node.style.opacity=+(n>=[666,672,690][i]);
-    if (!i) node.style.transform="scale("+(.8+.2*ease(n,666,672))+")";
+    node.style.opacity=+(n>=[1188,1194,1203,1212][i]);
+    if (!i) node.style.transform="scale("+(.8+.2*ease(n,1188,1194))+")";
   });
 }

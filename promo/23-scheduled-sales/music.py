@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 25.2
+SR, FPS, SECONDS = 48_000, 30, 42.6
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (18, 96, 282, 378, 552, 582, 600)
-CUTS = ((22.2 / BEAT, 666),)
+TAPS = (96, 305, 444, 607, 857, 1047, 1092)
+CUTS = ((39.6 / BEAT, 1188),)
 rng = np.random.default_rng(23123)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -84,8 +84,8 @@ def hat(beat, gain, pan, length=.026):
 
 
 
-# A short anacrusis. Ten bars carry the shop scenes, the tonic lands with the mark.
-down = 22.2 / BEAT
+# A short anacrusis. Eighteen bars carry the shop scenes, the tonic lands with the mark.
+down = 39.6 / BEAT
 lead(.022, 76, .069, -.19, .21)
 lead(.30, 78, .067, .24, .16)
 bars = [
@@ -96,30 +96,38 @@ bars = [
     (47, [54,57,62,66], (83,81,78,76)),
     (42, [52,57,61,66], (73,69,74,78)),
     (43, [54,57,59,62], (79,78,74,71)),
+    (45, [55,59,61,64], (76,73,69,73)),
+    (38, [54,57,61,64], (74,78,81,83)),
+    (42, [52,57,61,66], (81,76,73,69)),
+    (40, [52,55,59,62], (71,74,76,79)),
+    (45, [55,59,61,64], (76,73,69,73)),
+    (47, [54,57,62,66], (74,78,83,81)),
+    (42, [52,57,61,66], (78,76,73,69)),
+    (43, [54,57,59,62], (71,74,79,78)),
     (38, [54,57,61,64], (76,78,81,86)),
     (40, [52,55,59,62], (83,79,78,76)),
     (45, [55,59,61,64], (76,73,69,81)),
 ]
 for i,(root,chord,melody) in enumerate(bars):
-    bar = down - 4*(10-i)
+    bar = down - 4*(18-i)
     keys(bar, chord, .044, 1.26)
     keys(bar+2.53, chord, .034, .66)
     bass(bar, root, .163, .79)
     bass(bar+1.52, root+7, .107, .27)
     bass(bar+2.52, root, .128, .43)
-    if i in (1,3,6,8):
+    if i in (1,3,6,8,10,12,14,16):
         bass(bar+3.49, root+12, .094, .25)
     sync = (0,.76,1.54,3.02) if i%2==0 else (.53,1.29,2.02,2.56)
     for j, note in enumerate(melody):
-        if i in (1,4,5,9) and j==3:
+        if i in (1,4,5,9,13,17) and j==3:
             continue
         lead(bar+sync[j], note, .079 if i in [0,3,7] else .066, (-1)**j*.2, .21)
     for j in range(4):
-        if j==0 or (j==2 and i!=9) or (j==3 and i in (1,3,6,7)):
+        if j==0 or (j==2 and i!=17) or (j==3 and i in (1,3,6,7)):
             pulse(bar+j, .324 if not j else .239)
-        if j%2 and not (i==9 and j==3):
+        if j%2 and not (i==17 and j==3):
             clap(bar+j)
-        if i!=9 or j<2:
+        if i!=17 or j<2:
             hat(bar+j+.52, .013, (-1)**j*.29)
         if j==3 and i in (0,3,6,8):
             hat(bar+j+.785, .009, -.21, .015)

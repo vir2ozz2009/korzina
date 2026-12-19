@@ -22,8 +22,8 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
 #pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
-#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
-#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
+#pa{background:rgba(28,28,30,.96);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
+#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.96);border-left:24px solid transparent;border-right:24px solid transparent}
 .ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
 .glass{background:#f3f3f3}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
@@ -35,7 +35,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #seller .glass,#left .glass{background:linear-gradient(white 50%,#f3f3f3 50%)}
 #seller.editing .glass{background:white}
 #preview{box-shadow:0 -4px 20px #0002;border-radius:22px 22px 0 0}
-#caret{position:absolute;top:454px;height:20px;width:1.5px;background:#ff335f}
+#caret{position:absolute;top:266px;height:20px;width:1.5px;background:#ff335f}
 .pair{width:376px;left:352px}
 .pair .island{left:119px;width:109px}
 .pair .status{left:42px;right:25px}
@@ -52,13 +52,27 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #title span{display:block;white-space:nowrap}
 #title .key{color:#ffe27a}
 #end .cta{margin-top:71px}
+#title{background:rgba(44,18,30,.61);text-shadow:0 5px 29px #18081065;letter-spacing:-4px}
+#title svg{margin:0 auto 45px}
+#end span{font-size:48px;line-height:1.22;letter-spacing:-1.3px;font-weight:580}
+#pa{line-height:1.16}
+#pa b{color:#ffe27a;font-weight:730}
+#pa.above{transform-origin:var(--tip) 100%}
+#pa.above:before{top:auto;bottom:-22px;border-bottom:0;border-top:22px solid rgba(28,28,30,.96)}
+#preview{position:absolute;inset:0;overflow:hidden;background:#f3f3f3}
+#during{clip-path:inset(0 0 686px)}
+#focus{position:absolute;pointer-events:none;box-shadow:0 0 0 2px white,0 0 0 4px #ff335f,0 4px 15px 3px #cc124524}
+#clock{font-size:49px;line-height:110px}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="clock">Пятница, 08:00</div>
+<div id="clock">Пятница, 26 декабря</div>
 <div id="pa"><div class="ok"></div><span></span></div>
-<div id="title"><span>Скидки</span><span class="key">замечают сразу</span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><div class="cta">Попробовать кабинет</div></div>
+<div id="title"><svg viewBox="0 0 80 80" width="164" height="164" stroke="currentColor" stroke-width="4.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 37V63Q12 69 18 69H62Q68 69 68 63V37M32 69V48H48V69"/>
+  <path stroke="#ffe27a" d="M7 29L15 11H65L73 29Q73 38 62 38Q51 38 51 29Q51 38 40 38Q29 38 29 29Q29 38 18 38Q7 38 7 29ZM29 29L32 11M51 29L48 11"/>
+</svg><span>Кабинет</span><span class="key">продавца</span></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Все скидки в одном месте</span><div class="cta">Попробовать кабинет</div></div>
 <script src="base.js"></script>
 <script src="timeline.js"></script>
 </html>
