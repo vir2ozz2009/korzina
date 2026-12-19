@@ -115,7 +115,7 @@ export function RestockButton({
       <Button
         variant={state?.selected ? "soft" : "secondary"}
         size="md"
-        className={compact ? "px-3 text-caption" : ""}
+        className={compact ? "w-full whitespace-normal! px-2! text-small! leading-4!" : ""}
         aria-pressed={!!state?.selected}
         disabled={mutation.isPending || !state?.available}
         loading={mutation.isPending}

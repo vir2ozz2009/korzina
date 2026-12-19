@@ -123,7 +123,7 @@ export function VariantsSheet({ id }: { id: string }) {
                       />
                     )}
                   </div>
-                  <div className="b2-variant-action [&>.made-order]:w-auto">
+                  <div className="b2-variant-action">
                     {data.madeToOrder ? (
                       <MadeOrderButton
                         id={id}
