@@ -33,9 +33,14 @@ async function topupJourney(page: Page, seller: APIRequestContext) {
     expect(published.ok(), await published.text()).toBe(true);
     offer = await published.json();
     await page.goto("/p/product-01?shop=test2&variant=sku-03");
+    const added = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/cart",
+    );
     await page.getByRole("button", { name: "Добавить в корзину", exact: true }).click();
+    const confirmed = await added;
+    expect(confirmed.ok(), await confirmed.text()).toBe(true);
     await expect(page.getByRole("button", { name: /^Корзина/ })).toHaveText(/149\s*000/);
-    const initial = await (await page.request.get("/api/cart?shop=test2")).json();
+    const initial = await confirmed.json();
     const delivery = await page.request.post("/api/receiving?shop=test2", {
       data: {
         receiving: { mode: "delivery", address: "Лесная, 12", apartment: "1" },

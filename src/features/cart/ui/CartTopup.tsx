@@ -207,7 +207,7 @@ export function CartTopup({
               ref={rail}
               onScroll={onRailScroll}
               onFocusCapture={(event) => {
-                const tile = event.target.closest("article");
+                const tile = event.target.matches(":focus-visible") && event.target.closest("article");
                 if (!tile) return;
                 const t = tile.getBoundingClientRect(),
                   r = event.currentTarget.getBoundingClientRect();
