@@ -60,6 +60,9 @@ export function topupGoal(
     missingMinor: hint.missingMinor,
     label: hint.label,
     ...(kind === "discount" && { offer: topupOfferKey(offer) }),
+    ...(offer.terms.kind === "code" && cart.promo?.code === offer.terms.code && cart.promo?.reason === "minimum"
+      ? { matchesCodeMinimum: true }
+      : {}),
     validUntil,
   };
 }

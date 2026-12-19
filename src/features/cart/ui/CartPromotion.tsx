@@ -45,6 +45,7 @@ export function CartPromotion({
   const trigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLFormElement>(null);
   const { promo } = cart;
+  const message = promoMessage(promo, currency);
   const count = disabled ? 0 : (promo?.codes?.applicableCount ?? 0);
   const applied = promo?.reason === "applied";
   useEffect(() => {
@@ -180,8 +181,10 @@ export function CartPromotion({
       {promo?.personalSelectionUnavailable && (
         <p role="status">Выбранная скидка недоступна. Выбрана наиболее выгодная.</p>
       )}
-      {promoMessage(promo, currency) && (
-        <p className="text-caption text-muted-foreground">{promoMessage(promo, currency)}</p>
+      {message && (
+        <p className="text-caption text-muted-foreground" data-code-minimum={promo?.reason === "minimum" || undefined}>
+          {message}
+        </p>
       )}
       <Sheet
         open={!!mode}
