@@ -74,17 +74,24 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .bar{position:absolute;bottom:0;left:0;right:0;height:76px;display:flex;justify-content:center;align-items:flex-start;padding-top:16px;background:#f8fbfeef;color:#007aff;font-size:17px}
 .bar i{position:absolute;right:15px;top:14px}
 
-#terms{position:absolute;width:812px;height:188px;border-radius:38px;background:#1c1c1e;color:#fff;filter:drop-shadow(0 10px 19px #1a0a2347);transform-origin:center bottom;display:none;align-items:center;padding:0 38px}
-#terms:after{content:"";position:absolute;top:100%;left:calc(50% - 24px);border-top:22px solid #1c1c1e;border-left:24px solid transparent;border-right:24px solid transparent}
-#terms .ok{flex:none}
+#terms,#guide{position:absolute;width:812px;height:188px;border-radius:38px;background:#1c1c1e;color:#fff;filter:drop-shadow(0 10px 19px #1a0a2347);transform-origin:center bottom;display:none;align-items:center;padding:0 38px}
+#terms:after,#guide:after{content:"";position:absolute;top:100%;left:calc(50% - 24px);border-top:22px solid #1c1c1e;border-left:24px solid transparent;border-right:24px solid transparent}
+#terms .ok,#guide .ok{flex:none}
 .choice{position:absolute;top:0;left:150px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:6px;white-space:nowrap;line-height:1.12}
 .choice span{font-weight:600;font-size:46px;letter-spacing:-1.35px}
 .choice strong{color:#ffe27a;font-weight:730;font-size:62px;letter-spacing:-1.9px}
+#guide{width:820px;height:178px}
+#guide .choice strong{font-size:60px}
+#guide[data-step="2"] .choice strong{font-size:48px;letter-spacing:-1.5px}
+#seller .shade{position:absolute;z-index:5;inset:0;background:rgba(21,13,30,.31);display:none}
+#highlight{position:absolute;z-index:6;pointer-events:none;border:5px solid #ff335f;border-radius:80px;box-shadow:0 0 0 3px #fffd,0 4px 25px #ff335f62}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
 <div id="title">Как вернуть<br><span>покупателя?</span></div>
 <div id="terms"><div class="ok"></div></div>
+<div id="highlight"></div>
+<div id="guide"><div class="ok"></div><div class="choice"><span></span><strong></strong></div></div>
 <div id="pa"><div class="ok"></div><span></span></div>
 <div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вы решаете, как возвращать покупателей</span><div class="cta">Попробовать кабинет</div></div>
 <template id="telegram">

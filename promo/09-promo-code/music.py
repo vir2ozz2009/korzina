@@ -6,10 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
-TAPS = (123, 144, 186, 217, 250, 318, 340, 384, 405, 481, 524, 654)
-SR, FPS, FRAMES, FINAL_FRAME = 48000, 30, 936, 846
+TAPS = (123, 144, 186, 217, 250, 318, 340, 384, 405, 481, 550, 658, 741)
+SR, FPS, FRAMES, FINAL_FRAME = 48000, 30, 1068, 978
 BEAT, TAU = 60 / 110, 2 * np.pi
-LOGO = 48 + 8/3
+TURN = 56
+LOGO = TURN + 8/3
 rng = np.random.default_rng(912)
 length = FRAMES * (SR // FPS)
 music = np.zeros((length, 2))
@@ -18,7 +19,7 @@ fx = np.zeros_like(music)
 
 
 def at(beat):
-    # Keep the initial pickup at the same position in both edits.
+    # Anchor the cadence to the first frame of the logo.
     return FINAL_FRAME / FPS + (beat - LOGO) * BEAT
 
 
@@ -109,7 +110,9 @@ mallet(-.48, 73, .065, .15, -.16)
 brush(-.47, .008)
 for bar, (root, chord) in enumerate([
     (38, D69), (35, BM9), (43, G9), (33, A13), (35, BM9),
-    (42, FM7), (43, G9), (42, D69), (40, EM9),
+    (42, FM7), (43, G9), (42, D69),
+    (43, G9), (42, D69),  # Two lighter bars for the cart preview.
+    (40, EM9),
     (38, D69), (35, BM9), (43, G9),
 ]):
     i = 4*bar
@@ -117,20 +120,20 @@ for bar, (root, chord) in enumerate([
     keys(i+1.52, chord, .77, .033)
     bass(i, root, 1.31)
     bass(i+1.53, root+12, .36, .101)
-    if bar != 8:
+    if bar != 10:
         keys(i+2.77, chord, 1.18, .037)
         bass(i+2.25, root, .93, .139)
         bass(i+3.52, root+7, .38, .098)
     else:
-        keys(34, A13, 1.88)
-        bass(34, 33, 1.22)
+        keys(i+2, A13, 1.88)
+        bass(i+2, 33, 1.22)
     for j in range(4):
         b = i+j
-        if b == 35:
+        if b == 43 or (bar in (8, 9) and j == 1):
             continue
         kick(b, (.313, .186, .255, .201)[j])
         if j % 2:
-            snap(b+.009, .68 if bar == 0 else .96)
+            snap(b+.009, .68 if bar in (0, 8, 9) else .96)
         brush(b+.52, .010 if bar == 0 else .014, .33*(-1)**j)
         if j == 3 or j == 1 and bar in (2, 5, 6):
             brush(b+.77, .0067, -.29)
@@ -145,25 +148,27 @@ phrases = [
     [(.5, 66), (1, 69), (1.76, 73), (2.52, 76), (3.53, 73)],
     [(0, 79), (.75, 83), (1.53, 81), (2.5, 78), (3.52, 79)],
     [(0, 78), (.75, 74), (1.53, 76), (2.50, 69)],
+    [(.75, 71), (1.53, 74), (2.50, 79)],
+    [(0, 78), (1.53, 76), (2.50, 74)],
     [(0, 71), (.75, 74), (1.53, 78), (2, 76), (3, 73), (3.52, 69)],
     [(0, 74), (.75, 78), (1.53, 76), (2.50, 69), (3.52, 71)],
     [(.5, 73), (1, 74), (1.76, 78), (2.52, 76), (3.52, 74)],
     [(0, 71), (.75, 74), (1.53, 79), (2.53, 78), (3.52, 74)],
 ]
+assert len(phrases) * 4 == TURN
 for bar, line in enumerate(phrases):
     for j, (offset, note) in enumerate(line):
         strength = (.084 if j == 0 else .074) * (.83 if note >= 79 else 1)
         mallet(4*bar+offset, note, strength, .248 if j == 0 else .183, .13*(-1)**j)
 
-# The extra eight seconds are three full bars and four quarter-note
-# triplets. Leave space in the percussion before the final D chord.
-keys(48, A13, 2.61, .046)
-bass(48, 33, 1.84)
-kick(48, .296)
-brush(48 + 2/3, .010, -.31)
+# Leave space in the percussion before the final D chord.
+keys(TURN, A13, 2.61, .046)
+bass(TURN, 33, 1.84)
+kick(TURN, .296)
+brush(TURN + 2/3, .010, -.31)
 for j, note in enumerate((76, 73, 71, 69)):
-    mallet(48 + 2*j/3, note, .083 - .004*j, .194, .11*(-1)**j)
-keys(48 + 4/3, A13, 1.18, .029)
+    mallet(TURN + 2*j/3, note, .083 - .004*j, .194, .11*(-1)**j)
+keys(TURN + 4/3, A13, 1.18, .029)
 
 # Original logo cadence.
 kick(LOGO, .328)
@@ -189,7 +194,7 @@ def rms(signal):
 
 
 assert round(at(LOGO)*SR) == FINAL_FRAME * (SR//FPS)
-assert round(at(36)*SR) == (FINAL_FRAME-8*FPS) * (SR//FPS)
+assert round(at(44)*SR) == (FINAL_FRAME-8*FPS) * (SR//FPS)
 bed = music + drums
 for frame in TAPS:
     t = clock(.048)
