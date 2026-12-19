@@ -58,6 +58,9 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .actions svg{position:absolute;right:7px;top:5px}
 #seller .glass{background:linear-gradient(white 25%,#f3f3f3 45%)}
 #seller.dim .glass{background:linear-gradient(#aaa 25%,#a3a3a3 45%)}
+#seller .glass:before{content:"";position:absolute;inset:0;background:linear-gradient(#0005 25%,#fff 45%);opacity:var(--sheet,0)}
+#shadePicker{position:absolute;inset:0;background:#0005}
+#pick{clip-path:inset(295px 0 0 round 24px 24px 0 0)}
 #viewport .typing{inset:317px auto auto 25px;width:340px;height:135px}
 #history{clip-path:inset(68px 0 114px)}
 #note{position:absolute;left:13px;bottom:104px;width:342px}

@@ -1,13 +1,13 @@
-"""Korzina 18 v2. Fresh berries, original F major theme, no samples."""
+"""Korzina 18 v3. Fresh berries, original F major theme, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 24
+SR, FPS, SECONDS = 48_000, 30, 30
 BEAT, TAU = 60 / 110, 2 * np.pi
 INTRO = 8
-TAPS = (33, 84, 135) + tuple(INTRO * FPS + n for n in (12, 90, 132, 144, 270, 318))
-NOTICE = INTRO + 7.4
+TAPS = (33, 84, 135, 252, 330, 354, 399, 468, 489, 636, 717)
+NOTICE = 18.9
 rng = np.random.default_rng(181228)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -26,9 +26,9 @@ def envelope(t, attack, decay, release):
 
 
 def play(seconds, samples, pan=0, bus=score):
-    # 24th beat coincides with logo entry at 21.000.
+    # Beat 35 coincides with the logo at 27.000 seconds.
     if bus is score:
-        seconds += INTRO + 13 - 24 * BEAT
+        seconds += INTRO + 19 - 35 * BEAT
     if seconds < 0:
         samples = samples[round(-seconds * SR):]
         seconds = 0
@@ -126,12 +126,14 @@ hat(-.5, .010, -.22)
 hat(-.25, .012, .18)
 rng = theme_rng
 
-# F6/9, Dm9, Bbmaj9, Gm9, Am7, C13, F6/9.
+# F6/9, Dm9, Bbmaj9, Am7, Dm9, Gm9, Am7, C13 and a short turnaround to F6/9.
 bars = [
     (41,[57,60,62,67],[(.25,69),(.75,72),(1.5,76),(2.75,74),(3.5,72)]),
     (38,[53,57,60,64],[(0,69),(1.5,65),(2,69),(2.75,72),(3.25,76)]),
     (34,[53,57,60,62],[(.5,77),(1,76),(1.75,74),(2.5,72),(3,69)]),
-    (43,[53,57,58,62],[(0,67),(.75,69),(3.5,74)]),
+    (45,[55,57,60,64],[(0,72),(.75,69),(1.5,67),(2.75,72),(3.5,76)]),
+    (38,[53,57,60,64],[(0,74),(1.25,72),(1.75,69),(2.5,65),(3,64)]),
+    (43,[53,57,58,62],[(1.5,67),(2.25,69),(3.5,74)]),
     (45,[55,57,60,64],[(0,76),(.75,72),(1.5,69),(2.75,72),(3.25,74)]),
     (36,[52,58,62,69],[(0,76),(.75,74),(1.5,72),(2.75,67),(3.5,64)]),
 ]
@@ -145,29 +147,43 @@ for j,(root,voicing,melody) in enumerate(bars):
     for k,(offset,key) in enumerate(melody):
         lead(b+offset,key,.081 if k else .091,.21*(-1)**k,.235)
     for k in range(4):
-        if j==3 and k in (1,2): continue
+        if j==5 and k in (0,1): continue
         pulse(b+k,[.32,.18,.26,.21][k])
         hat(b+k+.51,.012,.37*(-1)**k)
         if k%2: clap(b+k)
         if k%2 and j in [1,2,4]: hat(b+k+.77,.007,-.34,.017)
-pulse(24,.34)
-keys(24,[57,60,62,67],.056,1.74)
-bass(24,41,.175,.91)
+# Three beats under the visible cart total.
+pulse(32,.286)
+bass(32,34,.142,.76)
+keys(32,[53,57,60,62],.042,1.05)
+lead(32.25,65,.074,-.14,.21)
+lead(32.75,69,.065,.12,.21)
+hat(32.5,.010,-.27)
+pulse(33,.176)
+clap(33)
+keys(33.5,[52,58,62,69],.051,.76)
+bass(33.5,36,.143,.7)
+lead(33.5,67,.072,-.08,.21)
+lead(34.25,64,.071,.09,.29)
+hat(34.5,.012,.29)
+pulse(35,.34)
+keys(35,[57,60,62,67],.056,1.74)
+bass(35,41,.175,.91)
 for k,key in enumerate([69,72,76]):
-    lead(24+k*.75,key,.086,.13*(-1)**k,.26)
-    hat(24.5+k,.009,.24*(-1)**k)
-pulse(25,.18)
-pulse(26,.21)
-bass(26,48,.12,.49)
-keys(27,[57,60,65,69],.049,1.23)
-pulse(27,.255)
-bass(27,41,.16,1.16)
-lead(27,77,.090,0,.32)
+    lead(35+k*.75,key,.086,.13*(-1)**k,.26)
+    hat(35.5+k,.009,.24*(-1)**k)
+pulse(36,.18)
+pulse(37,.21)
+bass(37,48,.12,.49)
+keys(38,[57,60,65,69],.049,1.23)
+pulse(38,.255)
+bass(38,41,.16,1.16)
+lead(38,77,.090,0,.32)
 
 def rms(signal):
     return np.sqrt(np.mean(signal ** 2))
 
-# Single notification at 15.400 s. Light, two resonating partials.
+# Single notification at 18.900 s. Light, two resonating partials.
 t=clock(.53)
 chime=(np.sin(phase(86,t))+.44*np.sin(phase(93,t))+.13*np.sin(phase(98,t))) * envelope(t,.002,.115,.075)
 k=round(NOTICE*SR)

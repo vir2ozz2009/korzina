@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[20,53,83,116,135,159,190,215,252,295,323,347,383,415,442,478,497,535,558,589,617,651,677,709]
-assert [n//30 for n in frames]==list(range(24))
+frames=[20,53,83,116,135,159,190,215,252,295,323,354,384,399,438,468,489,519,549,589,617,636,676,717,740,766,797,831,857,889]
+assert [n//30 for n in frames]==list(range(30))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -29,4 +29,4 @@ for i,n in enumerate(frames):
     y=10+i//cols*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-18-v2-Storyboard.png')
+sheet.save('out/Korzina-18-v3-Storyboard.png')
