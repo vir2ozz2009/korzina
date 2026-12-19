@@ -5,13 +5,13 @@ studio(async page=>{
     const rect=id=>el(id).getBoundingClientRect();
     const visible=id=>getComputedStyle(el(id)).display!=='none';
     const step=(a,b,n)=>ok(Math.abs(a-b)<.3,a+' != '+b,n);
-    const cues=[[79,177],[213,284],[299,356],[466,582],[588,669],[958,1066],[1163,1252]];
+    const cues=[[79,201],[237,308],[323,380],[430,496],[514,648],[654,735],[1024,1132],[1229,1318]];
     const targets=[[195,650,'hotAdd'],[338,327,'hotSwitch'],[195,732,'hotSave'],
       [133,732,'hotCake'],[195,642,'hotAttach'],[195,714,'hotSend'],
-      [80,178,'hotRef'],[348,364],[195,650,'hotPrice'],[195,714,'hotQuote'],
-      [167,480,'hotBuy'],[167,480],[195,726]];
+      [80,198,'hotRef'],[348,364],[195,650,'hotPrice'],[195,714,'hotQuote'],
+      [167,520,'hotBuy'],[167,520],[195,726]];
     const tapsChecked=[];
-    ok(last===1452 && document.querySelectorAll('.phone').length===1,'one device',0);
+    ok(last===1518 && document.querySelectorAll('.phone').length===1,'one device',0);
     let n=0;
     for(;n<last+90;n++){
       frame(n);
@@ -31,7 +31,7 @@ studio(async page=>{
           step(rect('phone').top,161,n);
           ok(!ring.isConnected,'tap during change',n);
         }else{
-          const seller=(n>=211&&n<=377)||(n>=764&&n<=1105);
+          const seller=(n>=235&&n<=401)||(n>=830&&n<=1171);
           step(side,+seller,n);
           ok(getComputedStyle(el(seller?'work':'shop')).visibility==='visible','wrong role',n);
         }
@@ -63,18 +63,19 @@ studio(async page=>{
       if(n===60)step(rect(first).height,1500,n);
       if(n===129)step(rect(first).height,2205,n);
       if(n===25)ok(sel('#title div').innerText.replace(/\s+/g,' ')==='Товары на заказ — это просто','opening text',n);
-      if(n===125)ok(+el('hotExample').style.opacity>.5&&sel('#pa span').textContent.includes('карточка'),'cake description',n);
-      if(n===253)ok(+el('hotAdd').style.opacity>.5&&sel('#pa span').textContent.includes('Продавец'),'add product',n);
-      if(n>=299&&n<=366)ok(visible('editor')&&visible('enabled')===(n>=347),'made-to-order switch',n);
-      if(n>=467&&n<669)ok(rect('pa').bottom<rect('requestSheet').top,'request obscured',n);
-      if(n===541)ok(sel('#pa span').textContent==='Покупатель пишет свои пожелания'&&visible('write')&&el('write').textContent.includes('С вишней'),'buyer identity',n);
-      if(n===583)ok(el('write').textContent===question,'request text',n);
-      if(n>=600&&n<674)ok(visible('attached')===(n>=611),'reference attached',n);
-      if(n===850)ok(visible('sampleSheet')&&rect('sampleSheet').top>0,'photo preview',n);
-      if(n===1020)ok(visible('quote2400')&&visible('quoteSheet')&&rect('pa').bottom<rect('quoteSheet').top,'amount',n);
-      if(n===1200)ok(+el('hotBuy').style.opacity>.5&&rect('pa').top>rect('hotBuy').bottom,'chat call to action',n);
-      if(n>=1154&&n<1300)ok(+el('newCard').style.opacity===1&&visible('buyerCart')===(n>=1254),'chat button',n);
-      if(n>=1311&&n<last)ok(visible('cart')&&visible('done')===(n>=1375),'cake order',n);
+      if(n===125)ok(+el('hotExample').style.opacity>.5&&sel('#pa span').textContent.includes('цены за 1 кг'),'flavours and price list',n);
+      if(n===277)ok(+el('hotAdd').style.opacity>.5&&sel('#pa span').textContent.includes('Продавец'),'add product',n);
+      if(n>=323&&n<=390)ok(visible('editor')&&visible('enabled')===(n>=371),'made-to-order switch',n);
+      if(n===468)ok(+el('hotChoice').style.opacity>.5&&sel('#pa span').textContent.includes('с вишней за 1 200 ₽/кг'),'choice and price',n);
+      if(n>=515&&n<735&&caption)ok(rect('pa').bottom<rect('requestSheet').top,'request obscured',n);
+      if(n>=570&&n<585)ok(sel('#pa span').textContent.includes('вид торта и вес')&&visible('write')&&el('write').textContent==='Шоколадный с вишней, 2 кг.','type and weight',n);
+      if(n===649)ok(el('write').textContent===question&&el('write').scrollHeight<=el('write').clientHeight,'request text',n);
+      if(n>=666&&n<740)ok(visible('attached')===(n>=677),'reference attached',n);
+      if(n===916)ok(visible('sampleSheet')&&rect('sampleSheet').top>0,'photo preview',n);
+      if(n===1086)ok(visible('quote2400')&&visible('quoteSheet')&&rect('pa').bottom<rect('quoteSheet').top&&sel('#pa span').textContent.includes('2 кг × 1 200 ₽ = 2 400 ₽'),'amount',n);
+      if(n===1266)ok(+el('hotBuy').style.opacity>.5&&rect('pa').top>rect('hotBuy').bottom,'chat call to action',n);
+      if(n>=1220&&n<1366)ok(+el('newCard').style.opacity===1&&visible('buyerCart')===(n>=1320),'chat button',n);
+      if(n>=1377&&n<last)ok(visible('cart')&&visible('done')===(n>=1441),'cake order',n);
       if(n>=last+24){
         ok(sel('#end span').textContent==='На заказ — это просто','closing text',n);
         ok([...el('end').children].every(node=>node.style.opacity==='1'&&node.getBoundingClientRect().width<1040),'closing slate',n);
