@@ -7,7 +7,6 @@ async function run() {
     args: process.env.PROMO_SINGLE ? ["--single-process", "--disable-gpu"] : [],
   });
   try {
-    fs.writeFileSync("frames/targets.js", "const targets=" + fs.readFileSync("frames/targets.json", "utf8"));
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
     page.on("pageerror", (e) => {
       throw e;
@@ -19,12 +18,7 @@ async function run() {
       await document.fonts.ready;
     });
     const proof = process.argv.includes("--proof");
-    const indexes = proof
-      ? [
-          19, 45, 65, 86, 105, 133, 150, 169, 200, 226, 255, 271, 280, 308, 330, 337, 354, 384, 415, 427, 450,
-          474, 492, 496, 504, 528, 535, 555, 602, 620, 651, 688, 711, 735, 785,
-        ]
-      : Array.from({ length: 786 }, (_, i) => i);
+    const indexes = proof ? [0, 6, 19, 40, 75, 89, 106, 115, 125, 134, 143, 153, 163, 174, 187, 204, 231, 245, 257, 273, 286, 295, 314, 331, 345, 367, 378, 383, 392, 398, 430, 445, 457, 472, 481, 501, 506, 515, 524, 545, 565, 579, 590, 603, 611, 618, 633, 648, 673, 685, 702, 710, 726, 735, 758, 766, 793, 819, 844, 846, 883, 913, 934, 935] : Array.from({ length: 936 }, (_, i) => i);
     for (const i of indexes) {
       await page.evaluate((frameNumber) => frame(frameNumber), i);
       const img = await page.screenshot({ type: "png", timeout: 10000 });

@@ -1,104 +1,51 @@
-const { chromium } = require("playwright");
-const path = require("node:path");
-const fs = require("node:fs");
-
-async function review() {
-  fs.writeFileSync("frames/targets.js", "const targets=" + fs.readFileSync("frames/targets.json", "utf8"));
-  const browser = await chromium.launch({
-    args: process.env.PROMO_SINGLE ? ["--single-process", "--disable-gpu"] : [],
-  });
-  try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-    await page.goto("file://" + path.resolve("film.html"));
-    await page.evaluate(async () => {
-      frame(19);
-      await Promise.all([...document.images].map((img) => img.decode()));
-      await document.fonts.ready;
-      function check(value, key) {
-        if (!value) throw new Error(key);
-      }
-      const rect = (q) => sel(q).getBoundingClientRect();
-      const opacity = (q) => Number(getComputedStyle(sel(q)).opacity);
-      check(rect("#title").height < 280 && opacity("#title") === 1, "Opening");
-
-      const on = (k) => shots[k].style.display === "block" && Number(shots[k].style.opacity) > 0;
-      frame(45);
-      check(rect("#hero").height === 1500 && rect("#hero").top === 300, "T1");
-      for (const [time, key] of [
-        [0.9, "heroherb"],
-        [1.6, "herosea"],
-        [2.3, "heroraspberry"],
-        [3.7, "herb"],
-        [6.4, "hue10"],
-        [7.6, "categories"],
-        [8.4, "home1"],
-        [9.8, "brands"],
-        [10.7, "long2"],
-        [12.4, "form-1"],
-        [13.2, "form0"],
-        [14.6, "form12"],
-        [15.3, "pick1"],
-        [15.6, "pick2"],
-        [16.4, "form18"],
-        [17.2, "home3"],
-        [18.8, "shop"],
-        [19.4, "detail"],
-      ]) {
-        frame(36 + Math.round(time * 30));
-        check(on(key), key);
-      }
-      frame(150);
-      check(
-        Math.abs(rect("#left").height - 1180) < 0.05 && rect("#right").left - rect("#left").right === 40,
-        "T2",
-      );
-      for (const [start, key] of [
-        [3.2, "green"],
-        [4.4, "color"],
-        [7.8, "categories"],
-        [10, "brands"],
-        [12.6, "photo"],
-        [15.3, "berry"],
-        [16.6, "save"],
-        [18.8, "tile"],
-      ]) {
-        frame(36 + Math.round(start * 30));
-        const r = rect("#ring");
-        check(
-          Math.abs(r.width - 120) < 0.1 &&
-            opacity("#ring") === 0.6 &&
-            r.x >= 0 &&
-            r.right <= 1080 &&
-            r.y >= 0 &&
-            r.bottom <= 1920,
-          "Tap " + key,
-        );
-      }
-      for (const [n, text] of [
-        [200, "Свой цвет"],
-        [280, "Скрыть раздел"],
-      ]) {
-        frame(n);
-        check(
-          opacity("#pa") === 1 && sel("#pa span").textContent === text && rect("#pa").right < 560,
-          "Tip " + text,
-        );
-      }
-      frame(650);
-      check(Math.abs(rect("#last").height - 2400) < 0.1, "Product zoom");
-      for (const [i, n] of [696, 702, 711, 720].entries()) {
-        frame(n);
-        check(Number(el("end").children[i].style.opacity) === 1, "End " + i);
-      }
-      frame(785);
-      check(opacity(".cta") === 1 && rect(".logo").width === 260, "End");
-    });
-    console.log("OK: TK, T1, T2, eight taps, both tips, sequence, zoom and end card");
-  } finally {
-    await browser.close();
-  }
-}
-review().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+// Inspect every frame of the local composition, without relying on a playback clock.
+const {chromium}=require("playwright");
+const path=require("node:path");
+const fs=require("node:fs");
+(async()=>{
+ const browser=await chromium.launch({args:process.env.PROMO_SINGLE?["--single-process","--disable-gpu"]:[]});
+ try {
+   const page=await browser.newPage({viewport:{width:1080,height:1920}});
+   await page.goto("file://"+path.resolve("film.html"));
+   const music=fs.readFileSync('music.py','utf8');
+   const notes=JSON.parse(music.match(/for action in (\[.*\]):/)[1]);
+   console.log(await page.evaluate(async notes=>{
+     await Promise.all([...document.images].map(i=>i.decode()));
+     await document.fonts.ready;
+     const assert=(test,why)=>{if(!test)throw Error(why)};
+     const rect=id=>el(id).getBoundingClientRect();
+     const taps=[];
+     let wasTap=false, titleFrames=0;
+     assert(document.querySelectorAll('.phone').length===1,'phone count');
+     for(let i=0;i<936;i++){
+       frame(i);
+       const tick=el('ring').style.display==='block';
+       if(tick&&!wasTap){
+         taps.push((i-36)/30);
+         const r=rect('ring'), c=rect('control');
+         assert(Math.abs(r.width-120)<.1&&r.x>=c.x&&r.right<=c.right&&r.y+60>=c.y&&r.y+60<c.bottom,'tap '+i);
+         assert(Math.abs(c.width-840)<.1&&c.height>=200&&c.height<=260,'card');
+         const name=el('label').textContent;
+         assert((el('options').style.display==='flex')===['Категории','Подборки'].includes(name),'switch');
+         assert((el('colors').style.display==='flex')===(name==='Цвет витрины'),'color selection');
+         assert(rect('label').right<=rect(name==='Цвет витрины'?'colors':'add').left,'title overlap');
+       }
+       wasTap=tick;
+       if(+el('title').style.opacity>0){assert(i>=75&&i<111,'title');titleFrames++}
+       if(i===0)assert(Math.abs(rect('mobile').height-1500)<.1&&Math.abs(rect('mobile').top-300)<.1,'phone size');
+       if(i===633)assert(Math.abs(rect('mobile').height-2400)<.1,'zoom');
+       if(i>=612&&i<=648)assert(rect('brand1').bottom<rect('control').top,'brand covered '+i);
+       if([361,488].includes(i)){
+          const r=rect(i===361?'cat4':'col3'),v=document.querySelector('.screen').getBoundingClientRect();
+          assert(r.right<=v.right&&r.bottom<rect('control').top,'end of rail');
+       }
+       if(i===374||i===510)assert(rect(i===374?'catRow':'colRow').height===0,'hidden');
+       if(i===398||i===532)assert(rect(i===398?'catRow':'colRow').height>300,'restored');
+       if(i>=846)assert(el('scene').style.visibility==='hidden'&&el('end').style.opacity==='1','final');
+       if(i>=870)assert([...el('end').children].every(c=>c.style.opacity==='1'),'CTA');
+     }
+     assert(titleFrames>0&&taps.length===21&&JSON.stringify(taps)===JSON.stringify(notes),'clicks '+taps);
+     return {frames:936,taps,titleFrames};
+   },notes));
+ } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

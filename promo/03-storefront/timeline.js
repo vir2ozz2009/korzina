@@ -38,103 +38,6 @@ function ease(t, a, b) {
   }
   return m * m * (3 - 2 * m);
 }
-function visible(id, show) {
-  el(id).style.visibility = show ? "visible" : "hidden";
-}
-const sel = (q) => document.querySelector(q);
-
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-const doubleScale = 500 / 416;
-const shots = Object.create(null);
-const hueNames = targets.colors.map((_, i) => "hue" + i);
-const colorNames = targets.colors.map((_, i) => "color" + i);
-const forms = Array.from({ length: 20 }, (_, i) => "form" + (i - 1));
-function make(id, files) {
-  phone(
-    id,
-    topBar.replace("Лавка у Марины", id === "left" ? "Korzina" : "Лавка у Марины") +
-      '<div class="screen"></div>',
-  );
-  if (["left", "right"].includes(id)) el(id).classList.add("dual");
-  const host = sel("#" + id + " .screen");
-  for (const key of files) {
-    const img = new Image();
-    img.src = "frames/" + key + ".png";
-    host.append(img);
-    shots[key] = img;
-    img.style.display = "none";
-  }
-}
-make("hero", ["heroraspberry", "heroherb", "herosea"]);
-make("left", [
-  "theme",
-  "green",
-  ...colorNames,
-  "categories",
-  "categoriesOff",
-  "brands",
-  "brandsOff",
-  ...forms,
-  "pick1",
-  "pick2",
-]);
-make("right", [
-  "start",
-  "herb",
-  ...hueNames,
-  "home1",
-  "home2",
-  "home3",
-  "long1",
-  "long2",
-  "lower1",
-  "lower2",
-]);
-make("last", ["shop", "detail"]);
-sel("#left .screen").insertAdjacentHTML("beforeend", '<i id="cursor"></i><div id="progress"><i></i></div>');
-sel(".ok").innerHTML = path("M4 12l5 5L20 6", 48);
-const circle = document.createElement("div");
-circle.id = "ring";
-el("scene").appendChild(circle);
-const catCut = document.createElement("div");
-sel("#right .screen").append(catCut);
-catCut.style.cssText =
-  "position:absolute;left:0;right:0;top:164px;height:122px;overflow:hidden;background:#f3f3f3";
-const tiles = targets.cats.map(([x, y, w, h], i) => {
-  const item = document.createElement("div");
-  catCut.append(item);
-  item.style.cssText =
-    "position:absolute;top:0;height:122px;overflow:hidden;transform-origin:left;width:" + w + "px";
-  const img = new Image();
-  img.src = shots.hue10.src;
-  img.style.cssText = "left:" + -x + "px;top:" + -y + "px";
-  item.append(img);
-  return item;
-});
-const fixedBar = document.createElement("div");
-fixedBar.style.cssText = "position:absolute;inset:0;clip-path:inset(790px 222.05px 14px 12px round 26px)";
-sel("#right .screen").append(fixedBar);
-const barImage = new Image();
-barImage.src = shots.home1.src;
-fixedBar.append(barImage);
-const fixedCart = fixedBar.cloneNode(true);
-fixedCart.style.clipPath = "inset(790px 12px 14px 179.95px round 26px)";
-fixedBar.parentElement.append(fixedCart);
-function shot(key, alpha = 1, x = 0, y = 0, z = 1, clip = "none") {
-  const s = shots[key].style;
-  s.display = "block";
-  s.opacity = alpha;
-  s.transform = "translate(" + x + "px," + y + "px)";
-  s.zIndex = z;
-  s.clipPath = clip;
-}
-function blend(key1, key2, r) {
-  if (r < 1) shot(key1);
-  if (r > 0) shot(key2, r, 0, 0, 2);
-}
-function move(id, x, y, s) {
-  el(id).style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
-}
 const pink = ["#FF004D", "#FF7A1A"],
   green = ["#14824A", "#70CB78"],
   sea = ["#1256BF", "#47B6EC"];
@@ -152,17 +55,9 @@ function mix(a, b, t) {
   );
 }
 function palette(t) {
-  let c = mix(pink, green, ease(t, 0.5, 0.8));
-  c = mix(c, sea, ease(t, 1.2, 1.5));
-  c = mix(c, pink, ease(t, 1.9, 2.2));
-  c = mix(c, green, ease(t, 3.3, 3.6));
-  if (t >= 4.5 && t < 22) {
-    const p = clamp((t - 5) / 1.4) * 10,
-      i = Math.min(Math.floor(p), 9);
-    const shade = (k) => [targets.colors[k], mix([targets.colors[k]], ["#BEFFC4"], 0.47)[0]];
-    c = mix(green, mix(shade(i), shade(i + 1), p - i), ease(t, 4.5, 5));
-  }
-  return t >= 22 ? pink : c;
+  let p = mix(pink, green, ease(t,21.7,22));
+  p=mix(p,sea,ease(t,22.5,22.8));
+  return mix(p,pink,ease(t,23.3,23.6));
 }
 function ground(sec, t) {
   const [a, b] = palette(t);
@@ -171,172 +66,150 @@ function ground(sec, t) {
   el("ground").style.background =
     "linear-gradient(" + a + " 0%," + mid + " " + (50 + offset) + "%," + b + " 100%)";
 }
-function tint(t) {
-  if (t < 3.3) {
-    shot("theme");
-    shot("start");
-  } else if (t < 4.5) {
-    shot("green");
-    blend("start", "herb", ease(t, 3.3, 3.6));
-  } else if (t < 5) {
-    shot("color0");
-    blend("herb", "hue0", ease(t, 4.5, 5));
-  } else {
-    const p = 10 * clamp((t - 5) / 1.4),
-      i = Math.min(Math.floor(p), 9);
-    shot(colorNames[Math.round(p)]);
-    blend(hueNames[i], hueNames[i + 1], p - i);
-  }
+
+const swatches=['#ea3c61','#ed8a2b','#208654','#2467c9','#8953c4'];
+const sections=[
+  ['Баннеры',3.6,7.6,[4.2,5]],
+  ['Категории',8.1,12.2,[8.6,9,9.4,9.8,10.2],[10.8,11.6]],
+  ['Подборки',12.6,16.7,[13,13.5,14,14.5],[15.3,16.1]],
+  ['Бренды',17.1,20.7,[17.6,18.2,18.8]],
+  ['Цвет витрины',21.1,23.7,[],[],[21.6,22.4,23.2]]
+];
+const choices=[2,3,0];
+el('control').innerHTML='<header><span id="label"></span><div id="add">'+
+  path('M12 4v16M4 12h16',42)+'Добавить</div><div id="colors">'+
+  swatches.map(v=>'<i style="background:'+v+'"></i>').join('')+
+  '</div></header><div id="options">Показывать на главной<div id="toggle"><i></i></div></div>';
+const img=k=>'<img id="'+k+'" src="assets/demo/'+k+'.webp">';
+const rail=(k,n)=>'<div id="'+k+'Row">'+img(k)+Array.from({length:n},(_,i)=>img(k+i)).join('')+'</div>';
+phone('mobile',topBar+'<div class="screen"><div id="page">'+
+  img('berry')+img('bake')+img('shortcuts')+rail('cat',5)+rail('col',4)+
+  '<div id="catalog">'+img('goods')+'</div>'+rail('brand',3)+img('about')+'</div>'+
+  img('shop')+img('search')+img('cart')+'</div>');
+const style=(id,props)=>Object.assign(el(id).style,props);
+function place(id,x,y,opacity=1,z=1){
+  style(id,{transform:'translate('+x+'px,'+y+'px) scale('+z+')',opacity});
 }
-const shadeLayer = document.createElement("div");
-shadeLayer.style.cssText = "position:absolute;inset:0;z-index:7;background:rgba(24,24,27,.4);opacity:0";
-sel("#left .screen").append(shadeLayer);
-function seller(t) {
-  shadeLayer.style.opacity = 0;
-  if (t < 7.35) tint(t);
-  if (t >= 7 && t < 9.35)
-    shot(t < 7.9 ? "categories" : "categoriesOff", 1, 390 * (1 - ease(t, 7, 7.35)), 0, 3);
-  if (t >= 9 && t < 12.35) shot(t < 10.1 ? "brands" : "brandsOff", 1, 390 * (1 - ease(t, 9, 9.35)), 0, 4);
-  if (t < 12) return;
-  const n = t < 12.7 ? -1 : t >= 15.88 ? 18 : Math.min(17, Math.floor(Math.max(0, t - 13.6) * 12 + 0.0001));
-  shot("form" + n, 1, 390 * (1 - ease(t, 12, 12.35)), 0, 5);
-  if (t >= 12.7 && t < 13.3) {
-    visible("progress", true);
-    sel("#progress i").style.width = ((t - 12.7) / 0.6) * 100 + "%";
+style('catalog',{width:'390px',overflow:'hidden'});
+style('shop',{boxShadow:'0 -15px 0 15px #f3f3f3'});
+place('search',12,680);place('cart',180,680);
+for(const key of ['cat','col','brand'])style(key+'Row',{width:'390px',overflow:'hidden'});
+
+// All motion uses scenario time. The title holds the assembled shop for 36 frames.
+function row(t,key,index,y,height,w,step,fullX) {
+  const [, , ,adds,switches]=sections[index];
+  const fly=ease(t,2.5+index*.2,2.7+index*.2);
+  const returning=t>=3.5;
+  const growth=adds.map(a=>returning?ease(t,a+.1,a+.4):1);
+  const show=switches ? 1-ease(t,switches[0]+.1,switches[0]+.4)+ease(t,switches[1]+.1,switches[1]+.4):1;
+  const visibility=(returning?growth[0]:1-fly)*show;
+  const slide=returning?0:fly;
+  place(key+'Row',425*slide,y,show);
+  style(key+'Row',{height:(height*show)+'px'});
+  place(key,0,0,growth[0]);
+  const count=growth.reduce((s,v)=>s+v,0);
+  function pos(i,n){
+    if(n===adds.length)return fullX[i];
+    const gap=(366-w*n)/(n+1);
+    return 12+gap+(w+gap)*i;
   }
-  if (t >= 13.6 && t < 15.05 && Math.cos((t - 13.6) * Math.PI * 2.6) > -0.25) {
-    const [x, y] = targets.caret[n];
-    visible("cursor", true);
-    el("cursor").style.left = x + "px";
-    el("cursor").style.top = y - 10 + "px";
+  const n=Math.max(1,Math.ceil(count));
+  for(let i=0;i<adds.length;i++) {
+    const prev=pos(i,Math.max(1,n-1)),next=pos(i,n);
+    let x=i>=n-1?next:prev+(next-prev)*growth[n-1];
+    if(returning && key==='cat')x-=73*(growth[4]-ease(t,11.24,11.55));
+    if(returning && key==='col')x-=53.5*(growth[3]-ease(t,15.75,16.1));
+    place(key+i,x,52,growth[i],.8+.2*growth[i]);
   }
-  if (t >= 14.9 && t < 16.18) {
-    const a = ease(t, 14.9, 15.3) - ease(t, 15.78, 16.18);
-    shot(t < 15.4 ? "pick1" : "pick2", 1, 0, 438 * (1 - a), 8, "inset(414px 0 0 round 24px 24px 0 0)");
-    shadeLayer.style.opacity = a;
-  }
+  return y+height*visibility;
 }
-function buyer(t) {
-  if (t < 7.35) return;
-  if (t < 8) {
-    shot("hue10");
-    return;
-  }
-  if (t < 8.3) {
-    const q = ease(t, 8, 8.3);
-    shot("home1");
-    catCut.style.display = "block";
-    catCut.style.zIndex = 5;
-    tiles.forEach((item, i) => {
-      const x = targets.cats[i][0],
-        end = targets.after[Math.min(i, 3)];
-      item.style.transform =
-        "translateX(" + (x + (end - x) * q) + "px) scaleX(" + (i === 3 ? 1 - q : 1) + ")";
-    });
-  } else if (t < 8.95) shot("home1");
-  else if (t < 11.98) {
-    const d = targets.scroll * ease(t, 8.95, 9.56) - 200 * ease(t, 10.2, 10.53) - 200 * ease(t, 11.36, 11.98);
-    shot("long1", 1, 0, -d, 1, "inset(0 0 " + 200 * ease(t, 10.2, 10.5) + "px 0)");
-    if (t >= 10.2) shot("long2", ease(t, 10.2, 10.46), 0, -d, 2);
-    for (const node of [fixedBar, fixedCart]) {
-      node.style.display = "block";
-      node.style.zIndex = 6;
+function storefront(t) {
+  const fly=ease(t,2.5,2.7);
+  const first=t<3.5?1:ease(t,4.3,4.6);
+  const second=t<3.5?1:ease(t,5.1,5.4);
+  const left=t<3.5?425*fly:0;
+  const paging=ease(t,5.8,6.3)-ease(t,6.9,7.4);
+  const x=12+left-264*paging+27.5*(1-second);
+  place('berry',x,56,first,.8+.2*first);
+  place('bake',x+319,56,second,.8+.2*second);
+  const top=56+172*(t<3.5?1-fly:first);
+  place('shortcuts',0,top);
+  let y=row(t,'cat',1,top+56,185.4,81.36,89.36,[12,101.36,190.72,280.08,369.44]);
+  y=row(t,'col',2,y,235.8,99,107,[12,118.9,225.7,332.6]);
+  // While unpacking the sections, reveal the bottom rail beneath the first
+  // pair of products. The order of the store's sections stays unchanged.
+  const fold=ease(t,2.84,3.08)-ease(t,3.30,3.5);
+  const products=989-630*fold;
+  place('catalog',0,y);
+  style('catalog',{height:products+'px'});
+  y=row(t,'brand',3,y+products+12,200,87,109.5,[42,151,261]);
+  place('about',0,y,t<3.5?1-ease(t,2.5,2.7):ease(t,18.9,19.2));
+  const intro=1305*(ease(t,.3,1.18)-ease(t,1.42,2.3));
+  const collections=172*(ease(t,12.55,12.98)-ease(t,16.65,17.55));
+  const brands=1405*(ease(t,16.65,17.55)-ease(t,20.68,21.58));
+  const final=1305*(.5-.5*Math.cos(Math.PI*clamp((t-24.2)/2.6)));
+  place('page',0,-intro-collections-brands-final);
+  const zoom=ease(t,19.4,19.9)-ease(t,19.9,20.4);
+  style('mobile',{transform:'translateY('+(-265*zoom)+'px) scale('+(scale*(1+.6*zoom))+')'});
+  // Only change storefront accent controls. No change to product photography.
+  const a=ease(t,21.7,22)-ease(t,22.5,22.8);
+  const b=ease(t,22.5,22.8)-ease(t,23.3,23.6);
+  const matrix=[234,70,99].flatMap((v,i)=>{
+    const delta=(a*([32,134,84][i]-v)+b*([36,103,201][i]-v))/164;
+    return [Number(i===0)+delta,Number(i===1)-delta,Number(i===2),0,0];
+  });
+  el('accentMatrix').setAttribute('values',matrix.concat([0,0,0,1,0]).join(' '));
+  for(const k of ['cart','shortcuts'])style(k,{filter:(a||b)?'url(#tint)':'none'});
+}
+function control(t) {
+  style('ring',{display:'none'});
+  const section=sections.find(s=>t>=s[1]&&t<s[2]+.3);
+  if(!section){style('control',{display:'none'});return}
+  const [label,enter,exit,adds,toggles=[],colors=[]]=section;
+  const off=1-ease(t,enter,enter+.4)+ease(t,exit,exit+.3);
+  style('control',{display:'flex',transform:'translateY('+(590*off)+'px)'});
+  el('label').textContent=label;
+  style('label',{fontSize:colors.length?'46px':'54px'});
+  style('options',{display:toggles.length?'flex':'none'});
+  style('add',{display:adds.length?'flex':'none'});
+  style('colors',{display:colors.length?'flex':'none'});
+  function touch(action,item){
+    const delta=t-action;
+    if(delta>=-1e-7&&delta<.2){
+      const r=item.getBoundingClientRect(),d=120-40*clamp(delta/.15);
+      style('ring',{display:'block',width:d+'px',height:d+'px',left:r.x+r.width/2+'px',top:r.y+r.height/2+'px',opacity:.6*(1-clamp((delta-.1)/.1))});
     }
-  } else if (t < 17) shot("home2");
-  else shot("home3");
-}
-function point(id, key) {
-  const rect = sel("#" + id + " .screen").getBoundingClientRect(),
-    s = rect.width / 390;
-  return [rect.x + s * targets[key][0], rect.y + s * targets[key][1]];
-}
-function tip(t, start, end, key, label, left) {
-  const node = el("pa"),
-    [x, y] = point("left", key);
-  const p = clamp((t - start) / 0.25),
-    q = clamp((end - t) / 0.2);
-  node.style.setProperty("--x", left + "px");
-  node.style.setProperty("--pin", x - left + "px");
-  node.style.top = y - (key === "color" ? 200 : 184) + "px";
-  node.style.transform = "scale(" + (0.92 + 0.08 * p) + ")";
-  sel("#pa span").textContent = label;
-  node.style.opacity = Math.min(p, q);
-}
-function frame(i) {
-  const sec = i / 30,
-    t = (i - 36) / 30;
-  ground(sec, t);
-  Object.values(shots).forEach((img) => (img.style.display = "none"));
-  for (const item of [fixedBar, fixedCart, catCut]) item.style.display = "none";
-  for (const key of ["progress", "cursor"]) {
-    visible(key, false);
-    el(key).style.zIndex = 6;
+    return ease(delta,.1,.17)-ease(delta,.17,.29);
   }
-  visible("hero", t < 2.82);
-  visible("left", t >= 2.82 && t < 18.4);
-  visible("right", t >= 2.82 && t < 18.4);
-  visible("last", t >= 18.4 && t < 22);
-  const intro = 1 - clamp((sec - 0.95) / 0.25),
-    up = clamp((sec - 0.9) / 0.2);
-  el("scene").style.filter = intro
-    ? "blur(" + intro * 31 + "px) brightness(" + (1 - 0.45 * intro) + ")"
-    : "none";
-  el("title").style.opacity = Math.min(clamp((sec - 0.12) / 0.3), 1 - up);
-  el("title").style.transform = "translateY(calc(-50% - " + up * 60 + "px))";
-  el("pa").style.opacity = 0;
-  if (t < 2.82) {
-    move("hero", 0, -1900 * ease(t, 2.42, 2.82), scale);
-    if (t < 1.2) blend("heroraspberry", "heroherb", ease(t, 0.5, 0.8));
-    else if (t < 1.9) blend("heroherb", "herosea", ease(t, 1.2, 1.5));
-    else blend("herosea", "heroraspberry", ease(t, 1.9, 2.2));
-  } else if (t < 18.4) {
-    const shift = 1590 * (1 - ease(t, 2.82, 3.22)) - 1680 * ease(t, 18, 18.4);
-    move("left", -270, shift, doubleScale);
-    move("right", 270, shift, doubleScale);
-    seller(t);
-    buyer(t);
-    if (t >= 5 && t <= 6.4) tip(t, 5, 6.4, "color", "Свой цвет", 26);
-    if (t >= 7.8 && t <= 9) tip(t, 7.8, 9, "categories", "Скрыть раздел", 18);
-  } else if (t < 22) {
-    const zoom = ease(t, 19.6, 20.1) - ease(t, 21.1, 21.6);
-    const [x, y] = targets.product;
-    move(
-      "last",
-      zoom * Math.min(114, (195 - x) * scale * 1.6),
-      1710 * (1 - ease(t, 18.4, 18.8)) + zoom * ((334 - y) * scale * 1.6 - 172),
-      scale * (1 + 0.6 * zoom),
-    );
-    if (t < 19.25) shot("shop");
-    if (t >= 18.9) shot("detail", 1, 390 * (1 - ease(t, 18.9, 19.25)), 0, 2);
+  const pulse=adds.reduce((v,a)=>v+touch(a,el('add')),0);
+  style('add',{transform:'scale('+(1-.065*pulse)+')',filter:'brightness('+(1-.12*pulse)+')'});
+  if(toggles.length){
+    const on=1-ease(t,toggles[0]+.1,toggles[0]+.31)+ease(t,toggles[1]+.1,toggles[1]+.31);
+    style('toggle',{background:mix(['#dedfe4'],['#31bf64'],on)[0]});
+    el('toggle').firstChild.style.transform='translateX('+(48*on)+'px)';
+    toggles.forEach(a=>touch(a,el('toggle')));
   }
-  circle.style.display = "none";
-  for (const [start, key] of [
-    [3.2, "green"],
-    [4.4, "color"],
-    [7.8, "categories"],
-    [10, "brands"],
-    [12.6, "photo"],
-    [15.3, "berry"],
-    [16.6, "save"],
-    [18.8, "tile"],
-  ]) {
-    if (t < start || t >= start + 0.2) continue;
-    const [x, y] = point(key === "tile" ? "last" : "left", key),
-      u = clamp((t - start) / 0.15),
-      d = 120 - 40 * u;
-    Object.assign(circle.style, {
-      display: "block",
-      left: x + "px",
-      top: y + "px",
-      width: d + "px",
-      height: d + "px",
-      opacity: 0.6 * (1 - clamp((t - start - 0.1) / 0.1)),
+  if(colors.length){
+    let selected=0;
+    colors.forEach((a,i)=>{
+      touch(a,el('colors').children[choices[i]]);
+      if(t>=a+.1)selected=choices[i];
     });
+    [...el('colors').children].forEach((o,i)=>o.style.boxShadow=i===selected?'0 0 0 4px '+swatches[i]:'none');
   }
-  el("end").style.opacity = t >= 22 ? 1 : 0;
-  Array.from(el("end").children).forEach((o, j) => {
-    const start = 22 + [0, 0.2, 0.5, 0.8][j];
-    o.style.opacity = t >= start ? 1 : 0;
-    if (!j) o.style.transform = "scale(" + (0.8 + 0.2 * ease(t, 22, 22.2)) + ")";
+}
+function frame(n){
+  const sec=n/30,t=n<75?sec:n<111?2.5:(n-36)/30;
+  ground(sec,t);
+  storefront(t);
+  control(t);
+  const tk=sec-2.5;
+  const blur=tk>=0?1-ease(tk,.95,1.2):0;
+  style('scene',{visibility:n<846?'visible':'hidden',filter:blur?'blur('+31*blur+'px) brightness('+(1-.45*blur)+')':'none'});
+  style('title',{opacity:ease(tk,.12,.42)-ease(tk,.9,1.1),transform:'translateY(calc(-50% - '+60*ease(tk,.9,1.1)+'px))'});
+  style('end',{opacity:n>=846?1:0});
+  Array.from(el('end').children).forEach((o,j)=>{
+    o.style.opacity=n>=[846,852,861,870][j]?1:0;
+    if(!j)o.style.transform='scale('+(.8+.2*ease(t,27,27.2))+')';
   });
 }

@@ -21,35 +21,33 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#FF004D;colo
 .panel strong{position:absolute;left:50%;transform:translateX(-50%);color:#171719;font-size:16px;white-space:nowrap;font-weight:655}
 #title{position:absolute;left:0;top:50%;width:100%;font-size:112px;font-weight:700;line-height:1.21;text-align:center;letter-spacing:-3.6px;color:white;text-shadow:0 5px 5px #0006}
 #title span{color:#ffe27a}
-#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
-#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 100%}
-#pa:before{content:"";position:absolute;bottom:-22px;left:calc(50% - 24px);border-top:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
-.ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
-
-#title,#pa,#end{opacity:0}
-#title{white-space:nowrap;left:-50%;width:200%;letter-spacing:-4px;text-shadow:0 4px 11px #45142293}
-
-.phone.dual{height:981.76px;top:529.12px}
-.glass{background:#f3f3f3}
-.screen{inset:88px 0 16px;position:absolute;overflow:hidden}
-.screen img{position:absolute;top:0;left:0;width:390px}
-#pa{left:var(--x);transform-origin:var(--pin) 100%;white-space:nowrap}
-#pa:before{left:calc(var(--pin) - 24px)}
-#cursor{position:absolute;width:2px;height:21px;background:#ff335f;border-radius:2px}
-#progress{position:absolute;top:212px;left:145px;width:100px;height:4px;background:#fff9;border-radius:2px;overflow:hidden}
-#progress i{background:#ff335f;display:block;height:100%}
-#left .panel strong{color:#19191c}
 #ring{position:absolute;transform:translate(-50%,-50%);z-index:7;border:7px solid white;border-radius:50%;box-shadow:0 1px 5px #0006,inset 0 1px 5px #0006}
 #end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
 #end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
 #end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
-</style>
+
+.glass{background:#f3f3f3}
+.screen{position:absolute;inset:88px 0 16px;overflow:hidden}
+.screen img,.screen div{position:absolute;left:0;top:0}
+#shop{z-index:3}
+#search,#cart{border-radius:28px;box-shadow:0 3px 9px #0002;z-index:4}
+#control{position:absolute;left:120px;top:1390px;width:840px;height:232px;background:white;border-radius:40px;box-shadow:0 8px 20px #240f2214,0 32px 64px #260c2538;display:flex;flex-direction:column;justify-content:center;padding:0 44px;letter-spacing:-1.6px}
+#control header,#options{display:flex;align-items:center;justify-content:space-between}
+#label{font-size:54px;font-weight:710;letter-spacing:-2.3px}
+#add{display:flex;align-items:center;justify-content:center;gap:13px;background:#ed2858;color:white;height:90px;width:304px;font-size:40px;letter-spacing:-1px;font-weight:630;border-radius:48px}
+#add svg{stroke-width:2.6}
+#options{height:74px;margin-top:16px;font-size:38px;letter-spacing:-1px;font-weight:510}
+#toggle{border-radius:40px;width:116px;height:68px;padding:6px}
+#toggle i{display:block;width:56px;height:56px;border-radius:50%;background:white;box-shadow:0 2px 7px #0002}
+#colors{display:flex;gap:12px}
+#colors i{display:block;width:68px;height:68px;border-radius:50%;border:5px solid white}
+</style><svg width="0" height="0" style="position:absolute"><defs><filter id="tint" color-interpolation-filters="sRGB"><feColorMatrix id="accentMatrix" type="matrix"/></filter></defs></svg>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="title">Магазин<br><span>в вашем стиле</span></div>
-<div id="pa"><div class="ok"></div><span></span></div>
+<div id="title">Всё это<br><span>собираете вы</span></div>
+<div id="control"></div><div id="ring"></div>
 <div id="end"><div class="logo"><img src="assets/logo.png"></div><strong>Korzina</strong><span>Ваш стиль. Ваша витрина</span><div class="cta">Попробовать кабинет</div></div>
-<script src="frames/targets.js"></script>
+
 <script src="timeline.js"></script></html>
