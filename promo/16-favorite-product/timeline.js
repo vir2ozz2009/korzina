@@ -1,4 +1,7 @@
-// The first 36 frames are the title card. All times here include it.
+// k is the output frame. Preserve the original interface edit and its tap timings
+// in n, offset by four seconds for the longer title and product close-up.
+const screenDelay = 120,
+  brandStart = 936;
 const viewportTop = 52,
   buyer = 390 / 354;
 const states = [
@@ -31,6 +34,8 @@ phone(
   "device",
   '<div id="viewport">' +
     screens.map(art).join("") +
+    '<div id="favorite" class="focus"></div><div id="benefit">−20%</div>' +
+    '<div id="receipt"></div><div id="saving" class="focus"></div>' +
     '<i id="caret"></i><div id="pan">' +
     art("sscroll") +
     '</div></div><div id="shade"></div><div id="modal">' +
@@ -124,14 +129,28 @@ function shot(n) {
   for (const s of sheets) show(s, s === choice);
   touches(n);
 }
-function camera(n) {
+function focusDetails(k) {
+  const button = ease(k, 102, 112) - ease(k, 193, 203);
+  const benefit = ease(k, 125, 136) - ease(k, 193, 203);
+  const receipt = ease(k, 811, 824) - ease(k, 915, 927);
+  const saving = ease(k, 817, 826) - ease(k, 915, 927);
+  style("favorite", {
+    opacity: button,
+    transform: "scale(" + (1 + 0.045 * (1 - button)) + ")",
+  });
+  style("benefit", { opacity: benefit, transform: "scale(" + (0.85 + 0.15 * benefit) + ")" });
+  style("receipt", { opacity: receipt });
+  style("saving", { opacity: saving });
+}
+function camera(n, k) {
   const hold = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
-  const price = hold(48, 90),
+  const price = ease(k, 92, 107) - ease(k, 196, 211),
+    cart = ease(k, 809, 824) - ease(k, 914, 929),
     discount = hold(324, 384),
     summary = hold(629, 662);
-  const size = scale * (1 + 0.6 * (price + discount + summary));
+  const size = scale * (1 + 0.6 * (price + discount + summary + cart));
   const x = 0;
-  const y = -421 * price + 285 * discount - 475 * summary;
+  const y = -477 * price + 285 * discount - 475 * summary - 325 * cart;
   const scene = [96, 276, 663].find((at) => n >= at && n < at + 12);
   const f = scene ? ease(n, scene, scene + 12) : 1;
   const step = 1920;
@@ -173,28 +192,33 @@ function caption(n) {
     transform: "scale(" + (0.92 + 0.08 * entry) + ")",
   });
 }
-function frame(n) {
-  const end = n >= 696,
-    phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
-  style("ground", {
-    background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#ff8fa3,#ffaa97 " + phase + "%,#ffc48a)",
+function frame(k) {
+  const n = Math.max(0, k - screenDelay);
+  const end = k >= brandStart;
+  const phase = 50 + 3.6 * Math.sin((Math.PI * k) / 180);
+  const lift = ease(k, 66, 78);
+  const brand = "linear-gradient(#ff004d,#ff7a1a)";
+  const peach = "linear-gradient(#ff8fa3,#ffaa97 " + phase + "%,#ffc48a)";
+  style("ground", { background: end || k < 78 ? brand : peach });
+  style("scene", {
+    display: !end && k >= 66 ? "block" : "none",
+    background: k < 78 ? peach : "transparent",
+    transform: k < 78 ? "translateY(" + 1920 * (1 - lift) + "px)" : "none",
   });
-  show("scene", !end);
   if (!end) {
     shot(n);
-    camera(n);
+    camera(n, k);
+    focusDetails(k);
     caption(n);
   } else {
     style("pa", { opacity: 0 });
     ring.remove();
   }
-  const blur = 1 - clamp((n - 28.5) / 7.5);
-  style("scene", { filter: blur ? "blur(" + 31 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none" });
-  const up = clamp((n - 27) / 6);
-  style("title", { opacity: clamp((n - 3.6) / 9) * (1 - up), transform: "translateY(calc(-50% - " + 60 * up + "px))" });
+  style("title", { opacity: k < 78 ? 1 : 0, transform: "translateY(" + -1920 * lift + "px)" });
+  style("mark", { transform: "scale(" + (0.81 + 0.19 * ease(k, 0, 11)) + ")" });
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
-    node.style.opacity = +(n >= [696, 702, 711, 720][i]);
-    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 696, 702)) + ")";
+    node.style.opacity = +(k >= brandStart + [0, 6, 15, 24][i]);
+    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(k, brandStart, brandStart + 6)) + ")";
   });
 }

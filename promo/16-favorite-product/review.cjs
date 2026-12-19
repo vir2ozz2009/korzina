@@ -7,9 +7,9 @@ const cues = fs
   .map(Number);
 studio(async (page) => {
   const result = await page.evaluate((cues) => {
-    let n = 0;
+    let k = 0;
     const check = (ok, msg) => {
-      if (!ok) throw Error("frame " + n + " " + msg);
+      if (!ok) throw Error("frame " + k + " " + msg);
     };
     const box = (s) => sel(s).getBoundingClientRect();
     const visible = (s) => box(s).width > 0 && Number(getComputedStyle(sel(s)).opacity) > 0;
@@ -18,13 +18,17 @@ studio(async (page) => {
       const r = box(s);
       check(r.top >= 0 && r.bottom <= 1920 && r.left >= 0 && r.right <= 1080, s + " clipped");
     };
-    check(document.fonts.check("700 112px Inter", "любимый товар?"), "Inter");
+    check(document.fonts.check("700 112px Inter", "Любимый товар"), "Inter");
     check(document.images.length > 20 && [...document.images].every((i) => i.complete && i.naturalWidth), "image");
     for (const s of [...screens, ...sheets])
       check(el(s).naturalWidth === 1170 && Math.abs(el(s).naturalHeight - 2316) < 2, s + " resolution");
-    check(taps.map((t) => t[0]).join() === cues.join() && cues.length === 13, "audio");
+    check(taps.map((t) => t[0] + screenDelay).join() === cues.join() && cues.length === 13, "audio");
     check(el("end").textContent === "KorzinaПокупатели возвращаются к вамПопробовать кабинет", "brand copy");
-    check(el("title").textContent === "Естьлюбимый товар?", "first question");
+    check(
+      sel("#title strong").textContent === "Любимый товар" && sel("#title span").textContent === "со скидкой",
+      "opening copy",
+    );
+    check(sel("#mark svg.lucide-star") && el("benefit").textContent === "−20%", "star and discount");
     check(sel(".status span").textContent === "9:41", "clock");
     const events = new Map([
       [36, "hero"],
@@ -48,24 +52,59 @@ studio(async (page) => {
       [675, "cart"],
     ]);
     const marks = new Set();
-    for (n = 0; n < 786; n++) {
-      frame(n);
-      check(visible("#title") === (n >= 4 && n < 33), "opening");
-      if (visible("#title")) inside("#title span");
-      check(visible("#end") === n >= 696, "end");
-      check(visible("#scene") === n < 696, "phone");
-      if (n >= 696) {
+    let cartHold = 0,
+      favoriteHold = 0;
+    for (k = 0; k < 1026; k++) {
+      const n = Math.max(0, k - screenDelay);
+      frame(k);
+      check(visible("#title") === k < 78, "opening");
+      if (k <= 66) {
+        inside("#mark");
+        inside("#title strong");
+        inside("#title span");
+      }
+      check(visible("#end") === k >= 936, "end");
+      check(visible("#scene") === (k >= 66 && k < 936), "phone");
+      if (k >= 936) {
         for (const [q, start] of [
-          [".logo", 696],
-          ["#end strong", 702],
-          ["#end span", 711],
-          [".cta", 720],
+          [".logo", 936],
+          ["#end strong", 942],
+          ["#end span", 951],
+          [".cta", 960],
         ]) {
-          check(visible(q) === n >= start, q + " cue");
-          if (n >= start) inside(q);
+          check(visible(q) === k >= start, q + " cue");
+          if (k >= start) inside(q);
         }
-        if (n >= 702) check(near(box(".logo").width, 260), "logo size");
+        if (k >= 942) check(near(box(".logo").width, 260), "logo size");
         continue;
+      }
+      if (k < 78) continue;
+      for (const [id, from, to] of [
+        ["favorite", 102, 203],
+        ["benefit", 125, 203],
+        ["receipt", 811, 927],
+        ["saving", 817, 927],
+      ]) {
+        const q = "#" + id;
+        check(visible(q) === (k > from && k < to), q + " window");
+        if (visible(q)) inside(q);
+      }
+      if (k >= 136 && k <= 193) {
+        check(
+          visible("#hero") && box("#benefit").left > box("#favorite").right + 27 && el("benefit").style.opacity === "1",
+          "favorite discount",
+        );
+        favoriteHold++;
+      }
+      if (k >= 826 && k <= 914) {
+        check(
+          visible("#cart") &&
+            el("saving").style.opacity === "1" &&
+            box("#saving").top > box("#receipt").top &&
+            box("#saving").bottom < box("#receipt").bottom,
+          "cart discount",
+        );
+        cartHold++;
       }
       const move = [96, 276, 663].some((a) => n >= a && n < a + 12);
       const ph = box("#device"),
@@ -73,13 +112,14 @@ studio(async (page) => {
       const matrix = new DOMMatrix(getComputedStyle(el("device")).transform);
       check(matrix.is2D && matrix.b === 0 && matrix.c === 0 && matrix.a === matrix.d, "rotation");
       const zooms = [
-        [48, 90],
-        [324, 384],
-        [629, 662],
+        [92, 211],
+        [444, 504],
+        [749, 782],
+        [809, 929],
       ];
-      if (!move && !zooms.some(([a, b]) => n > a && n < b))
+      if (!move && !zooms.some(([a, b]) => k > a && k < b))
         check(near(ph.height, 1500) && near(ph.top, 300) && near(ph.left + ph.width / 2, 540), "position");
-      if (zooms.some(([a, b]) => n >= a + 15 && n <= b - 15)) check(near(ph.height, 2400), "scale");
+      if (zooms.some(([a, b]) => k >= a + 15 && k <= b - 15)) check(near(ph.height, 2400), "scale");
       check(visible("#depart") === move, "vertical change");
       check(visible("#pan") === (n > 525 && n < 546), "scroll");
       check(visible("#modal") === ((n > 429 && n < 516) || (n > 621 && n < 663)), "sheet");
@@ -115,7 +155,8 @@ studio(async (page) => {
       }
     }
     check(marks.size === 3, "captions count");
-    return { frames: n, events: events.size, taps: taps.length, captions: [...marks] };
+    check(favoriteHold >= 57 && cartHold >= 88, "read time");
+    return { frames: k, favoriteHold, cartHold, events: events.size, taps: taps.length, captions: [...marks] };
   }, cues);
   console.log(result);
 }).catch((e) => {

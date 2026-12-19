@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[18, 45, 71, 119, 141, 162, 186, 214, 255, 295, 310, 351, 376, 408, 448, 477, 501, 522, 569, 595, 618, 646, 687, 715, 738, 760, 783]
-assert [n//30 for n in frames]==list(range(27))
+frames=[15, 45, 87, 115, 142, 168, 190, 235, 261, 282, 322, 345, 375, 415, 430, 471, 491, 528, 567, 597, 621, 642, 689, 715, 738, 766, 804, 832, 854, 885, 910, 931, 978, 1000, 1023]
+assert [n//30 for n in frames]==list(range(35))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -19,7 +19,7 @@ if '--filter' in sys.argv:
     print("select='"+'+'.join(f'eq(n,{n})' for n in frames)+"'")
     sys.exit()
 w,h=432,768
-cols=9
+cols=7
 sheet=Image.new('RGB',(cols*(w+20)+20,(len(frames)//cols)*(h+76)+18),'#17161b')
 draw=ImageDraw.Draw(sheet)
 f=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',26)
@@ -29,4 +29,4 @@ for i,n in enumerate(frames):
     y=10+i//cols*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-16-Storyboard.png')
+sheet.save('out/Korzina-16-v2-Storyboard.png')
