@@ -101,6 +101,7 @@ it("A19: open list reports a read failure with retry, preserving the manual inpu
 });
 
 it("D-B1-Q2-01: a saved code stays editable and removable below threshold; removal clears its goal and survives a cart read", async () => {
+  const minimum = /Добавьте подходящих товаров ещё на 20\s*000\s*₫/;
   let quantity = 5;
   let code: string | undefined;
   let revision = 1;
@@ -161,21 +162,22 @@ it("D-B1-Q2-01: a saved code stays editable and removable below threshold; remov
   };
   await changeQuantity("Уменьшить количество");
   expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Промокод" })).value).toBe("B1NEXT");
-  expect(await screen.findAllByText(/Ещё.*скидка 10%/)).toHaveLength(1);
+  expect(await screen.findAllByText(minimum)).toHaveLength(1);
+  expect(screen.queryByRole("region", { name: "Добор" })).toBeNull();
   await changeQuantity("Увеличить количество");
   await screen.findByRole("button", { name: "Снять промокод" });
-  expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull();
+  expect(screen.queryByText(minimum)).toBeNull();
   await changeQuantity("Уменьшить количество");
   const remove = await screen.findByRole<HTMLButtonElement>("button", { name: "Снять промокод" });
   await waitFor(() => expect(remove.disabled).toBe(false));
   fireEvent.click(remove);
-  await waitFor(() => expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(minimum)).toBeNull());
   expect(commands.at(-1)).toEqual({ promoAction: "remove", expectedRevision: 5 });
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Промокод" }).value).toBe("");
   await changeQuantity("Увеличить количество");
   await router.options.context.qc.refetchQueries({ queryKey: ["shop", "korzina-demo-test2", "cart"], exact: true });
   expect(screen.queryByRole("button", { name: "Снять промокод" })).toBeNull();
-  expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull();
+  expect(screen.queryByText(minimum)).toBeNull();
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Промокод" }).value).toBe("");
   expect(cart().adjustments).toEqual([]);
 });
