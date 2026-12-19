@@ -1,14 +1,14 @@
-"""Korzina 16, edit 4 — original instrumental in A major, 110 BPM, no samples."""
+"""Korzina 16, edit 5 — original instrumental in A major, 110 BPM, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 43.2
+SR, FPS, SECONDS = 48_000, 30, 49.2
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (300, 366, 414, 630, 738, 756, 780, 798, 831, 852, 876, 912, 948)
-BRAND = 1206
-PICKUP = BRAND / FPS / BEAT - 72
-CUTS = ((72 + PICKUP, BRAND),)
+TAPS = (300, 366, 414, 690, 798, 816, 840, 858, 891, 912, 936, 972, 1008, 1087)
+BRAND = 1386
+PICKUP = BRAND / FPS / BEAT - 83
+CUTS = ((64.75 + PICKUP, 1087), (70 + PICKUP, 1173), (83 + PICKUP, BRAND))
 rng = np.random.default_rng(161042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -104,13 +104,16 @@ bars = [
  (42,[52,57,61,64],[(0,69),(1.25,73),(2,76),(3,81)]),
  (38,[54,57,61,64],[(0,78),(1,76),(2.5,74),(3.25,73)]),
  (35,[54,57,61,62],[(0,71),(.75,69),(1.5,66),(2.5,69)]),
- # Reprise the same figure at 35.02 s over the basket total.
+ # The seller reviews the offer, then publishes it during a short break.
+ (40,[52,56,59,62],[(0,68),(1.5,71),(2.5,74),(3,76)]),
+ (33,[52,57,59,61],[(0,76),(1.5,73),(2,71),(3,69)]),
+ # Reprise over the basket after the descending bass pickup.
  (42,[52,57,61,64],[(0,69),(1,71),(2.5,73),(3.25,76)]),
  (38,[54,57,61,64],[(0,81),(1.25,78),(2,76),(3,73)]),
 ]
 keys(0,[52,57,61,64],.039,.73)
 lead(0,64,.057,-.25)
-assert len(bars) * 4 + 4 == 72
+assert len(bars) * 4 + 3 + 4 == 83
 pulse(PICKUP-1.5,.228)
 bass(PICKUP-1.5,33,.135,.61)
 lead(PICKUP-1.25,66,.055,-.12)
@@ -118,11 +121,27 @@ lead(PICKUP-.5,69,.066,.19)
 
 for i,(root,chord,melody) in enumerate(bars):
     a=4*i+PICKUP
+    if i == 16:
+        # Three beats of space for the final tap. Resolve as the active status appears.
+        keys(a,[52,56,59,62],.037,.69)
+        bass(a,40,.131,.56)
+        pulse(a,.217)
+        lead(a+.75,71,.048,-.16)
+        lead(a+1.25,73,.059,.19)
+        lead(a+1.75,76,.067,-.18)
+        keys(a+2,[52,57,59,61],.043,.67)
+        bass(a+2,33,.14,.51)
+        lead(a+2,81,.066,.17,.29)
+    if i >= 16:
+        a += 3
     keys(a,chord,.048,1.16)
     keys(a+2.5,chord,.032,.72)
     bass(a,root,.172,.71)
     bass(a+1.5,root+12,.078,.28)
-    bass(a+2.5,root,.129,.48)
+    if i == 16:
+        bass(a+3,32,.12,.46)
+    else:
+        bass(a+2.5,root,.129,.48)
     for j in range(4):
         beat=a+j
         if i or j%2==0: pulse(beat,[.334,.218,.283,.199][j])
@@ -132,7 +151,7 @@ for i,(root,chord,melody) in enumerate(bars):
     for j,(offset,note) in enumerate(melody):
         lead(a+offset,note,.086 if not j else .071,.18*(-1)**j,.23)
 # Four beats of E7, with a pause before the brand enters on A.
-a=68+PICKUP
+a=79+PICKUP
 keys(a,[52,57,59,62],.046,1.14)
 bass(a,40,.168,.75)
 lead(a,76,.074,.18)
@@ -149,7 +168,7 @@ keys(a+1,[52,56,59,62],.04,.58)
 pulse(a,.29)
 lead(a,74,.079,.22)
 lead(a+1,71,.069,-.17)
-a=72+PICKUP
+a=83+PICKUP
 for j,key in enumerate([73,76,71,69]):
     d=[0,.75,1.5,3][j]
     lead(a+d,key,.081,.12*(-1)**j,.31 if j==3 else .22)

@@ -5,7 +5,7 @@ const path = require("node:path");
   fs.mkdirSync("assets", { recursive: true });
   for (const [base, names] of [
     ["buyer", "hero start pick type1 type2 type3 type4 type5 type6 type7 confirm success"],
-    ["seller", "s10 s20 sscope sproducts sgranola smilk spicks sexpand sscroll sconfig sweek sterm ssummary"],
+    ["seller", "s10 s20 sscope sproducts sgranola smilk spicks sexpand sscroll sconfig sweek sterm ssummary sactive"],
     ["cart", "cart"],
   ]) {
     for (const name of names.split(" ")) {

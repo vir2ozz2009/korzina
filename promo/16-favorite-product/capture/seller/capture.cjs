@@ -83,7 +83,7 @@ const W = 390,
         };
         const elements = [
           ...document.querySelectorAll(
-            'input,button,[role="dialog"],.favorite-conditions,nav,header,.favorite-summary,.favorite-field-choices,legend',
+            'input,button,.program-heading > *,[role="status"],[role="dialog"],.favorite-conditions,nav,header,.favorite-summary,.favorite-field-choices,legend',
           ),
         ];
         return {
@@ -159,6 +159,12 @@ const W = 390,
     await p.waitForSelector("[role=dialog]");
     await p.waitForTimeout(650);
     await shoot("ssummary");
+    await p.getByRole("dialog").getByRole("button", { name: "Опубликовать", exact: true }).click();
+    await p.waitForSelector("[role=dialog]", { state: "detached" });
+    await p.getByText("Действует", { exact: true }).waitFor();
+    await p.getByText("Условия опубликованы. Программа действует.", { exact: true }).waitFor();
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await shoot("sactive");
     if (errors.length) throw Error(errors.join(";"));
   } finally {
     await browser.close();

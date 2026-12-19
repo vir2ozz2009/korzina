@@ -17,13 +17,28 @@ module.exports = new Proxy(
     useCatalogNav: () => ({ params: new URLSearchParams("store=marina") }),
     useProgram: () => ({ data: window.program }),
     useSellerProducts: () => ({ data: { pages: [{ items: window.items }] } }),
-    useQueryClient: () => ({}),
+    useQueryClient: () => ({ setQueryData: none, invalidateQueries: none }),
     useRouter: () => ({}),
     useRouterState: ({ select }) => select({ location: { pathname, href: pathname } }),
     useBlocker: () => ({}),
-    useFavoriteCommand: () => ({
-      perform: () => {
-        throw Error("No remote mutation allowed");
+    // Local fixture only. Exercise SellerEditor's own publication handler without a transport.
+    useFavoriteCommand: (_key, _request, onSuccess) => ({
+      perform: (command) => {
+        if (command.action !== "publish" || command.expectedRevision !== window.program.revision) {
+          throw Error("Unexpected command in offline take");
+        }
+        const selected = command.terms.assortment.productIds;
+        window.program = {
+          ...window.program,
+          published: command.terms,
+          draft: null,
+          revision: window.program.revision + 1,
+          status: "active",
+          selectedNames: Object.fromEntries(
+            window.items.filter((item) => selected.includes(item.productId)).map((item) => [item.productId, item.name]),
+          ),
+        };
+        onSuccess(window.program, command);
       },
     }),
     sellerRequest: none,

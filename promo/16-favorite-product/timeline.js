@@ -1,9 +1,11 @@
-// k is the output frame, n is the interface timeline. The two holds leave
+// k is the output frame, n is the interface timeline. The holds leave
 // the native buyer and seller gestures at their original speed.
-const brandStart = 1206;
+const brandStart = 1386;
 const holds = [
   [110, 60],
   [255, 150],
+  [290, 60],
+  [645, 45],
 ];
 function uiFrame(k) {
   let n = Math.max(0, k - 120);
@@ -34,7 +36,8 @@ const states = [
   [546, "sconfig"],
   [549, "sweek"],
   [585, "sterm"],
-  [663, "cart"],
+  [655, "sactive"],
+  [738, "cart"],
 ];
 const screens = states.map((s) => s[1]);
 const sheets = ["sproducts", "sgranola", "smilk", "ssummary"];
@@ -48,17 +51,19 @@ phone(
     '<div id="chosen"></div><div id="priceFocus" class="focus"></div><div id="percent">−20%</div>' +
     '<div id="priceChange" class="note"><div class="amounts"><span id="oldPrice">450 ₽</span><span id="priceArrow"></span><strong id="newPrice">360 ₽</strong></div>' +
     '<div id="economy">Экономия <b>90 ₽</b></div></div>' +
-    '<div id="repeat" class="note"><span>Со скидкой на любимый товар</span><strong>клиент покупает <em>чаще</em></strong></div>' +
+    '<div id="draftMask" class="mask"></div><div id="draftFocus" class="focus"></div><div id="sellerIntro" class="note">Акцию включает продавец</div>' +
+    '<div id="activeMask" class="mask"></div><div id="activeFocus" class="focus"></div><div id="enabled" class="note">Акция включена</div>' +
+    '<div id="repeat" class="note"><span>Скидка на любимый товар</span><span>может стать поводом вернуться</span></div>' +
     '<div id="receipt"></div><div id="saving" class="focus"></div>' +
     '<i id="caret"></i><div id="pan">' +
     art("sscroll") +
     '</div></div><div id="shade"></div><div id="modal">' +
     sheets.map(art).join("") +
-    "</div>",
+    '<div class="focus" id="publishFocus"></div></div>',
 );
 phone(
   "depart",
-  '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><div id="leaveSummary"><img alt="" src="assets/sterm.webp"><div class="film"></div><div class="paper"><img alt="" src="assets/ssummary.webp"></div></div>',
+  '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><img id="leaveActive" alt="" src="assets/sactive.webp">',
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 el("priceArrow").innerHTML = path("M3 12h18m-7-7 7 7-7 7", 26);
@@ -77,14 +82,17 @@ const taps = [
   [546, 55, 497],
   [582, 55, 408],
   [618, 195, 652],
+  [652, 195, 676],
 ];
-function touches(n) {
+function touches(n, k) {
   ring.remove();
   const tap = taps.find(([at]) => n >= at && n < at + 7);
   if (!tap) return;
   const [at, x, y] = tap,
     age = n - at;
-  const d = (120 - 40 * clamp(age / 4.5)) / scale;
+  const zoom = at === 652 ? 1 + 0.6 * (1 - ease(k, 1087, 1102)) : 1;
+  const d = (120 - 40 * clamp(age / 4.5)) / (scale * zoom);
+  ring.style.borderWidth = 4 / zoom + "px";
   Object.assign(ring.style, {
     left: x + "px",
     top: viewportTop + y + "px",
@@ -94,7 +102,7 @@ function touches(n) {
   });
   sel("#device .glass").append(ring);
 }
-function shot(n) {
+function shot(n, k) {
   const i = states.findLastIndex(([at]) => n >= at),
     [at, name, slide] = states[i];
   const progress = slide ? ease(n, at, at + 10.5) : 1;
@@ -121,7 +129,7 @@ function shot(n) {
       boxShadow: top && progress < 1 ? "-1px 0 9px #0002" : "none",
     });
   }
-  el("device").style.setProperty("--head", n >= 96 && n < 663 ? "#fff" : "#f3f3f3");
+  el("device").style.setProperty("--head", n >= 96 && n < 738 ? "#fff" : "#f3f3f3");
   const j = name.startsWith("type") ? +name.slice(4) : 0;
   const x = [60, 67.15, 77.3, 86.64, 96.41, 106.15, 115.66, 124.85][j];
   style("caret", {
@@ -133,7 +141,7 @@ function shot(n) {
   show("pan", n > 525 && n < 546);
   style("sscroll", { top: -72 - offset + "px" });
   const summary = n >= 621;
-  const lift = summary ? ease(n, 621, 633) - ease(n, 662, 663) : ease(n, 429, 441) - ease(n, 504, 516);
+  const lift = summary ? ease(n, 621, 633) - ease(n, 655, 667) : ease(n, 429, 441) - ease(n, 504, 516);
   const choice = summary ? "ssummary" : n >= 471 ? "smilk" : n >= 453 ? "sgranola" : "sproducts";
   const cut = summary ? 363 : 272;
   style("shade", { opacity: lift });
@@ -143,7 +151,7 @@ function shot(n) {
     transform: "translateY(" + (792 - cut) * (1 - lift) + "px)",
   });
   for (const s of sheets) show(s, s === choice);
-  touches(n);
+  touches(n, k);
 }
 function focusDetails(k) {
   const button = ease(k, 102, 112) - ease(k, 193, 203);
@@ -167,11 +175,25 @@ function focusDetails(k) {
   style("priceArrow", { opacity: reduced });
   style("newPrice", { opacity: reduced, transform: "translateX(" + -9 * (1 - reduced) + "px)" });
   style("economy", { opacity: saved, transform: "translateY(" + 7 * (1 - saved) + "px)" });
-  const receipt = ease(k, 1021, 1034) - ease(k, 1185, 1197);
-  const saving = ease(k, 1027, 1036) - ease(k, 1185, 1197);
-  const repeat = ease(k, 1040, 1051) - ease(k, 1180, 1190);
+  const sellerIntro = ease(k, 619, 629) - ease(k, 676, 686);
+  const publish = ease(k, 1032, 1044) - ease(k, 1087, 1093);
+  const active = ease(k, 1104, 1115) - ease(k, 1159, 1169);
+  for (const [id, mask, amount] of [
+    ["s10", "draftMask", sellerIntro],
+    ["sactive", "activeMask", active],
+  ]) {
+    style(id, { filter: amount > 0 ? "blur(" + amount * 3.3 + "px)" : "none" });
+    style(mask, { opacity: amount });
+  }
+  style("draftFocus", { opacity: sellerIntro });
+  style("sellerIntro", { opacity: sellerIntro, transform: "translateY(" + 5 * (1 - sellerIntro) + "px)" });
+  style("publishFocus", { opacity: publish });
+  style("activeFocus", { opacity: active });
+  style("enabled", { opacity: active, transform: "translateY(" + -5 * (1 - active) + "px)" });
+  const receipt = ease(k, 1201, 1214) - ease(k, 1365, 1377);
+  const saving = ease(k, 1207, 1216) - ease(k, 1365, 1377);
+  const repeat = ease(k, 1220, 1231) - ease(k, 1360, 1370);
   style("repeat", { opacity: repeat, transform: "scale(" + (0.93 + 0.07 * repeat) + ")" });
-  el("repeat").style.setProperty("--stroke", ease(k, 1054, 1068));
   style("favorite", {
     opacity: button,
     transform: "scale(" + (1 + 0.045 * (1 - button)) + ")",
@@ -185,13 +207,23 @@ function camera(n, k) {
   const price = ease(k, 92, 107) - ease(k, 196, 211),
     choosing = ease(k, 228, 243) - ease(k, 285, 300),
     selected = ease(k, 431, 446) - ease(k, 586, 601),
-    cart = ease(k, 1019, 1034) - ease(k, 1184, 1199),
+    cart = ease(k, 1199, 1214) - ease(k, 1364, 1379),
     discount = hold(324, 384),
-    summary = hold(629, 662);
-  const size = scale * (1 + 0.6 * (price + discount + summary + cart + selected + choosing));
+    draft = ease(k, 618, 633) - ease(k, 674, 689),
+    summary = ease(k, 1019, 1034) - ease(k, 1087, 1102),
+    active = ease(k, 1102, 1117) - ease(k, 1157, 1172);
+  const size = scale * (1 + 0.6 * (price + draft + discount + summary + active + cart + selected + choosing));
   const x = 0;
-  const y = -477 * price + 285 * discount - 475 * summary - 309 * cart - 35 * selected + 327 * choosing;
-  const scene = [96, 276, 663].find((at) => n >= at && n < at + 12);
+  const y =
+    -477 * price +
+    285 * discount +
+    300 * draft +
+    340 * active -
+    475 * summary -
+    309 * cart -
+    35 * selected +
+    327 * choosing;
+  const scene = [96, 276, 738].find((at) => n >= at && n < at + 12);
   const f = scene ? ease(n, scene, scene + 12) : 1;
   const step = 1920;
   style("device", { transform: "translate(" + x + "px," + (y + step * (1 - f)) + "px) scale(" + size + ")" });
@@ -199,9 +231,9 @@ function camera(n, k) {
   if (scene) {
     show("leaveHero", scene === 96);
     show("leaveProfile", scene === 276);
-    show("leaveSummary", scene === 663);
+    show("leaveActive", scene === 738);
     style("depart", { transform: "translateY(" + -step * f + "px) scale(" + scale + ")" });
-    sel("#depart .glass").style.background = scene === 276 ? "linear-gradient(white 0 54px,#f3f3f3 54px)" : "#f3f3f3";
+    sel("#depart .glass").style.background = scene !== 96 ? "linear-gradient(white 0 54px,#f3f3f3 54px)" : "#f3f3f3";
   }
 }
 const hints = [
@@ -246,7 +278,7 @@ function frame(k) {
     transform: k < 78 ? "translateY(" + 1920 * (1 - lift) + "px)" : "none",
   });
   if (!end) {
-    shot(n);
+    shot(n, k);
     camera(n, k);
     focusDetails(k);
     caption(n);

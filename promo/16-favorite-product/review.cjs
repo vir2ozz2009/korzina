@@ -22,8 +22,8 @@ studio(async (page) => {
     check(document.images.length > 20 && [...document.images].every((i) => i.complete && i.naturalWidth), "image");
     for (const s of [...screens, ...sheets])
       check(el(s).naturalWidth === 1170 && Math.abs(el(s).naturalHeight - 2316) < 2, s + " resolution");
-    check(taps.map((t) => outputFrame(t[0])).join() === cues.join() && cues.length === 13, "audio");
-    check(el("end").textContent === "KorzinaПокупатели возвращаются к вамПопробовать кабинет", "brand copy");
+    check(taps.map((t) => outputFrame(t[0])).join() === cues.join() && cues.length === 14, "audio");
+    check(el("end").textContent === "KorzinaЛюбимый товар со скидкойПопробовать кабинет", "brand copy");
     check(
       sel("#title strong").textContent === "Любимый товар" && sel("#title span").textContent === "со скидкой",
       "opening copy",
@@ -49,15 +49,19 @@ studio(async (page) => {
       [549, "sweek"],
       [585, "sterm"],
       [633, "ssummary"],
-      [675, "cart"],
+      [667, "sactive"],
+      [750, "cart"],
     ]);
     const marks = new Set();
     let simpleHold = 0,
       savingsHold = 0,
       repeatHold = 0,
       cartHold = 0,
+      draftHold = 0,
+      publishHold = 0,
+      activeHold = 0,
       favoriteHold = 0;
-    for (k = 0; k < 1296; k++) {
+    for (k = 0; k < 1476; k++) {
       const n = uiFrame(k);
       frame(k);
       check(visible("#title") === k < 78, "opening");
@@ -66,19 +70,19 @@ studio(async (page) => {
         inside("#title strong");
         inside("#title span");
       }
-      check(visible("#end") === k >= 1206, "end");
-      check(visible("#scene") === (k >= 66 && k < 1206), "phone");
-      if (k >= 1206) {
+      check(visible("#end") === k >= 1386, "end");
+      check(visible("#scene") === (k >= 66 && k < 1386), "phone");
+      if (k >= 1386) {
         for (const [q, start] of [
-          [".logo", 1206],
-          ["#end strong", 1212],
-          ["#end span", 1221],
-          [".cta", 1230],
+          [".logo", 1386],
+          ["#end strong", 1392],
+          ["#end span", 1401],
+          [".cta", 1410],
         ]) {
           check(visible(q) === k >= start, q + " cue");
           if (k >= start) inside(q);
         }
-        if (k >= 1212) check(near(box(".logo").width, 260), "logo size");
+        if (k >= 1392) check(near(box(".logo").width, 260), "logo size");
         continue;
       }
       if (k < 78) continue;
@@ -91,13 +95,51 @@ studio(async (page) => {
         ["priceFocus", 433, 596],
         ["percent", 440, 593],
         ["priceChange", 446, 593],
-        ["repeat", 1040, 1190],
-        ["receipt", 1021, 1197],
-        ["saving", 1027, 1197],
+        ["draftFocus", 619, 686],
+        ["sellerIntro", 619, 686],
+        ["publishFocus", 1032, 1093],
+        ["activeFocus", 1104, 1169],
+        ["enabled", 1104, 1169],
+        ["repeat", 1220, 1370],
+        ["receipt", 1201, 1377],
+        ["saving", 1207, 1377],
       ]) {
         const q = "#" + id;
         check(visible(q) === (k > from && k < to), q + " window");
         if (visible(q)) inside(q);
+      }
+      if (k >= 629 && k <= 676) {
+        check(
+          visible("#s10") &&
+            el("sellerIntro").textContent === "Акцию включает продавец" &&
+            el("draftFocus").style.opacity === "1",
+          "seller draft",
+        );
+        check(box("#draftFocus").bottom + 28 < box("#sellerIntro").top, "draft label");
+        draftHold++;
+      }
+      if (k >= 1044 && k <= 1087) {
+        check(visible("#ssummary") && el("publishFocus").style.opacity === "1" && visible("#modal"), "publish button");
+        if (k === 1087)
+          check(
+            near(
+              box("#ring").top + box("#ring").height / 2,
+              box("#publishFocus").top + box("#publishFocus").height / 2,
+            ),
+            "publish tap",
+          );
+        publishHold++;
+      }
+      if (k >= 1115 && k <= 1159) {
+        check(
+          visible("#sactive") &&
+            el("enabled").textContent === "Акция включена" &&
+            el("activeFocus").style.opacity === "1" &&
+            !visible("#modal"),
+          "active",
+        );
+        check(box("#activeMask").bottom + 32 < box("#enabled").top, "status clearance");
+        activeHold++;
       }
       if (k >= 136 && k <= 193) {
         check(
@@ -118,7 +160,7 @@ studio(async (page) => {
         check(box("#simple").top > box("#chooseFocus").bottom + 40, "button clearance");
         simpleHold++;
       }
-      if (k >= 1036 && k <= 1184) {
+      if (k >= 1216 && k <= 1364) {
         check(
           visible("#cart") &&
             el("saving").style.opacity === "1" &&
@@ -155,7 +197,7 @@ studio(async (page) => {
         );
         savingsHold++;
       }
-      if (k >= 1051 && k <= 1180) {
+      if (k >= 1231 && k <= 1360) {
         check(
           visible("#cart") && el("repeat").style.opacity === "1" && el("saving").style.opacity === "1",
           "repeat purchase hold",
@@ -166,17 +208,21 @@ studio(async (page) => {
           "cart text clearance",
         );
         check(
-          el("repeat").innerText.replace(/\s+/g, " ").trim() === "Со скидкой на любимый товар клиент покупает чаще",
+          el("repeat").innerText.replace(/\s+/g, " ").trim() ===
+            "Скидка на любимый товар может стать поводом вернуться",
           "cart message",
         );
-        if (k >= 1068)
+        for (const line of el("repeat").children) {
+          const style = getComputedStyle(line);
           check(
-            el("repeat").style.getPropertyValue("--stroke") === "1" && sel("#repeat em").textContent === "чаще",
-            "underline",
+            Number(style.fontWeight) <= 500 && style.textDecorationLine === "none" && line.tagName === "SPAN",
+            "regular text",
           );
+          check(line.getBoundingClientRect().width < box("#repeat").width - 28, "cart padding");
+        }
         repeatHold++;
       }
-      const move = [96, 276, 663].some((a) => n >= a && n < a + 12);
+      const move = [96, 276, 738].some((a) => n >= a && n < a + 12);
       const ph = box("#device"),
         v = box("#viewport");
       const matrix = new DOMMatrix(getComputedStyle(el("device")).transform);
@@ -185,16 +231,18 @@ studio(async (page) => {
         [92, 211],
         [228, 300],
         [431, 601],
-        [654, 714],
-        [959, 992],
-        [1019, 1199],
+        [618, 689],
+        [714, 774],
+        [1019, 1102],
+        [1102, 1172],
+        [1199, 1379],
       ];
       if (!move && !zooms.some(([a, b]) => k > a && k < b))
         check(near(ph.height, 1500) && near(ph.top, 300) && near(ph.left + ph.width / 2, 540), "position");
       if (zooms.some(([a, b]) => k >= a + 15 && k <= b - 15)) check(near(ph.height, 2400), "scale");
       check(visible("#depart") === move, "vertical change");
       check(visible("#pan") === (n > 525 && n < 546), "scroll");
-      check(visible("#modal") === ((n > 429 && n < 516) || (n > 621 && n < 663)), "sheet");
+      check(visible("#modal") === ((n > 429 && n < 516) || (n > 621 && n < 667)), "sheet");
       if (events.has(n)) {
         const q = "#" + events.get(n);
         check(visible(q) && near(box(q).left, v.left) && near(box(q).top, v.top), q);
@@ -228,7 +276,14 @@ studio(async (page) => {
     }
     check(marks.size === 3, "captions count");
     check(
-      favoriteHold >= 57 && simpleHold >= 53 && cartHold >= 148 && savingsHold >= 115 && repeatHold >= 129,
+      favoriteHold >= 57 &&
+        simpleHold >= 53 &&
+        cartHold >= 148 &&
+        savingsHold >= 115 &&
+        repeatHold >= 129 &&
+        draftHold === 48 &&
+        publishHold === 44 &&
+        activeHold === 45,
       "read time",
     );
     return {
@@ -238,6 +293,9 @@ studio(async (page) => {
       savingsHold,
       cartHold,
       repeatHold,
+      draftHold,
+      publishHold,
+      activeHold,
       events: events.size,
       taps: taps.length,
       captions: [...marks],
