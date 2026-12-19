@@ -1,0 +1,75 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Роли сотрудников · Korzina</title>
+<style>
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+20BD}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0400-04FF,U+2116}
+*{box-sizing:border-box}
+body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;color:#13141a;font:500 17px Inter,sans-serif;letter-spacing:-.4px}
+#ground{position:absolute;inset:0;background:linear-gradient(180deg,#ff004d 0%,#ff7a1a 100%)}
+#scene{position:absolute;inset:0;overflow:hidden}
+.phone{width:416px;height:870px;position:absolute;top:615px;left:332px;border-radius:70px;background:linear-gradient(112deg,#4f4a48,#f7eee5 15%,#736b62 30%,#ece1d6 52%,#847a71 80%,#fdf7ee 94%,#645749);box-shadow:0 17px 35px #2910504F,inset 0 0 0 1px #312b27,inset 0 0 0 2.5px #f5ebe3}
+.phone:before{content:"";position:absolute;inset:4px;border-radius:67px;background:#080809;box-shadow:0 0 0 1px #4d4643, inset 0 0 0 1px #403e3b}
+.phone:after{content:"";position:absolute;inset:12px;border-radius:59px;box-shadow:0 0 0 2px black;pointer-events:none}
+.side{position:absolute;left:-2px;top:251px;width:3px;height:60px;border-radius:2px;background:#867a75;box-shadow:0 76px #7c716c,417px 44px #756963}
+.glass{position:absolute;inset:13px;border-radius:58px;overflow:hidden;background:white;isolation:isolate}
+.status{position:absolute;top:13px;height:24px;left:51px;right:35px;font-size:16px;font-weight:690;display:flex;justify-content:space-between;align-items:center;z-index:8}
+.island{position:absolute;top:10px;left:139px;width:112px;height:32px;border-radius:18px;background:#020204;z-index:9}
+.island:after{content:"";position:absolute;right:13px;top:11px;width:10px;height:10px;background:radial-gradient(circle at 47% 32%,#232942,#0e1020 40%,#050508 83%);border-radius:99px}
+.handle{position:absolute;bottom:6px;left:130px;width:130px;height:5px;border-radius:9px;background:currentColor;z-index:8}
+#ring{position:absolute;transform:translate(-50%,-50%);z-index:7;border:7px solid white;border-radius:50%;box-shadow:0 1px 5px #0006,inset 0 1px 5px #0006}
+#end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
+#end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
+#end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
+#end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
+#end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
+#end span{font-size:54px;line-height:1.2;letter-spacing:-1.7px;font-weight:610}
+.glass,.viewport{background:#f3f3f3}
+.viewport{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
+.viewport img{display:none;position:absolute;inset:0;width:100%;height:100%}
+#ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
+#spot{position:absolute;z-index:5;pointer-events:none;box-shadow:0 0 0 2.3px #ff335f,0 0 0 5px #fff9;border-radius:15px}
+#lead,#cards,#end{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lead{color:#fff;text-align:center;text-shadow:0 6px 19px #ac20242b}
+#symbols{position:absolute;top:395px;left:50%;margin-left:-308px;width:616px;height:288px}
+.disc{display:grid;place-items:center;width:202px;height:202px;position:absolute;top:37px;background:white;box-shadow:0 19px 55px #8d142a30, inset 0 -8px 0 #48022709;border-radius:50%}
+.disc svg{width:104px;height:104px;color:var(--tone);stroke-width:1.75px}
+.disc.box{left:0}.disc.cash{right:0}
+.disc.boss{top:0;left:170px;width:276px;height:276px}
+.disc.boss svg{width:155px;height:155px}
+#shield{color:white;position:absolute;bottom:1px;left:342px;width:109px;height:109px;border-radius:100%;background:linear-gradient(#2ecb99,#079b69);display:grid;place-items:center;box-shadow:0 13px 22px #75150d30;outline:8px solid white}
+#shield svg{width:70px;height:70px;stroke-width:2.3px}
+#headline{position:absolute;top:772px;width:100%;font-size:109px;letter-spacing:-5px;font-weight:740;line-height:1.11}
+#headline em{font-style:normal;color:#ffe27a;font-size:131px;letter-spacing:-6px}
+#sub{position:absolute;top:1103px;width:100%;font-size:58px;font-weight:565;letter-spacing:-1.8px;line-height:1.22}
+.box{--tone:#d3620b;--tint:#fff1df}
+.cash{--tone:#07825e;--tint:#def8ef}
+.adjust{--tone:#265ed5;--tint:#e7efff}
+.boss{--tone:#6e49e7;--tint:#efeaff}
+.key{--tone:#e32850;--tint:#fff0f4}
+.control{--tone:#6e49e7;--tint:#efeaff}
+.panel{position:absolute;left:100px;width:880px;border-radius:49px;background:#fff;padding:39px 46px 42px;box-shadow:0 26px 70px #1a0a3139,0 2px 7px #1c08131a;transform-origin:50% 50%;color:#171822}
+.panel header{display:flex;align-items:center;gap:26px}
+.panel strong{font-size:70px;font-weight:750;letter-spacing:-3px;line-height:1.12;white-space:nowrap}
+.panel i{display:grid;place-items:center;width:110px;height:110px;background:var(--tint);color:var(--tone);border-radius:33px;flex-shrink:0}
+.panel i svg{width:68px;height:68px}
+.detail{font-size:54px;font-weight:540;line-height:1.16;letter-spacing:-1.7px;margin-top:28px;white-space:nowrap}
+.limit{display:flex;align-items:center;width:100%;gap:18px;background:#fff0f3;color:#c41543;border-radius:24px;padding:19px 23px;font-size:46px;font-weight:635;letter-spacing:-1px;margin-top:28px;line-height:1.18}
+.limit svg{width:48px;height:48px;stroke-width:2.25px;flex-shrink:0}
+.panel.boss .limit{background:#e6f8ef;color:#00734f}
+.panel.control strong,.panel.key strong{font-size:64px}.panel.adjust strong{font-size:61px}
+.veil{pointer-events:none;position:absolute;inset:0;backdrop-filter:blur(5px);background:#f3f3f380}
+.packing{mask-image:linear-gradient(transparent 48px,black 85px,black 255px,transparent 291px)}
+.payment{mask-image:linear-gradient(black 142px,transparent 169px)}
+.activity{mask-image:linear-gradient(transparent 332px,black 365px)}
+</style>
+<div id="ground"></div>
+<section id="scene"></section>
+<div id="lead"></div>
+<div id="cards"></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Управляющий ведёт магазин.<br>Вы контролируете.</span><div class="cta">Попробовать кабинет</div></div>
+<script src="base.js"></script>
+<script src="icons.js"></script>
+<script src="intro.js"></script>
+<script src="timeline.js"></script>
+</html>
+
