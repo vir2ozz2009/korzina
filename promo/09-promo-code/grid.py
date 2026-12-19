@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[18, 54, 87, 108, 142, 173, 205, 235, 264, 286, 328, 347, 371, 395, 412, 448, 492, 522, 568, 593, 628, 650, 678, 695]
+frames=[18, 54, 87, 108, 142, 173, 205, 235, 264, 286, 328, 347, 371, 412, 448, 470, 492, 522, 568, 593, 628, 650, 678, 695]
 assert [n//30 for n in frames]==list(range(24))
 def read(n):
     if '--local' not in sys.argv:
