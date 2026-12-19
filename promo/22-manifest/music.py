@@ -213,42 +213,48 @@ line(16.7,[(0,76,1.04),(1.53,73,.82),(2.25,71,.87),(3.05,69,.82),(3.58,64,.61),
 chord(22,'E',.8,.74,True)
 bass(22,40,.49,.63)
 line(22,[(0,68,.82),(.5,71,.76),(1,76,.87),(1.53,80,.60)])
-# Keep a 110 BPM clock through the five 1.6-second cuts. Syncopated
-# bass, kick and chord accents follow the exact edit independently.
-for j in range(18):
-    beat = 23.11+BEAT*j
-    hat(beat+.516*BEAT,.79,j%3==2,.22)
-    hat(beat+.766*BEAT,.38,False,-.35)
-    if j%3==1:
-        rim(beat+.01,.92)
-    if j%3==2:
-        hat(beat,.48,False,-.24)
-for i, (s, name, notes) in enumerate([
-    (23.2,'D',[69,73,76,73]),(24.8,'E',[71,76,80,76]),(26.4,'C',[76,73,71,68]),
-    (28.0,'F',[69,73,76,81]),(29.6,'B',[78,76,73,69]),(31.2,'S',[71,73,76,78])]):
+# Five longer product shots: sustain the 110 BPM hi-hat pulse, but let
+# each cut trigger its own syncopated chord, kick, bass and mallet attack.
+# Keep the same percussion voice count as the first mix so the procedural
+# room impulse and the interface sounds before 22 s are sample identical.
+for j in range(21):
+    beat = 23.2+BEAT*j
+    hat(beat+.516*BEAT,.77 if j<19 else .53,j in (2,4,7,9,12,16,18),.22)
+    hat(beat+.766*BEAT,.34 if j<19 else .22,False,-.35)
+hat(23.2+BEAT*21.52,.36,False,.2)
+for j in (1,3,6,8,11,13,15):
+    rim(23.2+BEAT*j+.007,.84 if j<14 else .74)
+for j in (3.52,8.52,12.78,17.52):
+    kick(23.2+BEAT*j,.49)
+for s, name, notes in [
+    (23.2,'D',[69,73,76,73,69,66]),
+    (25.8,'E',[71,76,80,76,73,71]),
+    (28.4,'C',[76,73,71,68,71,73]),
+    (31.0,'F',[69,73,76,81,76,73])]:
     root = chords[name][0]
-    chord(s,name,1.18,.71,True)
-    chord(s,name,.24,.98)
-    chord(s+BEAT*1.48,name,.18,.66)
-    kick(s,1.02)
-    kick(s+BEAT*1.97,.66)
-    bass(s,root,.62,1.04)
+    chord(s,name,2.02,.68,True)
+    chord(s,name,.26,.96)
+    chord(s+BEAT*1.48,name,.18,.64)
+    chord(s+BEAT*3.27,name,.17,.59)
+    kick(s,1.01)
+    kick(s+BEAT*2,.75)
+    bass(s,root,.62,.98)
     bass(s+BEAT*1.51,root+12,.14,.7)
-    bass(s+BEAT*2,root,.28,.92)
-    line(s,list(zip([0,.52,1.48,2.27],notes,[1.0,.76,.9,.73])))
-# Pull back over the storefronts, leaving room for the name and final chord.
-chord(32.8,'D',1.35,.94,True)
-chord(32.8,'D',.31,.79)
-bass(32.8,38,1.02,.91)
-kick(32.8,.84)
-rim(32.8+BEAT,.6)
-hat(32.8+BEAT*.52,.49,True)
-kick(32.8+BEAT*2,.5)
-chord(34.4,'S',1.18,.74,True)
-chord(34.4,'E',.36,.57)
-bass(34.4,40,.91,.72)
-line(32.8,[(0,76,1),(.79,73,.7),(1.5,69,.79),(2.25,66,.65)])
-line(34.4,[(0,68,.8),(.54,71,.72),(1.04,76,.91),(1.6,80,.65)])
+    bass(s+BEAT*2,root,.41,.88)
+    bass(s+BEAT*3.28,root+7,.22,.62)
+    line(s,list(zip([0,.52,1.48,2.27,3.04,3.78],notes,[1,.76,.89,.73,.74,.59])))
+# The fifth cut lands on a suspended dominant. Let it resolve through
+# two beats without drums before the four-second closing signature.
+chord(33.5,'S',1.09,.91,True)
+chord(33.5,'S',.27,.84)
+bass(33.5,40,.87,.89)
+kick(33.5,.94)
+kick(33.5+2*BEAT,.62)
+chord(33.5+2*BEAT,'E',.93,.78,True)
+chord(33.5+2*BEAT,'E',.34,.62)
+bass(33.5+2*BEAT,40,.70,.70)
+line(33.5,[(0,71,.99),(.53,73,.72),(1,76,.86),(1.54,69,.73),
+           (2,68,.84),(2.52,71,.73),(3.04,76,.91),(3.62,80,.62)])
 kick(36,.96)
 bass(36,33,1.86,.97)
 chord(36,'R',1.55,.96)
@@ -279,12 +285,12 @@ music *= duck[:,None]
 music += rhythm
 
 # Interface accents are deliberately quieter than the musical attacks.
-for s in (3.8,4.4,4.7,5,5.4,9.3,11.3,14.1,14.7,15.5,15.9,18.1,24.8,25.4,26,30.4):
+for s in (3.8,4.4,4.7,5,5.4,9.3,11.3,14.1,14.7,15.5,15.9,18.1,26.8,34.1):
     t = grid(.065)
     x = (np.sin(TAU*(870*t+.87*(1-np.exp(-t/.0034)))) + .32*band(t,900,4900))
     x *= np.exp(-t/.009)*env(t,.00048,.035,.004)
     put(cues,s,x,.108)
-for s, note in [(17.2,88),(26.7,85),(27.6,88)]:
+for s, note in [(17.2,88),(28.7,85),(29.6,88)]:
     t = grid(.62)
     p = TAU*hz(note)*t
     x = (np.sin(p)+.28*np.sin(2.006*p)+.10*np.sin(3.07*p))*np.exp(-t/.118)
@@ -298,7 +304,7 @@ def rms(x):
 
 print('Music / cues, dB rms:', np.round(20*np.log10([rms(music),rms(cues)]),2))
 x = np.tanh(1.48*(music+cues))
-x *= (.86/np.max(np.abs(x)))
+x *= 1.052685874622079  # Keep the reference master gain unchanged.
 x *= np.sin(PI*.5*np.clip((40-clock)/1.19,0,1))[:,None]**2
 x *= np.sin(PI*.5*np.clip(clock/.003,0,1))[:,None]**2
 pcm = np.round(x*32767).astype('<i2')

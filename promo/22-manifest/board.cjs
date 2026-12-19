@@ -7,8 +7,8 @@ const {chromium} = require('playwright');
 const frames = [
   18,55,78,105,145,176,199,222,260,278,
   325,344,377,395,438,464,487,526,562,585,
-  615,659,678,716,740,769,787,834,861,888,
-  927,954,984,1008,1036,1078,1106,1122,1155,1199
+  615,659,678,716,740,765,792,831,865,897,
+  915,958,986,1016,1043,1069,1106,1122,1155,1199
 ];
 assert.deepEqual(frames.map(n=>Math.floor(n/30)),Array.from({length:40},(_,i)=>i));
 async function board() {
@@ -31,7 +31,7 @@ async function board() {
     fs.writeFileSync('frames/board.html',html);
     await page.goto(pathToFileURL(path.resolve('frames/board.html')).href);
     await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()))});
-    await page.screenshot({path:'out/Korzina-22-Storyboard.png',fullPage:true,timeout:90000});
+    await page.screenshot({path:'out/Korzina-22-v2-Storyboard.png',fullPage:true,timeout:90000});
   } finally {await browser.close()}
 }
 module.exports=frames;
