@@ -1,64 +1,60 @@
-const studio = require("./studio.cjs");
-studio(async (page) => {
-  const result = await page.evaluate(() => {
-    const box = (id) => el(id).getBoundingClientRect();
-    const verify = (ok, msg, n) => {
-      if (!ok) throw Error(msg + " at frame " + n);
-    };
-    const eq = (value, expected, n) => verify(Math.abs(value - expected) < 0.25, value + " / " + expected, n);
-    const seen = (id) => el(id).style.display !== "none";
-    const log = [];
-    for (let n = 0; n < 600; n++) {
+const studio=require('./studio.cjs');
+studio(async page=>{
+  console.log(await page.evaluate(()=>{
+    const ok=(v,label,n)=>{if(!v)throw new Error(n+' '+label)};
+    const rect=id=>el(id).getBoundingClientRect();
+    const visible=id=>getComputedStyle(el(id)).display!=='none';
+    const step=(a,b,n)=>ok(Math.abs(a-b)<.3,a+' != '+b,n);
+    const isBerry=first==='fruit';
+    const cues=isBerry?[[108,173],[310,426],[495,556]]:[[142,230],[337,410],[558,621]];
+    const targets=isBerry?[[85,734],[181,671],[133,732]]:[[133,732],[195,714],[195,650],[195,714],[167,368],[167,368],[195,726],[195,726]];
+    const tapsChecked=[];
+    let n=0;
+    for(;n<last+90;n++){
       frame(n);
-      verify(seen("scene") === n < 510, "end", n);
-      verify(+el("title").style.opacity > 0 === (n >= 4 && n < 33), "opening", n);
-      if (n === 18) verify(sel("#title div").offsetWidth < 1060, "title overflow", n);
-      if (n === 40 || n === 223) eq(box("single").height, n === 40 ? 1500 : 2400, n);
-      if (n === 90 || n === 282 || n === 423) {
-        const r = ring.getBoundingClientRect();
-        eq(r.width, 120, n);
-        verify(r.x > 0 && r.right <= 1080 && r.y > 0 && r.bottom < 1920, "tap outside", n);
-        log.push([n, r.x + 60, r.y + 60]);
+      ok(visible('scene')===(n<last),'scene end',n);
+      ok((+el('title').style.opacity>0)===(n>=4&&n<65),'title duration',n);
+      if(n===25)ok(sel('#title div').offsetWidth<1025,'title width',n);
+      const caption=cues.some(([from,to])=>n>from&&n<to);
+      ok((+el('pa').style.opacity>0)===caption,'caption time',n);
+      if(caption){
+        const p=rect('pa');
+        ok(p.left>24&&p.right<1056&&p.top>24&&p.bottom<1896,'caption exceeds frame',n);
+        const tip=parseFloat(el('pa').style.getPropertyValue('--tip'));
+        ok(tip>36&&tip<el('pa').offsetWidth-36,'caption pointer',n);
       }
-      if (n >= 105 && n < 285) verify(seen("form"), "request form", n);
-      if (n >= 138 && n < 285) {
-        const r = box("write");
-        verify(r.left > 0 && r.right < 1080 && r.top > 0 && r.bottom < 1920, "input crop", n);
-        verify(el("write").scrollHeight <= el("write").clientHeight, "input height", n);
+      const tap=taps.findIndex(([t])=>t===n);
+      if(tap>=0){
+        const r=ring.getBoundingClientRect(), scr=sel('#'+taps[tap][1]+' .glass').getBoundingClientRect();
+        const [x,y]=targets[tap];
+        step(r.width,120,n);
+        step(r.left+60,scr.left+scr.width*x/390,n);
+        step(r.top+60,scr.top+scr.width*(y+54)/390,n);
+        ok(r.top>0&&r.bottom<1920&&r.left>0&&r.right<1080,'tap clipped',n);
+        if(n===570&&isBerry){
+          const a=rect('openItem');
+          step(r.top+60,a.top+a.height/2,n);
+        }
+        tapsChecked.push(n);
       }
-      if (n >= 223 && n < 285) verify(el("write").textContent === question, "request", n);
-      if (n >= 309 && n < 510) {
-        eq(box("left").height, 1180, n);
-        eq(box("right").height, 1180, n);
-        eq(box("right").left - box("left").right, 40, n);
-        verify(box("left").left > 0 && box("right").right < 1080, "twin crop", n);
-        verify(seen("seller2") === n >= 426, "price sent", n);
-        verify(seen("buyer2") === n >= 432, "price received", n);
+      if(n===75)step(rect(first).height,1500,n);
+      if(n===158)step(rect(first).height,2400,n);
+      if(isBerry){
+        if(n>=177&&n<180)ok(visible('waiting'),'waiting',n);
+        if(n>=180&&n<252)ok(visible('confirmed'),'Telegram confirmation',n);
+        if(n===360)ok(+el('hotCount').style.opacity>.5&&rect('hotCount').top>640,'seller demand',n);
+        if(n===504)ok(+el('arrival').style.opacity===1&&el('arrival').innerText.includes('Привезли: Клубника'),'bot message',n);
+        if(n>=586&&n<last)ok(visible('store')&&visible('added')===(n>=618),'bought after restock',n);
+      } else {
+        if(n===256)ok(el('write').textContent===question,'request text',n);
+        if(n===467)ok(visible('quote2400')&&visible('quoteSheet'),'amount',n);
+        if(n>=550&&n<667)ok(+el('newCard').style.opacity===1&&visible('buyerCart')===(n>=624),'chat button',n);
+        if(n>=558&&n<663)step(rect('buyer').height,2400,n);
+        if(n>=679&&n<last)ok(visible('cart')&&visible('checkout')===(n>=745)&&visible('done')===(n>=822),'ordering path',n);
       }
-      if (n >= 413 && n < 426) verify(el("sendText").textContent === reply, "price", n);
-      const pa = (n > 42 && n < 90) || (n > 312 && n < 374) || (n > 435 && n < 507);
-      verify(+el("pa").style.opacity > 0 === pa, "caption time", n);
-      if (pa) {
-        const b = box("pa");
-        verify(b.left > 0 && b.right < 1080 && b.top > 0 && b.bottom < 1920, "caption crop", n);
-        const screen = sel(
-          "#" + (n < 90 ? "single" : n < 374 ? "left" : "right") + " .screen",
-        ).getBoundingClientRect();
-        const gap =
-          n < 90
-            ? screen.top + 708 * scale - b.bottom - 22
-            : b.top - 22 - screen.top - (n < 374 ? 164 : 245) * twin;
-        verify(gap >= 0 && gap < 40, "caption placement " + gap, n);
-      }
-      if (n >= 510)
-        [...el("end").children].forEach((node, j) =>
-          eq(+node.style.opacity, +(n >= [510, 516, 525, 534][j]), n),
-        );
+      if(n>=last+24)ok([...el('end').children].every(node=>node.style.opacity==='1'&&node.getBoundingClientRect().width<1040),'closing slate',n);
     }
-    return { frames: 600, taps: log, seconds: 600 / 30 };
-  });
-  console.log(result);
-}).catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+    ok(tapsChecked.length===targets.length,'missing tap',n);
+    return {frames:n,tapsChecked,captions:cues.length,end:last/30};
+  }));
+}).catch(e=>{console.error(e);process.exitCode=1});
