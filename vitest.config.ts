@@ -26,6 +26,9 @@ export default defineConfig({
         test: {
           name: "api",
           include: ["server/**/*.test.ts"],
+          // Each file initializes isolated D1/DO databases. Bound concurrent
+          // startup on CI runners without extending hook/test/job deadlines.
+          maxWorkers: 2,
           // В CI Vitest идёт параллельно со сборками (check-parallel): запуск Workers-изоляции дольше 5 с.
           testTimeout: 15_000,
           // Bundle the dependencies used by each isolated Workers test file.

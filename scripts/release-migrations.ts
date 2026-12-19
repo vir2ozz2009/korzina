@@ -7,6 +7,7 @@ import { notificationMigrationDigests, notificationRuntimeMatches } from "./rele
 import { isAcceptedNotifyMinMigration } from "./release-notify-min-compatibility.ts";
 import { isAcceptedProductOrderMigration } from "./release-product-order-compatibility.ts";
 import { isR5Migration } from "./release-r5-compatibility.ts";
+import { isAcceptedSellerTablesMigration } from "./release-seller-tables-compatibility.ts";
 import { applyNewTableSql, migrationStatements } from "./release-sql.ts";
 
 const filename = /^(\d{4})_[a-zA-Z0-9_-]+\.sql$/;
@@ -83,8 +84,7 @@ const materialsShopDigests: Record<string, string> = {
 const favoriteCandidate = "6f43fdfb6e6ff295949a348b40fe1c2b38e6a79d";
 const favoritePlatform = "0014_favorite_product_reset.sql";
 const favoritePlatformDigest = "c9bb9e9152af5de00b5810ea9447f483f046cb33562ef42edeb4915a46c40bd1";
-// Reviewed additive reviews schema and projection triggers for this accepted SHA.
-// Keep arbitrary triggers and other candidates subject to the normal guard.
+// Reviewed reviews schema/triggers for this SHA; arbitrary DDL keeps the normal guard.
 const reviewsCandidate = "a27e25f5039ceea95ad6894a37fbf9250c22194c";
 const reviewsShop = "0050_reviews.sql";
 const reviewsShopDigest = "02535699356bc84c449cc8095519dd2a283c3686fe6f7fe1b59c64949f14a2d8";
@@ -167,7 +167,8 @@ export function assertCompatibleMigrations(
         isAcceptedProductOrderMigration(name, next[name], context) ||
         isR5Migration(name, next[name], context) ||
         isAcceptedMtoMigration(name, next[name], context) ||
-        isAcceptedNotifyMinMigration(name, next[name], context)
+        isAcceptedNotifyMinMigration(name, next[name], context) ||
+        isAcceptedSellerTablesMigration(name, next[name], context)
       ) {
         db.exec(next[name]);
         continue;

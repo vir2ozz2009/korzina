@@ -4,6 +4,10 @@ import { expect, test } from "./test";
 export function registerSellTablesVariantsTests() {
   test("BUG-044: одинаковый список у входа, просьба/снятие, ошибка и вложенная форма на заказ", async ({ page }) => {
     test.setTimeout(90_000);
+    // Local scenarios share one server but represent independent clients.
+    // Keep this buyer's real rate limit separate from preceding seller tests.
+    if (test.info().project.use.baseURL?.startsWith("http://127.0.0.1:"))
+      await page.setExtraHTTPHeaders({ "CF-Connecting-IP": "192.0.2.44" });
     expect((await page.request.post("/__e2e/test2/seller")).status()).toBe(204);
     // Earlier runs leave reusable study products; their inactive sale prices must not affect this fixture.
     const previous = await (await page.request.get("/api/seller/catalog/products?store=test2&q=Фасовки044")).json();
