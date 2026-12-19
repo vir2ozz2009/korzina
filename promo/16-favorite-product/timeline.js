@@ -1,10 +1,16 @@
-// k is the output frame. n is the interface timeline. Hold the confirmed
-// choice for four extra seconds before continuing the seller walkthrough.
-const screenDelay = 120,
-  choiceHold = 120,
-  brandStart = 1086;
-const uiFrame = (k) => Math.max(0, k - screenDelay - Math.min(choiceHold, Math.max(0, k - 375)));
-const outputFrame = (n) => screenDelay + n + (n > 255 ? choiceHold : 0);
+// k is the output frame, n is the interface timeline. The two holds leave
+// the native buyer and seller gestures at their original speed.
+const brandStart = 1206;
+const holds = [
+  [110, 60],
+  [255, 150],
+];
+function uiFrame(k) {
+  let n = Math.max(0, k - 120);
+  for (const [at, duration] of holds) n -= Math.min(duration, Math.max(0, n - at));
+  return n;
+}
+const outputFrame = (n) => 120 + n + holds.reduce((delay, [at, duration]) => delay + (n > at ? duration : 0), 0);
 const viewportTop = 52,
   buyer = 390 / 354;
 const states = [
@@ -38,10 +44,11 @@ phone(
   '<div id="viewport">' +
     screens.map(art).join("") +
     '<div id="favorite" class="focus"></div><div id="benefit">−20%</div>' +
-    '<div id="chosen"></div><div id="priceChange" class="note">' +
-    '<div class="amounts"><span id="oldPrice">450 ₽</span><span id="priceArrow"></span><strong id="newPrice">360 ₽</strong></div>' +
-    '<div id="economy">Экономия 90 ₽ (20%)</div></div>' +
-    '<div id="repeat" class="note"><div id="repeatMark"></div><div>Клиент <em>чаще</em> покупает<br>любимый товар</div></div>' +
+    '<div id="chooseFocus" class="focus"></div><div id="simple" class="note">Выбрать любимый товар<br><strong>очень просто</strong></div>' +
+    '<div id="chosen"></div><div id="priceFocus" class="focus"></div><div id="percent">−20%</div>' +
+    '<div id="priceChange" class="note"><div class="amounts"><span id="oldPrice">450 ₽</span><span id="priceArrow"></span><strong id="newPrice">360 ₽</strong></div>' +
+    '<div id="economy">Экономия <b>90 ₽</b></div></div>' +
+    '<div id="repeat" class="note"><span>Со скидкой на любимый товар</span><strong>клиент покупает <em>чаще</em></strong></div>' +
     '<div id="receipt"></div><div id="saving" class="focus"></div>' +
     '<i id="caret"></i><div id="pan">' +
     art("sscroll") +
@@ -55,7 +62,7 @@ phone(
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 el("priceArrow").innerHTML = path("M3 12h18m-7-7 7 7-7 7", 26);
-el("repeatMark").append(sel("#mark svg").cloneNode(true));
+
 const taps = [
   [120, 177 * buyer, 157.2 * buyer],
   [186, 275.6 * buyer, 231.2 * buyer],
@@ -141,20 +148,30 @@ function shot(n) {
 function focusDetails(k) {
   const button = ease(k, 102, 112) - ease(k, 193, 203);
   const benefit = ease(k, 125, 136) - ease(k, 193, 203);
-  const selected = ease(k, 378, 390) - ease(k, 496, 508);
-  const callout = ease(k, 384, 395) - ease(k, 494, 504);
-  const reduced = ease(k, 394, 406);
-  const saved = ease(k, 402, 413);
-  const receipt = ease(k, 931, 944) - ease(k, 1065, 1077);
-  const saving = ease(k, 937, 946) - ease(k, 1065, 1077);
-  const repeat = ease(k, 957, 968) - ease(k, 1057, 1066);
+  const simple = ease(k, 229, 240) - ease(k, 293, 302);
+  const chooseFocus = ease(k, 231, 241) - ease(k, 300, 303);
+  style("simple", { opacity: simple, transform: "scale(" + (0.93 + 0.07 * simple) + ")" });
+  style("chooseFocus", { opacity: chooseFocus });
+  const selected = ease(k, 432, 445) - ease(k, 587, 599);
+  const current = ease(k, 433, 446) - ease(k, 584, 596);
+  const percent = ease(k, 440, 451) - ease(k, 583, 593);
+  const callout = ease(k, 446, 457) - ease(k, 583, 593);
+  const reduced = ease(k, 452, 463);
+  const saved = ease(k, 457, 468);
+  style("success", { filter: selected > 0 ? "blur(" + selected * 3.3 + "px)" : "none" });
   style("chosen", { opacity: selected });
-  style("priceChange", { opacity: callout, transform: "scale(" + (0.91 + 0.09 * callout) + ")" });
-  el("oldPrice").style.setProperty("--strike", ease(k, 391, 401));
+  style("priceFocus", { opacity: current });
+  style("percent", { opacity: percent, transform: "scale(" + (0.7 + 0.3 * percent) + ")" });
+  style("priceChange", { opacity: callout, transform: "scale(" + (0.92 + 0.08 * callout) + ")" });
+  el("oldPrice").style.setProperty("--strike", ease(k, 450, 459));
   style("priceArrow", { opacity: reduced });
   style("newPrice", { opacity: reduced, transform: "translateX(" + -9 * (1 - reduced) + "px)" });
   style("economy", { opacity: saved, transform: "translateY(" + 7 * (1 - saved) + "px)" });
+  const receipt = ease(k, 1021, 1034) - ease(k, 1185, 1197);
+  const saving = ease(k, 1027, 1036) - ease(k, 1185, 1197);
+  const repeat = ease(k, 1040, 1051) - ease(k, 1180, 1190);
   style("repeat", { opacity: repeat, transform: "scale(" + (0.93 + 0.07 * repeat) + ")" });
+  el("repeat").style.setProperty("--stroke", ease(k, 1054, 1068));
   style("favorite", {
     opacity: button,
     transform: "scale(" + (1 + 0.045 * (1 - button)) + ")",
@@ -166,13 +183,14 @@ function focusDetails(k) {
 function camera(n, k) {
   const hold = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
   const price = ease(k, 92, 107) - ease(k, 196, 211),
-    selected = ease(k, 375, 390) - ease(k, 496, 511),
-    cart = ease(k, 929, 944) - ease(k, 1064, 1079),
+    choosing = ease(k, 228, 243) - ease(k, 285, 300),
+    selected = ease(k, 431, 446) - ease(k, 586, 601),
+    cart = ease(k, 1019, 1034) - ease(k, 1184, 1199),
     discount = hold(324, 384),
     summary = hold(629, 662);
-  const size = scale * (1 + 0.6 * (price + discount + summary + cart + selected));
+  const size = scale * (1 + 0.6 * (price + discount + summary + cart + selected + choosing));
   const x = 0;
-  const y = -477 * price + 285 * discount - 475 * summary - 325 * cart - 37 * selected;
+  const y = -477 * price + 285 * discount - 475 * summary - 309 * cart - 35 * selected + 327 * choosing;
   const scene = [96, 276, 663].find((at) => n >= at && n < at + 12);
   const f = scene ? ease(n, scene, scene + 12) : 1;
   const step = 1920;

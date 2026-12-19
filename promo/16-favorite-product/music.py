@@ -1,14 +1,14 @@
-"""Korzina 16, edit 3 — original instrumental in A major, 110 BPM, no samples."""
+"""Korzina 16, edit 4 — original instrumental in A major, 110 BPM, no samples."""
 import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 39.2
+SR, FPS, SECONDS = 48_000, 30, 43.2
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (240, 306, 354, 540, 648, 666, 690, 708, 741, 762, 786, 822, 858)
-BRAND = 1086
-PICKUP = BRAND / FPS / BEAT - 64
-CUTS = ((64 + PICKUP, BRAND),)
+TAPS = (300, 366, 414, 630, 738, 756, 780, 798, 831, 852, 876, 912, 948)
+BRAND = 1206
+PICKUP = BRAND / FPS / BEAT - 72
+CUTS = ((72 + PICKUP, BRAND),)
 rng = np.random.default_rng(161042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -90,10 +90,12 @@ bars = [
  (33,[52,57,59,61],[(0,73),(1,76),(2.5,81),(3.5,76)]),
  (38,[54,57,61,64],[(0,78),(.75,76),(1.5,73),(2.5,69),(3.5,71)]),
  (33,[52,56,59,61],[(0,73),(1,76),(1.75,71),(2.5,69)]),
- (38,[54,57,61,64],[(0,69),(.75,73),(2,76),(3,78)]),
+ # A short upward phrase accompanies the selection cue at 8.02 s.
+ (38,[54,57,61,64],[(0,69),(1,73),(1.75,76),(2.5,78)]),
+ (33,[52,57,59,61],[(0,76),(1.5,73),(2.25,71),(3.5,69)]),
  (37,[52,56,59,64],[(0,76),(1.5,73),(2.25,71),(3.5,68)]),
- # The rising three-note figure sets up the new price at 13.56 s.
- (42,[52,57,61,64],[(0,69),(1,73),(2.5,73),(3.25,76)]),
+ # Bring the melody back at 15.11 s and resolve onto the new price.
+ (42,[52,57,61,64],[(0,69),(1,71),(2,73),(3,76)]),
  (38,[54,57,61,64],[(0,81),(1.5,78),(2.5,76)]),
  (33,[52,57,59,61],[(0,73),(.75,71),(1.5,69),(3,73)]),
  (35,[54,57,61,62],[(.5,74),(1.5,73),(2,71),(3,66)]),
@@ -102,15 +104,16 @@ bars = [
  (42,[52,57,61,64],[(0,69),(1.25,73),(2,76),(3,81)]),
  (38,[54,57,61,64],[(0,78),(1,76),(2.5,74),(3.25,73)]),
  (35,[54,57,61,62],[(0,71),(.75,69),(1.5,66),(2.5,69)]),
- # Reprise the same figure at 32.11 s over the basket total.
- (38,[54,57,61,64],[(0,74),(.5,73),(1.25,76),(2,81),(3,78)]),
+ # Reprise the same figure at 35.02 s over the basket total.
+ (42,[52,57,61,64],[(0,69),(1,71),(2.5,73),(3.25,76)]),
+ (38,[54,57,61,64],[(0,81),(1.25,78),(2,76),(3,73)]),
 ]
 keys(0,[52,57,61,64],.039,.73)
 lead(0,64,.057,-.25)
-assert len(bars) * 4 + 4 == 64
-pulse(PICKUP-2,.228)
-bass(PICKUP-2,33,.135,.61)
-lead(PICKUP-1.5,66,.055,-.12)
+assert len(bars) * 4 + 4 == 72
+pulse(PICKUP-1.5,.228)
+bass(PICKUP-1.5,33,.135,.61)
+lead(PICKUP-1.25,66,.055,-.12)
 lead(PICKUP-.5,69,.066,.19)
 
 for i,(root,chord,melody) in enumerate(bars):
@@ -129,7 +132,7 @@ for i,(root,chord,melody) in enumerate(bars):
     for j,(offset,note) in enumerate(melody):
         lead(a+offset,note,.086 if not j else .071,.18*(-1)**j,.23)
 # Four beats of E7, with a pause before the brand enters on A.
-a=60+PICKUP
+a=68+PICKUP
 keys(a,[52,57,59,62],.046,1.14)
 bass(a,40,.168,.75)
 lead(a,76,.074,.18)
@@ -146,7 +149,7 @@ keys(a+1,[52,56,59,62],.04,.58)
 pulse(a,.29)
 lead(a,74,.079,.22)
 lead(a+1,71,.069,-.17)
-a=64+PICKUP
+a=72+PICKUP
 for j,key in enumerate([73,76,71,69]):
     d=[0,.75,1.5,3][j]
     lead(a+d,key,.081,.12*(-1)**j,.31 if j==3 else .22)

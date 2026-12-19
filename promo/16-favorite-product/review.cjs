@@ -52,11 +52,12 @@ studio(async (page) => {
       [675, "cart"],
     ]);
     const marks = new Set();
-    let savingsHold = 0,
+    let simpleHold = 0,
+      savingsHold = 0,
       repeatHold = 0,
       cartHold = 0,
       favoriteHold = 0;
-    for (k = 0; k < 1176; k++) {
+    for (k = 0; k < 1296; k++) {
       const n = uiFrame(k);
       frame(k);
       check(visible("#title") === k < 78, "opening");
@@ -65,30 +66,34 @@ studio(async (page) => {
         inside("#title strong");
         inside("#title span");
       }
-      check(visible("#end") === k >= 1086, "end");
-      check(visible("#scene") === (k >= 66 && k < 1086), "phone");
-      if (k >= 1086) {
+      check(visible("#end") === k >= 1206, "end");
+      check(visible("#scene") === (k >= 66 && k < 1206), "phone");
+      if (k >= 1206) {
         for (const [q, start] of [
-          [".logo", 1086],
-          ["#end strong", 1092],
-          ["#end span", 1101],
-          [".cta", 1110],
+          [".logo", 1206],
+          ["#end strong", 1212],
+          ["#end span", 1221],
+          [".cta", 1230],
         ]) {
           check(visible(q) === k >= start, q + " cue");
           if (k >= start) inside(q);
         }
-        if (k >= 1092) check(near(box(".logo").width, 260), "logo size");
+        if (k >= 1212) check(near(box(".logo").width, 260), "logo size");
         continue;
       }
       if (k < 78) continue;
       for (const [id, from, to] of [
         ["favorite", 102, 203],
         ["benefit", 125, 203],
-        ["chosen", 378, 508],
-        ["priceChange", 384, 504],
-        ["repeat", 957, 1066],
-        ["receipt", 931, 1077],
-        ["saving", 937, 1077],
+        ["chooseFocus", 231, 303],
+        ["simple", 229, 302],
+        ["chosen", 432, 599],
+        ["priceFocus", 433, 596],
+        ["percent", 440, 593],
+        ["priceChange", 446, 593],
+        ["repeat", 1040, 1190],
+        ["receipt", 1021, 1197],
+        ["saving", 1027, 1197],
       ]) {
         const q = "#" + id;
         check(visible(q) === (k > from && k < to), q + " window");
@@ -101,7 +106,19 @@ studio(async (page) => {
         );
         favoriteHold++;
       }
-      if (k >= 946 && k <= 1064) {
+      if (k >= 241 && k <= 293) {
+        check(
+          visible("#start") && el("simple").style.opacity === "1" && el("chooseFocus").style.opacity === "1",
+          "choice hint",
+        );
+        check(
+          el("simple").innerText.replace(/\s+/g, " ").trim() === "Выбрать любимый товар очень просто",
+          "choice wording",
+        );
+        check(box("#simple").top > box("#chooseFocus").bottom + 40, "button clearance");
+        simpleHold++;
+      }
+      if (k >= 1036 && k <= 1184) {
         check(
           visible("#cart") &&
             el("saving").style.opacity === "1" &&
@@ -111,7 +128,7 @@ studio(async (page) => {
         );
         cartHold++;
       }
-      if (k >= 413 && k <= 494) {
+      if (k >= 468 && k <= 583) {
         check(
           visible("#success") && el("priceChange").style.opacity === "1" && el("economy").style.opacity === "1",
           "choice close-up",
@@ -126,26 +143,37 @@ studio(async (page) => {
         check(
           el("oldPrice").textContent === "450 ₽" &&
             el("newPrice").textContent === "360 ₽" &&
-            el("economy").textContent === "Экономия 90 ₽ (20%)",
+            el("economy").textContent === "Экономия 90 ₽" &&
+            el("percent").textContent === "−20%",
           "savings",
         );
         check(450 - 360 === 90 && (450 - 360) / 450 === 0.2, "price difference");
+        check(el("priceFocus").style.opacity === "1" && el("percent").style.opacity === "1", "discount visible");
+        check(
+          box("#percent").left > box("#priceFocus").right + 30 && box("#percent").right < box("#chosen").right - 20,
+          "price and percentage clearance",
+        );
         savingsHold++;
       }
-      if (k >= 968 && k <= 1057) {
+      if (k >= 1051 && k <= 1180) {
         check(
           visible("#cart") && el("repeat").style.opacity === "1" && el("saving").style.opacity === "1",
           "repeat purchase hold",
         );
         check(
-          box("#receipt").top - box("#repeat").bottom > 65 &&
+          box("#receipt").top - box("#repeat").bottom > 58 &&
             box("#repeat").top > box("#cart").top + (box("#cart").width * 325) / 390,
           "cart text clearance",
         );
         check(
-          el("repeat").innerText.replace(/\s+/g, " ").trim() === "Клиент чаще покупает любимый товар",
+          el("repeat").innerText.replace(/\s+/g, " ").trim() === "Со скидкой на любимый товар клиент покупает чаще",
           "cart message",
         );
+        if (k >= 1068)
+          check(
+            el("repeat").style.getPropertyValue("--stroke") === "1" && sel("#repeat em").textContent === "чаще",
+            "underline",
+          );
         repeatHold++;
       }
       const move = [96, 276, 663].some((a) => n >= a && n < a + 12);
@@ -155,10 +183,11 @@ studio(async (page) => {
       check(matrix.is2D && matrix.b === 0 && matrix.c === 0 && matrix.a === matrix.d, "rotation");
       const zooms = [
         [92, 211],
-        [375, 511],
-        [564, 624],
-        [869, 902],
-        [929, 1079],
+        [228, 300],
+        [431, 601],
+        [654, 714],
+        [959, 992],
+        [1019, 1199],
       ];
       if (!move && !zooms.some(([a, b]) => k > a && k < b))
         check(near(ph.height, 1500) && near(ph.top, 300) && near(ph.left + ph.width / 2, 540), "position");
@@ -198,9 +227,13 @@ studio(async (page) => {
       }
     }
     check(marks.size === 3, "captions count");
-    check(favoriteHold >= 57 && cartHold >= 118 && savingsHold >= 81 && repeatHold >= 89, "read time");
+    check(
+      favoriteHold >= 57 && simpleHold >= 53 && cartHold >= 148 && savingsHold >= 115 && repeatHold >= 129,
+      "read time",
+    );
     return {
       frames: k,
+      simpleHold,
       favoriteHold,
       savingsHold,
       cartHold,
