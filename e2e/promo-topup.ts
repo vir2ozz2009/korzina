@@ -1,7 +1,10 @@
 import { type Browser, expect, type Page, test } from "./test";
 
 export async function checkCartTopup({ page, browser, baseURL }: { page: Page; browser: Browser; baseURL?: string }) {
-  test.skip(!baseURL?.startsWith("http://127.0.0.1:"), "Публикация учебной акции ограничена локальной фикстурой");
+  test.skip(
+    process.env.E2E_BUILT === "1" || !baseURL?.startsWith("http://127.0.0.1:"),
+    "Публикация учебной акции ограничена локальной фикстурой",
+  );
   const seller = await browser.newContext({ baseURL });
   const shop = "?shop=test2&store=test2";
   const promo = `/api/seller/promotions${shop}`;

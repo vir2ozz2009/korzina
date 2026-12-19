@@ -220,6 +220,8 @@ export async function checkDelivery(page: Page, store = "test2") {
         path === "/api/checkout/summary"
           ? {
               currency: "RUB",
+              revision,
+              hint: cart.promo?.hint,
               availability,
               acceptingOrders: true,
               shortMinor: 0,
@@ -232,7 +234,7 @@ export async function checkDelivery(page: Page, store = "test2") {
   await page.goto(`/cart?shop=${store}`);
   await expect(page.locator(".r1-totals").getByText("Бесплатно", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Удалить Огурцы", exact: true }).click();
-  await expect(page.locator(".b1-goal")).toContainText(/до бесплатной доставки/);
+  await expect(page.locator(".ct-goal")).toContainText(/до бесплатной доставки/);
   await expect(page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..")).toContainText(/670/);
   const codeDialog = page;
   await codeDialog.getByRole("textbox", { name: "Промокод", exact: true }).fill("SHIP");

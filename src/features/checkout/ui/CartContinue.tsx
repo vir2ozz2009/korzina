@@ -25,7 +25,7 @@ export function CartContinue({
   useLayoutEffect(() => {
     if (!hasSummary) return;
     const node = footer.current;
-    const content = node?.closest<HTMLElement>(".ct-scroll");
+    const content = node?.closest<HTMLElement>(".r1-cart");
     if (!node || !content) return;
     const reserve = () =>
       content.style.setProperty("--ct-footer-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);

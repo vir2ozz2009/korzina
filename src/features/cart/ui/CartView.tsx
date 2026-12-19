@@ -64,7 +64,7 @@ export function CartView({
   return (
     <Screen
       template="checkout"
-      contentClassName={`r1-cart${sellerPreview ? "" : " ct-scroll"}`}
+      contentClassName={`r1-cart${topup ? " ct-scroll" : ""}`}
       header={
         <div className="c34-header">
           <Header

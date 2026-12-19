@@ -130,7 +130,13 @@ it("D-B1-Q2-01: a saved code stays editable and removable below threshold; remov
   };
   const router = await storefront("/cart", (url, init) => {
     if (url.pathname === "/api/checkout/summary")
-      return Response.json({ ...cart(), acceptingOrders: true, minimumMinor: 0, shortMinor: 0 });
+      return Response.json({
+        ...cart(),
+        hint: cart().promo?.hint,
+        acceptingOrders: true,
+        minimumMinor: 0,
+        shortMinor: 0,
+      });
     if (url.pathname !== "/api/cart") return support(url);
     if (init?.method === "POST") {
       const input = JSON.parse(String(init.body));
@@ -155,7 +161,7 @@ it("D-B1-Q2-01: a saved code stays editable and removable below threshold; remov
   };
   await changeQuantity("Уменьшить количество");
   expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Промокод" })).value).toBe("B1NEXT");
-  expect(screen.getAllByText(/Ещё.*скидка 10%/)).toHaveLength(1);
+  expect(await screen.findAllByText(/Ещё.*скидка 10%/)).toHaveLength(1);
   await changeQuantity("Увеличить количество");
   await screen.findByRole("button", { name: "Снять промокод" });
   expect(screen.queryByText(/Ещё.*скидка 10%/)).toBeNull();

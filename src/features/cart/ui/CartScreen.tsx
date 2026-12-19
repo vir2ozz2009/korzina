@@ -49,7 +49,7 @@ export function CartScreen() {
   const toast = useToast();
   const addPromoItems = useAddPromoItems(toast);
   const cart = confirmedCart ?? (saved.epoch === buyerEpoch ? saved.cart : undefined);
-  usePromoRefresh(cart?.promo, refetch, true);
+  usePromoRefresh(cart?.promo, refetch);
   const refresh = useCallback(() => {
     void refetch({ cancelRefetch: false });
   }, [refetch]);
@@ -57,12 +57,13 @@ export function CartScreen() {
   const currency = cart?.currency;
   const available = cart?.lines.filter((line) => line.available) ?? [];
   const receiving = useReceiving(!!cart?.lines.length);
-  const summary = usePurchaseSummary(available.length > 0 ? cart?.revision : undefined, query.dataUpdatedAt, {
-    epoch: buyerEpoch,
-    receivingUpdatedAt: receiving.dataUpdatedAt,
-    blocked: checking || receiving.isFetching,
-  });
-  const total = !summary.isError && !summary.isPlaceholderData ? summary.data : undefined;
+  const summary = usePurchaseSummary(
+    available.length > 0 ? cart?.revision : undefined,
+    query.dataUpdatedAt,
+    buyerEpoch,
+  );
+  const total = !summary.isError ? summary.data : undefined;
+  const confirmedTotal = summary.isPlaceholderData ? undefined : total;
   const showChecking = useCheckingNotice(checking || summary.isFetching, !!cart);
   const shipping = total?.availability ?? receiving.data?.availability ?? null;
   const method = receiving.data ? activeReceiving(receiving.data) : undefined;
@@ -75,12 +76,15 @@ export function CartScreen() {
     summary.isPlaceholderData ||
     addressOpen;
   const hint =
-    total && !total.shortMinor && total.acceptingOrders && !(total.method && total.unavailable?.[total.method])
-      ? total.hint
+    confirmedTotal &&
+    !confirmedTotal.shortMinor &&
+    confirmedTotal.acceptingOrders &&
+    !(confirmedTotal.method && confirmedTotal.unavailable?.[confirmedTotal.method])
+      ? confirmedTotal.hint
       : undefined;
   useEffect(() => {
-    if (hint || total?.topup) setOpenedTopup(true);
-  }, [hint, total?.topup]);
+    if (hint || confirmedTotal?.topup) setOpenedTopup(true);
+  }, [hint, confirmedTotal?.topup]);
   return (
     <CartView
       personalOffersEnabled={!!contact.data?.telegramLinked}
@@ -101,13 +105,13 @@ export function CartScreen() {
         cart &&
         currency &&
         !query.isError &&
-        (total?.topup || hint || openedTopup) && (
+        (confirmedTotal?.topup || hint || openedTopup) && (
           <Suspense fallback={null}>
             <CartTopup
               key={buyerEpoch}
               {...{ cart, currency, hint, refresh }}
               epoch={buyerEpoch}
-              goal={total?.topup}
+              goal={confirmedTotal?.topup}
               checking={topupChecking}
               version={[cart.revision, query.dataUpdatedAt, receiving.dataUpdatedAt, summary.dataUpdatedAt]}
               change={(line, quantity, goal) => changeTopup(line, quantity, currency, goal, cart.revision)}
