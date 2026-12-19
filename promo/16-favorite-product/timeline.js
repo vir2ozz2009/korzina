@@ -39,7 +39,7 @@ phone(
 );
 phone(
   "depart",
-  '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><div id="leaveSummary"><div class="film"></div><div class="paper"><img alt="" src="assets/ssummary.webp"></div></div>',
+  '<img id="leaveHero" alt="" src="assets/hero.webp"><img id="leaveProfile" alt="" src="assets/success.webp"><div id="leaveSummary"><img alt="" src="assets/sterm.webp"><div class="film"></div><div class="paper"><img alt="" src="assets/ssummary.webp"></div></div>',
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 const taps = [
