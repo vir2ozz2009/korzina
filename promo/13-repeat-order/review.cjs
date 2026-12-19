@@ -25,7 +25,7 @@ studio(async (page) => {
     for (const i of document.querySelectorAll('img[src$=".webp"]'))
       check(i.naturalWidth === 1170 && i.naturalHeight === 2304, i.src);
     check(taps.length === 10 && taps.map((t) => t[0]).join() === cues, "clicks");
-    check(TOTAL - END === 90 && TOTAL === 1160, "duration");
+    check(TOTAL - END === 90 && TOTAL === 1291, "duration");
     check(859 - Math.round(859 * 0.05) === 816, "price");
     check(sel("#tk").textContent === "Регулярный заказсо скидкой", "headline");
     check(sel("#end span").textContent === "Клиент выбирает период.Вы задаёте скидку.", "closing");
@@ -65,14 +65,12 @@ studio(async (page) => {
       const hint = hints.find(([a, b]) => n > a && n < b);
       check(+visible("#pa") + +visible("#saving") === Number(!!hint), "label count");
       if (hint) {
-        const [a, b, id, y, name] = hint,
+        const [a, b, id, y, name, x = 195, below = false] = hint,
           q = name ? "#pa" : "#saving";
         safe(q);
-        const distance = rect(id, 195, y, 0, 0).top - box(q).bottom;
-        check(
-          distance >= 0 && distance <= (name ? 40 : 40 + 5 * (1 - clamp((n - a) / 7.5))) && b - a >= 50,
-          "label distance " + distance,
-        );
+        const anchor = id === "bot" ? box(".message").top : rect(id, x, y, 0, 0).top;
+        const distance = below ? box(q).top - anchor : anchor - box(q).bottom;
+        check(distance >= 0 && distance <= 40 && b - a >= 80, "label distance " + distance);
         if (name) check(sel("#pa span").innerHTML === name, "copy");
         seen.add(sel(q).textContent);
       }
@@ -82,23 +80,23 @@ studio(async (page) => {
         [197, 240, "open"],
         [240, 291, "five"],
         [303, 383, "on"],
-        [398, 482, "list"],
-        [451, 482, "repeat"],
-        [493, 543, "cart"],
-        [543, 611, "regular"],
-        [623, 660, "sheet14"],
-        [660, 714, "sheet7"],
-        [726, 775, "selected"],
-        [775, 813, "done"],
-        [835, 907, "reminder"],
-        [919, 957, "again"],
-        [968, 997, "discountTop"],
-        [997, 1070, "discount"],
+        [398, 527, "list"],
+        [496, 527, "repeat"],
+        [538, 588, "cart"],
+        [588, 677, "regular"],
+        [689, 726, "sheet14"],
+        [726, 780, "sheet7"],
+        [792, 841, "selected"],
+        [841, 879, "done"],
+        [901, 1008, "reminder"],
+        [1020, 1058, "again"],
+        [1069, 1098, "discountTop"],
+        [1098, 1201, "discount"],
       ]) {
         if (n >= a && n < b) check(visible("#" + q), "missing " + q);
       }
     }
-    check(seen.size === 3, "three labels");
+    check(seen.size === 5, "five labels");
     return { frames: n, taps: taps.length, labels: [...seen] };
   }, cues);
   console.log(result);

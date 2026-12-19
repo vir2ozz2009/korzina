@@ -22,8 +22,8 @@ el("weeks").innerHTML = [5, 12, 19]
       "</div></article>",
   )
   .join("");
-const END = 1070,
-  TOTAL = 1160;
+const END = 1201,
+  TOTAL = 1291;
 const thumbs = (ids) => ids.map((id) => '<img alt="" id="' + id + '" src="assets/' + id + '.webp">').join("");
 function screen(id, slabs, sheets = [], rail = []) {
   const pan = rail.length
@@ -54,13 +54,13 @@ const taps = [
   [182, "shop", 195, 732],
   [237, "shop", 53, 458],
   [288, "shop", 195, 604],
-  [436, "device", 313, 243],
-  [479, "device", 195, 726],
-  [608, "device", 350, 622],
-  [657, "device", 49, 512],
-  [711, "device", 195, 726],
-  [904, "bot", 184, 621],
-  [954, "next", 195, 726],
+  [481, "device", 313, 243],
+  [524, "device", 195, 726],
+  [674, "device", 350, 622],
+  [723, "device", 49, 512],
+  [777, "device", 195, 726],
+  [1005, "bot", 184, 621],
+  [1055, "next", 195, 726],
 ];
 function touch(n) {
   ring.remove();
@@ -149,38 +149,38 @@ function shot(n) {
     [196, 309, -246],
     [325, 384, -770],
   ]);
-  camera(n, "device", 385, 813, [
-    [398, 451, 377],
-    [528, 775, -634 + 114 * (ease(n, 611, 626) - ease(n, 714, 729))],
+  camera(n, "device", 385, 879, [
+    [398, 496, 377],
+    [573, 841, -634 + 114 * (ease(n, 677, 692) - ease(n, 780, 795))],
   ]);
-  camera(n, "bot", 813, 907, [[827, 908, -498]]);
-  camera(n, "next", 907, END, [[989, 1085, -346]]);
+  camera(n, "bot", 879, 1008, [[893, 1009, -498]]);
+  camera(n, "next", 1008, END, [[1090, 1216, -346]]);
   if (n >= 135 && n < 397) {
     pages("shop", n < 291 ? "off" : "on");
     modal("shop", n < 240 ? "open" : "five", 286, ease(n, 185, 197) - ease(n, 291, 303));
   }
-  if (n >= 385 && n < 825) {
-    const state = n >= 775 ? "done" : n >= 714 ? "selected" : n >= 543 ? "regular" : n >= 482 ? "cart" : "list";
-    const travel = ease(n, 482, 492.5);
-    pages("device", state, n >= 482 && n < 493 ? "list" : null, state === "cart" ? travel : 1);
+  if (n >= 385 && n < 891) {
+    const state = n >= 841 ? "done" : n >= 780 ? "selected" : n >= 588 ? "regular" : n >= 527 ? "cart" : "list";
+    const travel = ease(n, 527, 537.5);
+    pages("device", state, n >= 527 && n < 538 ? "list" : null, state === "cart" ? travel : 1);
     sel("#device .glass").style.background = state === "list" ? "linear-gradient(white 10%,#f3f3f3 15%)" : "#f3f3f3";
-    scrollCart(n, "device", 523, 543, 185);
-    if (n < 493) modal("device", "repeat", 396, ease(n, 439, 451), 100 * travel);
-    else modal("device", n < 660 ? "sheet14" : "sheet7", 404, ease(n, 611, 623) - ease(n, 714, 726));
+    scrollCart(n, "device", 568, 588, 185);
+    if (n < 538) modal("device", "repeat", 396, ease(n, 484, 496), 100 * travel);
+    else modal("device", n < 726 ? "sheet14" : "sheet7", 404, ease(n, 677, 689) - ease(n, 780, 792));
   }
-  if (n >= 813 && n < 919) {
-    const p = ease(n, 823, 835);
+  if (n >= 879 && n < 1020) {
+    const p = ease(n, 889, 901);
     style("post", { opacity: p, transform: "translateY(" + 65 * (1 - p) + "px)" });
   }
-  if (n >= 907 && n < END) {
+  if (n >= 1008 && n < END) {
     pages(
       "next",
-      n < 957 ? "again" : n < 997 ? "discountTop" : "discount",
-      n >= 957 && n < 968 ? "again" : null,
-      n < 957 ? 1 : ease(n, 957, 967.5),
+      n < 1058 ? "again" : n < 1098 ? "discountTop" : "discount",
+      n >= 1058 && n < 1069 ? "again" : null,
+      n < 1058 ? 1 : ease(n, 1058, 1068.5),
     );
-    sel("#next .glass").style.background = n < 957 ? "linear-gradient(#ababab 10%,white 20%)" : "#f3f3f3";
-    scrollCart(n, "next", 977, 997, 215);
+    sel("#next .glass").style.background = n < 1058 ? "linear-gradient(#ababab 10%,white 20%)" : "#f3f3f3";
+    scrollCart(n, "next", 1078, 1098, 215);
   }
   touch(n);
 }
@@ -199,16 +199,19 @@ const lights = [
   [268, 292, "shop", 18, 580, 354, 48, 24],
   [302, 320, "shop", 12, 80, 366, 231, 23],
   [330, 384, "shop", 10, 651, 370, 107, 26],
-  [402, 440, "device", 262, 218, 102, 49, 25],
-  [536, 612, "device", 12, 584, 366, 76, 23],
-  [640, 678, "device", 13, 490, 363, 45, 20],
-  [726, 775, "device", 12, 584, 366, 76, 23],
-  [994, 1068, "next", 12, 414, 366, 158, 23],
+  [402, 485, "device", 262, 218, 102, 49, 25],
+  [581, 678, "device", 12, 584, 366, 76, 23],
+  [706, 744, "device", 13, 490, 363, 45, 20],
+  [792, 841, "device", 12, 584, 366, 76, 23],
+  [1095, 1199, "next", 12, 414, 366, 158, 23],
 ];
+// Each caption enters next to the control it explains. The last two show the same offer.
 const hints = [
   [193, 284, "shop", 286, "Продавец задаёт скидку"],
-  [536, 610, "device", 584, "<b>−5%</b> на следующий заказ"],
-  [1001, 1066, "next", 414, ""],
+  [402, 483, "device", 267, "Прошлый заказ<br>можно <b>повторить</b>", 313, true],
+  [584, 673, "device", 584, "В корзине заказ можно<br><b>сделать регулярным</b>"],
+  [905, 1002, "bot", 389, "Через 7 дней заказ можно<br>повторить <b>со скидкой 5%</b>"],
+  [1102, 1197, "next", 414, ""],
 ];
 function emphasis(n) {
   const light = lights.find(([a, b]) => n >= a && n < b);
@@ -226,33 +229,37 @@ function emphasis(n) {
       outlineColor: id === "next" ? "#13905b" : "#ff335f",
     });
   }
-  show("emphasis", n >= 998 && n < 1067);
-  if (n >= 998 && n < 1067) {
+  show("emphasis", n >= 1099 && n < 1198);
+  if (n >= 1099 && n < 1198) {
     const r = rect("next", 20, 454, 350, 30);
     style("emphasis", {
       left: r.left + "px",
       top: r.top + "px",
       width: r.width + "px",
       height: r.height + "px",
-      opacity: fade(n, 998, 1067),
+      opacity: fade(n, 1099, 1198),
     });
   }
   const hint = hints.find(([a, b]) => n >= a && n < b);
   for (const id of ["pa", "saving"]) style(id, { display: "none" });
   if (!hint) return;
-  const [a, b, id, y, label] = hint,
-    r = rect(id, 195, y, 0, 0);
+  const [a, b, id, y, label, x = 195, below = false] = hint;
   const target = label ? "pa" : "saving";
+  const r = rect(id, x, y, 0, 0);
+  const anchor = id === "bot" ? sel(".message").getBoundingClientRect().top : r.top;
+
   if (label) {
     sel("#pa span").innerHTML = label;
-    el("pa").classList.add("above");
-    el("pa").style.setProperty("--tip", "50%");
+    el("pa").classList.toggle("above", !below);
   }
+  const node = el(target);
+  node.style.display = "flex";
+  const tip = r.left - 540 + node.offsetWidth / 2;
+  node.style.setProperty("--tip", Math.max(54, Math.min(tip, node.offsetWidth - 54)) + "px");
   style(target, {
-    display: "flex",
     zIndex: "8",
     opacity: fade(n, a, b),
-    top: r.top - 162 + "px",
+    top: (below ? anchor + 35 : anchor - node.offsetHeight - 35) + "px",
     transform: "translateX(-50%) scale(" + (0.92 + 0.08 * clamp((n - a) / 7.5)) + ")",
   });
 }

@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[16, 54, 71, 102, 124, 172, 201, 227, 252, 275, 313, 353, 366, 411, 436, 469, 507, 524, 556, 583, 608, 633, 664, 695, 745, 762, 796, 811, 853, 880, 904, 937, 972, 999, 1029, 1058, 1095, 1129, 1155]
-assert [n//30 for n in frames]==list(range(39))
+frames=[16, 54, 71, 102, 124, 172, 201, 227, 252, 275, 313, 353, 366, 415, 440, 470, 505, 524, 552, 572, 612, 646, 669, 699, 723, 758, 808, 821, 859, 875, 924, 951, 981, 1019, 1043, 1074, 1109, 1134, 1166, 1190, 1219, 1244, 1271, 1290]
+assert [n//30 for n in frames]==list(range(44))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -19,7 +19,7 @@ if '--filter' in sys.argv:
     print("select='"+'+'.join(f'eq(n,{n})' for n in frames)+"'")
     sys.exit()
 w,h=432,768
-cols,rows=5,8
+cols,rows=5,9
 pad=26
 sheet=Image.new('RGB',(cols*(w+pad)+pad,rows*(h+92)+pad),'#19191E')
 draw=ImageDraw.Draw(sheet)
@@ -33,7 +33,7 @@ for x,y,label,size,weight,c,lang in [
  (34,258,'13',147,750,'white','latin'),
  (36,510,'Регулярный заказ',40,680,'white','cyrillic'),
  (36,564,'со скидкой',40,680,'white','cyrillic'),
- (36,730,'38,7 с   /   30 fps',32,565,lavender,'latin')]:
+ (36,730,'43,0 с   /   30 fps',32,565,lavender,'latin')]:
     for char in label:
         current=font('cyrillic' if 'А'<=char<='я' else 'latin',size,weight)
         draw.text((x,y),char,font=current,fill=c,anchor='la')
@@ -44,4 +44,4 @@ for i,n in enumerate(frames,1):
     y=pad+i//cols*(h+92)
     draw.text((x,y+28),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#f6f3ff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+60))
-sheet.save('out/Korzina-13-v2-Storyboard.png')
+sheet.save('out/Korzina-13-v3-Storyboard.png')
