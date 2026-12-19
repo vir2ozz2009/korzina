@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 21
+SR, FPS, SECONDS = 48_000, 30, 33
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (66, 129, 234, 264, 342, 456)
-CUTS = ((33, 540),)
+TAPS = (156, 219, 354, 384, 462, 591, 685, 748, 778, 829, 855)
+CUTS = ((0, 0), (33, 540), (55, 900))
 rng = np.random.default_rng(201042)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -83,7 +83,7 @@ def hat(beat, gain, pan, length=.026):
     play(beat * BEAT, gain * signal * envelope(t, .0012, length, .02), pan)
 
 
-# A 3 1/2-beat pickup leads into six bars and a four-note logo cadence.
+# Opening phrase over the storefront and the five-star review.
 keys(0, [52, 56, 59, 64], .044, 1.54)
 pulse(0, .24)
 bass(0, 40, .128, .78)
@@ -117,7 +117,7 @@ for i, (root, chord, melody) in enumerate(bars):
             hat(b+j+.77, .007, -.18, .017)
     for j, (d, pitch) in enumerate(melody):
         lead(b+d, pitch, .083 if j == 0 else .072, .17*(-1)**j, .235)
-# A short response for the seller's screen, then the brand cadence at 18 seconds.
+# Short piano answer as the review appears in the order.
 keys(27.5, [52, 57, 61, 64], .046, 1.25)
 keys(30, [54, 57, 61, 64], .039, .76)
 keys(31.5, [52, 56, 59, 62], .038, .69)
@@ -130,17 +130,51 @@ for j in range(5):
     hat(28+j, .012, .25*(-1)**j)
 for beat, pitch in [(27.5,73), (28.25,76), (29,81), (30,78), (30.5,76), (31.5,71)]:
     lead(beat, pitch, .075, .16, .236)
-pulse(33, .337)
-keys(33, [52, 57, 61, 64], .053, 1.5)
-bass(33, 33, .17, 1.12)
-for beat, pitch in [(33,73),(34,76),(34.5,78),(35,76)]:
+# The second phrase begins at 18 seconds, as the seller opens a review.
+# Thin out the percussion under the settings change, then bring back the hook.
+answer = [
+    (33, [52, 57, 61, 64], [(0,73), (1,76), (1.5,78), (2,76), (3,73)]),
+    (42, [52, 57, 61, 66], [(0,69), (.75,73), (1.5,76), (2.5,73), (3.25,69)]),
+    (38, [54, 57, 61, 64], [(0,73), (1,76), (2.5,78), (3,76)]),
+    (35, [54, 57, 61, 62], [(0,74), (.75,73), (1.5,71), (2.5,69), (3.5,66)]),
+    (40, [52, 56, 59, 62], [(0,68), (1,71), (1.5,73), (2.5,76), (3.5,71)]),
+]
+for i, (root, chord, melody) in enumerate(answer):
+    b = 33 + 4*i
+    keys(b, chord, .052, 1.31)
+    keys(b+2.5, chord, .032, .69)
+    bass(b, root, .164, .79)
+    bass(b+2.5, root, .136, .54)
+    if i != 2:
+        bass(b+1.5, root+12, .084, .28)
+    for j in range(4):
+        pulse(b+j, [.33, .17, .242, .18][j])
+        if j % 2 and i != 2:
+            clap(b+j)
+        hat(b+j+.51, .010, .3*(-1)**j)
+    for j, (d, pitch) in enumerate(melody):
+        lead(b+d, pitch, .082 if j == 0 else .070, -.16*(-1)**j, .25)
+# Soft upper extensions on the exact product, order and settings transitions.
+for second, key in [(5.2,78), (11,81), (23,81)]:
+    lead(second / BEAT, key, .043, .23, .28)
+keys(53, [52, 57, 59, 62], .043, .78)
+bass(53, 40, .154, .73)
+pulse(53, .294)
+hat(53.5, .009, -.22)
+lead(53, 69, .070, -.14)
+lead(54, 68, .069, .14)
+# Logo cadence on beat 55, exactly 30 seconds.
+pulse(55, .337)
+keys(55, [52, 57, 61, 64], .053, 1.5)
+bass(55, 33, .17, 1.12)
+for beat, pitch in [(55,73),(56,76),(56.5,78),(57,76)]:
     lead(beat, pitch, .08, -.11, .255)
 for j in range(3):
-    pulse(34+j, .179-.014*j)
-    hat(33.5+j, .011, -.12)
-keys(36, [57, 61, 64, 71], .05, 1.28)
-bass(36, 45, .13, .90)
-lead(36, 81, .082, .13, .33)
+    pulse(56+j, .179-.014*j)
+    hat(55.5+j, .011, -.12)
+keys(58, [57, 61, 64, 71], .05, 1.28)
+bass(58, 45, .13, .90)
+lead(58, 81, .082, .13, .33)
 
 
 def rms(signal):
