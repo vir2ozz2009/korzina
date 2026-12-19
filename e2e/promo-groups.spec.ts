@@ -3,6 +3,7 @@ import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 import type { Receiving } from "../src/shared/contracts/receiving";
 import { checkCartClarity } from "./cart-clarity";
+import { freshPage } from "./fresh-page";
 import { checkDelivery } from "./promo-delivery";
 import { checkOptimalBundles } from "./promo-optimal";
 import { expect, type Page, test } from "./test";
@@ -234,9 +235,9 @@ for (const width of [360, 390]) {
   }
 }
 
-test("FIX-PROMO-OPT · пересекающиеся комбо, пересчёт и оформление · 390px", async ({ page }) => {
+test("FIX-PROMO-OPT · пересекающиеся комбо, пересчёт и оформление · 390px", async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
   await checkOptimalBundles(page);
   await checkCartClarity(page);
-  await checkDelivery(page);
+  await freshPage(browser, baseURL, checkDelivery);
 });

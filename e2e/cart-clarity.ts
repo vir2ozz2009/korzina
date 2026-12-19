@@ -3,6 +3,7 @@ import { type Candidate, calculatePromo } from "../server/modules/promo/calculat
 import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 import { checkCartFooterRefresh } from "./cart-footer-refresh";
+import { stubInactiveCartPrograms } from "./promo-cart-fixture";
 
 export async function checkCartClarity(page: Page, shop = "test2") {
   await page.clock.install();
@@ -82,6 +83,7 @@ export async function checkCartClarity(page: Page, shop = "test2") {
       code,
     );
   await page.unrouteAll({ behavior: "wait" });
+  await stubInactiveCartPrograms(page);
   await page.route(/\/api\/(cart|receiving|checkout\/summary|auth\/(guest|contact))(\/|\?|$)/, (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;

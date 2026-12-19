@@ -5,7 +5,8 @@ import { cartTotals } from "../src/shared/cart-totals";
 import type { CartLine } from "../src/shared/contracts/cart";
 import type { PromoOffer, PromoTerms } from "../src/shared/contracts/promo";
 import { checkDeliveryLayout } from "./delivery-layout";
-import { checkDeliveryOrders, stubDeliveryRegular } from "./delivery-orders";
+import { checkDeliveryOrders } from "./delivery-orders";
+import { stubInactiveCartPrograms } from "./promo-cart-fixture";
 import { deliveryEditor, stubDeliveryPrograms } from "./promo-delivery-editor";
 
 const items: CartLine[] = [
@@ -50,7 +51,7 @@ export async function checkDelivery(page: Page, store = "test2") {
     if (message.type() === "error") errors.push(message.text());
   });
   await page.route(/\/api\/auth\/(guest|telegram)(?:\?|$)/, (route) => route.fulfill({ json: { kind: "telegram" } }));
-  await stubDeliveryRegular(page);
+  await stubInactiveCartPrograms(page);
   await page.route(/\/api\/favorites(?:\?|$)/, (route) => route.fulfill({ json: { ids: [], revision: 0 } }));
   await page.route(/\/api\/auth\/session(?:\?|$)/, (route) => route.fulfill({ json: { subject: null } }));
   const shop = {
