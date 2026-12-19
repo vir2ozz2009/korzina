@@ -3,7 +3,7 @@ import io
 import sys
 from PIL import Image
 source=sys.stdin.buffer
-for i in range(636):
+for i in range(int(sys.argv[1]) if len(sys.argv)>1 else 636):
     start=source.read(8)
     if start!=b'\x89PNG\r\n\x1a\n':
         raise ValueError(f'Missing PNG {i}')

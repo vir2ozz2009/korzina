@@ -1,5 +1,9 @@
 # 14 · Изменить заказ
 
+[Монтаж 2 после замечаний Андрея](v2/README.md) · Добавление, удаление и уведомления о доплате или возврате. Ниже — первая версия.
+
+## Монтаж 1
+
 Монтаж 1 от 19 декабря 2026 года на просмотр Андрею. [Сценарий 14](https://github.com/vir2ozz2009/korzina/blob/06d955d938f7704ec0e4eb0d5dccfc24cbffcbdf/docs/promo/scenarios.md#14-изменить-заказ--212-с--г2--формула-в) · [Серия](https://github.com/vir2ozz2009/korzina/blob/06d955d938f7704ec0e4eb0d5dccfc24cbffcbdf/docs/promo/README.md).
 
 ## Подпись к публикации
