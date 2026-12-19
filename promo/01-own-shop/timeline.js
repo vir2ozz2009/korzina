@@ -1,132 +1,196 @@
-const rows = [...document.querySelectorAll(".row")];
-const ring = document.createElement("div");
-ring.id = "ring";
-const clamp = (x) => Math.min(1, Math.max(0, x));
-function ease(t, a, b) {
-  const x = clamp((t - a) / (b - a));
-  if (x === 0 || x === 1) return x;
-  let lo = 0,
-    hi = 1,
-    m;
-  for (let i = 0; i < 17; i++) {
-    m = (lo + hi) / 2;
-    if (3 * m * (1 - m) * (0.65 * (1 - m) + 0.35 * m) + m ** 3 < x) lo = m;
-    else hi = m;
-  }
-  return m * m * (3 - 2 * m);
-}
-function visible(id, show) {
-  el(id).style.visibility = show ? "visible" : "hidden";
-}
-const sel = (q) => document.querySelector(q);
-for (const [index, mark] of [...document.querySelectorAll(".ok")].entries())
-  mark.innerHTML = path("M5 12l5 5 9-11", index ? 44 : 56).replace("1.9", "2.8");
-el("before").insertAdjacentHTML("afterbegin", path(icons[2], 46).replace('fill="none"', 'fill="currentColor"'));
-const taps = [
-  [3.2, "chats", ".row"],
-  [6.6, "buyer", ".open"],
-  ...[9.2, 9.8, 10.4, 11.2].map((t, i) => [t, "buyer", targets[["shop", "first", "both", "cart"][i]]]),
-  [14.2, "vendor", "#notice"],
-];
-function pointTip(t, id, start, end) {
-  const item = el(id),
-    alpha = clamp((t - start) / 0.25);
-  item.style.opacity = Math.min(alpha, clamp((end - t) / 0.2));
-  item.style.transform = "translateX(-50%) scale(" + (0.92 + 0.08 * alpha) + ")";
-}
-function frame(i) {
-  const sec = i / 30,
-    t = (i - 36) / 30;
-  const offset = 3.6 * Math.sin((Math.PI * sec) / 6);
-  el("ground").style.background = "linear-gradient(#ff004d 0%,rgb(255,61,51) " + (50 + offset) + "%,#ff7a1a 100%)";
-  const intro = 1 - clamp((sec - 0.95) / 0.25),
-    up = clamp((sec - 0.9) / 0.2);
-  el("scene").style.filter = intro ? "blur(" + intro * 31 + "px) brightness(" + (1 - 0.45 * intro) + ")" : "none";
-  el("title").style.opacity = Math.min(clamp((sec - 0.12) / 0.3), 1 - up);
-  el("title").style.transform = "translateY(calc(-50% - " + up * 60 + "px))";
-  const p = ease(t, 6, 6.4),
-    q = ease(t, 12, 12.4),
-    r = ease(t, 16, 16.4);
-  const bread = ease(t, 7.6, 8.1) - ease(t, 8.3, 8.8);
-  const order = ease(t, 14.6, 15.1) - ease(t, 15.3, 15.8);
-  for (const [id, shift, m, x, y] of [
-    ["chats", -p, 0, 0, 0],
-    ["buyer", 1 - p - q, bread, 190, -350],
-    ["vendor", 1 - q - r, order, 0, -190],
-    ["browser", 1 - r, 0, 0, 0],
-  ]) {
-    const obj = el(id);
-    obj.style.display = Math.abs(shift) === 1 || t >= 17.5 ? "none" : "block";
-    obj.style.transform =
-      "translate(" + x * m + "px," + (1850 * shift + y * m) + "px) scale(" + scale * (1 + 0.6 * m) + ")";
-  }
-  rows.forEach((row, j) => {
-    const k = 4 - j;
-    const u = ease(t, arrivals[k], arrivals[k] + 0.26);
-    const y = arrivals.slice(k + 1).reduce((sum, v) => sum + 99 * ease(t, v, v + 0.26), -99 * (1 - u));
-    row.style.transform = "translateY(" + y + "px)";
-    row.style.opacity = u;
-  });
-  const count = arrivals.filter((a) => a <= t).length;
-  el("count").textContent = counts[count - 1] || "";
-  visible("count", count > 0);
-  sel(".outgoing").style.transform = "translateX(" + 100 * (1 - ease(t, 3.3, 3.65)) + "%)";
-  const card = sel(".outgoing .store");
-  card.style.opacity = clamp((t - 4.4 + 0.033) / 0.15);
-  if (t >= 4.6 && t <= 6) {
-    const box = card.getBoundingClientRect();
-    el("pa").style.left = box.x + box.width / 2 + "px";
-    el("pa").style.top = box.bottom + 34 + "px";
-  }
-  pointTip(t, "pa", 4.6, 6);
-  pointTip(t, "ps", 12.5, 14);
-  // The initial touch highlights the button. The Mini App sheet starts at 7.0.
-  sel(".incoming .open").style.filter = t >= 6.7 && t < 7.02 ? "brightness(.89)" : "none";
-  visible("shop", t >= 7);
-  visible("first", t >= 9.3);
-  visible("both", t >= 9.9);
-  visible("cart", t >= 10.5);
-  visible("done", t >= 11.6);
-  const sheet = 1 - ease(t, 7, 7.4);
-  el("shop").style.transform = "translateY(" + sheet * 100 + "%)";
-  el("shop").style.borderRadius = sheet * 28 + "px";
-  el("cart").style.transform = "translateX(" + (1 - ease(t, 10.5, 10.85)) * 100 + "%)";
-  el("cart").style.filter = t >= 11.3 && t < 11.6 ? "brightness(.96)" : "none";
-  const note = ease(t, 12.3, 12.55);
-  el("notice").style.transform = "translateY(" + -444 * (1 - note) + "px)";
-  el("notice").style.opacity = note;
-  const slide = ease(t, 14.3, 14.65);
-  el("seller").style.transform = "translateX(" + (1 - slide) * 100 + "%)";
-  el("vendor").style.color = slide < 0.5 ? "white" : "#111";
-  sel("#vendor .status span").style.opacity = slide < 0.5 ? 0 : 1;
-  const cross = ease(t, 16.6, 17);
-  sel("#site .telegram").style.opacity = 1 - cross;
-  sel("#site .web").style.opacity = cross;
-  ring.remove();
-  for (const [start, id, target] of taps)
-    if (t >= start && t < start + 0.24) {
-      const glass = sel("#" + id + " .glass");
-      let x, y;
-      if (typeof target === "string") {
-        const box = glass.querySelector(target).getBoundingClientRect(),
-          rect = glass.getBoundingClientRect();
-        x = (box.x + box.width / 2 - rect.x) / scale;
-        y = (box.y + box.height / 2 - rect.y) / scale;
-      } else [x, y] = [target[0], target[1] + 88];
-      const d = (120 - 40 * clamp((t - start) / 0.15)) / scale;
-      Object.assign(ring.style, {
+function flight(t, events) {
+  let bump = 0;
+  show("copy", false);
+  for (const [at, id, x, y, sourceY] of events) {
+    const dt = t - at;
+    show(id, dt >= 0.0999);
+    show("sum" + id, dt >= 0.4999);
+    if (dt >= 0.1 - 1e-6 && dt < 0.5) {
+      const u = clamp((dt - 0.1) / 0.4),
+        cx = x + 88.5,
+        cy = y + 151.5;
+      show("copy", true);
+      style("copy", {
         left: x + "px",
         top: y + "px",
-        width: d + "px",
-        height: d + "px",
-        opacity: 0.6 * clamp((start + 0.24 - t) / 0.09),
+        backgroundPosition: -x + "px " + -sourceY + "px",
+        transform:
+          "translate(" +
+          ((279 - cx) * u + Math.sin(Math.PI * u) * (cx > 195 ? -83 : 45)) +
+          "px," +
+          ((704 - cy) * u - 127 * Math.sin(Math.PI * u)) +
+          "px) scale(" +
+          (1 - 0.93 * u) +
+          ")",
+        opacity: clamp((1 - u) * 6),
       });
-      glass.append(ring);
     }
-  el("end").style.opacity = t >= 17.5 ? 1 : 0;
-  Array.from(el("end").children).forEach((o, j) => {
-    const start = 17.5 + [0, 0.2, 0.5, 0.8][j];
-    o.style.opacity = t >= start ? 1 : 0;
-    if (!j) o.style.transform = "scale(" + (0.8 + 0.2 * ease(t, 17.5, 17.7)) + ")";
+    bump += 0.08 * (ease(dt, 0.46, 0.54) - ease(dt, 0.54, 0.63));
+  }
+  style("basket", { transform: "scale(" + (1 + bump) + ")" });
+}
+function touch(t, points) {
+  ring.remove();
+  for (const [at, x, y] of points) {
+    const dt = t - at;
+    if (dt < -0.00001 || dt >= 0.24) continue;
+    const d = (120 - 40 * clamp(dt / 0.15)) / scale;
+    Object.assign(ring.style, {
+      left: x + "px",
+      top: y + "px",
+      width: d + "px",
+      height: d + "px",
+      opacity: 0.6 * clamp((0.24 - dt) / 0.09),
+    });
+    sel(".glass").append(ring);
+  }
+}
+function editorial(sec, titleAt, endAt) {
+  const n = sec - titleAt - 0.6,
+    fin = sec >= endAt;
+  const blur = (titleAt ? ease(n, -0.12, 0) : 1) * (1 - clamp((n - 0.95) / 0.25));
+  style("scene", {
+    display: fin ? "none" : "block",
+    filter: blur ? "blur(" + 31 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none",
   });
+  const up = clamp((n - 0.9) / 0.2);
+  style("title", {
+    opacity: Math.min(clamp((n + 0.48) / 0.3), 1 - up),
+    transform: "translateY(calc(-50% - " + up * 60 + "px))",
+  });
+  const mid = 50 + 3.6 * Math.sin((Math.PI * Math.min(sec, endAt)) / 6);
+  const stops = titleAt && !fin ? ["#ff8fa3", "#ffaa97", "#ffc48a"] : ["#ff004d", "#ff3d33", "#ff7a1a"];
+  style("ground", {
+    background: "linear-gradient(" + stops[0] + "," + stops[1] + " " + mid + "%," + stops[2] + ")",
+  });
+  style("end", { opacity: +fin });
+  [...el("end").children].forEach((o, i) => {
+    o.style.opacity = +(sec + 1e-6 >= endAt + [0, 0.2, 0.5, 0.8][i]);
+    if (!i) o.style.transform = "scale(" + (0.8 + 0.2 * ease(sec, endAt, endAt + 0.2)) + ")";
+  });
+}
+const taps = [
+  [5.4, 195, 791],
+  [10.1, 195, 462],
+  [13, 159, 573],
+  [13.7, 348, 573],
+  [14.5, targets.both[0], 792],
+  [15.7, 195, targets.cart[1] + 88],
+  [21.2, 276.25, 581.5],
+  [28.7, 195, targets.seller[1] + 48],
+];
+function inbox(sec) {
+  const t = sec - 1.8;
+  const count = arrivals.filter((a) => a <= t + 0.00001).length;
+  el("count").textContent = sec < 17.9 ? count : Math.round(23 - 22 * ease(sec, 17.9, 18.2));
+  style("count", { opacity: +(count > 0) });
+  // The first five questions stay legible. The quick replies fill nine compact rows.
+  const lines = Array.from({ length: 9 }, (_, i) =>
+    ease(t, arrivals[5 + 2 * i], arrivals[5 + 2 * i] + 0.105),
+  );
+  rows.forEach((o, j) => {
+    const first = j < 5,
+      pair = Math.floor((j - 5) / 2);
+    const u = ease(t, arrivals[j], arrivals[j] + (first ? 0.21 : 0.105));
+    const earlier = arrivals.slice(j + 1, 5).reduce((s, a) => s + ease(t, a, a + 0.21), 0);
+    const exit = ease(t, 4 + (j % 4) * 0.027, 4.42 + (j % 4) * 0.026);
+    const dx = (!first && j % 2 === 0 ? 188 : 0) + (j % 2 ? 1 : -1) * exit * (365 + 12 * (j % 5));
+    const y =
+      (first
+        ? 588 - earlier * 76 - lines.reduce((a, v) => a + 30 * v, 0)
+        : 629 - lines.slice(pair + 1).reduce((a, v) => a + 30 * v, 0)) +
+      (1 - u) * (first ? 92 : 37) +
+      exit * (j - 11) * 14;
+    Object.assign(o.style, {
+      opacity: u * (1 - exit),
+      transform: "translate(" + dx + "px," + y + "px)",
+    });
+  });
+  const a = ease(t, 3.7, 4);
+  style("card", {
+    opacity: sec < 17.4 ? a : 0,
+    transform: "translateY(" + 365 * (1 - a) + "px) scale(" + (0.8 + 0.2 * a) + ")",
+  });
+  sel(".open").style.filter = sec >= 10.2 ? "brightness(.88)" : "none";
+  sel(".composer div").style.background = t >= 3.7 && t < 4 ? "#e0efff" : "white";
+  style("bill", {
+    opacity: sec >= 17.4 ? 1 : 0,
+    filter: sec >= 21.3 ? "brightness(.94)" : "none",
+  });
+}
+// Animate the boundary inside the fixed phone. The Telegram conversation stays behind it.
+function expand(t) {
+  const k = 1 - ease(t, 10.3, 10.9) + ease(t, 17.4, 18) - ease(t, 21.3, 21.9);
+  const inset = t < 17.4 ? [339, 26, 339, 26] : [241, 20, 249, 20];
+  style("expand", {
+    clipPath: "inset(" + inset.map((x) => x * k + "px").join(" ") + " round " + 25 * k + "px)",
+    opacity: clamp((1 - k) * 2.1),
+  });
+  show("cart", t >= 14.6 && t < 18);
+  style("cart", {
+    transform: "translateX(" + (1 - ease(t, 14.6, 14.95)) * 100 + "%)",
+    filter: t >= 15.8 ? "brightness(.93)" : "none",
+  });
+  show("done", t >= 15.9 && t < 18);
+  style("done", { transform: "translateX(" + (1 - ease(t, 15.9, 16.25)) * 100 + "%)" });
+  show("seller", t >= 21.3);
+  show("accepted", t >= 28.8);
+  flight(t, [
+    [13, "first", 12, 339, 57],
+    [13.7, "both", 201, 339, 57],
+  ]);
+}
+const captions = [
+  [6.1, 9.95, 1230, "Теперь ваш магазин —<br>в приложении Telegram<br>и на сайте с вашим именем"],
+  [11.05, 14.4, 525, "Покупатель сам<br>выбирает товары", true],
+  [18.05, 21.05, 1390, "Бот в Telegram сообщит<br>продавцу о новом заказе"],
+  [22.05, 24.45, 1575, "В кабинете продавца —<br>состав заказа и адрес"],
+  [24.55, 27.08, 455, "В заказе видны время<br>и способ получения —<br>доставка или самовывоз"],
+  [27.6, 28.86, 1295, "Нажмите «Принять»", true],
+  [28.9, 30.35, 734, "Заказ в работе"],
+];
+function explain(t) {
+  const item = captions.find(([a, b]) => t >= a && t < b);
+  if (!item) {
+    style("pa", { opacity: 0 });
+    return;
+  }
+  const [a, b, y, html, down] = item;
+  if (el("caption").innerHTML !== html) el("caption").innerHTML = html;
+  el("pa").classList.toggle("down", !!down);
+  const p = clamp((t - a) / 0.25);
+  style("pa", {
+    opacity: Math.min(p, clamp((b - t) / 0.2)),
+    top: y + "px",
+    transform: "translateX(-50%) scale(" + (0.92 + 0.08 * p) + ")",
+  });
+}
+function frame(i) {
+  const t = i / 30;
+  editorial(t, 0, 34);
+  inbox(t);
+  expand(t);
+  const bread = ease(t, 11.15, 11.65) - ease(t, 12.35, 12.85);
+  const order = ease(t, 22, 22.5) - ease(t, 27.05, 27.55);
+  const depart = ease(t, 30.4, 30.95);
+  style("mobile", {
+    transform:
+      "translate(" +
+      190 * bread +
+      "px," +
+      (-396 * bread - 150 * order + 1800 * depart) +
+      "px) scale(" +
+      scale * (1 + 0.6 * bread + 0.24 * order) +
+      ")",
+  });
+  style("when", { opacity: ease(t, 24.55, 24.8) - ease(t, 26.75, 27.05) });
+  explain(t);
+  touch(t, taps);
+  const appear = ease(t, 30.8, 31.17);
+  style("result", {
+    opacity: appear * (1 - ease(t, 33.7, 34)),
+    transform: "translateY(" + (1 - appear) * 48 + "px)",
+  });
+  const answer = ease(t, 31.42, 31.82);
+  style("answer", { opacity: answer, transform: "translateY(" + (1 - answer) * 42 + "px)" });
 }

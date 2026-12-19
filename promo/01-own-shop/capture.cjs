@@ -63,7 +63,9 @@ async function run() {
             if (!a.importer || a.importer.includes("node_modules")) return;
             const name = path.basename(a.path);
             if (picks.includes(name))
-              return { path: path.resolve(a.path.startsWith("./src/") ? base : a.resolveDir, a.path + ".tsx") };
+              return {
+                path: path.resolve(a.path.startsWith("./src/") ? base : a.resolveDir, a.path + ".tsx"),
+              };
             return { path: a.path, namespace: "fixture" };
           });
           b.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
@@ -100,7 +102,7 @@ async function run() {
     });
     await page.addScriptTag({ content: script.outputFiles[0].text });
     const targets = {};
-    for (const id of ["shop", "first", "both", "cart", "done", "seller"]) {
+    for (const id of ["shop", "first", "both", "cart", "done", "seller", "accepted"]) {
       if (id === "seller") await page.setViewportSize({ width: 390, height: 780 });
       if (["first", "both"].includes(id))
         await page
@@ -122,6 +124,7 @@ async function run() {
         first: ".t145-counter button",
         both: 'button:has-text("Корзина")',
         cart: ".b1-main-button",
+        seller: 'button:has-text("Принять")',
       }[id];
       if (selector) {
         let rect = await (id === "first"
