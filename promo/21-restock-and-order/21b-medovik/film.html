@@ -1,0 +1,90 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Korzina · 21</title>
+<style>
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+20BD}
+@font-face{font-family:Inter;src:url(node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0400-04FF,U+2116}
+*{box-sizing:border-box}
+body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;color:#13141a;font:500 17px Inter,sans-serif;letter-spacing:-.4px}
+#ground{position:absolute;inset:0;background:linear-gradient(180deg,#ff004d 0%,#ff7a1a 100%)}
+#scene{position:absolute;inset:0;overflow:hidden}
+.phone{width:416px;height:870px;position:absolute;top:615px;left:332px;border-radius:70px;background:linear-gradient(112deg,#4f4a48,#f7eee5 15%,#736b62 30%,#ece1d6 52%,#847a71 80%,#fdf7ee 94%,#645749);box-shadow:0 17px 35px #2910504F,inset 0 0 0 1px #312b27,inset 0 0 0 2.5px #f5ebe3}
+.phone:before{content:"";position:absolute;inset:4px;border-radius:67px;background:#080809;box-shadow:0 0 0 1px #4d4643, inset 0 0 0 1px #403e3b}
+.phone:after{content:"";position:absolute;inset:12px;border-radius:59px;box-shadow:0 0 0 2px black;pointer-events:none}
+.side{position:absolute;left:-2px;top:251px;width:3px;height:60px;border-radius:2px;background:#867a75;box-shadow:0 76px #7c716c,417px 44px #756963}
+.glass{position:absolute;inset:13px;border-radius:58px;overflow:hidden;background:white;isolation:isolate}
+.status{position:absolute;top:13px;height:24px;left:51px;right:35px;font-size:16px;font-weight:690;display:flex;justify-content:space-between;align-items:center;z-index:8}
+.island{position:absolute;top:10px;left:139px;width:112px;height:32px;border-radius:18px;background:#020204;z-index:9}
+.island:after{content:"";position:absolute;right:13px;top:11px;width:10px;height:10px;background:radial-gradient(circle at 47% 32%,#232942,#0e1020 40%,#050508 83%);border-radius:99px}
+.handle{position:absolute;bottom:6px;left:130px;width:130px;height:5px;border-radius:9px;background:currentColor;z-index:8}
+#ring{position:absolute;transform:translate(-50%,-50%);z-index:7;border:7px solid white;border-radius:50%;box-shadow:0 1px 5px #0006,inset 0 1px 5px #0006}
+#end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
+#end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
+#end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
+#end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
+#end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
+#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
+#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
+#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
+.ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
+.glass{background:#f3f3f3}
+#ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
+#pa{min-width:590px;justify-content:center;white-space:nowrap;transform-origin:var(--tip) 0}
+#pa:before{left:calc(var(--tip) - 24px)}
+#pa.above{transform-origin:var(--tip) 100%}
+#pa.above:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
+
+#title{position:absolute;left:0;width:100%;top:50%;transform:translateY(-50%);font:700 112px/1.05 Inter;letter-spacing:-5.25px;text-align:center;color:white;text-shadow:0 3px 26px #23141078;white-space:nowrap}
+#title span{display:block;color:#ffe27a}
+#title div{display:inline-block}
+#title .key{color:#ffe27a}
+.phone{transform-origin:center}
+.screen{position:absolute;left:0;top:54px;right:0;height:768px;overflow:hidden;isolation:isolate}
+.screen img{display:block;width:100%;position:absolute;top:0;left:0}
+#pa {font-size:48px;line-height:1.15;letter-spacing:-1.6px;z-index:15}
+#pa span {white-space:pre;display:block}
+#pa b {color:#ffe27a;font-weight:700}
+#title {font-size:100px;line-height:1.12;letter-spacing:-4.4px;text-shadow:0 4px 32px rgba(0,0,0,.44),0 1px 6px #1b0b1970}
+#title div {position:relative}
+#title div:before{content:"";position:absolute;inset:-65% -10%;background:radial-gradient(ellipse,#17101d75 0%,#1d162530 46%,transparent 73%);z-index:-1}
+#ring {z-index:22;border-width:6px}
+.screen,.page {background:#f3f3f3}
+.page,.cover {position:absolute;inset:0}
+.cover{background:rgba(41,41,41,.4)}
+.drawer {position:absolute;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;overflow:hidden;background:#fff;box-shadow:0 -5px 20px #0000000c}
+#write {color:#292929;position:absolute;left:34px;top:197px;width:322px;height:56px;padding:3px 2px;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;background:#f3f3f3;font:600 16px/22px Inter}
+.cursor{display:inline-block;vertical-align:middle;position:relative;width:0;height:1.15em}
+.cursor:before{content:"";position:absolute;top:-1px;bottom:1px;width:1.7px;background:#ff335f}
+#requestSheet{top:335px}
+#quoteSheet{top:379px}
+#requestSheet img{top:-335px}
+#quoteSheet img{top:-379px}
+.focus{position:absolute;border-radius:36px;box-shadow:0 0 0 2.2px #ff335f,0 0 0 6px #ff335f2d;background:#ff335f0c;pointer-events:none}
+#hotBuy{left:27px;top:497px;width:280px;height:46px;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff335f9e}
+#hotPrice{left:9px;top:628px;width:372px;height:44px}
+#hotCake{left:12px;top:708px;width:242px;height:48px;box-shadow:0 0 0 2px #fff,0 0 0 5px #ff335f87}
+#hotChoice{left:7px;top:601px;width:320px;height:25px;border-radius:7px;background:#ffdf5fb3;mix-blend-mode:multiply;box-shadow:none}
+#hotExample{left:7px;top:578px;width:376px;height:72px;border-radius:12px;background:#ffe27a61;mix-blend-mode:multiply;box-shadow:none}
+#hotAdd,#hotSave{left:12px;width:366px;box-shadow:0 0 0 2px #fff,0 0 0 5px #ff335f87}
+#hotAdd{top:628px;height:44px}
+#hotSave{top:708px;height:48px}
+#hotSwitch{left:311px;top:310px;width:54px;height:34px;box-shadow:0 0 0 2px #ff335f,0 0 0 8px #ff335f21}
+#cool{position:absolute;inset:0;background:linear-gradient(165deg,#a9a3f6 0%,#c9b2fb 42%,#ffe1c1 100%)}
+#roles{position:absolute;left:126px;top:1700px;width:828px;height:124px;background:#fff9f2dd;border-radius:65px;box-shadow:0 10px 40px #46271110;display:flex;padding:8px;z-index:6}
+#active{position:absolute;left:8px;top:8px;width:406px;height:108px;background:#24232d;border-radius:60px;overflow:hidden;color:white}
+#lit{display:flex;width:812px;height:108px}
+.buyerLabel,.sellerLabel{position:relative;width:406px;display:flex;align-items:center;justify-content:center;gap:15px;font:650 46px/1 Inter;letter-spacing:-1.6px}
+#sampleSheet{top:314px}
+#sampleSheet img{top:-314px}
+#hotAttach{left:20px;top:285px;width:350px;height:44px}
+#hotSend,#hotQuote{left:20px;top:692px;width:350px;height:44px;box-shadow:0 0 0 2px #fff,0 0 0 5px #ff335f93}
+#hotQuote{top:313px}
+#hotRef{left:23px;top:141px;width:114px;height:114px;border-radius:18px}
+</style>
+<div id="ground"></div><section id="scene"><div id="cool"></div></section>
+<div id="title"><div></div></div>
+<div id="pa"><div class="ok"></div><span></span></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span></span><div class="cta">Попробовать кабинет</div></div>
+<script src="base.js"></script>
+<script src="director.js"></script>
+<script src="timeline.js"></script>
+</html>
