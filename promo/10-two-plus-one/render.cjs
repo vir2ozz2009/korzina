@@ -2,11 +2,14 @@ const fs = require("node:fs"),
   { once } = require("node:events"),
   studio = require("./studio.cjs");
 const checks = [
-  0, 6, 12, 18, 26, 29, 30, 38, 42, 46, 59, 60, 66, 72, 78, 81, 87, 92, 104, 109, 115, 121, 132, 135, 137, 145, 151,
-  158, 167, 168, 171, 177, 183, 191, 204, 208, 210, 212, 216, 230, 234, 237, 252, 255, 259, 264, 270, 276, 279, 285,
-  290, 297, 300, 305, 310, 315, 317, 325, 326, 336, 349, 360, 374, 381, 384, 385, 386, 387, 388, 389, 392, 395, 399,
-  402, 406, 408, 414, 415, 429, 438, 448, 456, 459, 465, 470, 475, 480, 489, 495, 501, 506, 521, 534, 539, 540, 543,
-  546, 555, 558, 563, 564, 570, 580, 600, 620, 629,
+  0, 6, 17, 26, 30, 35, 42, 46, 59, 60, 66, 72, 78, 86, 90, 104, 120, 138,
+  147, 150, 151, 153, 158, 163, 165, 168, 175, 187, 193, 204, 207, 212, 219, 222, 229, 230,
+  240, 246, 251, 254, 261, 266, 272, 275, 277, 287, 297, 298, 303, 314, 318, 321, 327, 338,
+  345, 348, 350, 361, 383, 391, 397, 400, 401, 409, 420, 427, 432, 435, 440, 448, 454, 462,
+  476, 479, 481, 487, 499, 503, 515, 525, 528, 529, 537, 540, 552, 554, 564, 568, 570, 575,
+  576, 589, 590, 594, 597, 611, 612, 615, 619, 628, 636, 639, 643, 648, 652, 657, 660, 665,
+  677, 686, 709, 722, 739, 744, 745, 746, 747, 751, 759, 766, 774, 789, 798, 812, 819, 826,
+  834, 840, 855, 881, 890, 899, 900, 906, 914, 915, 918, 923, 924, 940, 957, 980, 989,
 ];
 studio(async (page) => {
   const test = process.argv.includes("--proof"),
@@ -14,12 +17,12 @@ studio(async (page) => {
       .slice(2)
       .filter((k) => /^\d+$/.test(k))
       .map(Number);
-  const frames = specific.length ? specific : test ? checks : Array.from({ length: 630 }, (_, i) => i);
+  const frames = specific.length ? specific : test ? checks : Array.from({ length: 990 }, (_, i) => i);
   let closing;
   for (const n of frames) {
     await page.evaluate((n) => frame(n), n);
-    const img = n >= 564 && closing ? closing : await page.screenshot({ type: "png", timeout: 30000 });
-    if (n >= 564) closing = img;
+    const img = n >= 924 && closing ? closing : await page.screenshot({ type: "png", timeout: 30000 });
+    if (n >= 924) closing = img;
     if (test || checks.includes(n)) fs.writeFileSync("frames/p" + n + ".png", img);
     if (!test && !process.stdout.write(img)) await once(process.stdout, "drain");
     if (n % 60 === 59) console.error(n + 1);

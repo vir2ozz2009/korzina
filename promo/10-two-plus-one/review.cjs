@@ -23,26 +23,21 @@ studio(async (page) => {
         "screen resolution",
       );
       assert(
-        marks.join() === "78,132,168,234,252,276,384" && marks.join() === taps.map(([f]) => f).join(),
+        marks.join() === "150,204,251,272,318,345,397,432,476,525,594,612,636,744" && marks.join() === taps.map(([f]) => f).join(),
         "sound cues",
       );
       const cues = new Map([
-        [78, "create"],
-        [102, "terms"],
-        [132, "choose"],
-        [135, "chosen"],
-        [168, "publish"],
-        [171, "enabled"],
-        [234, "catalog0"],
-        [237, "catalog1"],
-        [255, "catalog2"],
-        [276, "catalog2"],
-        [297, "suggest"],
-        [384, "suggest"],
-        [387, "cart"],
+        [90, "create"], [150, "create"], [186, "terms"], [204, "terms"],
+        [220, "buy"], [230, "buy"], [251, "buy"], [272, "terms"],
+        [289, "gift"], [298, "gift"], [318, "gift"], [345, "terms"],
+        [372, "choose"], [397, "choose"], [400, "chosen"], [432, "chosen"],
+        [458, "review"], [476, "review"], [502, "publish"], [525, "publish"],
+        [547, "enabled"], [594, "catalog0"], [597, "catalog1"], [615, "catalog2"],
+        [636, "catalog2"], [657, "suggest"], [744, "suggest"], [747, "cart"]
       ]);
-      for (let n = 0; n < 630; n++) {
+      for (let n = 0; n < 990; n++) {
         frame(n);
+        const b = n - 360;
         const check = (test, what) => assert(test, "Frame " + n + ": " + what);
         if (cues.has(n)) check(visible(cues.get(n)), "screen");
         if (n < 60) check(!visible("seller") && !visible("buyer"), "opening");
@@ -53,8 +48,8 @@ studio(async (page) => {
             check(box.x > 0 && box.right < 1080 && box.bottom < 1920, "cup position");
           }
         }
-        if ((n >= 72 && n <= 204) || (n >= 216 && n <= 300) || (n >= 480 && n < 540)) {
-          const box = rect(n < 210 ? "seller" : "buyer");
+        if ((n >= 540 && n <= 564) || (b >= 216 && b <= 300) || (b >= 480 && b < 540)) {
+          const box = rect(n < 570 ? "seller" : "buyer");
           check(
             near(box.height, 1500) && near(box.x + box.width / 2, 540) && near(box.y + box.height / 2, 1050),
             "phone position",
@@ -63,7 +58,7 @@ studio(async (page) => {
         const tap = taps.find(([f]) => f === n);
         if (tap) {
           const [, x, y] = tap;
-          const box = rect(n < 210 ? "sellerScreen" : n === 384 ? "detail" : "buyerScreen");
+          const box = rect(n < 570 ? "sellerScreen" : n === 744 ? "detail" : "buyerScreen");
           const factor = box.width / 390;
           const c = rect("ring");
           check(
@@ -73,25 +68,35 @@ studio(async (page) => {
             "touch",
           );
         }
-        if (el("pa").style.opacity > 0) {
+        const captions = [[85,149,"Продавец создаёт «2+1»"], [170,320,"Задаёт условия акции"],
+          [353,427,"Выбирает товар"],[570,612,"Витрина подскажет сама"]];
+        const cue = captions.find(([a,z]) => n>a && n<z);
+        check(!!cue === (+el("pa").style.opacity > 0), "caption timing");
+        if (cue) {
           const box = rect("pa");
           check(box.x > 0 && box.right < 1080 && box.y > 0 && box.bottom < 1920, "caption bounds");
-          check(
-            n > 168 &&
-              n < 252 &&
-              sel("#pa span").textContent === (n < 210 ? "Акцию создаёте вы" : "Витрина подскажет сама"),
-            "caption",
-          );
-        } else check(n <= 168 || n === 210 || n >= 252, "missing caption");
-        if (n >= 290 && n < 540) {
-          const before = n < 387;
+          check(sel("#pa span").textContent === cue[2], "caption");
+        }
+        if (n>=90 && n<=149) {
+          check(near(rect("seller").height,2280) && visible("sellerFocus"), "2+1 row");
+          const f = rect("sellerFocus");
+          check(f.x>0 && f.right<1080 && f.y>rect("pa").bottom, "create button covered");
+        }
+        if(n===229 || n===297) check(visible("entry"),"quantity input");
+        if(n===230 || n===298) check(!visible("entry"), "number hidden");
+        if(n===395 || n===410) {
+          const yogurt = rect("sellerFocus");
+          check(yogurt.y>rect("pa").bottom && yogurt.left>0 && yogurt.right<1080, "selection visible");
+        }
+        if (b >= 290 && b < 540) {
+          const before = b < 387;
           check(visible("cart") === !before && visible("suggest") === before, "two then three");
           if (visible("spotlight")) {
             const box = rect("spotlight");
             check(box.x > 0 && box.right < 1080 && box.top > 0 && box.bottom < 1920, "focus clipped");
             check(el("detail").style.backgroundImage.includes(before ? "suggest.webp" : "cart.webp"), "focus source");
           }
-          if ((n >= 317 && n <= 384) || (n >= 406 && n <= 456)) {
+          if ((b >= 317 && b <= 384) || (b >= 406 && b <= 456)) {
             check(visible("spotlight"), "focus missing");
             const factor = rect("detail").width / 390;
             check(near(factor, scale * (before ? 1.6 * 1.15 : 1.675 * 1.22)), "camera zoom");
@@ -117,7 +122,7 @@ studio(async (page) => {
             check(sumY > box.bottom && sumY < 1820, "total outside shot");
           }
         }
-        if (n >= 480 && n < 540)
+        if (b >= 480 && b < 540)
           check(
             visible("cart") &&
               !visible("spotlight") &&
@@ -125,11 +130,11 @@ studio(async (page) => {
               near(rect("cart").x, rect("buyerScreen").x),
             "total hold",
           );
-        check(visible("scene") === n < 540 && +el("end").style.opacity === +(n >= 540), "closing");
+        check(visible("scene") === (n < 900) && +el("end").style.opacity === +(n >= 900), "closing");
         [...el("end").children].forEach((e, i) =>
-          check(+e.style.opacity === +(n >= [540, 546, 555, 564][i]), "closing cue"),
+          check(+e.style.opacity === +(n >= [900, 906, 915, 924][i]), "closing cue"),
         );
-        if (n >= 564)
+        if (n >= 924)
           check(
             near(sel(".logo").getBoundingClientRect().width, 260) &&
               sel("#end span").textContent === "Корзины становятся больше" &&
@@ -137,7 +142,7 @@ studio(async (page) => {
             "closing card",
           );
       }
-      return "OK: 630 frames, 7 taps, two captions, gift hint and badge zooms, cart hold, closing card";
+      return "OK: 990 frames, 14 taps, seller controls, four captions, gift hint and badge zooms, cart hold, closing card";
     }, marks),
   );
 }).catch((e) => {

@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[26, 46, 78, 104, 137, 167, 191, 230, 259, 297, 326, 349, 384, 414, 438, 459, 495, 521, 558, 580, 620]
-assert [n//30 for n in frames]==list(range(21))
+frames=[26, 46, 86, 104, 138, 150, 187, 222, 246, 272, 303, 345, 383, 409, 427, 462, 503, 525, 552, 590, 619, 657, 686, 709, 744, 774, 798, 819, 855, 881, 918, 940, 980]
+assert [n//30 for n in frames]==list(range(33))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -19,14 +19,14 @@ if '--filter' in sys.argv:
     print("select='"+'+'.join(f'eq(n,{n})' for n in frames)+"'")
     sys.exit()
 w,h=432,768
-cols=7
-sheet=Image.new('RGB',(cols*(w+20)+20,(len(frames)//cols)*(h+76)+18),'#17161b')
+cols=6
+sheet=Image.new('RGB',(cols*(w+20)+20,((len(frames)+cols-1)//cols)*(h+76)+18),'#17161b')
 draw=ImageDraw.Draw(sheet)
 f=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',26)
 f.set_variation_by_axes([600])
 for i,n in enumerate(frames):
-    x=20+i%cols*(w+20)
+    x=20+i%cols*(w+20) + (3*(w+20)//2 if i>=30 else 0)
     y=10+i//cols*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-10-v2-Storyboard.png')
+sheet.save('out/Korzina-10-v3-Storyboard.png')

@@ -3,10 +3,10 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 21
+SR, FPS, SECONDS = 48_000, 30, 33
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (78, 132, 168, 234, 252, 276, 384)
-CUTS = ((33, 540),)
+TAPS = (150, 204, 251, 272, 318, 345, 397, 432, 476, 525, 594, 612, 636, 744)
+CUTS = ((55, 900),)
 rng = np.random.default_rng(101042)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -24,8 +24,11 @@ def envelope(t, attack, decay, release):
     return (1 - np.exp(-t / attack)) * np.exp(-t / decay) * np.minimum(1, (t[-1] - t) / release)
 
 
+shift = 0
+
+
 def play(seconds, samples, pan=0, bus=score):
-    k = round(seconds * SR)
+    k = round((seconds + shift) * SR)
     count = min(len(samples), len(bus) - k)
     if count > 0:
         bus[k:k+count] += samples[:count, None] * np.sqrt([1 - pan, 1 + pan])
@@ -104,6 +107,8 @@ bars = [
     (40, [56, 59, 62, 66], [(0, 76), (.75, 73), (1.5, 71), (2.5, 68)]),
 ]
 for bar, (root, chord, notes) in enumerate(bars):
+    if bar == 1:
+        shift = 22 * BEAT
     start = 4 * (bar + 1)
     keys(start, chord, .051, 1.2)
     keys(start + 2.5, chord, .041, .57)
@@ -152,7 +157,35 @@ lead(36.5, 81, .080, 0, .29)
 bass(36.5, 33, .165, 1.04)
 pulse(36.5, .234)
 
-
+# Insert a quieter 22-beat phrase in the seller section. The buyer and logo retain their old melody.
+shift = 0
+original_rng = rng
+rng = np.random.default_rng(1033)
+for j, src in enumerate([1, 2, 3, 0, 4]):
+    root, chord, notes = bars[src]
+    b = 8 + 4 * j
+    keys(b, chord, .048, 1.48)
+    keys(b + 2.5, chord, .032, .61)
+    bass(b, root, .162, .66)
+    bass(b + 1.5, root + 7, .108, .32)
+    bass(b + 2.5, root, .128, .36)
+    for i, g in enumerate([.29, .18, .241, .18]):
+        pulse(b + i, g)
+        if i % 2:
+            clap(b + i)
+        hat(b + i + .51, .012, .31 * (-1)**i)
+    for i, (off, note) in enumerate(notes):
+        if i != 1:
+            lead(b + off, note, .076, .13 * (-1)**i, .22)
+keys(28, [54, 57, 62, 73], .047, 1.02)
+bass(28, 35, .16, .72)
+pulse(28, .282)
+lead(28, 74, .078, -.12)
+hat(28.51, .012, .18)
+pulse(29, .183)
+clap(29)
+lead(29, 73, .070, .12)
+rng = original_rng
 
 
 def rms(signal):
