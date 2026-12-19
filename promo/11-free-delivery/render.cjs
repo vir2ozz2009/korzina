@@ -410,7 +410,8 @@ function basket(n) {
 const introText = [
 	"Допродажи",
 	"в корзине",
-	"Покупатель добавляет ещё один товар, чтобы получить",
+	"Покупатель добавляет",
+	"товары, чтобы получить",
 	"бесплатную доставку",
 	"или",
 	"скидку от суммы заказа",
@@ -439,27 +440,27 @@ function title(n) {
 	});
 	reveal(17, 10, () => {
 		type(c, 52, 600, -0.8);
-		label(c, introText[2].split(" ещё ")[0], 540, 842, charcoal, 961);
-		label(c, "ещё " + introText[2].split(" ещё ")[1], 540, 909, charcoal, 976);
+		label(c, introText[2], 540, 842, charcoal, 961);
+		label(c, introText[3], 540, 909, charcoal, 976);
 	});
 	const choice = (idx, y) => {
 		c.save();
 		shadow(c, 24, 0, 10, "#164c3326");
 		rounded(c, 84, y - 74, 912, 148, 47, "#ffffff");
 		c.restore();
-		icon(c, idx === 3 ? "delivery" : "discount", 172, y, 49);
+		icon(c, idx === 4 ? "delivery" : "discount", 172, y, 49);
 		type(c, 53, 700, -0.9);
 		label(c, introText[idx], 597, y + 18, ink, 728);
 	};
-	reveal(55, 10, () => choice(3, 1058));
+	reveal(55, 10, () => choice(4, 1058));
 	reveal(72, 8, () => {
 		type(c, 42, 600, -0.6);
-		label(c, introText[4], 540, 1190, "#38523a");
+		label(c, introText[5], 540, 1190, "#38523a");
 	});
-	reveal(76, 10, () => choice(5, 1297));
+	reveal(76, 10, () => choice(6, 1297));
 	reveal(113, 12, () => {
 		type(c, 61, 800, -1.6);
-		label(c, introText[6], 540, 1532, charcoal, 950);
+		label(c, introText[7], 540, 1532, charcoal, 950);
 	});
 	c.restore();
 }

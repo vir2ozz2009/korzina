@@ -36,7 +36,7 @@ if (process.argv.includes("--filter")) {
 			c.drawImage(a, x, y + 54, 432, 768);
 		}
 		writeFileSync(
-			"out/Korzina-11-v4-Storyboard.png",
+			"out/Korzina-11-v5-Storyboard.png",
 			sheet.toBuffer("image/png"),
 		);
 	})().catch((e) => {
