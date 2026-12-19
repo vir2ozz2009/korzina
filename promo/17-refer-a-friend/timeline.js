@@ -20,13 +20,18 @@ phone("lena", view(photo("invite")));
 phone("thanks", view(photo("offer")));
 phone(
   "merchant",
-  view(photo("enabled") + '<div id="sunken"></div>' + stages.map(photo).join("") + '<div id="pending"><i></i></div>'),
+  view(
+    photo("enabled") +
+      '<div class="defocus before"></div><div class="defocus after"></div><div id="sunken"></div>' +
+      stages.map(photo).join("") +
+      '<div id="pending"><i></i></div>',
+  ),
 );
 sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
 const starts = [0, 258, 378, 468],
   units = ["anna", "lena", "thanks", "merchant"];
 const taps = [
-  [126, 195, 209],
+  [126, 195, 270],
   [162, 115, 652],
   [510, 90, 407],
   [570, 90, 488],
@@ -79,6 +84,8 @@ function program(n) {
   style("pending", { display: n >= 621 && n < 636 ? "grid" : "none", transform: "translateY(" + dy + "px)" });
   sel("#pending i").style.transform = "rotate(" + (n - 621) * 16 + "deg)";
   style("sunken", { opacity: 1 - slide });
+  const focus = ease(n, 665, 686) - ease(n, 783, 799);
+  for (const pane of document.querySelectorAll(".defocus")) pane.style.opacity = focus;
   sel("#merchant .glass").style.background =
     "linear-gradient(rgb(" +
     [1, 2, 3].map(() => Math.round(170 + 85 * slide)).join(",") +
@@ -88,11 +95,11 @@ function program(n) {
 }
 function shot(n) {
   const move = (a, b) => ease(n, a, a + 15) - ease(n, b - 15, b);
-  const zooms = [move(198, 246), move(282, 360), move(396, 450), move(483, 672)];
-  const offset = [-797, 133, 431, -30 + 338 * ease(n, 622, 638)];
+  const zooms = [move(65, 146) + move(198, 246), move(282, 360), move(396, 450), move(483, 804)];
+  const offset = [n < 150 ? 514 : -797, 133, 431, -30 + 338 * ease(n, 622, 638) - 545 * ease(n, 664, 683)];
   for (const [i, name] of units.entries()) {
     const a = starts[i],
-      b = starts[i + 1] || 678;
+      b = starts[i + 1] || 810;
     const on = n >= a && n < b + 12;
     show(name, on);
     if (!on) continue;
@@ -108,9 +115,9 @@ function shot(n) {
 }
 function note(n) {
   const hints = [
-    [282, 360, "Скидка другу", "#lena", 192, 219, true],
     [396, 450, "Награда пригласившему", "#thanks", 195, 249, false],
     [488, 614, "Обе суммы задаёт продавец", "#merchant", 195, 156, true],
+    [684, 783, "Продавец видит статистику акции", "#merchant", 195, 345, true],
   ];
   const hint = hints.find(([a, b]) => n >= a && n < b);
   if (!hint) {
@@ -123,17 +130,16 @@ function note(n) {
     enter = clamp((n - a) / 7.5);
   sel("#pa span").textContent = label;
   el("pa").classList.toggle("above", above);
-  const shift = id === "#lena" ? 133 : 0;
-  const left = 540 + shift - el("pa").offsetWidth / 2;
+  const left = 540 - el("pa").offsetWidth / 2;
   el("pa").style.setProperty("--tip", r.left + x * factor - left + "px");
   style("pa", {
     top: r.top + y * factor + (above ? -158 : 34) + "px",
     opacity: Math.min(enter, clamp((b - n) / 6)),
-    transform: "translateX(calc(-50% + " + shift + "px)) scale(" + (0.92 + 0.08 * enter) + ")",
+    transform: "translateX(-50%) scale(" + (0.92 + 0.08 * enter) + ")",
   });
 }
 function frame(n) {
-  const end = n >= 678,
+  const end = n >= 810,
     phase = 50 + 3.8 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : "linear-gradient(#7fd6c2,#b9dc9e " + phase + "%,#f3e27a)",
@@ -149,7 +155,7 @@ function frame(n) {
   }
   style("end", { opacity: +end });
   [...el("end").children].forEach((c, i) => {
-    c.style.opacity = +(n >= [678, 684, 693, 702][i]);
-    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 678, 684)) + ")";
+    c.style.opacity = +(n >= [810, 816, 825, 834][i]);
+    if (!i) c.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 810, 816)) + ")";
   });
 }

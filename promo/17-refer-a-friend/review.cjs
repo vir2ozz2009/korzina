@@ -24,28 +24,28 @@ studio(async (page) => {
     check(el("title").innerText.trim() === "Пригласите друга —\nполучите скидку", "title");
     const seen = new Set();
     const tapTargets = [
-      [31, 183, 329, 52],
+      [31, 246, 327, 49],
       [15, 616, 360, 74],
       [20, 385, 349, 44],
       [20, 466, 349, 44],
       [20, 582, 349, 44],
     ];
-    const peak = [222, 306, 427, 516, 570, 618, 645];
-    for (n = 0; n < 768; n++) {
+    const peak = [98, 126, 222, 306, 427, 516, 570, 618, 645, 691, 746, 782];
+    for (n = 0; n < 900; n++) {
       frame(n);
-      check(shown("#end") === n >= 678, "end cue");
-      check(shown("#scene") === n < 678, "stage cue");
-      if (n >= 678) {
+      check(shown("#end") === n >= 810, "end cue");
+      check(shown("#scene") === n < 810, "stage cue");
+      if (n >= 810) {
         for (const [q, a] of [
-          [".logo", 678],
-          ["#end strong", 684],
-          ["#end span", 693],
-          [".cta", 702],
+          [".logo", 810],
+          ["#end strong", 816],
+          ["#end span", 825],
+          [".cta", 834],
         ]) {
           check(shown(q) === n >= a, q + " cue");
           if (n >= a) within(q, 38);
         }
-        if (n >= 684) check(close(rect(".logo").width, 260), "logo");
+        if (n >= 816) check(close(rect(".logo").width, 260), "logo");
         continue;
       }
       const i = starts.findLastIndex((v) => n >= v),
@@ -55,29 +55,25 @@ studio(async (page) => {
       const m = new DOMMatrix(getComputedStyle(sel(id)).transform);
       check(m.is2D && !m.b && !m.c && m.a === m.d, "rotation");
       check(sel(id + " .status span").innerText === "9:41", "clock");
-      const z = [
-        [198, 246],
-        [282, 360],
-        [396, 450],
-        [483, 672],
-      ][i];
+      const z = [n < 150 ? [65, 146] : [198, 246], [282, 360], [396, 450], [483, 804]][i];
       if (n <= z[0] || n >= z[1]) check(close(phoneBox.height, 1500), "base scale");
       if (peak.includes(n)) check(close(phoneBox.height, 2400), "zoom");
       check(shown("#title") === n < 74, "title cue");
       if (shown("#title")) for (const q of ["#gift", "#title span", "#title b"]) within(q, 40);
-      if ((n >= 282 && n < 360) || (n >= 396 && n < 450) || (n >= 488 && n < 614)) {
-        const label = n < 360 ? "Скидка другу" : n < 450 ? "Награда пригласившему" : "Обе суммы задаёт продавец";
+      if ((n >= 396 && n < 450) || (n >= 488 && n < 614) || (n >= 684 && n < 783)) {
+        const label =
+          n < 450 ? "Награда пригласившему" : n < 614 ? "Обе суммы задаёт продавец" : "Продавец видит статистику акции";
         check(sel("#pa span").textContent === label, "label text");
         const r = rect(id + " .viewport"),
           b = rect("#pa");
         const gap =
-          n < 360
-            ? r.y + (219 * r.width) / 390 - b.bottom
-            : n < 450
-              ? b.top - r.y - (249 * r.width) / 390
-              : r.y + (156 * r.width) / 390 - b.bottom;
+          n < 450 ? b.top - r.y - (249 * r.width) / 390 : r.y + ((n < 614 ? 156 : 345) * r.width) / 390 - b.bottom;
         check(close(gap, 34), "label gap " + gap);
         within("#pa", 40);
+        if (n >= 684) {
+          check(r.y + (644 * r.width) / 390 < 1920, "results cropped");
+          check(shown("#enabled") && r.y + (350 * r.width) / 390 > b.bottom, "results covered");
+        }
         seen.add(label);
       } else check(!shown("#pa"), "extra label");
       const j = taps.findIndex(([k]) => k === n);

@@ -30,6 +30,9 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .viewport{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
 .viewport img{display:none;position:absolute;inset:0;width:100%;height:100%}
 
+.defocus{position:absolute;left:0;right:0;pointer-events:none;opacity:0;backdrop-filter:blur(5px);background:rgba(36,28,36,.32)}
+.defocus.before{top:0;height:342px;mask-image:linear-gradient(black 91%,transparent)}
+.defocus.after{top:644px;bottom:0;mask-image:linear-gradient(transparent,black 17%)}
 #pa{white-space:nowrap;transform-origin:var(--tip) 0}
 #pa:before{left:calc(var(--tip) - 24px)}
 #pa.above{transform-origin:var(--tip) 100%}
