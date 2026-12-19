@@ -40,22 +40,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .phone{transform-origin:center}
 .screen{position:absolute;left:0;top:54px;right:0;height:768px;overflow:hidden;isolation:isolate}
 .screen img{display:block;width:100%;position:absolute;top:0;left:0}
-.chat{position:absolute;inset:0;background:radial-gradient(ellipse at top right,#f2ecae,transparent 75%),linear-gradient(145deg,#99d3c9,#a3d7be 40%,#ecedbe 85%)}
-.chat:before{content:"";position:absolute;inset:0;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg width='102' height='110' xmlns='http://www.w3.org/2000/svg' stroke='%23456d60' stroke-width='1.2' fill='none'%3E%3Cpath d='M12 25Q0 8 15 10Q20 11 20 16Q28 6 32 14Q34 21 21 29Z M53 50l20-9-4 17-6-6-4 4 1-6 8-5-10 5z M16 80q6-15 13 0t13 0'/%3E%3Ccircle cx='83' cy='92' r='7'/%3E%3C/svg%3E")}
-.chat header{position:absolute;top:0;width:100%;height:103px;background:#f7fcffed;padding-top:55px;text-align:center}
-.chat header b{display:block;font-size:18px;line-height:21px;font-weight:670}
-.chat header small{color:#77818a;font-size:13px}
-.chat header img, .chat header .avatar{width:40px;position:absolute;right:15px;top:55px}
-.back{position:absolute;top:62px;left:12px;color:#1685ed;display:flex;align-items:center}
-.composer{position:absolute;bottom:0;height:82px;background:#eef6f0;width:100%;display:flex;gap:13px;padding:10px 16px;color:#697d84;align-items:flex-start}
-.composer div{flex:1;background:white;border-radius:20px;color:#9b9ea4;padding:9px 14px;font-size:16px}
-.composer svg{margin-top:6px}
-.chat header img{border-radius:50%}
-.chat header b{letter-spacing:-.4px}
-.chat header small{letter-spacing:-.15px}
-.chat .back{top:61px;left:6px}
-.composer{gap:10px;padding:10px 12px}
-.composer .menu{flex:none;padding:9px 12px;background:#168aee;color:white;font-weight:610;font-size:15px}
 #pa {font-size:48px;line-height:1.15;letter-spacing:-1.6px;z-index:15}
 #pa span {white-space:pre;display:block}
 #pa b {color:#ffe27a;font-weight:700}
@@ -74,18 +58,8 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #quoteSheet{top:379px}
 #requestSheet img{top:-335px}
 #quoteSheet img{top:-379px}
-#arrival{position:absolute;bottom:95px;left:14px;width:335px}
-#arrival .date {background:#38645f4f;color:white;font:600 13px/24px Inter;margin:0 auto 14px 137px;border-radius:99px;width:88px;text-align:center}
-#arrival .note {background:white;border-radius:17px 17px 17px 5px;font-size:18px;line-height:24px;padding:11px 15px 12px;position:relative;letter-spacing:-.46px;font-weight:460}
-#arrival .note b{font-weight:680}
-#arrival .note time {position:absolute;bottom:9px;right:14px;font-size:13px;color:#899695}
-#openItem{position:relative;margin-top:3px;background:#34585369;border-radius:6px 6px 14px 14px;color:white;text-align:center;font-size:17px;font-weight:640;line-height:48px}
-#openItem svg {position:absolute;right:7px;top:6px}
-#newCard {position:absolute;inset:0;clip-path:inset(158px 62px 358px 8px round 18px)}
 .focus{position:absolute;border-radius:36px;box-shadow:0 0 0 2.2px #ff335f,0 0 0 6px #ff335f2d;background:#ff335f0c;pointer-events:none}
-#hotAsk{left:10px;top:710px;width:151px;height:48px}
-#hotCount{left:97px;top:404px;width:66px;height:26px}
-#hotBuy{left:27px;top:345px;width:280px;height:46px;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff335f9e}
+#hotBuy{left:27px;top:457px;width:280px;height:46px;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff335f9e}
 #hotPrice{left:9px;top:628px;width:372px;height:44px}
 #hotCake{left:12px;top:708px;width:242px;height:48px;box-shadow:0 0 0 2px #fff,0 0 0 5px #ff335f87}
 #hotExample{left:7px;top:578px;width:376px;height:72px;border-radius:12px;background:#ffe27a61;mix-blend-mode:multiply;box-shadow:none}
@@ -93,8 +67,19 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #hotAdd{top:628px;height:44px}
 #hotSave{top:708px;height:48px}
 #hotSwitch{left:311px;top:310px;width:54px;height:34px;box-shadow:0 0 0 2px #ff335f,0 0 0 8px #ff335f21}
+#cool{position:absolute;inset:0;background:linear-gradient(165deg,#a9a3f6 0%,#c9b2fb 42%,#ffe1c1 100%)}
+#roles{position:absolute;left:126px;top:1700px;width:828px;height:124px;background:#fff9f2dd;border-radius:65px;box-shadow:0 10px 40px #46271110;display:flex;padding:8px;z-index:6}
+#active{position:absolute;left:8px;top:8px;width:406px;height:108px;background:#24232d;border-radius:60px;overflow:hidden;color:white}
+#lit{display:flex;width:812px;height:108px}
+.buyerLabel,.sellerLabel{position:relative;width:406px;display:flex;align-items:center;justify-content:center;gap:15px;font:650 46px/1 Inter;letter-spacing:-1.6px}
+#sampleSheet{top:314px}
+#sampleSheet img{top:-314px}
+#hotAttach{left:20px;top:285px;width:350px;height:44px}
+#hotSend,#hotQuote{left:20px;top:692px;width:350px;height:44px;box-shadow:0 0 0 2px #fff,0 0 0 5px #ff335f93}
+#hotQuote{top:313px}
+#hotRef{left:23px;top:121px;width:114px;height:114px;border-radius:18px}
 </style>
-<div id="ground"></div><section id="scene"></section>
+<div id="ground"></div><section id="scene"><div id="cool"></div></section>
 <div id="title"><div></div></div>
 <div id="pa"><div class="ok"></div><span></span></div>
 <div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span></span><div class="cta">Попробовать кабинет</div></div>

@@ -1,60 +1,85 @@
-// 21B. 40.4 s. A baker creates a made-to-order cake. The customer specifies the occasion and orders it.
-const first='intro',last=1122,tint=['#ff8fa3','#ffa88a','#ffc48a'];
+// One fixed device. The buyer page is on the left, the seller page on the right.
+const first='phone',last=1452,tint=['#ff8fa3','#ffa88a','#ffc48a'];
 setText('Товары на заказ —<span>это просто</span>',99,'На заказ — это просто');
 const question='С вишней к субботе. Надпись «С днём рождения!»';
-const offset=264;
-phone('intro',screen(picture('example','cake')+focus('hotExample')));
-phone('creator',screen(picture('catalog')+focus('hotAdd')+
-  wrap('editor',picture('draft','draft','png')+picture('enabled','enabled','png')+focus('hotSwitch')+focus('hotSave'))));
-const setupTaps=[[219,'creator',195,704],[274,'creator',338,381],[304,'creator',195,786]];
-const orderTaps=[[109,'cakePhone',133,786],[269,'cakePhone',195,768],[410,'seller',195,704],[490,'seller',195,768],[621,'buyer',167,422],[664,'buyer',167,422],[742,'buyer',195,780]];
-const taps=setupTaps.concat(orderTaps.map(([t,...rest])=>[offset+t,...rest]));
-phone('cakePhone',screen(picture('cake')+focus('hotCake')+wrap('dimCake','','cover')+wrap('requestSheet',picture('request')+picture('typed')+'<div id="write"></div>','drawer')+picture('buyer1')));
-phone('seller',screen(picture('seller1')+focus('hotPrice')+wrap('dimQuote','','cover')+wrap('quoteSheet',['quote','quote2','quote24','quote240','quote2400'].map(id=>picture(id)).join(''),'drawer')+picture('sellerPrice')));
-phone('buyer',screen(picture('chat','buyer1')+wrap('newCard',picture('buyerPrice')+picture('buyerCart')+focus('hotBuy'))+picture('cart')+picture('done')));
+const changes=[[185,211],[377,403],[738,764],[1105,1131]];
+const taps=[
+  [285,195,650],[344,338,327],[365,195,732],
+  [449,133,732],[608,195,642],[671,195,714],
+  [809,80,178],[885,348,364],[946,195,650],[1066,195,714],
+  [1251,167,480],[1297,167,480],[1364,195,726]
+].map(([t,x,y])=>[t,'phone',x,y+54]);
+const buyer=picture('cake')+focus('hotExample')+focus('hotCake')+
+  wrap('dimCake','','cover')+wrap('requestSheet',picture('request')+picture('typed')+'<div id="write"></div>'+focus('hotAttach'),'drawer')+
+  picture('attached')+focus('hotSend')+picture('buyer1')+
+  wrap('newCard',picture('buyerPrice')+picture('buyerCart')+focus('hotBuy'))+picture('cart')+picture('done');
+const seller=picture('catalog')+focus('hotAdd')+
+  wrap('editor',picture('draft','draft','png')+picture('enabled','enabled','png')+focus('hotSwitch')+focus('hotSave'))+
+  wrap('conversation',picture('seller1')+focus('hotRef')+focus('hotPrice')+
+    wrap('dimSample','','cover')+wrap('sampleSheet',picture('sample'),'drawer')+
+    wrap('dimQuote','','cover')+wrap('quoteSheet',['quote','quote2','quote24','quote240','quote2400'].map(id=>picture(id)).join('')+focus('hotQuote'),'drawer')+picture('sellerPrice'));
+phone('phone',screen(wrap('shop',buyer)+wrap('work',seller)));
+const bag=path('M4 7h16l1 14H3L4 7zm4 0V5a4 4 0 0 1 8 0v2m-8 4a4 4 0 0 0 8 0',47);
+const shop=path('M4 11v10h16V11M2 8l2-5h16l2 5a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0 3.33 3.33 0 0 1-6.66 0zm7 13v-6h6v6',47);
+const labels='<div class="buyerLabel">'+bag+'Покупатель</div><div class="sellerLabel">'+shop+'Продавец</div>';
+el('scene').insertAdjacentHTML('beforeend','<div id="roles">'+labels+
+  '<div id="active" aria-hidden="true"><div id="lit">'+labels+'</div></div></div>');
 function sheet(id,dim,p) {
   style(dim,{opacity:p});
   style(id,{display:p>0?'block':'none',transform:'translateY('+(100*(1-p))+'%)'});
 }
-function sequence(f) {
-  const close=ease(f,62,77)-ease(f,154,169);
-  move(f,'intro',-354*close-1970*ease(f,167,179),1+.6*close,0,f<179);
-  highlight(f,'hotExample',73,156);
-  const edit=ease(f,230,242)-ease(f,286,298);
-  move(f,'creator',1840*(1-ease(f,179,191))-1970*ease(f,309,321),1+.18*edit,0,f>=179&&f<321);
-  highlight(f,'hotAdd',188,222);
-  slide(f,'editor',222);
-  highlight(f,'hotSwitch',233,293);
-  show('enabled',f>=277);
-  note(f,232,295,'#creator .screen',308,303,true,'Продавец создаёт товар\nи включает «На заказ»');
-  highlight(f,'hotSave',290,307);
-  const n=f-offset;
-  const z=ease(n,128,143)-ease(n,271,286);
-  move(n,'cakePhone',1840*(1-ease(n,57,69))-545*z-1970*ease(n,299,311),1+.6*z,0,n>=57&&n<311);
-  highlight(n,'hotCake',79,112);
-  sheet('requestSheet','dimCake',ease(n,112,124));
-  note(n,137,251,'#cakePhone .screen',160,335,true,'Покупатель пишет свои пожелания');
-  show('typed',n>=155);
-  show('write',n>=155&&n<263);
-  const typed=Math.min(question.length,1+Math.floor(clamp((n-155)/99)*question.length));
+function sequence(n) {
+  const [a,b,c,d]=changes.map(([l,r])=>ease(n,l,r)),pos=a-b+c-d;
+  const x=Math.round(pos*3900)/10;
+  style('shop',{transform:'translateX('+-x+'px)',visibility:x===390?'hidden':'visible'});
+  style('work',{transform:'translateX('+(390-x)+'px)',visibility:x===0?'hidden':'visible'});
+  style('roles',{opacity:clamp((n-59)/15)});
+  style('active',{transform:'translateX('+(100*pos)+'%)'});
+  style('lit',{transform:'translateX('+(-50*pos)+'%)'});
+  // The same scene has the same background and active role every time it returns.
+  style('cool',{opacity:pos});
+  const zoom=(s,h,l,r)=>ease(n,s,h)-ease(n,l,r);
+  const card=zoom(70,88,160,182),request=zoom(463,480,672,699);
+  const reference=zoom(822,839,863,882),quote=zoom(951,972,1066,1091);
+  const offer=zoom(1152,1171,1299,1324),receipt=zoom(1383,1398,1433,1450);
+  const z=.47*card+.43*request+.32*reference+.40*quote+.39*offer;
+  move(n,'phone',-139-740*z-148*receipt,1+z+.20*receipt);
+  highlight(n,'hotExample',98,160);
+  highlight(n,'hotCake',414,452);
+  note(n,79,177,'#shop',164,459,true,'Так выглядит карточка\n<b>торта на заказ</b>');
+  highlight(n,'hotAdd',214,288);
+  note(n,213,284,'#work',195,625,true,'Продавец может добавить\nтакой торт в каталог');
+  slide(n,'editor',288);
+  highlight(n,'hotSwitch',301,358);
+  note(n,299,356,'#work',302,306,true,'Включает <b>«На заказ»</b>');
+  show('enabled',n>=347);
+  highlight(n,'hotSave',349,368);
+  sheet('requestSheet','dimCake',ease(n,452,464));
+  show('typed',n>=485);
+  show('write',n>=485&&n<593);
+  const typed=Math.min(question.length,1+Math.floor(clamp((n-485)/98)*question.length));
   el('write').textContent=question.slice(0,typed);
-  if((n-155)%15<10)el('write').insertAdjacentHTML('beforeend','<i class="cursor"></i>');
-  slide(n,'buyer1',272);
-  const b=ease(n,353,368)-ease(n,480,495),q=ease(n,413,428)-ease(n,480,495);
-  move(n,'seller',1840*(1-ease(n,311,323))-91*b-389*q-1970*ease(n,496,508),1+.16*b+.44*q,0,n>=311&&n<508);
-  highlight(n,'hotPrice',340,413);
-  note(n,337,410,'#seller .screen',195,628,true,'Продавец предлагает цену');
-  sheet('quoteSheet','dimQuote',ease(n,413,425));
-  for(const [key,at] of [['quote2',443],['quote24',449],['quote240',455],['quote2400',461]]) show(key,n>=at);
-  show('sellerPrice',n>=493);
-  const c=ease(n,543,558)-ease(n,666,681);
-  const d=ease(n,776,791)-ease(n,837,852);
-  move(n,'buyer',1840*(1-ease(n,508,520))+157*c+194*d,1+.6*c+.38*d,0,n>=508);
-  const quote=ease(n,537,547);
-  style('newCard',{opacity:quote,transform:'translateY('+(1-quote)*28+'px)'});
-  show('buyerCart',n>=624);
-  highlight(n,'hotBuy',555,624);
-  slide(n,'cart',667);
-  // A direct editorial cut skips the form, which still exists in the store.
-  show('done',n>=753);
+  if((n-485)%15<10)el('write').insertAdjacentHTML('beforeend','<i class="cursor"></i>');
+  note(n,466,582,'#shop',163,335,true,'Покупатель пишет свои пожелания');
+  highlight(n,'hotAttach',581,611);
+  show('attached',n>=611);
+  note(n,588,669,'#shop',160,n>=611?307:335,true,'И прикладывает фото\nдля примера');
+  highlight(n,'hotSend',637,674);
+  slide(n,'buyer1',674);
+  show('conversation',n>=570);
+  highlight(n,'hotRef',767,812);
+  sheet('sampleSheet','dimSample',ease(n,812,824)-ease(n,888,900));
+  highlight(n,'hotPrice',900,949);
+  sheet('quoteSheet','dimQuote',ease(n,949,961));
+  note(n,958,1066,'#work',156,379,true,'Продавец указывает цену\nи отправляет предложение');
+  for(const [key,at] of [['quote2',986],['quote24',993],['quote240',1000],['quote2400',1007]])show(key,n>=at);
+  highlight(n,'hotQuote',1011,1069);
+  show('sellerPrice',n>=1069);
+  const message=ease(n,1142,1154);
+  style('newCard',{opacity:message,transform:'translateY('+(1-message)*20+'px)'});
+  show('buyerCart',n>=1254);
+  highlight(n,'hotBuy',1156,1254);
+  note(n,1163,1252,'#shop',165,508,false,'Покупатель заказывает торт\nпо кнопке <b>в чате</b>');
+  slide(n,'cart',1300);
+  show('done',n>=1375);
 }
