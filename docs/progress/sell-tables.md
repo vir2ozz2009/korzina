@@ -36,7 +36,7 @@
 
 ### Подготовка выпуска BUG-044 · 19.12.2026
 
-Подготовлен [Stable release 50461458853](https://github.com/vir2ozz2009/korzina/actions/runs/50461458853): `operation=promote`, точный кандидат `077c72062e12a1da0d49390af0b8c3cd9a1e1291`, `demo_run=50451891978`; workflow взят из main `db6e294c9e984bf7cf9a3d664b4024c48f58dbc6`. Запуск должен пройти preflight и получить отдельное личное одобрение Андрея для environment `stable-release`; до него Prod не публикуется.
+Подготовлен [Stable release 50461458853](https://github.com/vir2ozz2009/korzina/actions/runs/50461458853): `operation=promote`, точный кандидат `077c72062e12a1da0d49390af0b8c3cd9a1e1291`, `demo_run=50451891978`; workflow взят из main `db6e294c9e984bf7cf9a3d664b4024c48f58dbc6`. Preflight SUCCESS: допуск, изолированная сборка точного кандидата, проверка сборки/размера и загрузка артефакта завершены. Job `release` ожидает отдельного личного одобрения Андрея для environment `stable-release`; до него Prod не публикуется.
 
 Фактический исходный Prod подтверждён чтением Cloudflare, `release_control` и HTML `/admin`: `abc431d6ef719460cddd3742c4166ad57be8770b`, Worker `00c80b5e-432d-4aa4-a2d1-e8e7efb08f79`, 100% трафика, pending NULL. Предыдущая версия `a0bb146e0753e30de0cd485cd220dcc86611ab73` / `173aa2f8-9296-4de0-8ae5-a36280a3e6b2` сохранена.
 
