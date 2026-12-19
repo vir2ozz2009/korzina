@@ -22,9 +22,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end strong{display:block;margin:47px 0 17px;font-size:137px;font-weight:750;letter-spacing:-7px;line-height:155px}
 #end span{font-size:48px;font-weight:600;letter-spacing:-1.3px}
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
-#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
-#pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
-#pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
 .ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
 .glass{background:#f3f3f3}
 .chat{position:absolute;inset:0;background:radial-gradient(ellipse at top right,#f2ecae,transparent 75%),linear-gradient(145deg,#99d3c9,#a3d7be 40%,#ecedbe 85%)}
@@ -37,21 +34,13 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .chat header small{letter-spacing:-.15px}
 .chat .back{top:61px;left:6px}
 #ground{background:linear-gradient(#8ea2ff,#bb9fff 50%,#e79bff)}
-#title{width:100%;position:absolute;top:50%;font:700 112px/1.1 Inter,sans-serif;letter-spacing:-5px;color:white;text-shadow:0 5px 18px #26103977;text-align:center;white-space:nowrap}
-#title span{color:#ffe27a}
 #end span{font-size:48px;line-height:1.15;letter-spacing:-1.5px}
 #ring{border-width:6px;box-shadow:0 1px 5px #16032280,inset 0 1px 5px #16032265}
-#pa{justify-content:center;white-space:nowrap;transform-origin:var(--tip) 0}
-#pa:before{left:calc(var(--tip) - 24px)}
-#pa.above{transform-origin:var(--tip) 100%}
-#pa.above:before{top:auto;bottom:-22px;border-top:22px solid rgba(28,28,30,.92);border-bottom:0}
-#seller .glass,#publish .glass{background:linear-gradient(white 121px,#f3f3f3 121px)}
+#seller .glass{background:linear-gradient(white 121px,#f3f3f3 121px)}
 .view{position:absolute;top:54px;left:0;width:390px;height:768px;overflow:hidden}
 .view img{display:none;position:absolute;width:390px;height:768px;inset:0}
-#seller .view,#publish .view{overflow:visible}
-#seller .glass,#publish .glass{overflow:hidden}
-.pair{height:976px;top:562px}
-.pair .view,.pair .view img{height:874px}
+#seller .view{overflow:visible}
+#seller .glass{overflow:hidden}
 .caret{width:1.6px;height:19px;border-radius:2px;position:absolute;background:#ff335f;z-index:5;transform:translateY(-50%)}
 .amount{height:27px;position:absolute;right:26px;display:flex;align-items:center;justify-content:flex-end;gap:9px;font-size:19px;font-weight:700;letter-spacing:-.45px;color:#292929;background:white;min-width:150px;z-index:4;transform:translateY(-50%);padding-right:.6px;line-height:1}
 .amount s{color:#87868a;text-decoration:none;font-weight:550;font-size:16.7px;position:relative}
@@ -64,15 +53,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .chat header img{width:40px;position:absolute;right:15px;top:55px}
 .chat header small{line-height:18px}
 .chat .back{position:absolute;color:#007aff;left:10px;top:61px}
-.post{position:absolute;left:11px;bottom:101px;width:338px;border-radius:18px 18px 18px 5px;box-shadow:0 1.5px 2px #34553230;background:white;padding:3px}
-.post .author{color:#3186c6;padding:8px 9px 9px;font-size:16.5px;font-weight:670}
-.post .photo{width:332px;height:329px;display:block;object-fit:cover;object-position:98% 50%;border-radius:6px}
-.post p{font-size:23px;font-weight:470;letter-spacing:-.75px;line-height:1.19;margin:11px 10px 4px}
-.post p b{font-weight:720}
-.post footer{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:#839294;font-size:12px;margin:1px 11px 6px;letter-spacing:-.2px}
-.forward{position:absolute;bottom:4px;right:-39px;width:33px;height:33px;background:#2852344f;border-radius:50%;display:grid;place-items:center;color:white}
-.bar{position:absolute;bottom:0;left:0;right:0;height:76px;display:flex;justify-content:center;align-items:flex-start;padding-top:16px;background:#f8fbfeef;color:#007aff;font-size:17px}
-.bar i{position:absolute;right:15px;top:14px}
 
 #terms,#guide{position:absolute;width:812px;height:188px;border-radius:38px;background:#1c1c1e;color:#fff;filter:drop-shadow(0 10px 19px #1a0a2347);transform-origin:center bottom;display:none;align-items:center;padding:0 38px}
 #terms:after,#guide:after{content:"";position:absolute;top:100%;left:calc(50% - 24px);border-top:22px solid #1c1c1e;border-left:24px solid transparent;border-right:24px solid transparent}
@@ -85,27 +65,54 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #guide[data-step="2"] .choice strong{font-size:48px;letter-spacing:-1.5px}
 #seller .shade{position:absolute;z-index:5;inset:0;background:rgba(21,13,30,.31);display:none}
 #highlight{position:absolute;z-index:6;pointer-events:none;border:5px solid #ff335f;border-radius:80px;box-shadow:0 0 0 3px #fffd,0 4px 25px #ff335f62}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-bottom:48px;text-align:center;color:white;filter:drop-shadow(0 16px 28px #1a0a2347)}
+#pitch{font-size:95px;letter-spacing:-4px;font-weight:730;line-height:1.08;text-shadow:0 3px 20px #1c0b2c8c}
+#pitch b{color:#ffe27a;font-weight:740}
+#coupon{position:relative;width:922px;height:266px;margin-top:84px;display:flex;align-items:center;justify-content:space-between;isolation:isolate;color:#191723;padding:0 45px 0 48px}
+#coupon svg{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+#coupon div{text-align:left;display:flex;flex-direction:column;gap:11px}
+#coupon span{font-size:51px;line-height:1.08;letter-spacing:-1.6px;font-weight:720}
+#coupon strong{font-weight:570;font-size:44px;letter-spacing:-1.55px;color:#52495e}
+#coupon b{font-size:101px;letter-spacing:-6px;color:#fff;font-weight:770}
+#cartApplied{position:absolute;pointer-events:none;border:6px solid #09975a;box-shadow:0 0 0 3px #fff,0 5px 22px #00925537;border-radius:46px}
+#guide[data-step="3"] .choice strong,#guide[data-step="4"] .choice strong,#guide[data-step="5"] .choice strong{font-size:56px}
+#writing{position:absolute;z-index:4;top:345px;left:28px;width:334px;height:98px;border-radius:24px;letter-spacing:normal;font:400 15px/20px Inter,sans-serif;color:#292929;background:#f3f3f3;padding:16px}
+#writing:after{content:"";height:17px;width:1.6px;display:inline-block;vertical-align:middle;background:#ff335f}
+#writing:before{content:attr(data-length) " / 1024";position:absolute;top:102px;right:0;background:white;width:90px;color:#77777f;font:400 13px/20px Inter,sans-serif;text-align:right}
+#note{position:absolute;left:13px;bottom:104px;width:342px;transform-origin:0 100%}
+.message{position:relative;font-size:22px;letter-spacing:-.45px;line-height:28px;font-weight:470;padding:16px 16px 30px;border-radius:21px 21px 7px 7px;background:#fff;box-shadow:0 2px 6px #102e381f}
+.message time{position:absolute;right:14px;bottom:2px;font-size:13px;color:#74858d;letter-spacing:0}
+.message mark{font:inherit;background:linear-gradient(90deg,#ffe27a var(--mark),transparent var(--mark));border-radius:3px;color:inherit}
+.actions{position:relative;text-align:center;color:white;margin-top:4px;border-radius:7px 7px 19px 19px;font:610 18px/52px Inter,sans-serif;background:#25524d99}
+.actions svg{position:absolute;right:7px;top:5px}
+.composer{position:absolute;bottom:0;height:82px;background:#eef6f0;width:100%;display:flex;gap:10px;padding:10px 12px;color:#697d84;align-items:flex-start}
+.composer div{flex:1;background:white;border-radius:20px;color:#9b9ea4;padding:9px 14px;font-size:16px}
+.composer svg{margin-top:6px}
+.composer .menu{flex:none;padding:9px 12px;background:#168aee;color:white;font-weight:610;font-size:15px}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
-<div id="title">Как вернуть<br><span>покупателя?</span></div>
+<div id="title">
+<div id="pitch">Дайте покупателю<br><b>повод вернуться</b></div>
+<div id="coupon">
+<svg viewBox="0 0 922 266" fill="none">
+<path fill="#fff" d="M40 0H586V266H40Q0 266 0 226V159A26 26 0 0 0 0 107V40Q0 0 40 0"/>
+<path fill="#f22b5b" d="M586 0H882Q922 0 922 40V107A26 26 0 0 0 922 159V226Q922 266 882 266H586Z"/>
+<path stroke="#fff" stroke-width="7" stroke-dasharray="15 13" d="M589 0V266"/>
+</svg>
+<div><span>Промокод ВЕСНА</span><strong>на следующий заказ</strong></div><b>−10%</b>
+</div></div>
 <div id="terms"><div class="ok"></div></div>
 <div id="highlight"></div>
 <div id="guide"><div class="ok"></div><div class="choice"><span></span><strong></strong></div></div>
-<div id="pa"><div class="ok"></div><span></span></div>
-<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Вы решаете, как возвращать покупателей</span><div class="cta">Попробовать кабинет</div></div>
+<div id="cartApplied"></div>
+<div id="end"><div class="logo"><img alt="" src="assets/logo.png"></div><strong>Korzina</strong><span>Промокод — повод заказать снова</span><div class="cta">Попробовать кабинет</div></div>
 <template id="telegram">
 <div class="chat">
-<header><i class="back"></i><b>Лавка у Марины</b><small>канал</small><img alt="" src="assets/mark.png"></header>
-<div class="post">
-<div class="author">Лавка у Марины</div>
-<img alt="" class="photo" src="assets/bakery.jpg">
-<p>Скидка <b>10%</b> на первый заказ по промокоду <b>ВЕСНА</b></p>
-<footer><svg width="16" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 6Q9 -4 17 6Q9 16 1 6Z"/><circle cx="9" cy="6" r="2.1" fill="currentColor"/></svg>1 &nbsp;9:41</footer>
-<div class="forward"><svg width="20" height="20" viewBox="0 0 22 22"><path fill="white" d="M12 3L21 10L12 17V13Q4 13 1 19Q1 8 12 7Z"/></svg></div>
-</div>
-<div class="bar">Убрать звук<i></i></div>
-</div>
+<header><i class="back"></i><b>Лавка у Марины</b><small>@marina_lavka_bot</small><img alt="" src="assets/mark.png"></header>
+<div id="note"><div class="message"><span>Снова за покупками? По коду <mark>ВЕСНА</mark> — скидка 10% на повторный заказ от 1 500 ₽ до 31 марта.</span><time>9:41</time></div>
+<div class="actions">Открыть магазин</div></div>
+<div class="composer"><div class="menu">Меню</div><i></i><div>Сообщение</div><i></i></div></div>
 </template>
 <script src="base.js"></script>
 <script src="timeline.js"></script>

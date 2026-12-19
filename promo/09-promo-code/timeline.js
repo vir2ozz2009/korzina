@@ -1,7 +1,6 @@
-// Times are absolute, at 30 fps including the 36-frame opening question.
+// All cues use absolute frame numbers at 30 fps.
 const seq = (name, count) => Array.from({ length: count }, (_, i) => name + i);
 const shots = {
-  intro: seq("cart", 7),
   seller: [
     "sList",
     "sForm",
@@ -12,16 +11,19 @@ const shots = {
     "sRate",
     "sWho",
     "sWho1",
+    "sWho2",
     "sWhen",
     "sWhen1",
     "sSummary",
     "sActive",
     "demoCart",
+    "msg0",
+    "msg4",
+    "msgConfirm",
     ...seq("sCode", 6),
     ...seq("sMin", 5),
   ],
-  publish: ["tActive"],
-  buyer: seq("tall", 7),
+  buyer: seq("cart", 7),
 };
 for (const [id, images] of Object.entries(shots)) {
   phone(
@@ -32,11 +34,14 @@ for (const [id, images] of Object.entries(shots)) {
       '<div class="amount"><s>1 870 ₽</s><b><em>1 870 ₽</em><em>1 683 ₽</em></b></div></div>',
   );
 }
-for (const id of ["publish", "buyer"]) el(id).classList.add("pair");
+
 phone("channel", el("telegram").innerHTML);
 sel(".back").innerHTML = path("M15 4l-8 8 8 8", 28).replace("1.9", "2.5");
-sel(".bar i").innerHTML = path("M20 11a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM17.5 17l5 5", 22);
-sel("#pa .ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+sel(".actions").insertAdjacentHTML("beforeend", path("M7 17 18 6M7 6h11v11", 15));
+sel(".composer i").innerHTML = path("M8 12l7-7q5-3 6 1q1 2-2 5l-8 8q-6 6-9 0q-2-4 2-8l9-9M7 15l9-9");
+sel(".composer i:last-child").innerHTML = path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5");
+const checkmark = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+const plane = path("M21 3 3 11l7 2 3 7 8-17ZM10 13l5-5", 50);
 function rect(id) {
   return sel("#" + id + " .view").getBoundingClientRect();
 }
@@ -45,19 +50,26 @@ function local(id, x, y) {
   return [r.left + (x * r.width) / 390, r.top + (y * r.width) / 390];
 }
 const taps = [
-  [123, "seller", 319, 182],
-  [144, "seller", 284, 178],
-  [186, "seller", 145, 178],
-  [217, "seller", 113, 654],
-  [250, "seller", 80, 566],
-  [318, "seller", 284, 691],
-  [340, "seller", 43, 433],
-  [384, "seller", 64, 600],
-  [405, "seller", 284, 658],
-  [481, "seller", 195, 732],
-  [550, "seller", 195, 726],
-  [658, "seller", 25, 119],
-  [741, "seller", 195, 558],
+  [137, "seller", 319, 182],
+  [158, "seller", 284, 178],
+  [200, "seller", 145, 178],
+  [231, "seller", 113, 654],
+  [264, "seller", 80, 566],
+  [332, "seller", 284, 691],
+  [354, "seller", 43, 495],
+  [367, "seller", 40, 562],
+  [420, "seller", 64, 596],
+  [441, "seller", 284, 658],
+  [517, "seller", 195, 732],
+  [586, "seller", 195, 726],
+  [694, "seller", 25, 119],
+  [777, "seller", 195, 558],
+  [870, "seller", 195, 435],
+  [893, "seller", 113, 372],
+  [954, "seller", 195, 720],
+  [990, "seller", 276.5, 429.5],
+  [1137, "buyer", 91, 463],
+  [1168, "buyer", 313, 463],
 ];
 function touches(n) {
   ring.remove();
@@ -107,26 +119,21 @@ function extension(id, y, color = "white") {
 function count(n, start, num) {
   return Math.min(num, Math.max(0, 1 + Math.floor((n - start) / 2.5)));
 }
-function cartShot(n, dual) {
-  const id = dual ? "buyer" : "intro";
+function cartShot(n) {
+  const id = "buyer";
   init(id);
-  const elapsed = n - (dual ? 810 : 42),
-    k = count(elapsed, 2, 5);
-  const applied = elapsed >= 24;
-  const screen = (dual ? "tall" : "cart") + (applied ? 6 : k);
-  draw(screen);
-  // Submit from the input field, following the form's native Enter path.
-  if (!applied && ((elapsed >= 0 && elapsed <= 16) || (elapsed < 0 && (elapsed + 63) % 25 < 13))) {
-    const x = (dual ? [39, 50, 60, 71, 83, 94] : [38, 49, 58, 69, 80, 92])[k];
-    caret(id, x, dual ? 564.37 : 463, 17);
-  }
+  const elapsed = n - 1137,
+    k = count(elapsed, 5, 5),
+    applied = n >= 1172;
+  draw("cart" + (applied ? 6 : k));
+  if (n >= 1138 && n < 1168) caret(id, [38, 49, 58, 69, 80, 92][k], 463, 17);
   if (!applied) return;
-  const p = ease(elapsed, 24, 36);
-  const amount = sel("#" + id + " .amount");
-  Object.assign(amount.style, { display: "flex", top: (dual ? 759 : 653) + "px" });
+  const p = ease(n, 1172, 1184);
+  const amount = sel("#buyer .amount");
+  Object.assign(amount.style, { display: "flex", top: "653px" });
   const old = amount.querySelector("s");
-  old.style.setProperty("--strike", clamp((elapsed - 24) / 8));
-  old.style.opacity = clamp((elapsed - 24) / 4);
+  old.style.setProperty("--strike", clamp((n - 1172) / 8));
+  old.style.opacity = clamp((n - 1172) / 4);
   old.style.transform = "translateX(" + 20 * (1 - p) + "px)";
   const [a, b] = amount.querySelectorAll("em");
   a.style.transform = "translateY(" + -26 * p + "px)";
@@ -140,40 +147,45 @@ function sheet(which, y, n, inAt, outAt) {
 }
 function sellerShot(n) {
   init("seller");
+  show("writing", false);
   show("summaryShade", false);
   const glass = sel("#seller .glass");
   glass.style.background = "linear-gradient(white 121px,#f3f3f3 121px)";
-  if (n < 137) draw("sList", 0, 0, 0, "inset(0 0 9px 0)");
-  if (n >= 126 && n < 496) {
+  if (n < 151) draw("sList", 0, 0, 0, "inset(0 0 9px 0)");
+  if (n >= 140 && n < 532) {
     // Keep the editable sentence on screen as each condition is added.
-    const base = n < 172 ? "sForm" : n < 292 ? "sName" : n < 359 ? "sAmount" : n < 427 ? "sFirst" : "sDone";
-    draw(base, 1, 390 * (1 - ease(n, 126, 136.5)), 0, "inset(0 0 11px 0)");
+    const base = n < 186 ? "sForm" : n < 306 ? "sName" : n < 381 ? "sAmount" : n < 463 ? "sFirst" : "sDone";
+    draw(base, 1, 390 * (1 - ease(n, 140, 150.5)), 0, "inset(0 0 11px 0)");
   }
-  if (n >= 147 && n < 184) {
-    const k = count(n, 156, 5);
-    const y = sheet("sCode" + k, 483, n, 147, 172);
-    if (n >= 155 && n < 172) caret("seller", [36, 46.56, 56.23, 68.03, 79.95, 91.59][k] + 0.6, 598 + y, 20);
+  if (n >= 161 && n < 198) {
+    const k = count(n, 170, 5);
+    const y = sheet("sCode" + k, 483, n, 161, 186);
+    if (n >= 169 && n < 186) caret("seller", [36, 46.56, 56.23, 68.03, 79.95, 91.59][k] + 0.6, 598 + y, 20);
   }
-  if (n >= 189 && n < 243) sheet("sRate", 379, n, 189, 231);
-  if (n >= 253 && n < 304) {
-    const k = count(n, 266, 4);
-    const y = sheet("sMin" + k, 455, n, 253, 292);
-    if (n >= 264 && n < 285) caret("seller", [178.59, 220.27, 232.26, 245.62, 259.1][k] + 1, 584 + y, 41);
+  if (n >= 203 && n < 257) sheet("sRate", 379, n, 203, 245);
+  if (n >= 267 && n < 318) {
+    const k = count(n, 280, 4);
+    const y = sheet("sMin" + k, 455, n, 267, 306);
+    if (n >= 278 && n < 299) caret("seller", [178.59, 220.27, 232.26, 245.62, 259.1][k] + 1, 584 + y, 41);
   }
-  if (n >= 321 && n < 371) sheet(n < 343 ? "sWho" : "sWho1", 276, n, 321, 359);
-  if (n >= 387 && n < 439) sheet(n < 408 ? "sWhen" : "sWhen1", 475, n, 387, 427);
-  if (n < 484) return;
-  if (n < 496) {
-    sheet("sSummary", 168, n, 484, 744);
+  if (n >= 335 && n < 393) {
+    const key = n < 357 ? "sWho" : n < 371 ? "sWho1" : "sWho2";
+    const shift = sheet(key, n < 357 ? 276 : 191, n, 335, 381);
+    if (n >= 369 && n < 379) caret("seller", 46, 562 + shift, 18);
+  }
+  if (n >= 423 && n < 475) sheet(n < 444 ? "sWhen" : "sWhen1", 475, n, 423, 463);
+  if (n < 520) return;
+  if (n < 532) {
+    sheet("sSummary", 168, n, 520, 780);
     return;
   }
   // The example is opened from the summary. Back reveals the same summary.
-  if (n < 744) {
+  if (n < 780) {
     draw("sSummary", 3);
     extension("seller", 0);
     glass.style.background = "linear-gradient(#aaa 121px,#a2a2a2 121px)";
-    if (n >= 553 && n < 672) {
-      const open = ease(n, 553, 563.5) - ease(n, 661, 671.5);
+    if (n >= 589 && n < 708) {
+      const open = ease(n, 589, 599.5) - ease(n, 697, 707.5);
       draw("demoCart", 4, 390 * (1 - open));
       if (open > 0.5) {
         extension("seller", 0, "#f3f3f3");
@@ -183,65 +195,103 @@ function sellerShot(n) {
     return;
   }
   // Publish only on the separate tap, then reveal the active code.
+  if (n >= 873) {
+    const slide = 390 * (1 - ease(n, 873, 884));
+    if (n < 884) draw("sActive");
+    // The original form expands to three lines as the message is typed.
+    if (n < 896) draw("msg0", 2, slide);
+    else {
+      draw("msg4", 2);
+      if (n < 927) {
+        const typed = Math.floor(89 * clamp((n - 896) / 31));
+        const field = el("writing");
+        field.textContent = messageText.slice(0, typed);
+        field.dataset.length = String(typed);
+        show("writing", true);
+      }
+    }
+    if (n >= 957) {
+      const a = ease(n, 957, 964);
+      draw("msgConfirm", 3, 0, 0, "none", a);
+      glass.style.background =
+        "linear-gradient(rgb(" +
+        Math.round(255 - a * 86) +
+        " " +
+        Math.round(255 - a * 86) +
+        " " +
+        Math.round(255 - a * 86) +
+        ") 121px,#a2a2a2 121px)";
+      extension("seller", 0, "#a2a2a2");
+    }
+    return;
+  }
   draw("sActive");
-  if (n < 756) {
-    const p = ease(n, 744, 756);
+  if (n < 792) {
+    const p = ease(n, 780, 792);
     const shade = Math.round(169 + 86 * p);
     glass.style.background = "linear-gradient(rgb(" + shade + " " + shade + " " + shade + ") 121px,#f3f3f3 121px)";
     draw("summaryShade", 2, 0, 0, "inset(0 0 599px 0)", 1 - p);
-    sheet("sSummary", 168, n, 484, 744);
+    sheet("sSummary", 168, n, 520, 780);
   }
 }
 const upper = el("sSummary").cloneNode();
 upper.id = "summaryShade";
 sel("#seller .view").append(upper);
-function activate() {
-  init("publish");
-  draw("tActive");
-  sel("#publish .glass").style.background = "linear-gradient(white 121px,#f3f3f3 121px)";
-}
-const single = 1500 / 870,
-  pair = 1180 / 976,
-  shift = 20 + 208 * pair;
-function place(id, x, y, s) {
-  style(id, { transform: "translate(" + x + "px," + y + "px) scale(" + s + ")" });
+const messageText = sel(".message span").textContent.replace(/[  ]/g, " ");
+sel("#seller .view").insertAdjacentHTML("beforeend", '<div id="writing"></div>');
+const single = 1500 / 870;
+function place(id, y, s = single) {
+  style(id, { transform: "translateY(" + y + "px) scale(" + s + ")" });
 }
 function camera(n) {
-  const dolly = (from, to) => ease(n, from, from + 15) - ease(n, to - 15, to);
-  const a = ease(n, 96, 108),
-    b = ease(n, 768, 780),
-    c = ease(n, 918, 930);
-  const one = dolly(574, 650),
-    two = dolly(846, 906);
-  const intro = n < 108,
-    seller = n >= 96 && n < 780,
-    duo = n >= 768 && n < 930,
-    post = n >= 918;
-  for (const [id, on] of Object.entries({ intro, seller, publish: duo, buyer: duo, channel: post })) show(id, on);
-  if (intro) {
-    cartShot(n, false);
-    place("intro", 0, -1960 * a, single);
-  }
+  const seller = n >= 110 && n < 1012,
+    channel = n >= 1000 && n < 1128,
+    buyer = n < 122 || n >= 1116;
+  for (const [id, visible] of Object.entries({ seller, channel, buyer })) show(id, visible);
+  const a = ease(n, 110, 122),
+    b = ease(n, 1000, 1012),
+    c = ease(n, 1116, 1128);
   if (seller) {
     sellerShot(n);
-    place("seller", 0, 1960 * (1 - a - b) - 692 * one, single * (1 + 0.6 * one));
+    const zoom = ease(n, 610, 625) - ease(n, 671, 686);
+    const write = ease(n, 886, 900) - ease(n, 927, 942);
+    const confirm = ease(n, 958, 970) - ease(n, 992, 1003);
+    place(
+      "seller",
+      1960 * (1 - a - b) - 692 * zoom - 30 * write - 55 * confirm,
+      single * (1 + 0.6 * zoom + 0.41 * write + 0.42 * confirm),
+    );
   }
-  if (duo) {
-    activate();
-    cartShot(n, true);
-    const travel = 1960 * (1 - b - c) - 462 * two;
-    place("publish", -shift - (395 + 1.2 * shift) * two, travel, pair * (1 + 0.6 * two));
-    place("buyer", shift - shift * two, travel, pair * (1 + 0.6 * two));
+  if (channel) {
+    const message = ease(n, 1014, 1024),
+      zoom = ease(n, 1028, 1043) - ease(n, 1096, 1111);
+    place("channel", 1960 * (1 - b - c) - 414 * zoom, single * (1 + 0.47 * zoom));
+    style("note", {
+      opacity: message,
+      transform: "translateY(" + 48 * (1 - message) + "px) scale(" + (0.92 + 0.08 * message) + ")",
+    });
+    sel(".message mark").style.setProperty("--mark", 100 * ease(n, 1033, 1042) + "%");
   }
-  if (post) place("channel", 0, 1960 * (1 - c), single);
+  if (buyer) {
+    if (n < 122) {
+      cartShot(1200);
+      place("buyer", -1960 * a, single);
+      style("buyer", { filter: "blur(13px) brightness(.47)" });
+    } else {
+      cartShot(n);
+      const zoom = ease(n, 1130, 1145) - ease(n, 1255, 1270);
+      place("buyer", 1960 * (1 - c) - 640 * zoom, single * (1 + 0.55 * zoom));
+      style("buyer", { filter: "none" });
+    }
+  }
 }
 // A single callout stays beside the form. The question and example change together.
 const choices = [
-  [131, "Вы создаёте промокод", "ВЕСНА"],
-  [186, "Какую скидку дать?", "10%"],
-  [249, "От какой суммы?", "От 1 500 ₽"],
-  [315, "Кому доступен код?", "Новым покупателям"],
-  [381, "До какого числа?", "До 31 марта"],
+  [145, "Вы создаёте промокод", "ВЕСНА"],
+  [200, "Какую скидку дать?", "10%"],
+  [263, "От какой суммы?", "От 1 500 ₽"],
+  [329, "С какого заказа?", "Со второго"],
+  [417, "До какого числа?", "До 31 марта"],
 ];
 const details = el("terms");
 const lines = choices.map(([, question, answer]) => {
@@ -251,23 +301,27 @@ const lines = choices.map(([, question, answer]) => {
   details.appendChild(row);
   return row;
 });
-sel("#terms .ok").innerHTML = sel("#pa .ok").innerHTML;
+sel("#terms .ok").innerHTML = checkmark;
 const eye = path("M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", 51);
 const shade = document.createElement("div");
 shade.className = "shade";
 sel("#seller .glass").append(shade);
 const steps = [
-  [496, 553, 697, "Сначала откройте", "предпросмотр", 726],
-  [564, 654, 495, "Предпросмотр корзины", "Скидка 187 ₽"],
-  [672, 744, 533, "Всё верно?", "Нажмите «Опубликовать»", 558],
+  [532, 589, 697, "Есть предпросмотр", "до публикации", 726],
+  [600, 690, 495, "Предпросмотр корзины", "Скидка 187 ₽"],
+  [708, 780, 533, "Всё верно?", "Нажмите «Опубликовать»", 558],
+  [804, 873, 405, "Вы можете разослать", "промокод в Telegram", 435],
+  [1024, 1114, 0, "Покупатель получает", "сообщение от бота"],
+  [1174, 1263, 435, "Промокод применён", "Скидка 187 ₽ (10%)"],
 ];
 function previewGuide(n) {
   const i = steps.findIndex(([start, stop]) => n >= start && n < stop);
   show("guide", i >= 0);
   show("highlight", false);
+  show("cartApplied", false);
   shade.style.display = "none";
-  if (n >= 647 && n < 662) {
-    const a = Math.min(clamp((n - 647) / 6), clamp((662 - n) / 5));
+  if (n >= 683 && n < 698) {
+    const a = Math.min(clamp((n - 683) / 6), clamp((698 - n) / 5));
     const [x, y] = local("seller", 25, 119);
     style("highlight", {
       display: "block",
@@ -284,13 +338,28 @@ function previewGuide(n) {
   const guide = el("guide");
   if (guide.dataset.step !== String(i)) {
     guide.dataset.step = String(i);
-    sel("#guide .ok").innerHTML = i === 2 ? sel("#pa .ok").innerHTML : eye;
+    sel("#guide .ok").innerHTML = i < 2 ? eye : i === 3 || i === 4 ? plane : checkmark;
     sel("#guide span").textContent = question;
     sel("#guide strong").textContent = answer;
   }
   const a = clamp((n - start) / 7.5);
   const opacity = Math.min(a, clamp((stop - n) / 6));
-  const [x, y] = local("seller", 195, tip);
+  const [x, y] =
+    i === 4 ? [540, el("note").getBoundingClientRect().top] : local(i === 5 ? "buyer" : "seller", 195, tip);
+  if (i === 5) {
+    const [l, t] = local("buyer", 22, 437);
+    const [r, b] = local("buyer", 369, 496);
+    style("cartApplied", {
+      display: "block",
+      opacity,
+      left: l + "px",
+      top: t + "px",
+      width: r - l + "px",
+      height: b - t + "px",
+      transform: "scale(" + (1 + 0.045 * (1 - a)) + ")",
+    });
+    sel("#guide .ok").style.background = "#07965b";
+  } else sel("#guide .ok").style.background = "";
   style("guide", {
     display: "flex",
     left: x - guide.offsetWidth / 2 + "px",
@@ -318,45 +387,50 @@ function previewGuide(n) {
 }
 function captions(n) {
   previewGuide(n);
-  const on = n >= 131 && n < 450;
+  const on = n >= 145 && n < 486;
   show("terms", on);
   if (on) {
     const [x, y] = local("seller", 195, 139);
-    const a = clamp((n - 131) / 7.5);
+    const a = clamp((n - 145) / 7.5);
     style("terms", {
       display: "flex",
       left: x - details.offsetWidth / 2 + "px",
       top: y - 28 - details.offsetHeight + "px",
-      opacity: Math.min(a, clamp((450 - n) / 6)),
+      opacity: Math.min(a, clamp((486 - n) / 6)),
       transform: "scale(" + (0.92 + 0.08 * a) + ")",
     });
     lines.forEach((row, i) => {
       const start = choices[i][0],
-        stop = choices[i + 1]?.[0] ?? 450;
+        stop = choices[i + 1]?.[0] ?? 486;
       row.style.opacity = Math.min(i === 0 ? 1 : clamp((n - start) / 4), i === 4 ? 1 : clamp((stop - n) / 4));
     });
   }
-  if (n < 846 || n >= 906) {
-    style("pa", { opacity: 0 });
-    return;
+  // Keep the form and tap outlines distinct from the editorial captions.
+  const focus = [
+    [122, 141, 274, 161, 364, 204],
+    [933, 958, 9, 694, 381, 747],
+    [966, 995, 196, 405, 357, 455],
+    [1154, 1172, 260, 439, 366, 487],
+  ].find(([start, stop]) => n >= start && n < stop);
+  if (focus) {
+    const [start, stop, l, t, r, b] = focus;
+    const id = n < 1100 ? "seller" : "buyer";
+    const [x, y] = local(id, l, t);
+    const [right, bottom] = local(id, r, b);
+    const k = clamp((n - start) / 5);
+    style("highlight", {
+      display: "block",
+      left: x + "px",
+      top: y + "px",
+      width: right - x + "px",
+      height: bottom - y + "px",
+      opacity: Math.min(k, clamp((stop - n) / 5)),
+      transform: "scale(" + (1.07 - 0.07 * k) + ")",
+    });
   }
-  const [x, y] = local("buyer", 280, 785),
-    entry = clamp((n - 846) / 7.5);
-  const hint = el("pa");
-  sel("#pa span").textContent = "Сразу на витрине";
-  const w = hint.offsetWidth,
-    left = Math.min(1036 - w, Math.max(44, local("buyer", 195, 0)[0] - 0.5 * w));
-  hint.style.setProperty("--tip", x - left + "px");
-  style("pa", {
-    left: left + "px",
-    top: y + 26 + "px",
-    opacity: Math.min(entry, clamp((906 - n) / 6)),
-    transform: "scale(" + (0.92 + 0.08 * entry) + ")",
-  });
 }
 function frame(n) {
-  const end = n >= 978,
-    t = n / 30;
+  const end = n >= 1272;
   const phase = 50 + 5 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end
@@ -372,19 +446,21 @@ function frame(n) {
     ring.remove();
     show("terms", false);
     previewGuide(n);
-    style("pa", { opacity: 0 });
   }
-  const focus = ease(t, 0.95, 1.2);
-  style("intro", {
-    filter: n < 36 ? "blur(" + 10 * (1 - focus) + "px) brightness(" + (0.55 + 0.45 * focus) + ")" : "none",
+  const fade = clamp((110 - n) / 8);
+  style("title", { opacity: fade, transform: "translateY(" + -76 * ease(n, 102, 110) + "px)" });
+  style("pitch", {
+    transform: "translateY(" + 37 * (1 - ease(n, 0, 11)) + "px)",
+    opacity: 0.6 + 0.4 * ease(n, 0, 11),
   });
-  style("title", {
-    opacity: Math.min(clamp((t - 0.12) / 0.3), clamp((1.1 - t) / 0.2)),
-    transform: "translateY(calc(-50% - " + 60 * ease(t, 0.9, 1.1) + "px))",
+  const slide = ease(n, 14, 27);
+  style("coupon", {
+    opacity: slide,
+    transform: "translateY(" + 60 * (1 - slide) + "px) scale(" + (0.89 + 0.11 * slide) + ")",
   });
   style("end", { opacity: +end });
   [...el("end").children].forEach((node, i) => {
-    node.style.opacity = +(n >= [978, 984, 993, 1002][i]);
-    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 978, 984)) + ")";
+    node.style.opacity = +(n >= [1272, 1278, 1287, 1296][i]);
+    if (i === 0) node.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 1272, 1278)) + ")";
   });
 }

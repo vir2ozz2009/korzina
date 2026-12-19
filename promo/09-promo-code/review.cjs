@@ -16,63 +16,79 @@ studio(async (page) => {
     const visible = (id) => !!el(id).getClientRects().length && alpha(id) > 0;
     const safe = (r) => r.top >= 0 && r.bottom <= 1920 && r.left >= 0 && r.right <= 1080;
     const times = new Map([
-      [42, "cart0"],
-      [54, "cart5"],
-      [66, "cart6"],
-      [123, "sList"],
-      [144, "sForm"],
-      [168, "sCode5"],
-      [186, "sName"],
-      [217, "sRate"],
-      [280, "sMin4"],
-      [306, "sAmount"],
-      [340, "sWho"],
-      [357, "sWho1"],
-      [379, "sFirst"],
-      [418, "sWhen1"],
-      [465, "sDone"],
-      [522, "sSummary"],
-      [550, "sSummary"],
-      [564, "demoCart"],
-      [615, "demoCart"],
-      [658, "demoCart"],
-      [672, "sSummary"],
-      [741, "sSummary"],
-      [756, "sActive"],
-      [780, "tActive"],
-      [810, "tall0"],
-      [822, "tall5"],
-      [834, "tall6"],
+      [137, "sList"],
+      [158, "sForm"],
+      [182, "sCode5"],
+      [200, "sName"],
+      [231, "sRate"],
+      [292, "sMin4"],
+      [323, "sAmount"],
+      [354, "sWho"],
+      [367, "sWho1"],
+      [378, "sWho2"],
+      [412, "sFirst"],
+      [449, "sWhen1"],
+      [502, "sDone"],
+      [556, "sSummary"],
+      [586, "sSummary"],
+      [600, "demoCart"],
+      [646, "demoCart"],
+      [694, "demoCart"],
+      [708, "sSummary"],
+      [777, "sSummary"],
+      [798, "sActive"],
+      [870, "sActive"],
+      [893, "msg0"],
+      [921, "writing"],
+      [954, "msg4"],
+      [990, "msgConfirm"],
+      [1018, "note"],
+      [1090, "note"],
+      [1137, "cart0"],
+      [1168, "cart5"],
+      [1172, "cart6"],
+      [1248, "cart6"],
     ]);
-    check(document.fonts.check("700 50px Inter", "Сразу на витрине"), "Inter");
+    check(document.fonts.check("700 50px Inter", "Промокод"), "Inter");
     for (const im of document.images) check(im.complete && im.naturalWidth > 0, "image unavailable");
-    check(taps.map((e) => e[0]).join() === audioMarks.join(), "audio and tap sequence mismatch");
+    check(taps.map((e) => e[0]).join() === audioMarks.join(), "tap vs audio");
     check(
       sel("#buyer .amount s").textContent === "1 870 ₽" &&
         sel("#buyer .amount em:last-child").textContent === "1 683 ₽",
       "cart totals",
     );
-    check(3 * 160 + 2 * 590 + 210 === 1870 && 1870 * 0.9 === 1683, "discount");
-    check(el("title").textContent === "Как вернутьпокупателя?", "question");
-    check(sel("#end span").textContent === "Вы решаете, как возвращать покупателей", "closing");
-    check(sel(".post p").textContent === "Скидка 10% на первый заказ по промокоду ВЕСНА", "post");
+    check(3 * 160 + 2 * 590 + 210 === 1870 && 1870 * 0.9 === 1683 && 1870 - 1683 === 187, "discount");
+    check(
+      el("pitch").textContent === "Дайте покупателюповод вернуться" &&
+        sel("#coupon span").textContent === "Промокод ВЕСНА" &&
+        sel("#coupon b").textContent === "−10%",
+      "title",
+    );
+    check(sel("#end span").textContent === "Промокод — повод заказать снова", "closing");
+    check(
+      messageText === "Снова за покупками? По коду ВЕСНА — скидка 10% на повторный заказ от 1 500 ₽ до 31 марта.",
+      "message",
+    );
+    check(steps[0].slice(3, 5).join(" ") === "Есть предпросмотр до публикации", "preview copy");
+    check(choices[3][2] === "Со второго", "repeat purchase");
     let cues = new Set(),
       observed = new Set(),
       last;
-    for (n = 0; n < 1068; n++) {
+    for (n = 0; n < 1362; n++) {
       frame(n);
-      check(visible("title") === (n >= 4 && n < 33), "title interval");
-      if (visible("title")) check(safe(box("title")) && el("title").scrollWidth <= 1080, "title fit");
-      check((alpha("end") === 1) === n >= 978, "end");
-      check(visible("scene") === n < 978, "scene");
-      if (n >= 978) {
+      check(visible("title") === n < 110, "title interval");
+      if (visible("title"))
+        check(safe(box("pitch")) && safe(box("coupon")) && el("pitch").scrollWidth <= 1080, "title fit");
+      check((alpha("end") === 1) === n >= 1272, "end");
+      check(visible("scene") === n < 1272, "scene");
+      if (n >= 1272) {
         const parts = [...el("end").children];
         parts.forEach((node, i) => {
-          const start = [978, 984, 993, 1002][i];
+          const start = [1272, 1278, 1287, 1296][i];
           check(Number(node.style.opacity) === +(n >= start), "end card timing");
           check(safe(node.getBoundingClientRect()), "end card fit");
         });
-        if (n >= 1002) {
+        if (n >= 1296) {
           let state = parts.map((e) => e.style.cssText).join("|");
           if (last) check(last === state, "moving end card");
           last = state;
@@ -80,26 +96,25 @@ studio(async (page) => {
         continue;
       }
       if (times.has(n)) check(visible(times.get(n)), "expected " + times.get(n));
-      for (const id of ["intro", "seller", "buyer", "publish", "channel"]) {
+      for (const id of ["seller", "buyer", "channel"]) {
         if (!visible(id)) continue;
         let m = new DOMMatrix(getComputedStyle(el(id)).transform);
         check(m.is2D && m.b === 0 && m.c === 0 && m.a === m.d, "tilt");
       }
-      if (n <= 96 || (n >= 108 && n <= 574) || (n >= 650 && n <= 768) || n >= 930) {
-        const d = box(n <= 96 ? "intro" : n >= 930 ? "channel" : "seller");
-        check(near(d.top, 300) && near(d.height, 1500) && near(d.x + d.width / 2, 540), "T1");
+      if ((n >= 122 && n <= 610) || (n >= 686 && n <= 886)) {
+        const d = box("seller");
+        check(near(d.top, 300) && near(d.height, 1500) && near(d.x + d.width / 2, 540), "seller size");
       }
-      if ((n >= 780 && n <= 846) || (n >= 906 && n <= 918)) {
-        const a = box("publish"),
-          b = box("buyer");
+      if (n >= 625 && n <= 671) check(near(box("seller").height, 2400), "seller zoom");
+      if (n >= 1145 && n <= 1255) check(near(box("buyer").height, 2325), "buyer zoom");
+      if (n >= 1024 && n < 1116) check(safe(box("note")), "message visibility");
+      if (n >= 1000 && n < 1116) check(visible("note") === n > 1014, "notification timing");
+      if (n >= 896 && n < 927)
         check(
-          near(a.height, 1180) && near(b.height, 1180) && near(b.left - a.right, 40) && safe(a) && safe(b),
-          "T2",
+          visible("writing") &&
+            el("writing").textContent === messageText.slice(0, Math.floor((89 * (n - 896)) / 31)),
+          "typing",
         );
-      }
-      if (n >= 589 && n <= 635) check(near(box("seller").height, 2400), "seller zoom");
-      if (n >= 861 && n <= 891) check(near(box("buyer").height, 1888) && box("publish").right < 0, "buyer zoom");
-      if (n >= 930) check(safe(sel(".post").getBoundingClientRect()), "Telegram");
       const touch = taps.find(([f]) => n >= f && n < f + 7.2);
       check(!!sel("#ring") === !!touch, "tap interval");
       if (touch) {
@@ -112,17 +127,22 @@ studio(async (page) => {
       }
       const step = steps.findIndex(([start, stop]) => n > start && n < stop);
       check(visible("guide") === (step !== -1), "preview guidance timing");
-      if (n >= 496 && n < 744) {
+      if (n >= 532 && n < 780) {
         check(visible("sSummary") && !visible("sActive") && !visible("buyer"), "summary before publication");
-        check(visible("demoCart") === (n >= 553 && n < 672), "return from preview");
+        check(visible("demoCart") === (n >= 589 && n < 708), "return from preview");
       }
-      if (n >= 756 && n < 768) check(visible("sActive") && !visible("buyer"), "published before buyer enters");
+      if (n >= 792 && n < 873) check(visible("sActive") && !visible("buyer"), "published before buyer enters");
       if (step !== -1) {
         const [start, stop, tip, question, answer, target] = steps[step];
         const b = box("guide");
         const label = sel("#guide .choice");
         check(
-          safe(b) && near(b.left + b.width / 2, 540) && near(b.bottom + 28, local("seller", 195, tip)[1]),
+          safe(b) &&
+            near(b.left + b.width / 2, 540) &&
+            near(
+              b.bottom + 28,
+              step === 4 ? box("note").top : local(step === 5 ? "buyer" : "seller", 195, tip)[1],
+            ),
           "preview guide placement",
         );
         check(
@@ -139,23 +159,23 @@ studio(async (page) => {
           );
           check(b.bottom + 22 < r.top, "target hidden");
           check(shade.style.clipPath !== "", "spotlight");
-        } else {
+        } else if (step === 1) {
           check(
             b.bottom + 22 < local("seller", 195, 497)[1] && local("seller", 369, 699)[1] < 1920,
             "preview amount visible",
           );
         }
       }
-      if (n === 658)
+      if (n === 694)
         check(
           visible("highlight") &&
             near(box("highlight").left + box("highlight").width / 2, local("seller", 25, 119)[0]),
           "back focus",
         );
-      const form = n > 131 && n < 450,
-        price = n > 846 && n < 906;
+      const form = n > 145 && n < 486,
+        price = n > 1174 && n < 1263;
       check(visible("terms") === form, "seller caption interval");
-      check(visible("pa") === price, "buyer caption interval");
+      check(visible("cartApplied") === price, "buyer caption interval");
       if (form) {
         const b = box("terms"),
           y = local("seller", 195, 139)[1];
@@ -173,26 +193,30 @@ studio(async (page) => {
         }
       }
       if (price) {
-        const b = box("pa"),
-          y = local("buyer", 280, 785)[1];
-        check(sel("#pa span").textContent === "Сразу на витрине" && safe(b), "caption text and bounds");
-        check(b.top - y > 21 && b.top - y < 40, "caption distance");
-        cues.add(sel("#pa span").textContent);
+        const border = box("cartApplied");
+        check(safe(border) && box("guide").bottom + 22 < border.top, "promo code highlight");
+        check(
+          visible("cart6") && el("guide").textContent === "Промокод применёнСкидка 187 ₽ (10%)",
+          "savings text",
+        );
       }
-      if ((n >= 78 && n <= 96) || (n >= 846 && n <= 906)) {
-        const id = n < 100 ? "intro" : "buyer",
-          r = sel("#" + id + " .amount").getBoundingClientRect();
+      if (n >= 1184) {
+        const id = "buyer",
+          r = sel("#buyer .amount").getBoundingClientRect();
         check(safe(r) && near(r.right, local(id, 364, 0)[0]), "clipped discounted price");
         check(
-          near(sel("#" + id + " .amount em:last-child").getBoundingClientRect().top, r.top + 0.5),
+          near(
+            sel("#" + id + " .amount em:last-child").getBoundingClientRect().top,
+            r.top + (0.5 * rect(id).width) / 390,
+          ),
           "rolling total",
         );
       }
     }
-    check(cues.size === 9, "five settings, preview through approval, then result");
-    check(observed.size === 13, "13 taps");
+    check(cues.size === 11, "five settings and six guides");
+    check(observed.size === 20, "20 taps");
     check(
-      choices.slice(1).every(([f], i) => (choices[i + 2]?.[0] ?? 450) - f >= 60),
+      choices.slice(1).every(([f], i) => (choices[i + 2]?.[0] ?? 486) - f >= 60),
       "seller cue duration",
     );
     return {

@@ -1,15 +1,16 @@
 """Korzina 09, Vesna. An original electronic miniature in D, 110 BPM.
-All instruments and touchscreen sounds are generated here without samples.
+All instruments, touches and the message chime are synthesized here.
 """
 import wave
 from pathlib import Path
 
 import numpy as np
 
-TAPS = (123, 144, 186, 217, 250, 318, 340, 384, 405, 481, 550, 658, 741)
-SR, FPS, FRAMES, FINAL_FRAME = 48000, 30, 1068, 978
+TAPS = (137, 158, 200, 231, 264, 332, 354, 367, 420, 441, 517, 586, 694, 777, 870, 893, 954, 990, 1137, 1168)
+MESSAGE_FRAME = 1014
+SR, FPS, FRAMES, FINAL_FRAME = 48000, 30, 1362, 1272
 BEAT, TAU = 60 / 110, 2 * np.pi
-TURN = 56
+TURN = 74
 LOGO = TURN + 8/3
 rng = np.random.default_rng(912)
 length = FRAMES * (SR // FPS)
@@ -114,26 +115,30 @@ for bar, (root, chord) in enumerate([
     (43, G9), (42, D69),  # Two lighter bars for the cart preview.
     (40, EM9),
     (38, D69), (35, BM9), (43, G9),
+    (40, EM9), (38, D69),  # Broadcast confirmation and the customer's message.
+    (35, BM9), (43, G9), (40, EM9),
 ]):
     i = 4*bar
     keys(i, chord, 1.87)
-    keys(i+1.52, chord, .77, .033)
+    keys(i+1.52, chord, min(.77, TURN-i-1.52), .033)
     bass(i, root, 1.31)
     bass(i+1.53, root+12, .36, .101)
-    if bar != 10:
+    if i+2 == TURN:
+        pass  # Two-beat pickup into the closing triplets.
+    elif bar != 10:
         keys(i+2.77, chord, 1.18, .037)
         bass(i+2.25, root, .93, .139)
         bass(i+3.52, root+7, .38, .098)
     else:
         keys(i+2, A13, 1.88)
         bass(i+2, 33, 1.22)
-    for j in range(4):
+    for j in range(min(4, TURN-i)):
         b = i+j
-        if b == 43 or (bar in (8, 9) and j == 1):
+        if b in (43, 61) or (bar in (8, 9, 14) and j == 1):
             continue
         kick(b, (.313, .186, .255, .201)[j])
         if j % 2:
-            snap(b+.009, .68 if bar in (0, 8, 9) else .96)
+            snap(b+.009, .68 if bar in (0, 8, 9, 15) else .96)
         brush(b+.52, .010 if bar == 0 else .014, .33*(-1)**j)
         if j == 3 or j == 1 and bar in (2, 5, 6):
             brush(b+.77, .0067, -.29)
@@ -154,8 +159,13 @@ phrases = [
     [(0, 74), (.75, 78), (1.53, 76), (2.50, 69), (3.52, 71)],
     [(.5, 73), (1, 74), (1.76, 78), (2.52, 76), (3.52, 74)],
     [(0, 71), (.75, 74), (1.53, 79), (2.53, 78), (3.52, 74)],
+    [(0, 76), (.75, 79), (1.53, 78), (2.50, 74), (3.52, 71)],
+    [(0, 69), (2.53, 71), (3.52, 74)],  # Leave a rest for the notification.
+    [(.5, 73), (1.0, 74), (1.76, 78), (2.52, 76), (3.52, 73)],
+    [(0, 71), (.75, 74), (1.53, 79), (2.53, 78), (3.52, 74)],
+    [(0, 76), (.75, 79), (1.53, 78)],
 ]
-assert len(phrases) * 4 == TURN
+assert len(phrases) * 4 - 2 == TURN
 for bar, line in enumerate(phrases):
     for j, (offset, note) in enumerate(line):
         strength = (.084 if j == 0 else .074) * (.83 if note >= 79 else 1)
@@ -194,7 +204,7 @@ def rms(signal):
 
 
 assert round(at(LOGO)*SR) == FINAL_FRAME * (SR//FPS)
-assert round(at(44)*SR) == (FINAL_FRAME-8*FPS) * (SR//FPS)
+assert round(at(TURN-12)*SR) == (FINAL_FRAME-8*FPS) * (SR//FPS)
 bed = music + drums
 for frame in TAPS:
     t = clock(.048)
@@ -206,6 +216,16 @@ for frame in TAPS:
     cue *= min(1., .40 * level / rms(cue))
     put(frame/FPS, cue, bus=fx)
     assert rms(fx[start:start+len(t)]) < .41 * level
+
+# A soft A5–D6 chime resolves into the chord as the message arrives.
+assert at(60) < MESSAGE_FRAME/FPS < at(61)
+for delay, note, gain, pan in ((0., 81, .040, -.11), (.085, 86, .048, .11)):
+    t = clock(.74)
+    p = phase(note, t)
+    bell = np.sin(p) + .14*np.sin(2.013*p)*np.exp(-12*t) + .19*np.sin(.998*p)
+    put(MESSAGE_FRAME/FPS + delay, bell * gain * env(t, .0017, .195, .084), pan, fx)
+where = slice(MESSAGE_FRAME*(SR//FPS), (MESSAGE_FRAME+24)*(SR//FPS))
+assert rms(fx[where]) < .5 * rms(bed[where])
 
 track = np.tanh(1.79 * (bed+fx))
 track *= .866 / np.max(np.abs(track))
