@@ -25,7 +25,7 @@ function camera(n){
   const balance=zoom(42,72), pay=zoom(126,192), rate=zoom(270,342), limit=zoom(450,552);
   const mag=scale*(1+.6*(balance+pay+rate+limit));
   const shift=465*balance-478*pay+288*rate+322*limit;
-  let y = 0;
+  let y = n < 0 ? 1790*(1-ease(n,-12,0)) : 0;
   for (const start of [75,210]){
     if(n>=start && n<start+12)y=-2000*ease(n,start,start+12);
     if(n>=start+12 && n<start+24)y=1790*(1-ease(n,start+12,start+24));
@@ -55,10 +55,25 @@ function caption(n){
   style("pa",{left:(rightEdge+34)+"px",top:(centerY-b.offsetHeight/2)+"px",
     transform:"scale("+(.92+.08*appear)+")",opacity:Math.min(appear,1-ramp(n,end-6,end))});
 }
-function frame(n){
+// Keep the original timeline relative to the first frame of the balance.
+const introFrames = 66;
+function intro(k) {
+  const lift = ease(k, 50, 60), reveal = ease(k, 0, 10);
+  show("intro", k < 60);
+  style("intro", {opacity: 1-lift, transform: "translateY("+(-115*lift)+"px)"});
+  style("introMark", {transform: "scale("+(.84+.16*reveal)+")"});
+  style("loop", {strokeDashoffset: 27*(1-reveal)});
+  style("coin", {transformOrigin: "15.5px 16.5px", transform: "scale("+(.68+.32*reveal)+")"});
+  const subtitle = ramp(k, 2, 10);
+  Object.assign(sel("#introCopy span").style, {opacity: .86+.14*subtitle, transform: "translateY("+(18*(1-subtitle))+"px)"});
+  Object.assign(sel("#introCopy strong").style, {opacity: .86+.14*reveal, transform: "translateY("+(14*(1-reveal))+"px)"});
+}
+function frame(k){
+  const n = k - introFrames;
+  intro(k);
   const phase = 50+3.6*Math.sin(Math.PI*(Math.min(n,606)-606)/180);
   style("ground",{background:"linear-gradient(180deg,#ff004d,#ff3d34 "+phase+"%,#ff7a1a)"});
-  show("device",n<570);
+  show("device",n>=-12 && n<570);
   if(n<570){
     const id=shot(n);
     shots.forEach(key=>show(key,key===id));

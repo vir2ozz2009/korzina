@@ -1,15 +1,17 @@
-"""Korzina 15. Original instrumental, 110 BPM. Two credited purchases, four taps."""
+"""Korzina 15 v2. Original instrumental, 110 BPM. Two credited purchases, four taps."""
 from pathlib import Path
 import wave
 import numpy as np
 
 SR = 48000
 FPS = 30
-LENGTH = 696 * (SR // FPS)
+INTRO_FRAMES = 66
+INTRO = INTRO_FRAMES / FPS
+LENGTH = (INTRO_FRAMES + 696) * (SR // FPS)
 BEAT = 60 / 110
-ANCHOR = 20.2 - 37 * BEAT
-TAPS = [102, 234, 390, 432]
-NOTICES = [9, 36]
+ANCHOR = INTRO + 20.2 - 37 * BEAT
+TAPS = [INTRO_FRAMES + n for n in (102, 234, 390, 432)]
+NOTICES = [INTRO_FRAMES + n for n in (9, 36)]
 rng = np.random.default_rng(151042)
 score = np.zeros((LENGTH, 2))
 effects = np.zeros_like(score)
@@ -24,7 +26,9 @@ def phase(key, t):
     return tau * 440 * 2 ** ((key - 69) / 12) * t
 
 
-def play(at, signal, pan=0, bus=score):
+def play(at, signal, pan=0, bus=None):
+    if bus is None:
+        bus = score
     k = round(at * SR)
     n = min(len(signal), LENGTH - k)
     if n > 0:
@@ -134,6 +138,28 @@ for frame,key in zip(NOTICES,[84,88]):
     for k, delay,gain in [(key,0,.094),(key+7,.07,.065)]:
         bell=np.sin(phase(k,t))+.16*np.sin(phase(k+12,t))
         play(frame/FPS+delay,gain*envelope(t,530,9.4,.07)*bell,bus=effects)
+
+# Four beats before the original pickup. Drawing the intro last keeps
+# the original groove and tap textures reproducible, sample for sample.
+original = score
+score = np.zeros_like(original)
+start = ANCHOR - 4 * BEAT
+for beat, notes, root, level in [(0, [55, 60, 64, 69], 36, .046), (2, [55, 59, 62, 69], 43, .045)]:
+    at = start + beat * BEAT
+    bass(at, root, .123, 1.53 * BEAT)
+    drums(at, .70 + .03 * beat, False)
+    for j, key in enumerate(notes):
+        piano(at + j * .011, key, level, (j - 1.5) * .34, 1.83 * BEAT)
+for j, (beat, key) in enumerate([(0, 72), (.5, 76), (1.25, 79), (2, 81), (2.75, 79), (3.25, 74)]):
+    pluck(start + beat * BEAT, key, .082 if beat in (0, 2) else .067, (-1)**j * .18, 6.2)
+for beat in (.5, 1.5, 2.5, 3.5):
+    hat(start + beat * BEAT, .009, .24 if beat < 2 else -.24)
+cut = INTRO_FRAMES * (SR // FPS)
+# Taper only the tail of the new phrase before the original pickup.
+score[cut - 4800:cut] *= np.cos(np.linspace(0, np.pi / 2, 4800))[:, None] ** 2
+
+original[:cut] += score[:cut]
+score = original
 
 def rms(signal):
     return np.sqrt(np.mean(signal**2))

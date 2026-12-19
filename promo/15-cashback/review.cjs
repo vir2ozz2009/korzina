@@ -13,8 +13,25 @@ studio(async (page) => {
       99:"off",104:"off",105:"sw0",108:"cart0",120:"cart12",210:"cart12",
       234:"start",237:"rate",366:"rate",387:"scrolled",393:"limit",435:"saved",557:"saved"
     };
-    for(let n=0;n<696;n++){
-      frame(n);
+    let legible=0;
+    for(let k=0;k<762;k++){
+      frame(k);
+      const n=k-introFrames;
+      if(n<0){
+        if(k>=10 && k<=50){
+          check(+el("intro").style.opacity===1 && +sel("#introCopy span").style.opacity===1,"readable intro",k);
+          legible++;
+        }
+        if(k<60) for(const part of document.querySelectorAll("#introMark,#introCopy strong,#introCopy span")){
+          const r=part.getBoundingClientRect();
+          check(inside(r) && r.left>=52 && r.right<=1028,"intro margins "+r.left,k)
+        }
+        if(k<54) check(el("device").style.display==="none","early device",k);
+        if(k>=54) check(el("device").getBoundingClientRect().top>=299.99,"phone entry",k);
+        counters.frames++;
+        continue;
+      }
+      check(el("intro").style.display==="none","late intro",k);
       const viewport=el("viewport").getBoundingClientRect();
       const z=viewport.width/390;
       if(n<570){
@@ -41,7 +58,7 @@ studio(async (page) => {
         const delta=Math.hypot(viewport.left+x*z-(rect.left+rect.width/2),viewport.top+y*z-(rect.top+rect.height/2));
         check(delta<.1 && inside(rect),"tap",n);
         if(n===start){
-          counters.taps.push(n);
+          counters.taps.push(k);
           check(Math.abs(rect.width-120)<.1&&+ring.style.opacity===.6,"ring",n);
         }
       }
@@ -70,13 +87,14 @@ studio(async (page) => {
       }
       counters.frames++;
     }
+    check(legible>=40,"reading time",legible);
     counters.screens=seen.size;
     return counters;
   });
-  assert.deepEqual(result.taps,[102,234,390,432]);
+  assert.deepEqual(result.taps,[168,300,456,498]);
   assert.equal(result.screens,41);
   assert.ok(result.hints.every(x=>x>=36));
   assert.equal(result.finish,90);
-  assert.equal(result.frames,696);
+  assert.equal(result.frames,762);
   console.log(result);
 }).catch(e=>{console.error(e);process.exitCode=1});
