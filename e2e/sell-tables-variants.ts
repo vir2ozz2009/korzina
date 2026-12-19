@@ -1,5 +1,31 @@
 import type { SellerProduct, SellerProductInput } from "../src/shared/contracts/seller-catalog";
-import { expect, test } from "./test";
+import { expect, type Locator, type Page, test } from "./test";
+
+async function checkVariantRows(page: Page, picker: Locator) {
+  for (const width of [360, 390, 412]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(() => picker.evaluate((el) => Math.round(el.getBoundingClientRect().width)))
+      .toBe(Math.round(width * 0.7));
+    const scroll = picker.locator(".b2-pop-scroll");
+    expect(await scroll.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    for (const row of await picker.locator(".b2-variant-row").all()) {
+      expect(await row.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(3);
+      const action = row.locator(".b2-variant-action");
+      const label = await row.locator(".b2-variant-label").boundingBox();
+      const box = await action.boundingBox();
+      if (!box || !label) throw new Error("Строка фасовки не видна");
+      expect(box.width).toBeLessThanOrEqual(104);
+      expect(box.y).toBeLessThan(label.y + label.height);
+      for (const button of await action.getByRole("button").all()) {
+        const rect = await button.boundingBox();
+        if (!rect) throw new Error("Кнопка фасовки не видна");
+        expect(rect.width).toBeLessThanOrEqual(104);
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+  }
+}
 
 export function registerSellTablesVariantsTests() {
   test("BUG-044: одинаковый список у входа, просьба/снятие, ошибка и вложенная форма на заказ", async ({ page }) => {
@@ -60,7 +86,13 @@ export function registerSellTablesVariantsTests() {
       recommendations: "off",
       recommendationIds: [],
       variants: [
-        { name: "500 г", priceMinor: 10000, oldPriceMinor: 15000, stock: 0, visible: true },
+        {
+          name: "Очень длинное название учебной фасовки 500 г",
+          priceMinor: 10000,
+          oldPriceMinor: 15000,
+          stock: 0,
+          visible: true,
+        },
         { name: "1 кг", priceMinor: 20000, oldPriceMinor: 30000, stock: 0, visible: true },
       ],
     };
@@ -69,7 +101,7 @@ export function registerSellTablesVariantsTests() {
       headers: { "Idempotency-Key": crypto.randomUUID() },
     });
     expect(response.status()).toBe(200);
-    const { product } = (await response.json()) as { product: SellerProduct };
+    let { product } = (await response.json()) as { product: SellerProduct };
     const endpoints = [
       "/?shop=test2",
       "/catalog?shop=test2",
@@ -88,8 +120,10 @@ export function registerSellTablesVariantsTests() {
       const picker = page.locator("dialog.b2-popover");
       await expect(picker).toBeVisible();
       await expect(picker.getByRole("button", { name: "Привезите ещё", exact: true })).toHaveCount(2);
+      await checkVariantRows(page, picker);
       await picker.getByRole("button", { name: "Привезите ещё", exact: true }).first().click();
       await expect(picker.getByRole("button", { name: "Ждёте ✓", exact: true })).toBeVisible();
+      await checkVariantRows(page, picker);
       await expect(picker.locator('[role="status"]').filter({ hasText: "Магазин увидит просьбу" })).toBeVisible();
       const scroll = picker.locator(".b2-pop-scroll");
       await scroll.evaluate((el) => {
@@ -115,6 +149,35 @@ export function registerSellTablesVariantsTests() {
     await picker.getByRole("button", { name: "Повторить", exact: true }).click();
     await expect(picker.getByRole("button", { name: "Привезите ещё", exact: true })).toHaveCount(2);
     await page.keyboard.press("Escape");
+    // Ordinary buying and restock share the same three columns, including long names and old prices.
+    const mixed = await page.request.post(`/api/seller/catalog/products/${product.id}?store=test2`, {
+      data: {
+        ...input,
+        expectedRevision: product.revision,
+        variants: product.variants.map((v, index) => ({
+          id: v.id,
+          name: v.name,
+          priceMinor: v.priceMinor,
+          oldPriceMinor: v.oldPriceMinor,
+          stock: index ? 5 : 0,
+          stockBaseline: { stock: v.stock, revision: v.stockRevision, purchased: v.purchased },
+          visible: v.visible,
+        })),
+      },
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(mixed.status()).toBe(200);
+    ({ product } = (await mixed.json()) as { product: SellerProduct });
+    await page.goto(`/search?shop=test2&q=${encodeURIComponent(name)}`);
+    await page.getByRole("button", { name: `Выбрать фасовку: ${name}`, exact: true }).click();
+    await expect(picker.getByRole("button", { name: "Привезите ещё", exact: true })).toHaveCount(1);
+    await expect(picker.locator("del")).toHaveCount(2);
+    await checkVariantRows(page, picker);
+    await picker.getByRole("button", { name: "Добавить 1 кг", exact: true }).click();
+    await expect(picker.locator("output")).toHaveText("1");
+    await checkVariantRows(page, picker);
+    await picker.getByRole("button", { name: "Убрать одну штуку", exact: true }).click();
+    await page.keyboard.press("Escape");
     const made = await page.request.post(`/api/seller/catalog/products/${product.id}?store=test2`, {
       data: {
         ...input,
@@ -137,6 +200,8 @@ export function registerSellTablesVariantsTests() {
     const madeEntry = page.getByRole("button", { name: `Выбрать фасовку: ${name}`, exact: true });
     await madeEntry.click();
     await expect(picker).toBeVisible();
+    await expect(picker.getByText("Цена по договорённости", { exact: true })).toHaveCount(2);
+    await checkVariantRows(page, picker);
     const request = page
       .getByRole("dialog")
       .filter({ has: page.getByRole("textbox", { name: "Опишите, что нужно" }) })
