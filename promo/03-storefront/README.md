@@ -1,6 +1,8 @@
 # 03 · Своя витрина
 
-Монтаж 2 на просмотр Андрею. [Постановка](https://github.com/vir2ozz2009/korzina/blob/e2b5da30b530f26a570f623c8b998c24af3dcd24/docs/promo/scenarios.md) · [Правила серии](../../docs/promo/README.md).
+Монтаж 3 на просмотр Андрею. [Постановка](https://github.com/vir2ozz2009/korzina/blob/e2b5da30b530f26a570f623c8b998c24af3dcd24/docs/promo/scenarios.md) · [Правила серии](../../docs/promo/README.md).
+
+В монтаже 3 переснят баннер «Свежая выпечка». На demo для него выбран шаблон с фотографией справа. Квадратный снимок круассана из карточки товара сохраняет пропорции, заголовок слева занимает две строки. Тайминг, музыка и остальной монтаж сохранены.
 
 ## До съёмки
 
@@ -49,8 +51,8 @@ test -e node_modules || ln -s ../../node_modules node_modules
 python3 music.py
 node review.cjs
 node render.cjs --proof
-node render.cjs | python3 movie.py | ffmpeg -y -f rawvideo -pixel_format rgb24 -video_size 1080x1920 -framerate 30 -i pipe:0 -i frames/track.wav -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 160k -t 31.2 -movflags +faststart out/Korzina-03-v2.mp4
-ffmpeg -v error -i out/Korzina-03-v2.mp4 -vf "$(python3 grid.py --filter)" -fps_mode passthrough -pix_fmt rgb24 -f rawvideo - | python3 grid.py
+node render.cjs | python3 movie.py | ffmpeg -y -f rawvideo -pixel_format rgb24 -video_size 1080x1920 -framerate 30 -i pipe:0 -i frames/track.wav -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 160k -t 31.2 -movflags +faststart out/Korzina-03-v3.mp4
+ffmpeg -v error -i out/Korzina-03-v3.mp4 -vf "$(python3 grid.py --filter)" -fps_mode passthrough -pix_fmt rgb24 -f rawvideo - | python3 grid.py
 ```
 
 Переданный MP4 собран локальным кодировщиком H.264 с AAC. При сборке через FFmpeg степень сжатия может отличаться. Готовый файл и сетка передаются отдельно. Статус и вливание после одобрения Андрея.
