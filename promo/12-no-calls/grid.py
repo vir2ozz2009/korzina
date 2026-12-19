@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-frames=[14, 49, 79, 107, 145, 168, 206, 221, 261, 275, 313, 343, 378, 397, 432, 466, 495, 537, 550, 589, 623, 652, 685, 716, 739, 767, 805, 832, 857, 896, 913, 938, 975, 1015, 1037, 1078, 1098, 1138]
-assert [n//30 for n in frames]==list(range(38))
+frames=[14, 49, 79, 107, 145, 168, 206, 221, 261, 275, 313, 343, 378, 397, 432, 466, 495, 537, 548, 589, 605, 648, 661, 702, 734, 754, 781, 830, 854, 884, 923, 946, 982, 1017, 1049, 1069, 1108, 1128, 1155, 1182, 1219, 1247, 1287, 1310, 1346]
+assert [n//30 for n in frames]==list(range(45))
 def read(n):
     if '--local' not in sys.argv:
         rgb=sys.stdin.buffer.read(1080*1920*3)
@@ -31,6 +31,6 @@ for i,n in enumerate(frames):
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
 label=ImageFont.truetype('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',70)
 label.set_variation_by_axes([650])
-draw.text((20+6*(w+20)+55,4*(h+76)+330),'Korzina   /   12',font=label,fill='white')
-draw.text((20+6*(w+20)+58,4*(h+76)+460),'38 s     /     1080 × 1920     /     30 fps',font=f,fill='#7fd6c2')
-sheet.save('out/Korzina-12-v2-Storyboard.png')
+draw.text((20+5*(w+20)+55,5*(h+76)+330),'Korzina   /   12',font=label,fill='white')
+draw.text((20+5*(w+20)+58,5*(h+76)+460),'45 s     /     1080 × 1920     /     30 fps',font=f,fill='#7fd6c2')
+sheet.save('out/Korzina-12-v3-Storyboard.png')

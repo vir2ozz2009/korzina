@@ -94,9 +94,37 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #changeTime,#discussion,#delivery{background:#f3f3f3}
 #ring{border-width:4.7px;box-shadow:0 0 4px #2c103367,inset 0 0 5px #300c3859}
 #notice .status,#notice .handle{z-index:8}
+
+#veil{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse farthest-side at 50% 50%,#100e20d9,#18162ccd 60%,#161729a6)}
+.bridge{position:absolute;top:49%;left:50%;opacity:0;width:max-content;text-align:center;white-space:nowrap;
+ font-size:104px;font-weight:740;letter-spacing:-4.6px;line-height:1.06;color:white;text-shadow:0 5px 22px #0d0b2026}
+.bridge strong,.bridge span{display:block;font-weight:inherit}
+.bridge strong{color:#ffe27a}
+.bridge svg{width:158px;height:158px;margin:0 auto 46px;display:block;overflow:visible}
+#chatBridge{font-size:94px;letter-spacing:-3.9px;line-height:1.12}
+#chatBridge strong{font-size:108px;letter-spacing:-4.8px}
+#chatBridge svg{margin-bottom:40px}
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
+<div id="veil"></div>
+<div class="bridge" id="timeBridge">
+  <svg viewBox="0 0 100 100" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linecap="round">
+    <circle cx="50" cy="50" r="42"/>
+    <path d="M50 18v4M82 50h-4M50 82v-4M18 50h4" stroke-width="4" opacity=".72"/>
+    <path id="hour" d="M50 50v19" stroke="#fff"/>
+    <path id="minute" d="M50 50V23" stroke="#fff" stroke-width="4.5"/>
+    <circle cx="50" cy="50" r="4.5" fill="#ffe27a" stroke="none"/>
+  </svg>
+  <span>А если нужно</span><strong>перенести<br>доставку?</strong>
+</div>
+<div class="bridge" id="chatBridge">
+  <svg viewBox="0 0 100 100" fill="none">
+    <path d="M50 10C25 10 6 26 6 47C6 59 12 69 22 76L18 92L40 83C43 84 47 84 50 84C75 84 94 68 94 47S75 10 50 10Z" stroke="#ffe27a" stroke-width="6" stroke-linejoin="round"/>
+    <g fill="white"><circle cx="31" cy="47" r="5"/><circle cx="50" cy="47" r="5"/><circle cx="69" cy="47" r="5"/></g>
+  </svg>
+  <span>Остались вопросы?</span><span>Обсудите их</span><strong>в чате заказа</strong>
+</div>
 <div id="incoming"></div>
 <div id="title">Без звонков<br>и <strong>долгих<br>переписок</strong></div>
 <div id="action"><div class="badge"></div><span></span></div>

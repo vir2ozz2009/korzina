@@ -55,10 +55,10 @@ el("incoming").innerHTML = questions
 const labels = [
   [191, 407, "seller", "Вы предлагаете замену"],
   [413, 550, "buyer", "Покупатель подтверждает"],
-  [552, 695, "buyer", "Анна просит перенос"],
-  [699, 778, "seller", "Вы подтверждаете перенос"],
-  [784, 825, "buyer", "Доставка перенесена"],
-  [829, 1050, "chat", "У каждого заказа свой чат"],
+  [621, 794, "buyer", "Анна просит перенос"],
+  [800, 895, "seller", "Вы подтверждаете перенос"],
+  [904, 956, "buyer", "Доставка перенесена"],
+  [1038, 1260, "chat", "У каждого заказа свой чат"],
 ];
 const taps = [
   [119, "call", 94, 689.5],
@@ -69,11 +69,11 @@ const taps = [
   [385, "pack", 195, 658],
   [440, "notice", 188, 339],
   [500, "notice", 274.5, 284.1],
-  [596, "notice", 313, 328],
-  [635, "notice", 48, 710],
-  [671, "notice", 195, 802],
-  [748, "approve", 195, 381],
-  [859, "return", 364, 82],
+  [661, "notice", 313, 328],
+  [706, "notice", 48, 710],
+  [749, "notice", 195, 802],
+  [858, "approve", 195, 381],
+  [1069, "return", 364, 82],
 ];
 const focusPoints = [
   [203, 228, "pack", 79, 364, 199, 51, 13],
@@ -81,16 +81,16 @@ const focusPoints = [
   [291, 320, "pack", 20, 681, 350, 58, 14],
   [361, 388, "pack", 40, 636, 310, 44, 22],
   [463, 504, "notice", 199, 262, 151, 44, 22],
-  [524, 553, "notice", 20, 567, 115, 38, 11],
-  [571, 600, "notice", 253, 306, 117, 44, 12],
-  [618, 649, "notice", 18, 688, 354, 44, 12],
-  [653, 675, "notice", 20, 780, 350, 44, 22],
-  [714, 752, "approve", 28, 359, 334, 44, 22],
-  [754, 778, "approve", 20, 410, 350, 39, 11],
-  [791, 824, "return", 47, 306, 184, 43, 12],
-  [832, 862, "return", 46, 59, 129, 46, 12],
-  [837, 863, "return", 344, 62, 40, 40, 20, true],
-  [875, 924, "return", 91, 80, 130, 29, 8],
+  [524, 552, "notice", 20, 567, 115, 38, 11],
+  [626, 665, "notice", 253, 306, 117, 44, 12],
+  [686, 720, "notice", 18, 688, 354, 44, 12],
+  [722, 753, "notice", 20, 780, 350, 44, 22],
+  [818, 862, "approve", 28, 359, 334, 44, 22],
+  [864, 895, "approve", 20, 410, 350, 39, 11],
+  [916, 956, "return", 47, 306, 184, 43, 12],
+  [1042, 1072, "return", 46, 59, 129, 46, 12],
+  [1047, 1073, "return", 344, 62, 40, 40, 20, true],
+  [1085, 1134, "return", 91, 80, 130, 29, 8],
 ];
 const marks = focusPoints.map(() => {
   const node = document.createElement("div");
@@ -207,17 +207,45 @@ function packScene(n) {
     });
   }
 }
+
+// The order stays on screen. Move to the next control behind the intertitle.
+function bridgeScene(n) {
+  const time = pulse(n, 552, 562, 612, 621);
+  const chat = pulse(n, 957, 967, 1029, 1038);
+  const focus = time + chat;
+  style("scene", { filter: focus ? "blur(" + 19 * focus + "px)" : "none" });
+  style("veil", { opacity: focus });
+  for (const [id, a, b] of [["timeBridge", 552, 621], ["chatBridge", 957, 1038]]) {
+    const intro = ease(n, a + 4, a + 13);
+    const outro = ease(n, b - 12, b - 3);
+    const y = 36 * (1 - intro) - 42 * outro;
+    style(id, { opacity: intro - outro, transform: "translate(-50%, calc(-50% + " + y + "px))" });
+  }
+  const travel = ease(n, 566, 600);
+  el("hour").setAttribute("transform", "rotate(" + 60 * travel + " 50 50)");
+  el("minute").setAttribute("transform", "rotate(" + 720 * travel + " 50 50)");
+  document.querySelectorAll("#chatBridge circle").forEach((dot, i) => {
+    const start = 968 + 4 * i;
+    dot.style.opacity = ease(n, start, start + 6);
+  });
+}
+
+// Spread the handoff between the two phones over 20 frames.
+function handoff(n, start) {
+  const t = span(n, start, start + 20);
+  return t * t * (3 - 2 * t);
+}
 function customerScene(n) {
   const arrive = ease(n, 405, 417),
     zoom = ease(n, 443, 460),
     total = ease(n, 509, 527),
-    time = ease(n, 551, 568),
-    sheet = pulse(n, 596, 612, 673, 688);
-  const leave = ease(n, 694, 706);
+    time = ease(n, 570, 606),
+    sheet = pulse(n, 661, 683, 751, 773);
+  const leave = handoff(n, 793);
   position(
     "notice",
     1 + 0.46 * zoom + 0.07 * total - 0.13 * time + 0.08 * sheet - 0.4 * leave,
-    1850 * (1 - arrive) + 236 * zoom - 579 * total + 547 * time - 760 * sheet - 2060 * leave,
+    1850 * (1 - arrive) + 236 * zoom - 579 * total + 547 * time - 760 * sheet - 2500 * leave,
   );
   const open = ease(n, 443, 454);
   style("alerts", { opacity: span(n, 416, 420), transform: "translateY(" + -12 * (1 - ease(n, 416, 422)) + "px)" });
@@ -225,33 +253,33 @@ function customerScene(n) {
   style("notice", { color: open > 0.5 ? "#13141a" : "white" });
   show("proposal", n < 503);
   show("pending", n >= 503 && n < 512);
-  show("accepted", n >= 512 && n < 674);
-  show("time-request", n >= 674);
-  const lift = pulse(n, 599, 611, 674, 686);
+  show("accepted", n >= 512 && n < 752);
+  show("time-request", n >= 752);
+  const lift = pulse(n, 664, 681, 752, 769);
   style("dimmer", { opacity: lift });
   for (const name of ["time-open", "time-selected"]) {
     style(name, {
-      display: lift > 0 && (name === "time-open" ? n < 638 : n >= 638) ? "block" : "none",
+      display: lift > 0 && (name === "time-open" ? n < 709 : n >= 709) ? "block" : "none",
       transform: `translateY(${(1 - lift) * 299}px)`,
       clipPath: "inset(556px 0 0 round 24px 24px 0 0)",
     });
   }
 }
 function approvalScene(n) {
-  const arrive = ease(n, 694, 706),
-    leave = ease(n, 778, 790),
-    into = ease(n, 697, 712) - leave;
-  position("approve", 1 + 0.46 * into, 1850 * (1 - arrive) + 249 * into - 1910 * leave);
-  show("timeProposal", n < 751);
-  show("timeAccepted", n >= 751);
+  const arrive = handoff(n, 793),
+    leave = handoff(n, 895),
+    into = ease(n, 798, 819) - leave;
+  position("approve", 1 + 0.46 * into, 2140 * (1 - arrive) + 249 * into - 2540 * leave);
+  show("timeProposal", n < 861);
+  show("timeAccepted", n >= 861);
 }
 function conversation(n) {
-  const arrive = ease(n, 778, 790),
-    top = ease(n, 813, 832),
-    chat = ease(n, 862, 873);
-  position("return", 1 + 0.405 * arrive + 0.085 * top, 1850 * (1 - arrive) + 230 * arrive + 118 * top - 43 * chat);
+  const arrive = handoff(n, 895),
+    top = ease(n, 980, 1016),
+    chat = ease(n, 1072, 1083);
+  position("return", 1 + 0.405 * arrive + 0.085 * top, 2180 * (1 - arrive) + 230 * arrive + 118 * top - 43 * chat);
   style("discussion", { transform: `translateX(${(1 - chat) * 100}%)` });
-  for (const [i, a] of [862, 888, 952].entries()) {
+  for (const [i, a] of [1072, 1098, 1162].entries()) {
     // Reveal each incoming bubble under the fixed header.
     const y = i === 1 ? 290.8 : 375.8;
     const fade = i ? ease(n, a - 1, a + 6) : 1;
@@ -264,7 +292,7 @@ function conversation(n) {
   }
 }
 function frame(n) {
-  const end = n >= 1050;
+  const end = n >= 1260;
   const phase = 50 + 3.6 * Math.sin((Math.PI * n) / 180);
   style("ground", {
     background: end ? "linear-gradient(#ff004d,#ff7a1a)" : `linear-gradient(#7fd6c2,#b9dc9e ${phase}%,#f3e27a)`,
@@ -273,9 +301,9 @@ function frame(n) {
   for (const [id, a, b, fn] of [
     ["call", 0, 200, opening],
     ["pack", 188, 417, packScene],
-    ["notice", 405, 706, customerScene],
-    ["approve", 694, 790, approvalScene],
-    ["return", 778, 1050, conversation],
+    ["notice", 405, 813, customerScene],
+    ["approve", 793, 915, approvalScene],
+    ["return", 895, 1260, conversation],
   ]) {
     const live = n >= a && n < b;
     show(id, live);
@@ -287,9 +315,10 @@ function frame(n) {
   }
   highlight(n);
   caption(n);
+  bridgeScene(n);
   style("end", { opacity: +end });
   [...el("end").children].forEach((child, i) => {
-    child.style.opacity = +(n >= [1050, 1056, 1065, 1074][i]);
-    if (!i) child.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 1050, 1056)) + ")";
+    child.style.opacity = +(n >= [1260, 1266, 1275, 1284][i]);
+    if (!i) child.style.transform = "scale(" + (0.8 + 0.2 * ease(n, 1260, 1266)) + ")";
   });
 }

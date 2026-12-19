@@ -3,9 +3,9 @@ import wave
 from pathlib import Path
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 38.0
+SR, FPS, SECONDS = 48_000, 30, 45.0
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS = (119, 225, 276, 317, 351, 385, 440, 500, 596, 635, 671, 748, 859)
+TAPS = (119, 225, 276, 317, 351, 385, 440, 500, 661, 706, 749, 858, 1069)
 rng = np.random.default_rng(121042)
 score = np.zeros((round(SR * SECONDS), 2))
 effects = np.zeros_like(score)
@@ -82,8 +82,8 @@ def hat(beat, gain, pan, length=.026):
     play(beat * BEAT, gain * signal * envelope(t, .0012, length, .02), pan)
 
 
-# Seventeen bars, with a short pickup. Bar 1 and bar 5 start as question and answer.
-# The last scene starts on the accented 64th beat at 35.0 s.
+# The first eight bars match the approved opening. After the phrase break,
+# eleven more bars lead to the closing card at 42 seconds.
 PICKUP = 35.0 - 64 * BEAT
 bars = [
  (40,[55,59,62,66],[(.5,71),(1,74),(2.5,78)]),
@@ -103,13 +103,19 @@ bars = [
  (40,[55,59,62,66],[(0,71),(1.5,74),(2,78),(3.5,76)]),
  (45,[55,57,61,64],[(0,73),(1,69),(1.75,71),(3,73)])
 ]
+bars[8:8] = [
+ (38,[54,57,61,64],[(0,74),(1.5,76),(3,78)]),
+ (43,[55,59,62,66],[(0,79),(1,78),(2.5,74)]),
+ (45,[55,59,61,64],[(.5,73),(2,69),(3,73)])
+]
+out=42.0/BEAT
 lead(0,66,.076,-.16,.34)
 for i,(root,chord,notes) in enumerate(bars):
-    bar = 4*i + PICKUP/BEAT
-    quiet = i in (0,1,7,13)
+    bar = (4*i + PICKUP/BEAT) if i < 8 else out - (len(bars)-i)*4
+    quiet = i in (0,1,7,8,14,16)
     keys(bar,chord,.044 if quiet else .049,1.12)
     bass(bar,root,.16,.63)
-    if i!=15:
+    if i!=len(bars)-1:
         keys(bar+2.5,chord,.035,.67)
         bass(bar+2.5,root,.14,.44)
         if not quiet: bass(bar+1.5,root+12,.077,.26)
@@ -120,7 +126,6 @@ for i,(root,chord,notes) in enumerate(bars):
         hat(bar+b+.505,.014,.28*(-1)**b)
     for j,(beat,note) in enumerate(notes):
         lead(bar+beat,note,.081,.14*(-1)**j,.23)
-out=35.0/BEAT
 for i,note in enumerate([74,78,81,78]):
     pulse(out+i,.31 if not i else .23)
     if i!=3: hat(out+i+.5,.011,-.2)
@@ -152,7 +157,7 @@ for frame in TAPS:
     assert rms(effects[k:k+len(t)]) < .45 * rms(bed)
 
 # Match sounds to the three opening questions, the replacement request and the reply.
-NOTICES = (26,55,84,417,952)
+NOTICES = (26,55,84,417,1162)
 for j,frame in enumerate(NOTICES):
     t=clock(.37)
     tone = [83,86,88,86,86][j]
@@ -162,7 +167,7 @@ for j,frame in enumerate(NOTICES):
     bell*=min(.071,.42*rms(bed)/rms(bell))
     play(frame/FPS,bell,bus=effects)
     assert rms(effects[k:k+len(t)]) < .45*rms(bed)
-assert abs((64*BEAT+PICKUP)*FPS - 1050)<.001
+assert abs((bar+4)*BEAT*FPS - 1260)<.001
 master = np.tanh((score + effects) * 1.84)
 master *= .875 / np.max(np.abs(master))
 master[-24480:] *= np.cos(np.linspace(0, np.pi / 2, 24480))[:, None] ** 2
