@@ -19,48 +19,11 @@ function phone(id, html) {
   );
 }
 
-const chat =
-  '<div class="chat"><header><div class="back">' +
-  path("M15 5l-7 7 7 7") +
-  'Чаты</div><b>Лена</b><div class="avatar">Л</div>' +
-  "<small>в сети</small></header>" +
-  '<div class="dialog"><div class="msg">Тут самая вкусная выпечка<time>9:41</time></div>' +
-  '<div class="store"><b><img src="frames/mark.png">Лавка у Марины</b>' +
-  '<div class="open">Открыть магазин</div></div></div>' +
-  '<div class="composer">' +
-  path("M8 12l7-7q5-3 6 1q1 2-2 5l-8 8q-6 6-9 0q-2-4 2-8l9-9M7 15l9-9") +
-  "<div>Сообщение</div>" +
-  path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5") +
-  "</div></div>";
 const topBar =
   '<div class="mini"><div class="panel telegram">Закрыть<strong>Лавка у Марины</strong>' +
   path("M2 12a10 10 0 0 1 20 0a10 10 0 0 1-20 0M7 12h.1M12 12h.1M17 12h.1") +
   "</div></div>";
 
-const tasks = [
-  ["Скачать приложение", "· 148 МБ", "M12 3v12m-5-5 5 5 5-5 M3 15v3q0 3 3 3h12q3 0 3-3v-3"],
-  [
-    "Регистрация:",
-    "почта, пароль, код",
-    "M3 21v-2a6 5 0 0 1 6-5h3a6 5 0 0 1 6 5v2M14.5 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0M20 5v6m-3-3h6",
-  ],
-];
-const introCards =
-  '<div id="intro"><div id="cards">' +
-  tasks
-    .map(
-      ([a, b, d]) =>
-        '<div class="task"><i>' + path(d, 32) + "</i><div><b>" + a + "</b><span>" + b + "</span></div></div>",
-    )
-    .join("") +
-  "</div></div>";
-const shop =
-  '<div class="shot" id="shop"><img id="catalog" src="frames/shop.png"><img src="frames/controls.png">' +
-  topBar +
-  "</div>";
-const shot = (id) =>
-  '<div class="shot" id="' + id + '"><img src="frames/' + id + '.png">' + topBar + "</div>";
-phone("buyer", chat + introCards + shop + ["added", "cart", "success", "linked", "done"].map(shot).join(""));
 const ring = document.createElement("div");
 ring.id = "ring";
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -77,100 +40,178 @@ function ease(t, a, b) {
   }
   return m * m * (3 - 2 * m);
 }
-function visible(id, show) {
-  el(id).style.visibility = show ? "visible" : "hidden";
-}
 const sel = (q) => document.querySelector(q);
-
-sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
-const taps = [
-  [3.5, "buyer", ".open"],
-  [7.2, "buyer", targets.plus],
-  [8, "buyer", targets.cart],
-  [9, "buyer", targets.login],
-  [12.4, "buyer", targets.next],
-];
-function pointTip(t, id, start, end) {
-  const item = el(id),
-    alpha = clamp((t - start) / 0.25);
-  item.style.opacity = Math.min(alpha, clamp((end - t) / 0.2));
-  item.style.transform = "translateX(-50%) scale(" + (0.92 + 0.08 * alpha) + ")";
+const style = (id, s) => Object.assign(el(id).style, s);
+const show = (id, on) => style(id, { display: on ? "block" : "none" });
+const shot = (id) =>
+  '<div class="shot" id="' +
+  id +
+  '"><img src="frames/' +
+  id +
+  '.png">' +
+  (id === "seller" ? "" : topBar) +
+  "</div>";
+const image = (id, x = 0, y = 0) =>
+  '<img src="demo/' + id + '.webp" style="left:' + x + "px;top:" + y + 'px">';
+function shelf(header, y, levels) {
+  return (
+    '<div id="shop" class="shot"><div class="catalog">' +
+    header +
+    image("goods", 0, y) +
+    levels
+      .map(
+        ([id, x, cy, sx, sy]) =>
+          '<div class="qty" id="' +
+          id +
+          '" style="left:' +
+          (x - 90) +
+          "px;top:" +
+          (cy - 22) +
+          'px"><img src="frames/' +
+          id +
+          '.png" style="left:' +
+          (90 - sx) +
+          "px;top:" +
+          (22 - sy) +
+          'px"></div>',
+      )
+      .join("") +
+    '<img class="control" src="demo/search.webp"><div id="basket">' +
+    image("cart") +
+    levels.map(([id]) => '<img class="price" id="sum' + id + '" src="frames/' + id + '.png">').join("") +
+    '</div><div id="copy" class="fly"></div></div>' +
+    topBar +
+    "</div>"
+  );
 }
-function frame(i) {
-  const sec = i / 30,
-    t = (i - 36) / 30;
-  const offset = 3.6 * Math.sin((Math.PI * sec) / 6);
-
-  el("ground").style.background =
-    t < 15
-      ? "linear-gradient(#FF8FA3 0%,#ffaa97 " + (50 + offset) + "%,#FFC48A 100%)"
-      : "linear-gradient(#ff004d,#ff7a1a)";
-  const intro = 1 - clamp((sec - 0.95) / 0.25),
-    up = clamp((sec - 0.9) / 0.2);
-  el("scene").style.filter = intro
-    ? "blur(" + intro * 31 + "px) brightness(" + (1 - 0.45 * intro) + ")"
-    : "none";
-  el("title").style.opacity = Math.min(clamp((sec - 0.12) / 0.3), 1 - up);
-  el("title").style.transform = "translateY(calc(-50% - " + up * 60 + "px)) scaleX(.748)";
-
-  visible("intro", t < 2.5);
-  el("cards").style.setProperty("--strike", clamp((t - 1.2) / 0.3));
-  el("cards").style.transform = "translateY(" + 600 * ease(t, 1.8, 2.2) + "px)";
-  el("intro").style.opacity = 1 - ease(t, 1.8, 2.2);
-  sel(".dialog").style.opacity = t >= 2.5 ? 1 : 0;
-  sel(".open").style.filter = t >= 3.6 && t < 3.94 ? "brightness(.88)" : "none";
-  for (const [key, start] of Object.entries({
-    shop: 3.9,
-    added: 7.3,
-    cart: 8.1,
-    success: 9.5,
-    linked: 12.5,
-    done: 12.8,
-  }))
-    visible(key, t >= start);
-  const sheet = 1 - ease(t, 3.9, 4.3);
-  el("shop").style.transform = "translateY(" + sheet * 100 + "%)";
-  el("shop").style.borderRadius = sheet * 28 + "px";
-  const u = clamp((t - 4.6) / 2);
-  el("catalog").style.transform = "translateY(" + -400 * u * u * (3 - 2 * u) + "px)";
-  el("catalog").style.setProperty("--crop", 400 - 400 * u * u * (3 - 2 * u) + "px");
-  el("cart").style.transform = "translateX(" + (1 - ease(t, 8.1, 8.45)) * 100 + "%)";
-  el("cart").style.filter = t >= 9.1 ? "brightness(.958)" : "none";
-  el("linked").style.filter = "brightness(.96)";
-  // Zoom at the actual confirmation because the cart hides the identity after sign-in.
-  const zoom = ease(t, 9.6, 10.1) - ease(t, 10.9, 11.4);
-  const y = targets.toast[1] + 88 - 422;
-  const panY = -(y * scale * 1.6 - 242) * zoom;
-  const factor = scale * (1 + 0.6 * zoom);
-  el("buyer").style.transform = "translateY(" + panY + "px) scale(" + factor + ")";
-  el("buyer").style.display = t >= 15 ? "none" : "block";
-  pointTip(t, "pa", 9.6, 11.4);
-  el("pa").style.top = 1050 + panY + (y - 21.5) * factor - 160 + "px";
-  ring.remove();
-  for (const [start, id, target] of taps)
-    if (t >= start && t < start + 0.24) {
-      const glass = sel("#" + id + " .glass");
-      let x, y;
-      if (typeof target === "string") {
-        const box = glass.querySelector(target).getBoundingClientRect(),
-          rect = glass.getBoundingClientRect();
-        x = (box.x + box.width / 2 - rect.x) / scale;
-        y = (box.y + box.height / 2 - rect.y) / scale;
-      } else [x, y] = [target[0], target[1] + 88];
-      const d = (120 - 40 * clamp((t - start) / 0.15)) / scale;
-      Object.assign(ring.style, {
+function flight(t, events) {
+  let bump = 0;
+  show("copy", false);
+  for (const [at, id, x, y, sourceY] of events) {
+    const dt = t - at;
+    show(id, dt >= 0.0999);
+    show("sum" + id, dt >= 0.4999);
+    if (dt >= 0.1 - 1e-6 && dt < 0.5) {
+      const u = clamp((dt - 0.1) / 0.4),
+        cx = x + 88.5,
+        cy = y + 151.5;
+      show("copy", true);
+      style("copy", {
         left: x + "px",
         top: y + "px",
-        width: d + "px",
-        height: d + "px",
-        opacity: 0.6 * clamp((start + 0.24 - t) / 0.09),
+        backgroundPosition: -x + "px " + -sourceY + "px",
+        transform:
+          "translate(" +
+          ((279 - cx) * u + Math.sin(Math.PI * u) * (cx > 195 ? -83 : 45)) +
+          "px," +
+          ((704 - cy) * u - 127 * Math.sin(Math.PI * u)) +
+          "px) scale(" +
+          (1 - 0.93 * u) +
+          ")",
+        opacity: clamp((1 - u) * 6),
       });
-      glass.append(ring);
     }
-  el("end").style.opacity = t >= 15 ? 1 : 0;
-  Array.from(el("end").children).forEach((o, j) => {
-    const start = 15 + [0, 0.2, 0.5, 0.8][j];
-    o.style.opacity = t >= start ? 1 : 0;
-    if (!j) o.style.transform = "scale(" + (0.8 + 0.2 * ease(t, 15, 15.2)) + ")";
+    bump += 0.08 * (ease(dt, 0.46, 0.54) - ease(dt, 0.54, 0.63));
+  }
+  style("basket", { transform: "scale(" + (1 + bump) + ")" });
+}
+sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+function touch(t, points) {
+  ring.remove();
+  for (const [at, x, y] of points) {
+    const dt = t - at;
+    if (dt < -0.00001 || dt >= 0.24) continue;
+    const d = (120 - 40 * clamp(dt / 0.15)) / scale;
+    Object.assign(ring.style, {
+      left: x + "px",
+      top: y + "px",
+      width: d + "px",
+      height: d + "px",
+      opacity: 0.6 * clamp((0.24 - dt) / 0.09),
+    });
+    sel(".glass").append(ring);
+  }
+}
+function tip(t, a, b, y) {
+  const alpha = clamp((t - a) / 0.25);
+  style("pa", {
+    top: y + "px",
+    opacity: Math.min(alpha, clamp((b - t) / 0.2)),
+    transform: "translateX(-50%) scale(" + (0.92 + 0.08 * alpha) + ")",
   });
+}
+function editorial(sec, titleAt, endAt) {
+  const n = sec - titleAt,
+    fin = sec >= endAt;
+  const blur = (titleAt ? ease(n, -0.12, 0) : 1) * (1 - clamp((n - 0.95) / 0.25));
+  style("scene", {
+    display: fin ? "none" : "block",
+    filter: blur ? "blur(" + 31 * blur + "px) brightness(" + (1 - 0.45 * blur) + ")" : "none",
+  });
+  const up = clamp((n - 0.9) / 0.2);
+  style("title", {
+    opacity: Math.min(clamp((n - 0.12) / 0.3), 1 - up),
+    transform: "translateY(calc(-50% - " + up * 60 + "px))",
+  });
+  const mid = 50 + 3.6 * Math.sin((Math.PI * Math.min(sec, endAt)) / 6);
+  const stops = titleAt && !fin ? ["#ff8fa3", "#ffaa97", "#ffc48a"] : ["#ff004d", "#ff3d33", "#ff7a1a"];
+  style("ground", {
+    background: "linear-gradient(" + stops[0] + "," + stops[1] + " " + mid + "%," + stops[2] + ")",
+  });
+  style("end", { opacity: +fin });
+  [...el("end").children].forEach((o, i) => {
+    o.style.opacity = +(sec + 1e-6 >= endAt + [0, 0.2, 0.5, 0.8][i]);
+    if (!i) o.style.transform = "scale(" + (0.8 + 0.2 * ease(sec, endAt, endAt + 0.2)) + ")";
+  });
+}
+phone(
+  "mobile",
+  shelf("", 0, [["added", 348, 518, ...targets.plus]]) +
+    ["cart", "success", "linked", "done"].map(shot).join(""),
+);
+const fields = [
+  ["Почта", "M2 4h20v16H2z M2 5l10 8 10-8"],
+  ["Пароль", "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3M12 14v3"],
+  ["Код из письма", "M4 9h16M4 15h16M10 4L7 20M17 4l-3 16"],
+];
+el("scene").insertAdjacentHTML(
+  "beforeend",
+  '<div id="register" class="obstacle"><h2>Регистрация</h2>' +
+    fields.map(([name, d]) => '<div class="field">' + path(d, 44) + name + "</div>").join("") +
+    '</div><div id="install" class="obstacle"><h2>Скачать приложение <span>· 148 МБ</span></h2><div class="progress"><div class="track"></div>0%</div><div class="download">' +
+    path("M12 3v12m-5-5 5 5 5-5 M3 15v3q0 3 3 3h12q3 0 3-3v-3", 49) +
+    "Загрузить</div></div>",
+);
+const taps = [
+  [4.8, 348, 606],
+  [5.6, targets.cart[0], 792],
+  [6.4, 195, targets.login[1] + 88],
+  [8.8, 195, targets.next[1] + 88],
+];
+function frame(i) {
+  const sec = i / 30,
+    t = i < 75 ? sec : i < 111 ? 2.5 : (i - 36) / 30;
+  editorial(sec, 2.5, 12.2);
+  style("mobile", { transform: "scale(" + scale + ")" });
+  for (const [id, a, b, dy] of [
+    ["install", 0.3, 2.7, 900],
+    ["register", 1.2, 3.3, -1100],
+  ]) {
+    style(id, {
+      transform: "translateY(" + dy * (1 - ease(t, a, a + 0.4) + ease(t, b + 0.25, b + 0.6)) + "px)",
+    });
+    el(id).style.setProperty("--ink", clamp((t - b) / 0.25));
+  }
+  flight(t, [[4.8, "added", 201, 371, 371]]);
+  show("cart", t >= 5.7);
+  style("cart", {
+    transform: "translateX(" + (1 - ease(t, 5.7, 6.05)) * 100 + "%)",
+    filter: t >= 6.5 ? "brightness(.96)" : "none",
+  });
+  show("success", t >= 6.7);
+  show("linked", t >= 8.35);
+  show("done", t >= 9.2);
+  style("linked", { filter: t >= 8.9 ? "brightness(.96)" : "none" });
+  tip(t, 6.9, 8.3, 1050 + (targets.toast[1] + 88 - 422 - 22) * scale - 158);
+  touch(t, taps);
 }
