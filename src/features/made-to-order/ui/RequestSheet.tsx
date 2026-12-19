@@ -1,5 +1,5 @@
 import { ImagePlus, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { readChatDraft, writeChatDraft } from "../../../shared/chat-drafts";
 import type { CatalogImage } from "../../../shared/contracts/catalog";
 import { errorKind } from "../../../shared/http-error";
@@ -18,12 +18,14 @@ export function RequestSheet({
   id,
   name,
   image,
+  returnFocus,
   close,
   onCreated,
 }: {
   id: string;
   name: string;
   image: CatalogImage | null;
+  returnFocus: RefObject<HTMLButtonElement | null>;
   close: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -85,6 +87,7 @@ export function RequestSheet({
       <Sheet
         open
         title="На заказ"
+        returnFocus={returnFocus}
         onOpenChange={(value) => {
           if (!value) close();
         }}
