@@ -1,8 +1,6 @@
-const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
-const path = require("node:path");
 const fs = require("node:fs");
-
+const path = require("node:path");
+const { chromium } = require("playwright");
 async function review() {
   fs.writeFileSync("frames/targets.js", "const targets=" + fs.readFileSync("frames/targets.json", "utf8"));
   const browser = await chromium.launch({
@@ -11,56 +9,58 @@ async function review() {
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     await page.goto("file://" + path.resolve("film.html"));
-    await page.evaluate(async () => {
-      frame(19);
-      await Promise.all([...document.images].map((img) => img.decode()));
+    const summary = await page.evaluate(async () => {
+      frame(0);
+      await Promise.all(Array.from(document.images, (x) => x.decode()));
       await document.fonts.ready;
-      function check(value, key) {
-        if (!value) throw new Error(key);
-      }
-      const rect = (q) => sel(q).getBoundingClientRect();
-      const opacity = (q) => Number(getComputedStyle(sel(q)).opacity);
-      check(rect("#title").height < 280 && opacity("#title") === 1, "Opening");
-      for (const [j, n] of [54, 69, 84, 99, 114].entries()) {
-        frame(n);
-        const first = rows.find((row) => Math.abs(row.getBoundingClientRect().top - rect("#rows").top) < 1);
-        check(
-          first?.textContent.includes(messages[4 - j]) && el("count").textContent === String(counts[j]),
-          "Chat " + j,
-        );
-        check(Math.abs(rect("#chats").height - 1500) < 0.01 && Math.abs(rect("#chats").top - 300) < 0.01, "T1");
-      }
-      for (const [t, id] of taps) {
-        frame(36 + Math.round(30 * t));
-        check(ring.closest(".phone").id === id && Math.abs(rect("#ring").width - 120) < 0.1, "Tap " + t);
-        check(Math.abs(opacity("#ring") - 0.6) < 0.001, "Ring opacity");
-      }
-      frame(188);
-      const gap = rect("#pa").top - rect(".outgoing .store").bottom;
-      check(gap >= 22 && gap <= 40 && opacity("#pa") === 1, "Store caption");
-      frame(433);
-      check(rect("#ps").bottom < rect("#notice").top && opacity("#ps") === 1, "Order caption");
-      for (const [i, id] of [
-        [282, "buyer"],
-        [492, "vendor"],
-      ]) {
+      const box = (id) => el(id).getBoundingClientRect();
+      const on = (id) => getComputedStyle(el(id)).display !== "none";
+      const alpha = (id) => Number(el(id).style.opacity);
+      const tapped = [],
+        notes = new Set();
+      for (let i = 0; i < 990; i++) {
         frame(i);
-        check(Math.abs(rect("#" + id).height - 2400) < 0.1, "Zoom " + i);
+        const check = (v, label) => {
+          if (!v) throw Error(label + " at frame " + i);
+        };
+        check(document.querySelectorAll(".phone").length === 1, "one phone");
+        check(alpha("end") === Number(i >= 900), "final");
+        if (i >= 900) {
+          Array.from(el("end").children).forEach((e, j) =>
+            check(Number(e.style.opacity) === Number(i >= 900 + [0, 6, 15, 24][j]), "end sequence"),
+          );
+          continue;
+        }
+        if (ring.isConnected && Math.abs(Number(ring.style.opacity) - 0.6) < 0.01 && box("ring").width > 119)
+          tapped.push(i);
+        if (alpha("pa") > 0) {
+          const r = box("pa");
+          notes.add(el("caption").innerText);
+          check(r.left >= 0 && r.right <= 1080 && r.top >= 0 && r.bottom <= 1920, "caption bounds");
+          check(r.height < 190, "caption lines");
+        }
+        if (i === 161) check(el("count").textContent === "23", "messages");
+        if (i === 389) check(on("sumboth") && !on("cart"), "cart total");
+        if (i === 465) check(on("done"), "confirmation");
+        if (i === 534)
+          check(el("count").textContent === "1" && alpha("bill") === 1 && alpha("expand") === 0, "bot");
+        if (i === 591) {
+          const r = box("openOrder"),
+            p = box("ring");
+          check(
+            Math.abs(r.x + r.width / 2 - p.x - p.width / 2) < r.width / 2 &&
+              Math.abs(r.y + r.height / 2 - p.y - p.height / 2) < r.height / 2,
+            "open order",
+          );
+        }
+        if (i >= 612 && i < 792) check(on("seller") && on("accepted") === i >= 744, "accept order");
+        if (i >= 835 && i < 891) check(alpha("answer") === 1 && alpha("result") === 1, "result");
       }
-      frame(383);
-      check(getComputedStyle(el("done")).visibility === "hidden", "Before cut");
-      frame(384);
-      check(getComputedStyle(el("done")).visibility === "visible", "After cut");
-      frame(530);
-      const start = rect("#site img").toJSON();
-      frame(555);
-      check(JSON.stringify(start) === JSON.stringify(rect("#site img").toJSON()), "Stationary shop");
-      check(opacity(".web") === 1 && opacity("#site .telegram") === 0, "Address");
-      frame(585);
-      check(opacity(".cta") === 1 && rect(".logo").width === 260, "End");
+      if (notes.size !== 6 || tapped.join() !== "162,258,345,366,390,426,591,741")
+        throw Error(tapped + " captions " + notes.size);
+      return { tapped, notes: [...notes] };
     });
-    assert.equal(await page.locator("#who,#links").count(), 0);
-    console.log("OK: opening, 5 chats, T1, 7 taps, both captions and zooms, cut, web, end");
+    console.log(summary);
   } finally {
     await browser.close();
   }

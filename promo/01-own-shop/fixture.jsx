@@ -90,7 +90,8 @@ function Shop() {
           categories={["Выпечка", "Молочное", "Фрукты и ягоды", "Бакалея", "Завтраки"].map((name, i) => ({
             id: String(i),
             name,
-            image: "assets/" + ["cat-bakery", "cat-milk", "cat-fruit", "col-family", "col-breakfast"][i] + ".jpg",
+            image:
+              "assets/" + ["cat-bakery", "cat-milk", "cat-fruit", "col-family", "col-breakfast"][i] + ".jpg",
           }))}
           brands={[]}
           quick={quick}
@@ -150,7 +151,11 @@ function Seller() {
       contentClassName="r6-content"
       header={
         <div className="r1-header">
-          <Header onBack={noop} title="Заказ №1042" actions={<span id="r6-order-actions" className="flex" />} />
+          <Header
+            onBack={noop}
+            title="Заказ №1042"
+            actions={<span id="r6-order-actions" className="flex" />}
+          />
         </div>
       }
     >
@@ -160,7 +165,7 @@ function Seller() {
       </div>
       <div className="r6-footer fixed inset-x-0 bottom-(--tab-height) z-20 mx-auto max-w-(--content-max)">
         <StickyFooter>
-          <Button full>Принять</Button>
+          <Button full>{order.stage === "accepted" ? "Сборка завершена" : "Принять"}</Button>
         </StickyFooter>
       </div>
       <SellerTabs store="marina" promotions />
@@ -168,7 +173,8 @@ function Seller() {
   );
 }
 window.show = (key) => {
-  const C = { shop: Shop, cart: Cart, done: DoneScreen, seller: Seller }[key];
+  order.stage = key === "accepted" ? "accepted" : "placed";
+  const C = { shop: Shop, cart: Cart, done: DoneScreen, seller: Seller, accepted: Seller }[key];
   root.render(<C />);
 };
 const root = createRoot(document.querySelector("#root"));

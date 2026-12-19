@@ -16,22 +16,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .island{position:absolute;top:10px;left:139px;width:112px;height:32px;border-radius:18px;background:#020204;z-index:9}
 .island:after{content:"";position:absolute;right:13px;top:11px;width:10px;height:10px;background:radial-gradient(circle at 47% 32%,#232942,#0e1020 40%,#050508 83%);border-radius:99px}
 .handle{position:absolute;bottom:6px;left:130px;width:130px;height:5px;border-radius:9px;background:currentColor;z-index:8}
-.bar{display:flex;justify-content:space-between;align-items:center;position:absolute;top:49px;left:18px;right:18px;height:49px;color:#147feb;font-size:16px}
-.bar b{font-size:20px;color:#151519;position:absolute;left:50%;transform:translateX(-50%)}
-.search{background:#eff0f4;color:#83888f;position:absolute;top:101px;left:15px;width:360px;height:39px;border-radius:14px;display:flex;justify-content:center;align-items:center;gap:8px;font-weight:420}
-#rows{position:absolute;top:150px;bottom:92px;left:0;right:0;overflow:hidden}
-.row{position:absolute;width:100%;height:99px;display:flex;align-items:center;gap:12px;padding:0 15px;background:white}
-.row:after{content:"";position:absolute;bottom:0;left:97px;right:0;height:.7px;background:#dcdfe5}
-.row b{font-size:19px;line-height:30px;font-weight:660}
-.person{height:70px;width:70px;border-radius:50%;display:grid;place-items:center;color:white;font-size:34px;font-weight:580}
-.preview{font-size:18px;line-height:28px;font-weight:480;color:#57606e;letter-spacing:-.63px}
-.row time{color:#84909b;position:absolute;right:16px;top:25px;font-size:14px}
-.new{background:#0b90ef;color:white;position:absolute;top:52px;right:16px;font-size:14px;line-height:23px;text-align:center;border-radius:16px;width:23px}
-.tabs{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-around;height:92px;padding-top:13px;background:#f7f8fb;border-top:1px solid #e8ebef}
-.tab{width:25%;text-align:center;color:#7a818e;font-size:12px;position:relative}
-.tab svg{display:block;margin:0 auto 3px;width:27px;height:27px}
-.tab.active{color:#0787ff}
-#count{position:absolute;left:53px;top:-7px;background:#f83d48;color:#fff;padding:0 6px;font-size:13px;line-height:21px;font-weight:660;border-radius:16px;border:1.5px solid #f7f8fb}
 .chat{position:absolute;inset:0;background:radial-gradient(ellipse at top right,#f2ecae,transparent 75%),linear-gradient(145deg,#99d3c9,#a3d7be 40%,#ecedbe 85%)}
 .chat:before{content:"";position:absolute;inset:0;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg width='102' height='110' xmlns='http://www.w3.org/2000/svg' stroke='%23456d60' stroke-width='1.2' fill='none'%3E%3Cpath d='M12 25Q0 8 15 10Q20 11 20 16Q28 6 32 14Q34 21 21 29Z M53 50l20-9-4 17-6-6-4 4 1-6 8-5-10 5z M16 80q6-15 13 0t13 0'/%3E%3Ccircle cx='83' cy='92' r='7'/%3E%3C/svg%3E")}
 .chat header{position:absolute;top:0;width:100%;height:103px;background:#f7fcffed;padding-top:55px;text-align:center}
@@ -45,13 +29,6 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .shot{position:absolute;inset:0;background:#f3f3f3;overflow:hidden}
 .shot img{position:absolute;top:88px;left:0;width:390px;height:740px}
 #seller{background:linear-gradient(white 0 50%,#f3f3f3 50%)}
-#lock{position:absolute;inset:0;background:radial-gradient(105% 52% at 5% 102%,#2731a6 10%,#798afa 44%,transparent 44.5%),radial-gradient(125% 87% at 108% 91%,#265caf,#50b9f5 38%,#96d8fa 46%,transparent 46.4%),radial-gradient(138% 60% at 10% 57%,#6266e4,#ae9af4 63%,#d7c3ff 67%,transparent 67.4%),linear-gradient(160deg,#101966,#9666df 53%,#274db6);color:white;text-align:center}
-#locktime{position:absolute;width:100%;top:115px;font-size:102px;line-height:125px;letter-spacing:-6px;font-weight:650}
-#notice{position:absolute;top:334px;left:11px;width:368px;height:100px;padding:0 11px;display:flex;align-items:center;gap:11px;text-align:left;color:#18172b;background:#fffffff2;border-radius:26px;box-shadow:0 6px 20px #2e20692a}
-#notice img{width:53px}
-#notice b{display:block;font-weight:680;letter-spacing:-.6px;font-size:18px;line-height:27px}
-#notice p{margin:0;font-size:17px;letter-spacing:-.5px;font-weight:500;white-space:nowrap}
-#notice small{position:absolute;right:16px;top:24px;color:#77738a;font-size:13px}
 #ring{position:absolute;transform:translate(-50%,-50%);z-index:7;border:7px solid white;border-radius:50%;box-shadow:0 1px 5px #0006,inset 0 1px 5px #0006}
 #end{position:absolute;inset:0;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:50px}
 #end .logo{width:260px;height:260px;overflow:hidden;border-radius:50%;box-shadow:0 20px 58px #98012a47}
@@ -60,21 +37,10 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 #end .logo img{width:284px;height:284px;margin:-12px}#end .cta{margin-top:95px;border-radius:100px;background:white;color:#e51548;font-weight:670;font-size:50px;line-height:144px;padding:0 65px;letter-spacing:-1.8px;box-shadow:0 10px 32px #9b182641}
 
 #seller img{top:48px;height:780px}
-.chat header .avatar{height:40px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#b78afa,#8952d7);color:white;font-size:21px;font-weight:650}
-.dialog{position:absolute;top:222px;left:12px;right:12px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
-.msg,.store{border-radius:21px;box-shadow:0 1.5px 2px #183c321e;background:#fff}
-.msg{padding:11px 15px;display:flex;align-items:baseline;gap:10px;font-size:21px;letter-spacing:-.55px;font-weight:458}
-.msg time{font-size:12px;color:#85919b}
-.msg+.msg,.incoming .store{border-bottom-left-radius:5px}
 .store{align-self:flex-end;padding:13px;width:320px;margin-top:10px;border-bottom-right-radius:5px}
-.outgoing .store,.incoming .msg{background:#dcf9c7}
-.incoming .msg{align-self:flex-end;border-bottom-left-radius:21px;border-bottom-right-radius:5px}
-.incoming .msg time{color:#449544}
-.incoming .store{align-self:flex-start;border-bottom-right-radius:21px}
 .store b{display:flex;align-items:center;gap:13px;font-size:22px;font-weight:685;letter-spacing:-.8px;padding:1px 3px 12px}
 .store img{height:56px;width:56px}
 .open{height:56px;line-height:56px;text-align:center;border-radius:14px;color:#0879d6;background:#e4f3ff;font-size:21px;font-weight:655}
-.outgoing .open{background:#bdeea9;color:#147e38}
 .mini{position:absolute;left:0;right:0;top:0;height:88px;background:#f3f3f3}
 .panel{position:absolute;left:13px;right:13px;top:44px;height:39px;display:flex;align-items:center;justify-content:space-between;color:#147edc;font-size:15px;letter-spacing:-.42px}
 .panel strong{position:absolute;left:50%;transform:translateX(-50%);color:#171719;font-size:16px;white-space:nowrap;font-weight:655}
@@ -82,25 +48,78 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#ff004d;colo
 .web svg:last-child{position:absolute;right:12px}
 #title{position:absolute;left:0;top:50%;width:100%;font-size:112px;font-weight:700;line-height:1.21;text-align:center;letter-spacing:-3.6px;color:white;text-shadow:0 5px 5px #0006}
 #title span{color:#ffe27a}
-#pa,#ps{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
+#pa{position:absolute;left:50%;width:max-content;color:white;display:flex;align-items:center;letter-spacing:-1.35px;filter:drop-shadow(0 10px 18px #1a0a2340);font-weight:700}
 #pa{background:rgba(28,28,30,.92);border-radius:36px;gap:21px;font-size:50px;padding:22px 38px 22px 24px;transform-origin:50% 0}
 #pa:before{content:"";position:absolute;top:-22px;left:calc(50% - 24px);border-bottom:22px solid rgba(28,28,30,.92);border-left:24px solid transparent;border-right:24px solid transparent}
 .ok{width:80px;height:80px;border-radius:50%;background:#ff335f;display:grid;place-items:center}
-#ps{gap:14px;top:752px}
-#ps>div{display:flex;align-items:center;gap:14px;padding:0 30px;height:106px;border-radius:100px}
-#before{color:#78787f;background:#fffc;font-size:42px;font-weight:600}
-#before span{text-decoration:line-through;text-decoration-thickness:3px}
-#after{background:#ff335f;font-size:46px}
-#after .ok{width:63px;height:63px;background:#fff;color:#ff335f}
-#ps #after{padding-left:19px}
-#title,#pa,#ps,#end{opacity:0}
+#title,#pa,#end{opacity:0}
+.catalog{position:absolute;inset:88px 0 16px;overflow:hidden;background:#f3f3f3}
+.catalog img{position:absolute;top:0;left:0;width:auto;height:auto}
+.catalog .control{border-radius:28px;box-shadow:0 3px 9px #0002;top:680px;left:12px}
+#basket{position:absolute;top:680px;left:180px;width:198px;height:48px;overflow:hidden;border-radius:28px;box-shadow:0 3px 9px #0002}
+#basket .price,.qty img{width:390px;height:740px;top:-680px;left:-180px}
+.qty{position:absolute;width:112px;height:44px;overflow:hidden;border-radius:24px}
+.fly{position:absolute;width:177px;height:303px;border-radius:22px;background:url(demo/goods.webp);box-shadow:0 5px 18px #271a153d;z-index:4;pointer-events:none}
+#title,#pa,#end{opacity:0}
+.chat header{height:99px;padding-top:59px;z-index:2;box-shadow:0 1px 1px #122b3720}
+.chat header img{top:52px}
+.chat .back{top:60px;left:8px}
+#count{display:grid;place-items:center;border-radius:30px;height:25px;min-width:25px;padding:0 6px;background:#1685ed;font-size:16px;color:white;font-weight:680}
+#stream{position:absolute;inset:99px 0 82px;overflow:hidden}
+.bubble{position:absolute;left:10px;top:0;display:flex;align-items:end;gap:8px;white-space:nowrap}
+.avatar{display:grid;place-items:center;color:white;font-weight:640;background:linear-gradient(155deg,#ffffff42,transparent 60%),var(--from);width:41px;height:41px;font-size:21px;border-radius:50%;box-shadow:0 1px 2px #0014}
+.text{padding:8px 15px 11px 14px;border-radius:20px 20px 20px 5px;background:white;box-shadow:0 2px 4px #07201021;font-weight:458;font-size:21px;line-height:27px;letter-spacing:-.68px}
+.text b{display:block;color:var(--from);font-size:16px;font-weight:690;line-height:21px}
+.text time{margin-left:10px;font-size:12px;color:#85919b}
+#card,#bill{position:absolute;left:26px;top:339px;width:338px;height:166px;border-radius:25px;padding:15px;box-shadow:0 7px 22px #132a2838;background:white}
+#card b{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:700;letter-spacing:-.8px;padding:1px 3px 15px}
+#card img{height:64px;width:64px}
+#expand{position:absolute;z-index:3;inset:0;overflow:hidden}
+#seller img{top:48px;height:780px}
+
+.bubble:nth-child(n+6){gap:4px}
+.bubble:nth-child(n+6) .avatar{width:24px;height:24px;font-size:12px}
+.bubble:nth-child(n+6) .text{display:flex;gap:4px;font-size:12px;letter-spacing:-.36px;line-height:25px;padding:0 7px;border-radius:12px 12px 12px 3px}
+.bubble:nth-child(n+6) .text b{font-size:12px;line-height:25px}
+.bubble:nth-child(n+6) time{display:none}
+#accepted{background:white}
+#accepted img{top:48px;height:780px}
+#bill{position:absolute;top:241px;left:20px;width:350px;height:354px;letter-spacing:-.54px}
+.ticket{position:relative;background:white;border-radius:23px 23px 10px 10px;height:293px;padding:14px 18px;box-shadow:0 3px 12px #062b321c}
+.merchant{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:680;letter-spacing:-.3px}
+.merchant img{width:43px}
+.merchant small{display:block;font-size:14px;font-weight:450;color:#75808b}
+.merchant svg{width:35px;margin-left:auto}
+.subject{font-size:24px;letter-spacing:-.8px;font-weight:740;margin:13px 0 3px}
+#bill b{color:#167ec7;font-size:22px;font-weight:660}
+#bill p{font-size:18px;font-weight:460;line-height:24px;margin:13px 0 0}
+.ticket time{position:absolute;right:15px;bottom:11px;font-size:12px;color:#78838e}
+.actions{margin-top:5px;display:flex;gap:5px}
+.actions span{height:55px;flex:1;display:grid;place-items:center;background:#ffffffea;color:#0976c8;font-weight:630;font-size:19px;border-radius:10px 10px 18px 18px}
+#pa{line-height:1.12;white-space:nowrap;padding:26px 39px 26px 26px;font-size:50px}
+#pa.down:before{top:auto;bottom:-22px;transform:rotate(180deg)}
+#pa.down{transform-origin:50% 100%}
+#result{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;letter-spacing:-3px;text-align:center;line-height:1.08;color:white;font-weight:680;font-size:88px;opacity:0}
+#answer{font-size:116px;color:#ffe27a;letter-spacing:-5px;font-weight:750;margin-top:26px}
+.thread{position:relative;width:278px;height:247px;margin-bottom:64px}
+.thread i{position:absolute;width:204px;height:148px;background:#fff;top:63px;left:45px;border-radius:49px;box-shadow:0 13px 29px #72102b33}
+.thread i:before{position:absolute;content:'';bottom:-23px;left:42px;border-right:44px solid transparent;border-top:32px solid white}
+.thread i:nth-child(1){opacity:.45;top:8px;left:4px}
+.thread i:nth-child(2){opacity:.72;top:34px;left:25px}
+.thread i:last-child:after{content:'';width:23px;height:23px;border-radius:50%;position:absolute;top:63px;left:89px;background:#ff335f;box-shadow:45px 0 #ff335f,-45px 0 #ff335f}
+.thread b{position:absolute;top:-44px;right:-43px;font-size:46px;letter-spacing:-2px;padding:15px 20px;background:#ff335f;border:8px solid white;border-radius:60px;font-weight:740}
+
 </style>
 <div id="ground"></div>
 <section id="scene"></section>
 <div id="title">Принимаете<br>заказы <span>в личке?</span></div>
-<div id="pa"><div class="ok"></div>Ваш магазин</div>
-<div id="ps"><div id="before"><span>23 сообщения</span></div><svg width="58" height="46" viewBox="0 0 58 46"><path fill="white" d="M0 19h33V4l25 19-25 19V27H0z"/></svg><div id="after"><div class="ok"></div>1 заказ</div></div>
-<div id="end"><div class="logo"><img src="assets/logo.png"></div><strong>Korzina</strong><span>Откройте свой магазин</span><div class="cta">Попробовать кабинет</div></div>
+<div id="pa"><div class="ok"></div><div id="caption"></div></div>
+<section id="result">
+<div class="thread"><i></i><i></i><i><b>23</b></i></div>
+<div id="summary">Вместо десятков<br>сообщений —</div>
+<div id="answer">один готовый<br>заказ</div>
+</section>
+<div id="end"><div class="logo"><img src="assets/logo.png"></div><strong>Korzina</strong><span>Ваш магазин в Telegram</span><div class="cta">Попробовать кабинет</div></div>
 <script src="frames/targets.js"></script>
 <script src="screens.js"></script>
 <script src="timeline.js"></script></html>

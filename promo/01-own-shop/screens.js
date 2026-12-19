@@ -8,13 +8,6 @@ const path = (d, s = 24) =>
   '" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   d +
   '"/></svg>';
-const silhouette = "M5 21v-1a7 6 0 0 1 14 0v1 M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0";
-const icons = [
-  silhouette,
-  "M8 3L4 4Q2 5 5 12T18 21Q21 21 21 16L16 14 14 16Q8 13 8 10L10 8Z",
-  "M5 18Q-1 14 4 6Q10 0 19 5Q26 11 19 17Q15 20 9 19L4 21Z",
-  "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
-];
 function phone(id, html) {
   el("scene").insertAdjacentHTML(
     "beforeend",
@@ -25,117 +18,160 @@ function phone(id, html) {
       '<div class="status"><span>9:41</span><svg width="81" height="17" viewBox="0 0 81 17" fill="currentColor"><path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/><path d="M24 6q9-8 18 0m-15 3q6-5 12 0m-9 3q3-3 6 0" stroke="currentColor" fill="none" stroke-width="2.4"/><circle cx="33" cy="14" r="1.2"/><rect x="49" y="2" width="26" height="13" rx="4" stroke="currentColor" fill="none"/><rect x="51" y="4" width="22" height="9" rx="2"/><rect x="77" y="6" width="2" height="5" rx="1"/></svg></div><div class="island"></div><div class="handle"></div></div></div>',
   );
 }
+
+const topBar =
+  '<div class="mini"><div class="panel telegram">Закрыть<strong>Лавка у Марины</strong>' +
+  path("M2 12a10 10 0 0 1 20 0a10 10 0 0 1-20 0M7 12h.1M12 12h.1M17 12h.1") +
+  "</div></div>";
+
+const ring = document.createElement("div");
+ring.id = "ring";
+const clamp = (x) => Math.min(1, Math.max(0, x));
+function ease(t, a, b) {
+  const x = clamp((t - a) / (b - a));
+  if (x === 0 || x === 1) return x;
+  let lo = 0,
+    hi = 1,
+    m;
+  for (let i = 0; i < 17; i++) {
+    m = (lo + hi) / 2;
+    if (3 * m * (1 - m) * (0.65 * (1 - m) + 0.35 * m) + m ** 3 < x) lo = m;
+    else hi = m;
+  }
+  return m * m * (3 - 2 * m);
+}
+const sel = (q) => document.querySelector(q);
+const style = (id, s) => Object.assign(el(id).style, s);
+const show = (id, on) => style(id, { display: on ? "block" : "none" });
+const shot = (id) =>
+  '<div class="shot" id="' +
+  id +
+  '"><img src="frames/' +
+  id +
+  '.png">' +
+  (["seller", "accepted"].includes(id) ? "" : topBar) +
+  "</div>";
+const image = (id, x = 0, y = 0) =>
+  '<img src="demo/' + id + '.webp" style="left:' + x + "px;top:" + y + 'px">';
+function shelf(header, y, levels) {
+  return (
+    '<div id="shop" class="shot"><div class="catalog">' +
+    header +
+    image("goods", 0, y) +
+    levels
+      .map(
+        ([id, x, cy, sx, sy]) =>
+          '<div class="qty" id="' +
+          id +
+          '" style="left:' +
+          (x - 90) +
+          "px;top:" +
+          (cy - 22) +
+          'px"><img src="frames/' +
+          id +
+          '.png" style="left:' +
+          (90 - sx) +
+          "px;top:" +
+          (22 - sy) +
+          'px"></div>',
+      )
+      .join("") +
+    '<img class="control" src="demo/search.webp"><div id="basket">' +
+    image("cart") +
+    levels.map(([id]) => '<img class="price" id="sum' + id + '" src="frames/' + id + '.png">').join("") +
+    '</div><div id="copy" class="fly"></div></div>' +
+    topBar +
+    "</div>"
+  );
+}
+sel(".ok").innerHTML = path("M5 12l5 5 9-11", 56).replace("1.9", "2.8");
+const people = [
+  ["Анна", "#8651d0"],
+  ["Олег", "#1682cc"],
+  ["Ира", "#078779"],
+  ["Сергей", "#db6423"],
+];
 const messages = [
   "Сколько стоит хлеб?",
   "А круассаны есть?",
   "Куда перевести?",
   "Можно к 19:00?",
   "И молоко добавьте",
+  "А хлеб есть?",
+  "Куда платить?",
+  "К 19:00?",
+  "А молоко?",
+  "Сколько стоит?",
+  "Куда платить?",
+  "Можно к 19?",
+  "И хлеб",
+  "Круассаны?",
+  "Сколько?",
+  "К 19:00?",
+  "И молоко",
+  "Сколько стоит?",
+  "Хлеб есть?",
+  "Куда платить?",
+  "К 19:00?",
+  "И молоко",
+  "А круассаны?",
 ];
-const colors = ["#9057d9", "#429adf", "#0bb2a4", "#ff8749", "#e35d95"];
-const arrivals = [0.3, 0.8, 1.3, 1.8, 2.3];
-const counts = [4, 9, 14, 19, 23];
+const arrivals = messages.map((_, i) => (i < 5 ? 0.2 + 0.5 * i : 2.4 + 0.04 * (i - 5)));
+const mark = '<img src="frames/mark.png">';
+const bubbles = messages
+  .map((text, i) => {
+    const [name, color] = people[i % 4];
+    return (
+      '<div class="bubble" style="--from:' +
+      color +
+      '"><div class="avatar">' +
+      name[0] +
+      '</div><div class="text"><b>' +
+      name +
+      "</b>" +
+      text +
+      "<time>9:41</time></div></div>"
+    );
+  })
+  .join("");
+const chat =
+  '<div class="chat"><header><div class="back">' +
+  path("M15 5l-7 7 7 7") +
+  '<div id="count"></div></div><b>Лавка у Марины</b>' +
+  mark +
+  '</header><div id="stream">' +
+  bubbles +
+  '</div><div class="composer">' +
+  path("M8 12l7-7q5-3 6 1q1 2-2 5l-8 8q-6 6-9 0q-2-4 2-8l9-9M7 15l9-9") +
+  "<div>Сообщение</div>" +
+  path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5") +
+  "</div></div>";
+const card = '<div id="card"><b>' + mark + 'Лавка у Марины</b><div class="open">Открыть магазин</div></div>';
+const plane =
+  '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#209fdf"/><path fill="#fff" d="M20 47Q43 37 75 24Q81 22 80 30L71 74Q70 82 63 77L40 60Q37 58 40 55L63 34Q66 31 61 34L32 52Q30 54 26 53L19 50Q14 49 20 47Z"/></svg>';
+const bill = `<section id="bill">
+<div class="ticket"><div class="merchant">${mark}<div>Лавка у Марины<small>бот</small></div>${plane}</div>
+<div class="subject">Новый заказ</div><b>№1042 · 450 ₽</b>
+<p>Сегодня · 19:00–20:00 · Доставка<br>ул. Садовая, 12</p>
+<p>Хлеб на закваске · 1 шт. × 1<br>Круассан · 1 шт. × 1</p><time>9:41</time></div>
+<div class="actions"><span>Принять</span><span id="openOrder">Открыть</span></div></section>`;
+const header =
+  image("shop") + image("col", 0, 50) + [0, 1, 2, 3].map((i) => image("col" + i, 12 + i * 111, 102)).join("");
+const storefront = shelf(header, 282, [
+  ["first", 159, 485, ...targets.shop],
+  ["both", 348, 485, ...targets.first],
+]);
 phone(
-  "chats",
-  '<div class="bar">Изм.<b>Чаты</b>' +
-    path("M13 4H5Q3 4 3 6V19Q3 21 5 21H18Q20 21 20 19V12M9 15l2-5L19 2L22 5L14 13Z") +
-    "</div>" +
-    '<div class="search">' +
-    path("M16 10a6 6 0 1 0-12 0a6 6 0 1 0 12 0M15 15l6 6", 18) +
-    'Поиск</div><div id="rows">' +
-    messages
-      .map(
-        (txt, i) =>
-          '<div class="row"><div class="person" style="background:linear-gradient(155deg,' +
-          colors[i] +
-          "bd," +
-          colors[i] +
-          ')">' +
-          (i ? path(silhouette, 35) : "А") +
-          "</div><div><b>" +
-          (i ? "Покупатель" : "Анна") +
-          '</b><div class="preview">' +
-          txt +
-          '</div></div><time>9:41</time><div class="new">' +
-          [4, 5, 5, 5, 4][i] +
-          "</div></div>",
-      )
-      .join("") +
-    "</div>" +
-    '<div class="tabs">' +
-    ["Контакты", "Звонки", "Чаты", "Настройки"]
-      .map(
-        (n, i) =>
-          '<div class="tab ' +
-          (i === 2 ? "active" : "") +
-          '">' +
-          path(icons[i]) +
-          n +
-          (i === 2 ? '<span id="count"></span>' : "") +
-          "</div>",
-      )
-      .join("") +
+  "mobile",
+  chat +
+    card +
+    bill +
+    '<div id="expand">' +
+    storefront +
+    shot("cart") +
+    shot("done") +
+    shot("seller") +
+    shot("accepted") +
     "</div>",
 );
-
-function chat(sending) {
-  const contact = sending
-    ? '<b>Анна</b><div class="avatar">А</div>'
-    : '<b>Лавка у Марины</b><img src="frames/mark.png">';
-  return (
-    '<div class="chat ' +
-    (sending ? "outgoing" : "incoming") +
-    '"><header><div class="back">' +
-    path("M15 5l-7 7 7 7") +
-    "Чаты</div>" +
-    contact +
-    "<small>в сети</small></header>" +
-    '<div class="dialog"><div class="msg">Сколько стоит хлеб?<time>9:41</time></div>' +
-    '<div class="msg">А круассаны есть?<time>9:41</time></div>' +
-    '<div class="store"><b><img src="frames/mark.png">Лавка у Марины</b>' +
-    '<div class="open">Открыть магазин</div></div></div>' +
-    '<div class="composer">' +
-    path("M8 12l7-7q5-3 6 1q1 2-2 5l-8 8q-6 6-9 0q-2-4 2-8l9-9M7 15l9-9") +
-    "<div>Сообщение</div>" +
-    path("M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 10a7 7 0 0 0 14 0M12 17v5") +
-    "</div></div>"
-  );
-}
-const topBar =
-  '<div class="mini"><div class="panel telegram">Закрыть<strong>Лавка у Марины</strong>' +
-  path("M2 12a10 10 0 0 1 20 0a10 10 0 0 1-20 0M7 12h.1M12 12h.1M17 12h.1") +
-  "</div></div>";
-function shot(id) {
-  return (
-    '<div class="shot" id="' +
-    id +
-    '"><img src="frames/' +
-    (id === "site" ? "shop" : id) +
-    '.png">' +
-    (id === "seller" ? "" : topBar) +
-    "</div>"
-  );
-}
-document.querySelector("#chats .glass").insertAdjacentHTML("beforeend", chat(true));
-phone("buyer", chat(false) + ["shop", "first", "both", "cart", "done"].map(shot).join(""));
-phone("browser", shot("site"));
-document
-  .querySelector("#site .mini")
-  .insertAdjacentHTML(
-    "beforeend",
-    '<div class="panel web">' +
-      path("M8 10V6a4 4 0 0 1 8 0v4M6 10h12v10H6Z", 15) +
-      "marina.korzina.app" +
-      path("M19 10a7 7 0 1 0 0 5M19 4v6h-6", 18) +
-      "</div>",
-  );
-phone(
-  "vendor",
-  '<div id="lock"><div id="locktime">9:41</div><div id="notice"><img src="frames/mark.png"><div><b>Лавка у Марины</b><p>Новый заказ №1042 · 450 ₽</p></div><small>сейчас</small></div>' +
-    path("M8 9V6a4 4 0 1 1 8 0v3M6 10h12v10H6z", 25).replace(
-      "<svg ",
-      '<svg style="position:absolute;top:83px;left:182px" ',
-    ) +
-    "</div>" +
-    shot("seller"),
-);
+const rows = [...document.querySelectorAll(".bubble")];
