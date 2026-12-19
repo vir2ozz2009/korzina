@@ -1,6 +1,6 @@
 # 01 · Из переписки — в магазин
 
-Монтажная версия 3 для просмотра Андреем. [Таблица ролика и правила](https://github.com/vir2ozz2009/korzina/blob/17de864dc024407333e4b3b33f662ab129e6fa8f/docs/promo/scenarios.md) · [Решения по серии](https://github.com/vir2ozz2009/korzina/blob/17de864dc024407333e4b3b33f662ab129e6fa8f/docs/promo/README.md).
+Андрей принял [монтаж 3](https://github.com/vir2ozz2009/korzina/tree/0ff75dbceebf4cc2a5ed600ef6cce08c52b9bee2/promo/01-own-shop) 19.12.2026. [Таблица ролика и правила](https://github.com/vir2ozz2009/korzina/blob/17de864dc024407333e4b3b33f662ab129e6fa8f/docs/promo/scenarios.md) · [Решения по серии](https://github.com/vir2ozz2009/korzina/blob/17de864dc024407333e4b3b33f662ab129e6fa8f/docs/promo/README.md).
 
 ## Подпись к публикации
 
@@ -34,7 +34,7 @@
 
 MP4 1080 × 1920, 30 кадров/с, 21,7 с. Проверено декодирование всех 651 кадров H.264 и звука AAC 48 кГц, стерео. Раскадровка содержит по одному кадру из каждой начатой секунды готового файла, всего 22. Видео и сетка передаются отдельно.
 
-Следующий шаг — просмотр Андреем. Статус серии и слияние ждут одобрения.
+Ролик принят с указанными выше особенностями съёмки. [Статус серии](../../docs/promo/README.md).
 
 ## Повторная сборка
 
