@@ -28,5 +28,5 @@ for i,n in enumerate(frames):
     y=10+(i//8)*(h+76)
     draw.text((x+3,y+27),f'00:{n/30:05.2f}',font=f,anchor='lm',fill='#ffffff')
     sheet.paste(read(n).resize((w,h),Image.Resampling.LANCZOS),(x,y+54))
-sheet.save('out/Korzina-03-v3-Storyboard.png')
+sheet.save('out/Korzina-03-v4-Storyboard.png')
 sheet.resize((1530,1428)).save('frames/small.jpg',quality=95)
