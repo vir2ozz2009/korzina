@@ -1,11 +1,11 @@
-"""Korzina 11 · original F-major instrumental. Run from this folder with NumPy."""
+"""Korzina 11 v2 · original F-major instrumental. Run from this folder with NumPy."""
 from pathlib import Path
 import wave
 import numpy as np
 
-SR, FPS, SECONDS = 48_000, 30, 18
+SR, FPS, SECONDS = 48_000, 30, 24
 BEAT, TAU = 60 / 110, 2 * np.pi
-TAPS, FREE, LOGO = (172, 254), 257, 450
+TAPS, FREE, LOGO = (353, 434), 437, 630
 rng = np.random.default_rng(110257)
 score = np.zeros((SR * SECONDS, 2))
 effects = np.zeros_like(score)
@@ -83,7 +83,7 @@ def hat(beat, amp, pan):
     play(beat, amp * tone * env(t, .0013, .024, .023), pan)
 
 
-# The 3½-beat pickup puts the downbeat of the final phrase on the logo.
+# The 11-beat prologue and 3½-beat pickup resolve to the original six-bar theme.
 F9 = [57, 60, 64, 67]
 Bb9 = [57, 60, 62, 65]
 Am7 = [55, 60, 64, 69]
@@ -91,22 +91,74 @@ Dm9 = [53, 60, 64, 69]
 Gm9 = [53, 58, 62, 69]
 C9 = [58, 62, 64, 67]
 F69 = [57, 60, 62, 67]
-REVEAL = FREE / (FPS * BEAT)
-END = 3.5 + 6 * 4
-assert round(END * BEAT * SR) == LOGO * 1600
-assert round(REVEAL * BEAT * SR) == FREE * 1600
+def at(frame):
+    beat = frame / (FPS * BEAT)
+    assert round(beat * BEAT * SR) == frame * (SR // FPS)
+    return beat
 
-piano(0, F9, .049, 2.75)
-kick(0, .31)
-bass(0, 41, .158, 1.51)
-pluck(0, 72, .111, .34)
-pluck(.773, 69, .095, .18, .16)
-pluck(1.524, 67, .099, .22)
-kick(1.5, .21)
-bass(1.54, 41, .113, .69)
-hat(2.02, .008, .22)
-hat(3.02, .011, -.27)
-pluck(2.78, 65, .099, .26, .12)
+
+FIRST, SECOND, PHONE, GAUGE, PACK, REVEAL = map(at, (34, 64, 153, 211, 356, FREE))
+INTRO = 11
+END = INTRO + 3.5 + 6 * 4
+assert round(END * BEAT * SR) == LOGO * (SR // FPS)
+
+# The two options use the same plucked melody, one step apart.
+piano(0, F9, .052, 3.38)
+kick(0, .305)
+bass(0, 41, .164, 1.62)
+pluck(0, 72, .119, .33)
+pluck(.78, 69, .093, .187, .14)
+pluck(1.53, 67, .076, .171)
+hat(1.53, .009, -.28)
+kick(2, .22)
+bass(2, 41, .125, 1.12)
+pluck(FIRST, 72, .135, .37, -.12)
+piano(FIRST, F69, .032, 1.38)
+hat(2.53, .009, .23)
+pluck(3.03, 69, .083, .18, .15)
+kick(4, .301)
+piano(SECOND, Bb9, .049, 2.53)
+bass(4, 34, .164, 1.59)
+pluck(SECOND, 74, .134, .335, .12)
+pluck(4.78, 72, .093, .212)
+pluck(5.53, 69, .103, .231, .14)
+rim(5, .83)
+kick(5.53, .212)
+kick(6, .267)
+piano(6.53, Bb9, .042, 1.31)
+bass(6.53, 41, .139, 1)
+pluck(6.53, 65, .098, .31)
+pluck(7.29, 69, .091, .192, .13)
+for i in range(4):
+    hat(4.53 + i, .011, .29 * (-1) ** i)
+
+# Lift into the phone, then come to rest on the progress bar.
+piano(8, C9, .055, 2.69)
+kick(8, .314)
+bass(8, 36, .164, 1.1)
+pluck(8, 67, .111, .26)
+hat(8.53, .011, -.28)
+pluck(8.78, 70, .09, .21, .15)
+rim(9, .82)
+pluck(PHONE, 76, .119, .33)
+bass(9.53, 36, .127, .78)
+kick(9.53, .212)
+kick(10, .244)
+pluck(10.03, 74, .096, .225, .16)
+hat(10.53, .008, .26)
+piano(INTRO, F9, .049, 2.75)
+kick(INTRO, .31)
+bass(INTRO, 41, .158, 1.51)
+pluck(INTRO, 72, .111, .34)
+pluck(INTRO + .773, 69, .095, .18, .16)
+pluck(INTRO + 1.524, 67, .085, .156)
+kick(INTRO + 1.5, .21)
+bass(INTRO + 1.54, 41, .113, .69)
+hat(INTRO + 2.02, .008, .22)
+hat(INTRO + 3.02, .011, -.27)
+pluck(GAUGE, 77, .127, .332, .12)
+piano(GAUGE, F69, .039, 1.41)
+pluck(INTRO + 2.78, 72, .099, .26, -.12)
 
 # Six bars. After the second tap, hold the downbeat until the new price appears.
 bars = [
@@ -118,7 +170,7 @@ bars = [
     (36, C9, [(0, 76), (1.03, 74), (1.53, 72), (2.53, 67)]),
 ]
 for i, (root, chord, tune) in enumerate(bars):
-    origin = 3.5 + i * 4
+    origin = INTRO + 3.5 + i * 4
     start = REVEAL if i == 3 else origin
     piano(start, chord, .052, 2.12)
     piano(origin + 2.52, chord, .052 if i == 2 else .039, 1.705 if i == 2 else 1.15)
@@ -131,6 +183,8 @@ for i, (root, chord, tune) in enumerate(bars):
     rim(origin + 1)
     kick(origin + 1.53, .201)
     kick(origin + 2, .266)
+    if i == 1:
+        pluck(PACK, 72, .103, .213, -.09)
     if i not in (2, 5):
         rim(origin + 3, .89)
     if i in (0, 4):
@@ -174,7 +228,7 @@ for frame in TAPS:
     k = frame * (SR // FPS)
     bed = score[k:k+len(t)]
     cue *= min(1, .42 * rms(bed) / rms(cue))
-    play(frame / (FPS * BEAT), cue, bus=effects)
+    play(at(frame), cue, bus=effects)
     assert np.flatnonzero(effects[k:k+len(t), 0])[0] == 1
     assert rms(effects[k:k+len(t)]) <= .425 * rms(bed)
     print(f'Click at {frame} · {20*np.log10(rms(cue)/rms(bed)):.1f} dB relative to music')
@@ -182,7 +236,7 @@ for frame in TAPS:
 master = np.tanh(1.91 * (score + effects))
 master *= .87 / np.max(np.abs(master))
 master[-26_400:] *= np.cos(np.linspace(0, np.pi/2, 26_400))[:, None] ** 2
-assert master.shape == (540 * 1600, 2) and np.isfinite(master).all()
+assert master.shape == (720 * 1600, 2) and np.isfinite(master).all()
 Path('frames').mkdir(exist_ok=True)
 with wave.open('frames/track.wav', 'wb') as f:
     f.setparams((2, 2, SR, 0, 'NONE', ''))

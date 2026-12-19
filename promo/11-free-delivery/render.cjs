@@ -6,8 +6,8 @@ const { once } = require("node:events");
 const sharp = require("sharp");
 const W = 1080,
 	H = 1920,
-	length = 540,
-	end = 450;
+	length = 720,
+	end = 630;
 for (const [subset, name] of [
 	["latin", "IntLatin"],
 	["cyrillic", "IntCy"],
@@ -197,25 +197,25 @@ function device(g, n, state) {
 	g.restore();
 }
 function stage(n) {
-	const in1 = ease(n, 74, 89),
-		out1 = ease(n, 273, 288);
-	const in2 = ease(n, 317, 332),
-		out2 = ease(n, 420, 435);
+	const in1 = ease(n, 188, 205),
+		out1 = ease(n, 521, 536);
+	const in2 = ease(n, 547, 564),
+		out2 = ease(n, 610, 625);
 	const sc = (1500 / 870) * (1 + 0.6 * (in1 - out1 + in2 - out2));
 	const y =
 		1050 -
 		51 * (in1 - out1) -
-		130 * (ease(n, 175, 193) - ease(n, 257, 272)) -
+		130 * (ease(n, 356, 374) - ease(n, 437, 452)) -
 		348 * (in2 - out2);
-	const scroll = 78 * (1 - ease(n, 68, 89)) + 84 * ease(n, 310, 332);
-	const rail = 77 * ease(n, 90, 112);
-	const screen = n < 175 ? "offer" : n < 257 ? "choose" : "free";
+	const scroll = 78 * (1 - ease(n, 180, 205)) + 84 * ease(n, 538, 564);
+	const rail = 77 * ease(n, 285, 304);
+	const screen = n < 356 ? "offer" : n < 437 ? "choose" : "free";
 	return { sc, screen, scroll, rail, top: y - 422 * sc, left: 540 - 195 * sc };
 }
 function focus(n, s) {
 	for (const [tap, x, y] of [
-		[172, 115, 385],
-		[254, 254, 444],
+		[353, 115, 385],
+		[434, 254, 444],
 	]) {
 		if (n < tap || n > tap + 6) continue;
 		const t = ramp(n, tap, tap + 4.5),
@@ -280,17 +280,168 @@ function hint(n, s, a, b, x, y, str, above = false) {
 	label(c, str, 125 + (width - 160) / 2, 80);
 	c.restore();
 }
-function title(n) {
-	const t = ramp(n, 27, 33);
-	c.save();
-	c.globalAlpha = ramp(n, 3.6, 12.6) * (1 - t);
-	c.translate(0, -60 * t);
-	type(c, 112, 700, -2.9);
-	shadow(c, 24, 0, 6, "#201733d9");
-	label(c, "Как продать", 540, 937, "#fff", 990);
-	label(c, "ещё один товар?", 540, 1062, "#ffe27a", 1010);
+const ink="#19262a",red="#f53156",mint="#29dcb1";
+function line(color,w,...pts){
+ c.strokeStyle=color;
+	c.lineWidth=w;
+	c.lineCap="round";
+	c.lineJoin="round";
+	c.beginPath();
+	c.moveTo(...pts[0]);
+	for(const p of pts.slice(1))c.lineTo(...p);
+	c.stroke();
+}
+function disk(x,y,r,fill,edge,thickness=2){rounded(c,x-r,y-r,2*r,2*r,r,fill,edge,thickness)}
+function cartMark(n){
+ c.save();
+ const k=0.86+0.14*ease(n,-1,12);
+ c.translate(530,427);
+	c.scale(k,k);
+	c.rotate(-.10+0.046*ease(n,0,32));
+ c.save();
+ shadow(c,46,0,22,"#3e41453b");
+ rounded(c,-126,-126,252,252,70,linear(c,-90,-120,114,125,[[0,"#ff634f"],[1,"#fb165d"]]));
+ c.restore();
+ line("#fff",14,[-79,-23],[79,-23]);
+ line("#fff",14,[-67,-20],[-50,53],[48,53],[67,-20]);
+ for(const dir of [-1,1]){
+ line("#fff",14,[dir*49,-24],[dir*20,-67]);
+ line("#fff",12,[dir*17,1],[dir*15,28]);
+ }
+ c.save();
+	shadow(c,18,0,7,"#6a182f4a");
+	disk(100,-97,54,"white");
+	c.restore();
+ line(red,13,[76,-97],[124,-97]);
+	line(red,13,[100,-121],[100,-73]);
+ c.restore();
+}
+function perk(n,start,delivery,y,text){
+ if(n<start)return;
+ const t=1-(1-ramp(n,start,start+12))**3;
+ c.save();
+	c.translate(540,y+65*(1-t));
+	c.globalAlpha*=t;
+ const z=.94+.06*t;
+	c.scale(z,z);
+ c.save();
+	shadow(c,36,0,14,"#254b4730");
+	rounded(c,-446,-82,892,164,53,"#ffffff");
+	c.restore();
+ c.save();
+	c.translate(-355,0);
+ const accent=delivery?"#ef2b52":"#00866b";
+ disk(0,0,56,delivery?"#ffeaed":"#daf8ef");
+ if(delivery){
+ rounded(c,-33,-21,40,35,5,null,accent,5.4);
+ line(accent,5.4,[8,-13],[20,-13],[32,0],[32,14],[8,14]);
+ for(const x of [-19,20])disk(x,16,7,"#ffeaed",accent,5);
+ } else {
+ line(accent,6.4,[-19,21],[19,-21]);
+ for(const dir of [-1,1])disk(dir*16,dir*15,8,null,accent,5.4);
+ }
+ c.restore();
+ type(c,55,700,-1.65);
+ c.textAlign="left";
+	label(c,text,-264,19,ink,685);
+ c.restore();
+}
+function title(n){
+ const t=ease(n,137,154);
+ c.save();
+	c.globalAlpha=1-t;
+	c.translate(0,-174*t);
+ cartMark(n);
+ c.save();
+ c.translate(0,25*(1-ease(n,0,10)));
+ type(c,122,800,-5.1);
+ label(c,"Допродажи",540,727,ink,988);
+ label(c,"в корзине",540,849,ink,988);
+ c.restore();
+ c.save();
+	const a=ramp(n,19,28);
+	c.globalAlpha*=a;
+ type(c,56,600,-1.5);
+	label(c,"Предложите покупателю",540,1000+20*(1-a),ink,950);
+	c.restore();
+ perk(n,30,true,1148,"Бесплатную доставку");
+ c.save();
+	c.globalAlpha*=ramp(n,54,61);
+ type(c,46,600,-1);
+	label(c,"или",540,1301,ink);
+	c.restore();
+ perk(n,60,false,1426,"Скидку от суммы заказа");
+ c.restore();
+}
+// A standalone editorial close-up of the real goal and meter, never part of the UI.
+function meter(n,s,done){
+ const t=done?ease(n,447,458)-ease(n,511,523):ease(n,202,213)-ease(n,277,290);
+ if(t<=0)return;
+ const f=done?ease(n,455,475):0;
+ const portion=done?0.55+0.45*f:0.55*ease(n,209,230);
+ const success=done&&n>=474;
+ const amount=55000+Math.round(45*f)*1000;
+ const fmt=v=>Math.floor(v/1000)+" 000 ₫";
+ const accent=success?mint:"#ff5574";
+ const center=s.top+(54+(done?528:313)-s.scroll)*s.sc;
+ c.save();
+ c.globalAlpha=t;
+ c.fillStyle="rgba(11,22,32,0.25)";
+	c.fillRect(0,0,W,done?H:center-92);
+ if(!done){
+    c.fillRect(0,center+20,W,H-center-20);
+    const h=23+6*Math.sin((n-208)*Math.PI/24);
+    disk(s.left+s.sc*213,center,h,"#ff395333",red,5)
+ }
+ c.translate(540,center+(done?0:296)*(.46+.54*t));
+ c.scale(.96+.04*t,.46+.54*t);
+ c.save();
+	shadow(c,46,0,18,"#0a102240");
+	rounded(c,-478,-226,956,452,58,"#1c1c20");
+	c.restore();
+ if(!done){
+    c.fillStyle="#1c1c20";
+    c.beginPath();
+    const x=s.left+s.sc*213-540;
+    c.moveTo(x-30,-225);
+	c.lineTo(x,-257);
+	c.lineTo(x+30,-225);
+	c.fill();
+ }
+ type(c,84,700,-2.9);
+ label(c,done?fmt(amount):"Ещё 45 000 ₫",0,-103,"#fff",875);
+ type(c,52,600,-1.25);
+ label(c,done?(success?"Доставка бесплатна":"в корзине"):"до бесплатной доставки",0,-26,success?mint:"#ffffff",880);
+ const l=-392,w=784,p=portion*w;
+ rounded(c,l,32,w,28,14,"#ffffff34");
+ if(p>0) rounded(c,l,32,p,28,14,accent);
+ disk(l+p,46,34,success?"#29dcb13c":"#ff557438");
+ disk(l+p,46,21,accent,"white",6);
+ type(c,47,600,-1.2);
+ label(c,done?"Томаты на 45 000 ₫":"55 000 ₫ из 100 000 ₫",0,158,"#e7e7ea",880);
+ c.restore();
+}
+function markPlus(n,s,a,tap,x,y){
+ if(n<a||n>tap+2)return;
+ const amp=ramp(n,a,a+6)*(1-ramp(n,tap-1,tap+2));
+ const r=58+6*Math.sin((n-a)*Math.PI/15);
+ c.save();
+	c.globalAlpha=amp;
+ c.translate(s.left+x*s.sc,s.top+(54+y-s.scroll)*s.sc);
+ disk(0,0,r,null,"#ffffffd9",13);
+	disk(0,0,r,null,red,8);
+ c.restore();
+}
+function row(n,s){
+ const a=ramp(n,559,567)*(1-ramp(n,607,613));
+ if(!a)return;
+ c.save();
+	c.globalAlpha=a;
+	c.translate(540,s.top+(54+645-s.scroll)*s.sc);
+ rounded(c,-493,-43,986,86,25,"#00b78118","#00996f",5.5);
 	c.restore();
 }
+
 function closing(n) {
 	const e = n - end;
 	const d = 260 * (0.8 + 0.2 * ease(e, 0, 6));
@@ -309,7 +460,7 @@ function closing(n) {
 	}
 	if (e >= 15) {
 		type(c, 48, 600, 0);
-		label(c, "Порог бесплатной доставки задаёте вы", 540, 1077, "white", 1000);
+		label(c, "Порог акции задаёте вы", 540, 1077, "white", 1000);
 	}
 	if (e >= 24) {
 		c.save();
@@ -351,6 +502,8 @@ function draw(n) {
 		c.restore();
 		return;
 	}
+	if(n<154) title(n);
+	if(n<=144){c.restore();return;}
 	const s = stage(n),
 		k = JSON.stringify(s);
 	if (last !== k) {
@@ -364,11 +517,10 @@ function draw(n) {
 		g.restore();
 		last = k;
 	}
-	const blur = 1 - ramp(n, 28.5, 36);
+	const arrival=ease(n,144,161);
 	c.save();
-	if (blur > 0)
-		c.filter =
-			"blur(" + blur * 16 + "px) brightness(" + (1 - 0.45 * blur) + ")";
+	c.translate(0,(1-arrival)*340);
+	c.globalAlpha=arrival;
 	c.save();
 	shadow(c, 52, 0, 29, "rgba(41,34,60,0.33)");
 	rounded(
@@ -383,10 +535,14 @@ function draw(n) {
 	c.restore();
 	c.drawImage(handset, 0, 0);
 	c.restore();
-	if (n < 34) title(n);
-	focus(n, s);
-	hint(n, s, 113, 166, 91, 474, "Без поиска в каталоге");
-	hint(n, s, 339, 414, 321, 585, "Экономия 25 000 ₫", true);
+	meter(n,s,false);
+	meter(n,s,true);
+	markPlus(n,s,305,353,115,385);
+	markPlus(n,s,385,434,254,444);
+	row(n,s);
+	focus(n,s);
+	hint(n,s,298,353,111,472,"Добавить прямо здесь");
+	hint(n,s,556,612,321,585,"Экономия 25 000 ₫",true);
 	c.restore();
 }
 async function init() {
