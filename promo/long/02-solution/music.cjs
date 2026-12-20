@@ -5,12 +5,12 @@
  *
  * Grid: part 1 v5 final D hit at 65.600, cut at 68.000.
  * Five quarter notes later, 0.32727 s into part 2, the theme returns.
- * The reversal falls on B minor at 54.873. The D chord returns at 57.600.
- * At 91.964 the last D chord rings into the closing shot.
+ * The side-by-side comparison opens on B minor at 54.873, back to D at 57.600.
+ * At 98.509 the last D chord rings into the second closing title.
  */
 const fs = require("node:fs");
 const rate = 48000,
-  count = rate * 95,
+  count = rate * 102,
   beat = 60 / 110;
 const first = 65.6 - 68 + 5 * beat,
   tau = Math.PI * 2;
@@ -119,7 +119,7 @@ const chords = {
   A: [45, [52, 57, 59, 61, 64], [71, 69, 73, 76, 73]],
   R: [38, [50, 54, 57, 62, 66], [74, 69, 78, 76, 74]],
 };
-// The two clock shots use lightly voiced chords with room for the time cues.
+// The opening rewind and order comparison use lighter piano voicings.
 // The last phrase resolves to the same D triad heard at the end of the intro.
 const bars = [
   // harmony, drum weight, pluck weight, bass weight, optional melody, rhythm
@@ -154,21 +154,26 @@ const bars = [
   ["R", 1, 1.02, 1, [69, 74, 78, 81, null], [0, 2, 5, 8, 13]],
   ["G", 0.89, 0.94, 0.9, [79, 74, 71, 69, 71]],
   ["D", 0.75, 0.74, 0.8, [74, null, 76, 73, 69]],
-  ["C", 0.76, 0.78, 0.83, [71, 64, 69, null, 69]],
+  ["C", 0.76, 0.78, 0.83, [71, 64, null, null, 69]],
   ["B", 0.79, 0.72, 0.87, [74, 69, 66, 69, 71]],
   ["G", 0.88, 0.9, 0.9, [71, 67, 69, 74, 71]],
-  ["F", 0.89, 0.94, 0.93, [69, 74, 76, 74, 69]],
-  ["E", 0.82, 0.85, 0.9, [71, 74, 78, 76, 74], [0, 4, 7, 9, 13]],
+  // Buyer and seller. Two variations of one figure, slightly left then right.
+  ["F", 0.82, 0.83, 0.9, [69, 74, 76, null, 74], [0, 3, 6, 10, 12]],
+  ["E", 0.84, 0.83, 0.9, [67, 71, 74, null, 71], [0, 3, 6, 10, 12]],
   ["A", 0.79, 0.78, 0.9, [73, 69, 71, 76, null]],
-  // Advance to 10:36.
-  ["G", 0, 0.53, 0.5, [71, null, 69, null, 67]],
-  ["E", 0.48, 0.63, 0.65, [66, null, 67, 71, 74]],
+  // Seller opens the existing order without a second time jump.
+  ["G", 0.8, 0.78, 0.85, [71, 67, 69, 74, 67]],
+  ["E", 0.81, 0.8, 0.86, [66, 67, 71, 74, 71]],
   ["F", 0.8, 0.85, 0.84, [69, 66, 74, 76, 74]],
   ["G", 0.86, 0.9, 0.9, [71, 67, 69, 71, 74]],
   ["B", 0.84, 0.88, 0.92, [74, 69, 78, 76, 74]],
   ["A", 0.86, 0.95, 0.9, [71, 69, 73, 76, 73]],
-  ["D", 0.95, 0.94, 0.92, [74, 69, 78, 76, 73]],
-  ["R", 0.55, 0.9, 0.86, [74, 78, 81, null, null]],
+  // Order accepted. Leave a gap for the buyer notification.
+  ["D", 0.89, 0.87, 0.91, [74, 69, null, null, 73]],
+  ["F", 0.83, 0.86, 0.87, [74, 76, 78, 76, 74]],
+  ["G", 0.78, 0.8, 0.85, [71, 67, 69, 74, 71]],
+  ["A", 0.65, 0.72, 0.81, [69, 71, 73, 76, null]],
+  ["R", 0.48, 0.81, 0.81, [74, 78, 81, null, null]],
 ];
 // Quiet pickup leads out of the darkness under the bulb.
 for (const [i, n] of [57, 62, 66].entries()) piano(0.024 + i * 0.023, n, 0.027, -0.4 + 0.4 * i, 0.78, true);
@@ -177,8 +182,8 @@ for (let i = 0; i < bars.length; i++) {
   const [name, dr, mel, bs, notes, positions = [0, 3, 6, 10, 13]] = bars[i];
   const [root, voicing, motif] = chords[name],
     a = first + (i * 4 + (i === 26 ? 1 : 0)) * beat;
-  const space = i === 2 || i === 25 || i === 35 || i === 36,
-    end = i === 42,
+  const space = i === 2 || i === 25,
+    end = i === bars.length - 1,
     short = i === 26;
   for (let j = 0; j < voicing.length; j++) {
     const n = voicing[j],
@@ -200,7 +205,6 @@ for (let i = 0; i < bars.length; i++) {
     if (
       (end && j > 0) ||
       (i === 0 && j === 1) ||
-      (i === 36 && j < 2) ||
       (short && j === 3) ||
       (i === 1 && j > 0) ||
       !dr
@@ -224,15 +228,16 @@ for (let i = 0; i < bars.length; i++) {
       a + (positions[j] * beat) / 4,
       n,
       mel * [0.098, 0.076, 0.093, 0.088, 0.071][j],
-      j % 2 ? 0.23 : -0.2,
+      i === 32 ? -0.29 : i === 33 ? 0.29 : j % 2 ? 0.23 : -0.2,
       end ? 3.68 : 5.15,
     );
   }
 }
+const last = first + (bars.length - 1) * 4 * beat;
 for (const [i, n] of [50, 54, 57, 62, 66, 69].entries())
-  piano(92.78 + i * 0.023, n, 0.019, -0.35 + i * 0.14, 2.18, true);
-pluck(first + 170.5 * beat, 78, 0.046, 0.22, 3.0);
-pluck(first + 171.25 * beat, 74, 0.052, -0.16, 2.75);
+  piano(last + 1.5 * beat + i * 0.023, n, 0.019, -0.35 + i * 0.14, 2.42, true);
+pluck(last + 2.5 * beat, 78, 0.046, 0.22, 3.0);
+pluck(last + 3.25 * beat, 74, 0.052, -0.16, 2.75);
 // Short stereo reflections only on pitched instruments.
 for (let c = 0; c < 2; c++) {
   const src = keys[c],
@@ -275,8 +280,9 @@ for (let i = 0; i < count; i++) {
     rise *
     (1 - 0.22 * (fade(t, 3.0, 3.51) - fade(t, 6.26, 6.86))) *
     (1 - 0.16 * (fade(t, 54.61, 54.86) - fade(t, 57.3, 57.59))) *
-    (1 - 0.27 * (fade(t, 76.58, 77.15) - fade(t, 79.31, 80.21))) *
-    (1 - fade(t, 93.53, 94.998));
+    (1 - 0.21 * (fade(t, 64.29, 64.48) - fade(t, 65.01, 65.52))) *
+    (1 - 0.21 * (fade(t, 90.76, 90.98) - fade(t, 91.47, 91.91))) *
+    (1 - fade(t, 100.37, 101.88));
   for (let c = 0; c < 2; c++) {
     const v = 0.883 * tanh(mix[c][i] * 2.17 * gain);
     peak = max(peak, Math.abs(v));

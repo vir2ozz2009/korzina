@@ -54,7 +54,7 @@ function eventCard(id, who) {
  <div class="state">${title}</div>
  290 ₽ · Не оплачен<br>Сегодня, 20 декабря · 19:00–20:00<br>Доставка · ул. Садовая, 12
  ${seller ? '<div class="item">Хлеб на закваске · Целый × 1</div>' : ""}
- ${seller ? '<div id="tgFocus"></div>' : ""}<time>${accepted ? "10:36" : "10:18"}</time></div>
+ ${seller ? '<div id="tgFocus"></div>' : ""}<time>${accepted ? "10:19" : "10:18"}</time></div>
  <div class="act">${seller ? "<span>Принять</span><span>Открыть</span>" : "<span>Открыть заказ</span>"}</div>
  </div>${composer(seller)}</section>`;
 }
@@ -69,7 +69,9 @@ const plates = [
   "added",
   "cart",
   "checkout",
-  "addresses",
+  "geoSearch",
+  "geoMap",
+  "geoDetails",
   "address",
   "slot",
   "cash",
@@ -81,55 +83,87 @@ const plates = [
 ];
 const plateImage = (name, id = name) => '<img id="' + id + '" src="media/' + name + '.webp">';
 const app = `<section class="layer" id="app"><div id="mini">Закрыть<strong>Лавка у Марины</strong>${path("M2 12a10 10 0 1 0 20 0a10 10 0 0 0-20 0M7 12h.1M12 12h.1M17 12h.1", 23)}</div>
-<div id="view">${plates.map((x) => plateImage(x)).join("")}<div id="gallery">${plateImage("bread", "slide1")}${plateImage("crumb", "slide2")}</div><div id="emphasis"></div></div></section>`;
+<div id="view">${plates.map((x) => plateImage(x)).join("")}<div id="gallery">${plateImage("bread", "slide1")}${plateImage("crumb", "slide2")}</div><div id="emphasis"></div><div id="target"></div><div id="swipe"></div></div></section>`;
 phone(
   "device",
   channel +
     eventCard("receipt", "buyer") +
-    '<div class="layer" id="lock"><div class="lockTime">10:18</div><div class="lockDay">20 декабря</div><div id="push"><img src="media/mark.png"><div><div class="from">Лавка у Марины<time>10:18</time></div><div class="pushText">🟡 Новый заказ №1042</div><span>290 ₽ · Сегодня, 19:00–20:00</span></div></div></div>' +
     eventCard("order", "seller") +
     eventCard("confirmation", "accepted") +
     app +
+    '<div id="push"><img src="media/mark.png"/><div class="pushBody"><strong>Лавка у Марины</strong><small>Telegram · сейчас</small><div>Заказ №1042 оформлен</div></div></div>' +
     '<div id="ring"></div>',
 );
-const layers = ["channel", "lock", "receipt", "order", "confirmation", "app"];
+const layers = ["channel", "receipt", "order", "confirmation", "app"];
 const qs = (s) => document.querySelector(s);
 const checkPath = "M4 12l5 5L20 6";
 const bagIcon = "M3 7h18l1 14H2ZM8 10V6a4 4 0 0 1 8 0v4";
 const linkIcon = "M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 1 0 7 7l2-2";
 const tg =
   '<span class="plane"><svg width="32" height="32" viewBox="0 0 24 24"><path fill="white" d="M2 11 21 3Q23 2 22 6L19 20Q18.7 22 17 21L9.5 15.5Q8.7 15 9.6 14.1L17.2 7.4 7 13.7 2 12.5Q0 12 2 11Z"/></svg></span>';
+// Для двух телефонов в кадре используются те же сообщения, что и для крупных планов.
+const duplicate = (name, kind) =>
+  eventCard(name, kind)
+    .replaceAll('id="tgFocus"', 'class="peerFocus"')
+    .replaceAll('id="earlier"', 'class="oldNotice"');
+phone(
+  "previous",
+  '<div class="chat layer"><div id="priorThread"><img src="media/lost.webp"><div id="lossMark"></div></div>' +
+    header("личный чат").replace("Лавка у Марины", "Анна").replace(mark, anna) +
+    composer(true) +
+    "</div>",
+);
+phone(
+  "peer",
+  duplicate("copyReceipt", "buyer") +
+    duplicate("copyOrder", "seller") +
+    duplicate("copyConfirmation", "accepted"),
+);
+qs("#previous .status span").textContent = "10:37";
+const photoIcon = "M3 4H21V20H3ZM3 17L10 10L15 15L18 12L21 15M16.5 8h.1";
+const pinIcon = "M19 10Q19 15 12 22 5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0";
+const payIcon = "M3 5H21V19H3ZM3 9H21M7 15H12";
+const timeIcon = "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6V12L16 14";
+const personIcon = "M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8M4 21Q4 14 12 14T20 21";
+const sheetIcon = "M5 3H19V21H5ZM9 8H15M9 12H15M9 16H13";
+const listIcon = "M4 6H5M9 6H20M4 12H5M9 12H20M4 18H5M9 18H20";
+const plusIcon = "M4 12H20M12 4V20";
+const minusIcon = "M5 12H19";
 const notes = [
-  [7.08, 10.85, "Разместите ссылку<br><em>в своём канале</em>", linkIcon, "link"],
-  [11.62, 13.92, "Прямо в Telegram.<br><em>Без установки приложений</em>", checkPath, 840],
-  [37.19, 39.45, "Анна переходит<br><em>к оформлению</em>", bagIcon, 1340],
-  [70.98, 73.94, "Заказ виден <em>на главной</em>", bagIcon, "home"],
-  [83.68, 85.49, "<em>Кто и что заказал</em>", bagIcon, 275],
-  [
-    85.53,
-    87.38,
-    "<em>Куда и когда привезти</em>",
-    "M19 10Q19 15 12 22 5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-    1460,
-  ],
-  [87.42, 89.33, "<em>Сумма и способ оплаты</em>", "M3 5H21V19H3ZM3 9H21M7 15H12", 240],
-  [89.5, 91.22, "Марина <em>приняла заказ</em>", checkPath, 1280],
-];
-// Вопросы из первого эпизода. В ответе короткий итог, рядом выделено его место в интерфейсе.
-const questions = [
-  [19.7, 22.21, "А хлеб ещё есть?", "Да, <em>можно заказать</em>", 20.38, 232],
-  [22.24, 24.65, "А круассаны?", "Закончились, <em>заказать нельзя</em>", 22.81, 232],
-  [24.89, 28.17, "Можно фотографию?", "<em>Два фото</em> в карточке", 26.56, 80],
-  [28.22, 30.99, "А какой состав?", "Мука, вода, закваска, соль", 28.96, 212],
-  [31.04, 33.79, "Сколько граммов?", "Целый хлеб — <em>600 г</em>", 31.77, 212],
-  [33.84, 36.84, "Цена 290 ₽ актуальна?", "Да, <em>290 ₽</em> за целый хлеб", 34.79, 212],
-  [39.65, 44.94, "Сколько стоит доставка?", "По этому адресу — <em>бесплатно</em>", 42.6, 170],
-  [45, 48.44, "А сегодня привезёте?", "Сегодня, <em>19:00–20:00</em>", 46.61, 140],
-  [48.5, 52.64, "Сколько с меня в итоге?", "К оплате — <em>290 ₽</em>", 50.27, 161],
+  [7.08, 10.82, "Разместите ссылку<br><em>в своём канале</em>", linkIcon, "link"],
+  [11.62, 14.27, "Витрина открывается<br><em>прямо в Telegram</em>", checkPath, 1000],
+  [14.34, 16.65, "Сразу видно, что есть<br><em>в наличии</em>", listIcon, 264],
+  [16.68, 19.53, "Есть кнопка «+» —<br><em>хлеб можно заказать</em>", plusIcon, 252, "#009963"],
+  [19.56, 22.69, "Круассаны закончились.<br><em>Добавить их нельзя</em>", minusIcon, 252, "#d65138"],
+  [23.04, 26.88, "Всё о товаре —<br><em>в его карточке</em>", photoIcon, 152],
+  [26.93, 29.19, "Для каждой фасовки<br><em>своя цена</em>", payIcon, 174],
+  [29.24, 31.14, "Видно, <em>сколько осталось</em>", bagIcon, 174],
+  [31.18, 33.77, "<em>Вес и состав</em>", sheetIcon, 174],
+  [35.04, 37.38, "Анна проверяет корзину<br>и <em>переходит к оформлению</em>", bagIcon, 1330],
+  [37.91, 39.25, "<em>Адрес доставки</em>", pinIcon, 1320],
+  [39.34, 42.34, "Адрес по геолокации<br><em>в одно нажатие</em>", pinIcon, 205],
+  [42.42, 45.38, "Анна проверяет адрес<br>и <em>сохраняет его</em>", checkPath, 205],
+  [45.71, 48.26, "Выбирает день<br>и <em>время доставки</em>", timeIcon, 145],
+  [48.32, 50.37, "<em>Способ оплаты</em>", payIcon, 145],
+  [50.42, 53.68, "Доставка <em>бесплатна</em><br>К оплате <em>290 ₽</em>", bagIcon, 145],
+  [61.96, 64.54, "Заказ уже <em>на главной</em>", bagIcon, 1142],
+  [77.68, 80.32, "Номер заказа<br>и <em>время доставки</em>", timeIcon, 1400],
+  [80.37, 82.9, "Покупатель<br>и <em>адрес доставки</em>", personIcon, 182],
+  [82.97, 85.52, "Что и <em>сколько собрать</em>", bagIcon, 182],
+  [85.59, 88.22, "Итоговая сумма<br>и <em>способ оплаты</em>", payIcon, 182],
+  [88.53, 90.14, "Марина <em>приняла заказ</em>", checkPath, 256, "#009963"],
 ];
 const roles = [
-  [67.03, 70.66, "Анна · покупатель", "Бот прислал подтверждение", false, 350],
-  [74.06, 77.04, "Марина · продавец", "Новый заказ в Telegram", true, 1430],
-  [79.69, 83.32, "Марина · продавец", "Открывает сообщение бота", true, 346],
-  [91.34, 95.55, "Анна · покупатель", "Бот сообщил, что заказ принят", false, 330],
+  [64.58, 66.94, "Анна · покупатель", "Бот прислал уведомление", false, 1344],
+  [67, 69.66, "Анна · покупатель", "Подтверждение в Telegram", false, 356],
+  [73.4, 77.26, "Марина · продавец", "Заказ уже в Telegram-боте", true, 354],
+  [92, 95.37, "Анна · покупатель", "Бот сообщил, что заказ принят", false, 330],
 ];
+const sellerStill = el("app").cloneNode(true);
+sellerStill.id = "sellerStill";
+sellerStill.querySelectorAll("#view > *:not(#accepted)").forEach((node) => node.remove());
+sellerStill.querySelectorAll("[id]").forEach((node) => {
+  node.className = "frozen-" + node.id;
+  node.removeAttribute("id");
+});
+qs("#peer .glass").appendChild(sellerStill);

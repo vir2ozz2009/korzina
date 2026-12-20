@@ -2,72 +2,82 @@
 const sharp = require("sharp"),
   fs = require("fs");
 const index = Array.from(
-  { length: 95 },
+  { length: 102 },
   (_, j) =>
-    30 * j +
+    j * 30 +
     ({
       2: 9,
-      6: 5,
-      10: 12,
-      11: 25,
-      13: 13,
-      14: 22,
-      17: 19,
+      6: 6,
+      10: 21,
+      11: 27,
+      14: 4,
+      16: 6,
       19: 7,
-      20: 25,
-      21: 15,
-      22: 28,
-      23: 16,
-      24: 7,
-      26: 4,
-      28: 24,
-      30: 14,
-      31: 28,
-      33: 12,
-      34: 28,
-      35: 25,
-      36: 19,
-      39: 6,
-      40: 10,
-      41: 14,
-      42: 18,
-      43: 23,
-      44: 14,
-      45: 20,
-      46: 27,
-      48: 6,
-      49: 22,
-      52: 9,
-      53: 24,
-      54: 10,
-      55: 22,
+      22: 9,
+      23: 25,
+      24: 21,
+      25: 5,
+      26: 8,
+      27: 22,
+      28: 17,
+      29: 19,
+      31: 24,
+      32: 26,
+      33: 11,
+      34: 12,
+      35: 23,
+      37: 6,
+      38: 16,
+      39: 26,
+      40: 14,
+      41: 24,
+      42: 26,
+      43: 26,
+      44: 26,
+      45: 25,
+      46: 12,
+      47: 19,
+      48: 23,
+      49: 20,
+      50: 26,
+      51: 18,
+      52: 23,
+      53: 12,
+      54: 24,
+      55: 5,
+      56: 27,
       57: 9,
-      58: 16,
-      60: 4,
-      61: 14,
-      63: 7,
-      66: 12,
-      67: 25,
-      70: 6,
-      71: 26,
-      73: 7,
-      74: 29,
-      77: 12,
-      78: 20,
-      79: 6,
-      80: 18,
-      83: 2,
-      84: 10,
-      85: 5,
-      86: 6,
-      87: 5,
-      88: 21,
-      89: 6,
-      90: 14,
-      91: 3,
-      92: 20,
-      93: 20,
-      94: 26,
+      58: 18,
+      60: 6,
+      61: 12,
+      62: 22,
+      64: 7,
+      66: 8,
+      67: 22,
+      69: 6,
+      70: 27,
+      71: 17,
+      72: 16,
+      73: 27,
+      75: 5,
+      77: 2,
+      78: 16,
+      79: 9,
+      80: 27,
+      81: 26,
+      82: 9,
+      83: 26,
+      85: 7,
+      86: 23,
+      88: 6,
+      90: 24,
+      91: 17,
+      92: 25,
+      93: 23,
+      95: 2,
+      96: 17,
+      98: 4,
+      101: 29,
     }[j] ?? 16),
 );
 if (process.argv.includes("--filter")) {
@@ -108,7 +118,7 @@ async function render() {
           ":" +
           String(Math.floor(n / 30) % 60).padStart(2, "0");
         let tag = Buffer.from(
-          `<svg width="360" height="52" xmlns="http://www.w3.org/2000/svg"><rect width="7" height="21" x="1" y="18" rx="3" fill="#ff335f"/><text x="22" y="36" font-size="23" font-weight="600" font-family="Arial,sans-serif" fill="white">${stamp}</text><text x="355" y="35" text-anchor="end" font-size="19" font-family="Arial,sans-serif" fill="#bdbbc2">${String(i + 1).padStart(2, "0")} / 95</text></svg>`,
+          `<svg width="360" height="52" xmlns="http://www.w3.org/2000/svg"><rect width="7" height="21" x="1" y="18" rx="3" fill="#ff335f"/><text x="22" y="36" font-size="23" font-weight="600" font-family="Arial,sans-serif" fill="white">${stamp}</text><text x="355" y="35" text-anchor="end" font-size="19" font-family="Arial,sans-serif" fill="#bdbbc2">${String(i + 1).padStart(2, "0")} / 102</text></svg>`,
         );
         images.push({ input: tag, left: x, top: y });
         i++;
@@ -116,22 +126,22 @@ async function render() {
       }
     }
   }
-  if (i !== 95 || k) throw Error("Expected 95 frames, received " + i);
+  if (i !== 102 || k) throw Error("Expected 102 frames, received " + i);
   const endcard = Buffer.from(
-    `<svg width="360" height="640" xmlns="http://www.w3.org/2000/svg"><rect width="360" height="640" fill="#23232b" rx="32"/><rect x="38" y="64" width="46" height="7" rx="3" fill="#ff335f"/><g font-family="Arial,sans-serif" fill="white"><text x="37" y="125" font-size="35" font-weight="bold">Korzina</text><text x="37" y="284" font-size="20" fill="#ff7898">PROMO-LONG-02</text><text x="36" y="342" font-size="50" font-weight="bold">Решение</text><text x="37" y="401" font-size="22" fill="#dedce4">Версия 2 · 01:35</text><text x="37" y="566" font-size="20" fill="#dedce4">1080 × 1920 · 30 fps</text></g></svg>`,
+    `<svg width="738" height="640" xmlns="http://www.w3.org/2000/svg"><rect width="738" height="640" rx="34" fill="#242328"/><g font-family="Arial,sans-serif" fill="#fff"><rect x="48" y="55" width="61" height="8" rx="4" fill="#ff335f"/><text x="46" y="124" font-size="47" font-weight="bold">Korzina</text><text x="690" y="118" text-anchor="end" font-size="25" fill="#ff8099">PROMO-LONG-02</text><text x="45" y="256" font-size="78" font-weight="bold">Решение</text><text x="48" y="320" font-size="32" fill="#fbd981">Монтаж 3 · 01:42</text><g font-size="27" fill="#dddddf"><text x="48" y="429">00:11   Витрина и карточка товара</text><text x="48" y="475">00:35   Корзина и оформление</text><text x="48" y="521">00:56   Два сценария покупки</text><text x="48" y="567">01:05   Уведомления и приём заказа</text></g></g></svg>`,
   );
-  images.push({ input: endcard, left: gap + 7 * (w + gap), top: 11 * (h + label) + label });
+  images.push({ input: endcard, left: gap + 6 * (w + gap), top: 12 * (h + label) + label });
   await sharp({
     create: {
       width: (w + gap) * cols + gap,
-      height: 12 * (h + label) + gap,
+      height: 13 * (h + label) + gap,
       channels: 3,
       background: "#18181c",
     },
   })
     .composite(images)
     .png({ compressionLevel: 8 })
-    .toFile("out/Korzina-Long-02-v2-Storyboard.png");
+    .toFile("out/Korzina-Long-02-v3-Storyboard.png");
 }
 render().catch((e) => {
   console.error(e);

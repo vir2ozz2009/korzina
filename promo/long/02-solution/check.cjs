@@ -8,7 +8,7 @@ async function verify() {
     const d = fs.readFileSync("audio/" + part + ".wav");
     assert.deepEqual(
       [d.readUInt16LE(22), d.readUInt32LE(24), d.readUInt16LE(34), d.readUInt32LE(40)],
-      [2, 48000, 16, 18240000],
+      [2, 48000, 16, 19584000],
     );
   }
   const b = await chromium.launch({
@@ -20,72 +20,97 @@ async function verify() {
     const info = await page.evaluate(async () => {
       await Promise.all(Array.from(document.images, (i) => i.decode()));
       await document.fonts.ready;
-      const q = new Set(),
-        hints = new Set(),
-        rolesFound = new Set(),
-        badges = new Set(),
-        visible = (id) => el(id).style.display !== "none" && +el(id).style.opacity > 0.2;
-      for (let n = 0; n < 2850; n++) {
+      const hints = new Set(),
+        people = new Set(),
+        comparisons = new Set();
+      const visible = (id) => el(id).style.display !== "none" && +el(id).style.opacity > 0.18;
+      const within = (node, n) => {
+        const r = node.getBoundingClientRect();
+        if (r.left < -0.1 || r.right > 1080.1 || r.top < -0.1 || r.bottom > 1920.1)
+          throw Error("Текст вне кадра " + n + " " + node.textContent);
+      };
+      const flow = [
+        [23.45, 34.59],
+        [38.17, 53.76],
+        [77.85, 90],
+      ];
+      const pos = flow.map(() => -Infinity);
+      for (let n = 0; n < 3060; n++) {
         frame(n);
         if (!layers.some(visible)) throw Error("Нет сцены " + n);
-        if (visible("question") && visible("note")) throw Error("Две подсказки " + n);
-        for (let [id, set] of [
-          ["question", q],
+        if (visible("note") && visible("recipient")) throw Error("Две подписи " + n);
+        if (visible("clock") && n > 205) throw Error("Лишние часы " + n);
+        for (const [id, group] of [
           ["note", hints],
-          ["recipient", rolesFound],
-          ["bag", badges],
+          ["recipient", people],
+          ["bag", null],
         ]) {
           if (!visible(id)) continue;
-          const r = el(id).getBoundingClientRect();
-          set.add(el(id).textContent);
-          if (r.left < 0 || r.right > 1080 || r.top < 0 || r.bottom > 1920)
-            throw Error("Подсказка вне кадра " + n);
+          within(el(id), n);
+          if (el(id).textContent.includes("?")) throw Error("Вопрос " + n);
+          if (group) group.add(el(id).textContent);
         }
-        if (n >= 2810 && (!visible("bag") || !visible("confirmation"))) throw Error("Финал " + n);
+        if (visible("duet")) {
+          comparisons.add(qs("#duet h1").textContent);
+          for (const c of el("duet").children) within(c, n);
+        }
+        if (n >= 2965 && (!visible("benefit") || !visible("confirmation"))) throw Error("Финал " + n);
+        for (const [k, [start, end]] of flow.entries()) {
+          if (n < start * 30 || n > end * 30) continue;
+          const matrix = new DOMMatrix(el("device").style.transform),
+            focus = 422 - matrix.f / matrix.a;
+          if (focus + 0.01 < pos[k]) throw Error("Камера вернулась наверх " + n);
+          pos[k] = focus;
+        }
       }
       const cases = [
-        [4.7, "clock"],
-        [8.6, "channel"],
-        [11.7, "shop"],
-        [15.2, "memory"],
-        [18.3, "answers"],
-        [22.8, "shopScroll"],
-        [25.5, "bread"],
-        [27.4, "crumb"],
-        [31.5, "details"],
-        [35.1, "whole"],
-        [36.8, "added"],
-        [38, "cart"],
-        [40.3, "checkout"],
-        [41.4, "addresses"],
-        [43.2, "address"],
-        [47.1, "slot"],
-        [50.2, "cash"],
-        [54, "done"],
-        [56.6, "lost"],
-        [59, "bag"],
-        [62, "automatic"],
-        [65.1, "benefit"],
-        [68.6, "receipt"],
-        [72.2, "homeOrder"],
-        [75.9, "push"],
-        [78.4, "busy"],
-        [81.4, "order"],
-        [84.2, "placed"],
-        [88.3, "total"],
-        [90.2, "accepted"],
-        [92.3, "confirmation"],
-        [94, "bag"],
+        [5.7, "clock"],
+        [10.8, "channel"],
+        [11.75, "shop"],
+        [17.8, "shopScroll"],
+        [18.2, "target"],
+        [21.8, "target"],
+        [23.6, "bread"],
+        [25.1, "swipe"],
+        [26.3, "crumb"],
+        [27.7, "details"],
+        [29.6, "whole"],
+        [34.3, "added"],
+        [36, "cart"],
+        [38.8, "checkout"],
+        [40.3, "geoSearch"],
+        [42.2, "geoMap"],
+        [44.5, "geoDetails"],
+        [46, "address"],
+        [47.6, "slot"],
+        [50.6, "cash"],
+        [55.1, "done"],
+        [59.2, "duet"],
+        [59.2, "previous"],
+        [63, "homeOrder"],
+        [65.8, "push"],
+        [68.3, "receipt"],
+        [71, "peer"],
+        [72.3, "copyReceipt"],
+        [75.4, "order"],
+        [82, "placed"],
+        [86.9, "total"],
+        [89.6, "accepted"],
+        [91.2, "copyConfirmation"],
+        [93.6, "confirmation"],
+        [94.1, "bag"],
+        [96.4, "automatic"],
+        [101.9, "benefit"],
       ];
-      for (const [time, id] of cases) {
-        frame(Math.round(time * 30));
-        if (!visible(id)) throw Error(id + " " + time);
+      for (const [t, id] of cases) {
+        frame(Math.round(t * 30));
+        if (!visible(id)) throw Error(id + " " + t);
       }
-      return [q.size, hints.size, rolesFound.size, badges.size, cases.length];
+      return [hints.size, people.size, comparisons.size, cases.length];
     });
-    assert.deepEqual(info, [9, 8, 4, 3, 32]);
+    assert.deepEqual(info, [22, 4, 3, 37]);
     console.log(
-      "2850 кадров, 9 вопросов с ответами, 8 подсказок, 4 обозначения ролей, 3 итога, 32 контрольных состояния. Обе дорожки по 95 с.",
+      "3 060 кадров, 22 пояснения, 4 подписи ролей, 3 сцены с двумя телефонами, 37 состояний и 3 прохода сверху вниз. Обе дорожки по 102 с.",
     );
   } finally {
     await b.close();
