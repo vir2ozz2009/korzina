@@ -5,89 +5,90 @@ const set = (id, o) => Object.assign(el(id).style, o);
 const px = (x) => x + "px";
 const slide = (x, y) => "translate(" + px(x) + "," + px(y) + ")";
 const keyframes = [
-  // конец движения камеры, относительный масштаб, центр в координатах стекла
   [0, 1, 195, 422],
-  [3.1, 1, 195, 422],
-  [3.75, 1.1, 195, 410],
-  [5.55, 1.16, 195, 426],
-  [6.18, 1.18, 195, 404],
-  [6.75, 1.22, 195, 407],
-  [7.76, 1.22, 195, 407],
-  [8.6, 1.49, 188, 508],
-  [9.9, 1.49, 188, 508],
-  [10.32, 1.18, 195, 467],
-  [11.12, 1.18, 195, 467],
-  [11.35, 1.38, 195, 535],
-  [11.83, 1.38, 195, 535],
-  [12.32, 1.2, 195, 426],
-  [13, 1.2, 195, 426],
-  [13.74, 1.37, 178, 485],
-  [14.15, 1.37, 178, 435],
-  [14.66, 1.56, 195, 385],
-  [16.86, 1.56, 195, 385],
-  [17.64, 1.72, 178, 602],
-  [19.46, 1.72, 178, 602],
-  [20.14, 1.62, 190, 615],
-  [22.46, 1.62, 190, 615],
-  [23.12, 1.63, 190, 616],
-  [24.9, 1.63, 190, 616],
-  [25.47, 1.53, 194, 638],
-  [27.88, 1.53, 194, 638],
-  [28.24, 1.18, 195, 442],
-  [29.35, 1.18, 195, 442],
-  [29.71, 1.4, 195, 553],
-  [30.11, 1.4, 195, 553],
-  [30.46, 1.53, 195, 561],
-  [31.47, 1.53, 195, 561],
-  [32.12, 1.56, 195, 385],
-  [34.46, 1.56, 195, 385],
-  [35.14, 1.55, 195, 543],
-  [35.55, 1.55, 195, 543],
-  [36.13, 1.55, 195, 585],
-  [38.42, 1.55, 195, 585],
-  [38.94, 1.43, 195, 394],
-  [39.92, 1.43, 195, 394],
-  [40.45, 1.45, 191, 506],
-  [41.82, 1.45, 191, 506],
-  [42.43, 1.14, 195, 419],
-  [43.05, 1.14, 195, 419],
-  [43.67, 1.45, 195, 325],
-  [44.74, 1.45, 195, 325],
-  [45.14, 1.57, 190, 438],
-  [46.1, 1.57, 190, 438],
-  [46.68, 1.42, 195, 340],
-  [47.52, 1.42, 195, 340],
-  [48.18, 1.52, 195, 474],
-  [49.07, 1.52, 195, 474],
-  [49.7, 1.5, 195, 567],
-  [50.69, 1.5, 195, 567],
-  [51.22, 1.5, 195, 344],
-  [52.32, 1.5, 195, 344],
-  [53.0, 1.43, 193, 506],
-  [54.7, 1.43, 193, 506],
-  [55.19, 1.49, 190, 491],
-  [56.89, 1.49, 190, 491],
-  [57.13, 1, 195, 422],
-  [60, 1, 195, 422],
+  [6.42, 1, 195, 422],
+  [7.12, 1.18, 195, 415],
+  [8.47, 1.18, 195, 415],
+  [9.28, 1.42, 190, 524],
+  [11.03, 1.42, 190, 524],
+  [11.63, 1.08, 195, 425],
+  [13.94, 1.15, 195, 423],
+  [19.31, 1.15, 195, 423],
+  [20.31, 1.5, 195, 522],
+  [24.72, 1.5, 195, 522],
+  [25.31, 1.52, 195, 393],
+  [27.99, 1.52, 195, 393],
+  [28.86, 1.59, 190, 593],
+  [35.45, 1.59, 190, 593],
+  [36.09, 1.51, 195, 627],
+  [36.94, 1.51, 195, 627],
+  [37.47, 1.18, 195, 437],
+  [40.56, 1.18, 195, 437],
+  [41.13, 1.43, 195, 564],
+  [41.93, 1.43, 195, 564],
+  [42.43, 1.26, 195, 424],
+  [42.74, 1.26, 195, 424],
+  [43.27, 1.56, 195, 565],
+  [44.95, 1.56, 195, 565],
+  [45.54, 1.52, 195, 390],
+  [48.41, 1.52, 195, 390],
+  [49.11, 1.52, 195, 548],
+  [49.73, 1.52, 195, 548],
+  [50.24, 1.55, 195, 585],
+  [52.79, 1.55, 195, 585],
+  [53.32, 1.39, 195, 394],
+  [57.43, 1.39, 195, 394],
+  [58.02, 1.43, 195, 410],
+  [60.23, 1.43, 195, 410],
+  [60.73, 1, 195, 422],
+  [66.77, 1, 195, 422],
+  [67.53, 1.39, 195, 453],
+  [70.46, 1.39, 195, 453],
+  [71.15, 1.13, 195, 423],
+  [71.83, 1.51, 195, 331],
+  [73.55, 1.51, 195, 331],
+  [74.27, 1.13, 195, 423],
+  [75.45, 1.43, 195, 430],
+  [76.98, 1.43, 195, 430],
+  [77.46, 1.16, 195, 422],
+  [79.68, 1.16, 195, 422],
+  [80.28, 1.48, 190, 445],
+  [83.19, 1.48, 190, 445],
+  [83.82, 1.39, 195, 437],
+  [85.45, 1.39, 195, 437],
+  [85.94, 1.43, 195, 365],
+  [87.24, 1.43, 195, 365],
+  [87.87, 1.49, 195, 566],
+  [89.48, 1.49, 195, 566],
+  [90, 1.46, 195, 358],
+  [91.21, 1.46, 195, 358],
+  [91.86, 1.42, 195, 478],
+  [95, 1.42, 195, 478],
 ];
-// Сначала вопрос. Затем камера и акцент на ответе. Цвет не перекрывает буквы.
 const highlights = [
-  [17.59, 19.33, 6, 607, 100, 37],
-  [20.18, 22.31, 6, 629, 354, 67],
-  [22.96, 24.03, 6, 571, 347, 61],
-  [24.18, 25.37, 5, 434, 161, 104],
-  [26.15, 27.44, 7, 715, 252, 58],
-  [30.44, 31.42, 21, 565, 348, 39],
-  [32.05, 32.7, 22, 256, 120, 61],
-  [32.96, 34.36, 195, 320, 176, 61],
-  [35.44, 36.04, 22, 447, 174, 60],
-  [36.18, 38.18, 15, 531, 360, 123],
-  [46.58, 47.05, 52, 7, 166, 43],
-  [47.05, 47.72, 22, 218, 123, 65],
-  [47.8, 48.48, 19, 474, 254, 81],
-  [48.48, 49.09, 22, 298, 190, 51],
-  [49.45, 50.29, 20, 527, 352, 53],
-  [51.18, 52.37, 21, 76, 205, 49],
+  [20.3, 22.19, 9, 377, 183, 311, "#00ab74"],
+  [22.64, 24.53, 198, 377, 183, 311, "#d85e3b"],
+  [28.91, 30.9, 6, 629, 354, 67],
+  [31.59, 33.78, 6, 570, 346, 61],
+  [34.69, 35.52, 5, 434, 161, 104],
+  [35.52, 36.29, 5, 539, 135, 32, "#00ab74"],
+  [36.46, 36.96, 7, 715, 252, 58],
+  [37.45, 39.33, 15, 167, 360, 113],
+  [40.02, 40.55, 23, 116, 345, 76],
+  [41.03, 41.95, 15, 642, 355, 62],
+  [42.29, 42.96, 24, 136, 342, 57],
+  [43.1, 44.87, 21, 565, 348, 39],
+  [45.44, 46.18, 22, 256, 120, 61],
+  [46.46, 48.33, 195, 320, 176, 61],
+  [49.4, 50.01, 22, 447, 174, 60],
+  [50.12, 52.52, 15, 531, 360, 123],
+  [71.42, 73.9, 9, 53, 372, 70],
+  [83.78, 84.68, 22, 218, 123, 65],
+  [84.64, 85.49, 19, 474, 254, 81],
+  [85.7, 86.55, 22, 298, 200, 51],
+  [86.53, 87.35, 22, 110, 244, 45],
+  [87.85, 89.31, 18, 523, 354, 90],
+  [89.97, 91.3, 21, 76, 205, 49],
 ];
 function frame(i) {
   const t = i / 30,
@@ -104,24 +105,51 @@ function frame(i) {
     cx = interp(2),
     cy = interp(3);
   set("device", { transform: slide((195 - cx) * z, (422 - cy) * z) + " scale(" + z + ")" });
-  qs(".status span").textContent =
-    t < 11.95 ? "10:15" : t < 22 ? "10:16" : t < 34 ? "10:17" : t < 42 ? "10:18" : "10:36";
+  const rewind = E(3.49, 5.66),
+    forward = E(77.36, 78.98);
+  const minute =
+    t < 6.8
+      ? Math.round(37 - 22 * rewind)
+      : t < 20
+        ? 15
+        : t < 39
+          ? 16
+          : t < 51
+            ? 17
+            : t < 77
+              ? 18
+              : Math.round(18 + 18 * forward);
+  const time = "10:" + String(minute).padStart(2, "0");
+  qs(".status span").textContent = time;
+  qs(".lockTime").textContent = time;
   set("ground", {
     transform:
       "scaleY(" +
       (1 + 0.055 * E(0, 1)) +
       ") translateY(" +
-      2.6 * Math.sin((t * Math.PI) / 6) * E(0, 1) * (1 - E(56.79, 57.13)) +
+      2.6 * Math.sin((t * Math.PI) / 6) * E(0, 1) * (1 - E(93, 94)) +
       "%)",
   });
-  const blur = 1 - E(2.64, 3.16) + E(56.81, 57.13);
+  const blur =
+    1 -
+    E(6.41, 6.93) +
+    env(16.83, 19.97, 0.35, 0.48) +
+    env(60.2, 67.22, 0.47, 0.42) +
+    env(76.93, 79.65, 0.35, 0.47);
   set("scene", {
-    filter: blur ? "blur(" + px(30 * blur) + ") brightness(" + (1 - 0.48 * blur) + ")" : "none",
+    filter: blur ? "blur(" + px(29 * blur) + ") brightness(" + (1 - 0.56 * blur) + ")" : "none",
   });
-  move("join", 1 - E(0, 0.35));
-  move("intro", env(0.09, 3.01, 0.37, 0.33), slide(0, 21 * (1 - E(0.08, 0.47)) - 52 * E(2.66, 3.01)));
-  qs("#intro img").style.transform = "scale(" + (0.77 + 0.23 * E(0.1, 0.45)) + ")";
-  move("outro", E(56.92, 57.13), slide(0, 20 * (1 - E(56.92, 57.13))));
+  move("join", 1 - E(0, 0.26));
+  move("intro", env(0.12, 3.13, 0.32, 0.31), slide(0, 20 * (1 - E(0.1, 0.47)) - 40 * E(2.78, 3.13)));
+  qs("#intro img").style.transform = "scale(" + (0.74 + 0.26 * E(0.12, 0.46)) + ")";
+  move("backTitle", env(3.06, 6.76, 0.34, 0.26), slide(0, 26 * (1 - E(3.06, 3.4))));
+  move("memory", env(13.94, 17.16, 0.29, 0.3));
+  move("recall", env(14.08, 17.01, 0.25, 0.22), slide(0, 23 * (1 - E(14.08, 14.33))));
+  move("answers", env(17.03, 19.71, 0.28, 0.25));
+  move("lost", env(54.9, 57.81, 0.26, 0.26));
+  move("automatic", env(60.41, 63.47, 0.3, 0.25));
+  move("benefit", env(63.48, 67.0, 0.26, 0.26));
+  move("busy", env(77, 79.54, 0.24, 0.26));
   for (const k of layers) move(k, 0, "none", { clipPath: "none", zIndex: 0 });
   for (const k of plates) move(k, 0, "none", { clipPath: "none", zIndex: 0 });
   const show = (k) => move(k, 1);
@@ -148,112 +176,110 @@ function frame(i) {
   };
   set("gallery", { display: "none" });
   set("emphasis", { display: "none" });
-  set("tgFocus", {
-    left: "8px",
-    top: "124px",
-    width: "334px",
-    height: "58px",
-    opacity: env(45.29, 46.18, 0.14, 0.15),
-  });
-  const v = E(10.92, 11.1);
-  move("greeting", 1 - v);
-  move("welcome", v, slide(0, (1 - v) * 20));
+  set("tgFocus", { left: "8px", top: "124px", width: "334px", height: "58px", opacity: env(81.33, 82.98) });
   for (const [id, at] of [
-    ["receiptCard", 40.08],
-    ["orderCard", 44.65],
-    ["confirmationCard", 52.66],
+    ["receiptCard", 67.28],
+    ["orderCard", 79.91],
+    ["confirmationCard", 91.57],
+    ["push", 74.64],
   ]) {
-    let f = E(at, at + 0.29);
-    move(id, f, slide(0, (1 - f) * 45) + " scale(" + (0.94 + 0.06 * f) + ")");
+    let f = E(at, at + 0.33);
+    move(id, f, slide(0, (id === "push" ? -75 : 44) * (1 - f)) + " scale(" + (0.93 + 0.07 * f) + ")", {
+      display: id === "push" ? "flex" : "block",
+    });
   }
-  if (t < 6.22) {
+  set("earlier", { opacity: E(91.27, 91.72) });
+  set("ring", { display: "none" });
+  if (t < 11.03) show("channel");
+  else if (t < 67.01) {
     show("app");
-    show("shop");
-    if (t >= 5.87) layer("app", "channel", 5.87, 0.35, -1);
-  } else if (t < 9.9) show("channel");
-  else if (t < 11.82) layer("channel", "bot", 9.9);
-  else if (t < 40.02) {
-    show("app");
-    if (t < 12.23) {
-      show("bot");
-      move("app", 1, slide(0, 844 * (1 - E(11.82, 12.22))), { zIndex: 2 });
+    if (t < 11.52) {
+      show("channel");
+      let f = E(11.03, 11.5);
+      move("app", 1, slide(0, 844 * (1 - f)), {
+        zIndex: 2,
+        clipPath: "inset(0 round " + px(24 * (1 - f)) + ")",
+      });
     }
-    if (t < 13.9) scroll("shop", "shopScroll", 12.87, 144);
-    else if (t < 14.3) page("shopScroll", "bread", 13.9);
-    else if (t < 15.47) show("bread");
-    else if (t < 15.89) {
-      const f = E(15.47, 15.89);
+    if (t < 24.75) scroll("shop", "shopScroll", 19.54, 144);
+    else if (t < 25.18) page("shopScroll", "bread", 24.75, 0.4);
+    else if (t < 26.26) show("bread");
+    else if (t < 26.74) {
+      let f = E(26.26, 26.74);
       show(f < 0.5 ? "bread" : "crumb");
       set("gallery", { display: "block" });
       set("slide1", { transform: slide(-12 - 366 * f, -84) });
       set("slide2", { transform: slide(-12 + 366 * (1 - f), -84) });
-    } else if (t < 19.65) show("crumb");
-    else if (t < 20.15) {
-      // Неподвижные шапка и нижняя панель, двигается только содержимое карточки.
-      let d = 70 * (1 - E(19.65, 20.15));
+    } else if (t < 28.33) show("crumb");
+    else if (t < 28.9) {
+      let d = 70 * (1 - E(28.33, 28.9));
       show("crumb");
       move("details", 1, slide(0, d), {
         clipPath: "inset(" + px(72 - d) + " 0 " + px(72 + d) + " 0)",
         zIndex: 1,
       });
-    } else if (t < 24.04) show("details");
-    else if (t < 25.69) show("whole");
-    else if (t < 27.86) show("added");
-    else if (t < 28.74) page("added", "cart", 27.86);
-    else if (t < 29.36) page("cart", "checkout", 28.74);
-    else if (t < 30.35) {
-      let f = E(29.36, 29.68) * (1 - E(30.09, 30.35));
-      show(t < 30.09 ? "checkout" : "address");
-      move("addresses", f, slide(0, 144 * (1 - f)), { zIndex: 2 });
-    } else if (t < 32.88) show("address");
-    else if (t < 35.35) show("slot");
-    else if (t < 38.4) show("cash");
-    else page("cash", "done", 38.4, 0.32);
-  } else if (t < 42.1) {
+    } else if (t < 34.58) show("details");
+    else if (t < 36.26) show("whole");
+    else if (t < 36.98) show("added");
+    else if (t < 39.59) page("added", "cart", 36.98, 0.42);
+    else if (t < 40.54) page("cart", "checkout", 39.59, 0.42);
+    else if (t < 42.34) {
+      const f = E(40.54, 40.95) * (1 - E(41.96, 42.34));
+      show(t < 41.96 ? "checkout" : "address");
+      move("addresses", f, slide(0, 130 * (1 - f)), { zIndex: 2 });
+    } else if (t < 46.36) show("address");
+    else if (t < 49.39) show("slot");
+    else if (t < 52.82) show("cash");
+    else page("cash", "done", 52.82, 0.37);
+  } else if (t < 70.51) {
     show("done");
-    layer("app", "receipt", 40.02, 0.38, -1);
-  } else if (t < 44.74) {
-    layer("receipt", "inbox", 42.1, 0.36, -1);
-  } else if (t < 46.19) layer("inbox", "order", 44.74);
-  else if (t < 52.55) {
+    layer("app", "receipt", 67.01, 0.4, -1);
+  } else if (t < 73.86) {
+    show("homeOrder");
+    layer("receipt", "app", 70.51, 0.42);
+  } else if (t < 79.78) {
+    show("homeOrder");
+    layer("app", "lock", 73.86, 0.46, -1);
+  } else if (t < 83.22) layer("lock", "order", 79.78, 0.43);
+  else if (t < 91.24) {
     show("app");
-    const f = E(46.19, 46.65);
+    const f = E(83.22, 83.66);
     if (f < 1) {
       show("order");
       move("app", f, slide(0, (1 - f) * 20), {
         zIndex: 2,
         clipPath:
           "inset(" +
-          (1 - f) * 298 +
-          "px " +
-          (1 - f) * 29 +
-          "px " +
-          (1 - f) * 278 +
-          "px " +
-          (1 - f) * 11 +
-          "px round " +
-          (1 - f) * 21 +
-          "px)",
+          px((1 - f) * 308) +
+          " " +
+          px((1 - f) * 29) +
+          " " +
+          px((1 - f) * 265) +
+          " " +
+          px((1 - f) * 11) +
+          " round " +
+          px((1 - f) * 21) +
+          ")",
       });
     }
-    if (t < 49.08) show("placed");
-    else if (t < 49.5) {
-      const dy = 56 * E(49.08, 49.5);
+    if (t < 87.36) show("placed");
+    else if (t < 87.82) {
+      const dy = 56 * E(87.36, 87.82);
       show("placed");
       move("scroll", 1, slide(0, -dy), {
         clipPath: "inset(" + px(56 + dy) + " 0 " + px(289 - dy) + " 0)",
         zIndex: 1,
       });
-    } else if (t < 50.61) show("total");
+    } else if (t < 89.47) show("total");
     else {
       show("total");
-      move("accepted", E(50.61, 50.77), "none", { zIndex: 1 });
+      move("accepted", E(89.47, 89.65), "none", { zIndex: 1 });
     }
   } else {
     show("accepted");
-    layer("app", "confirmation", 52.55, 0.44, -1);
+    layer("app", "confirmation", 91.24, 0.48, -1);
   }
-  for (const [from, to, x, y, w, h] of highlights) {
+  for (const [from, to, x, y, w, h, color = "#ffa812"] of highlights) {
     if (t < from || t > to) continue;
     let f = env(from, to, 0.13, 0.13);
     set("emphasis", {
@@ -262,6 +288,8 @@ function frame(i) {
       top: px(y),
       width: px(w),
       height: px(h),
+      borderColor: color,
+      background: color + "12",
       opacity: f,
       zIndex: 4,
       transform: "scale(" + (1 + 0.05 * (1 - f)) + ")",
@@ -276,30 +304,61 @@ function frame(i) {
     });
   };
   tip("question", 0, 0);
-  for (const [from, to, caption, y] of questions) {
-    if (t >= from && t < to) {
-      el("question").innerHTML = anna + "<div><b>Анна</b>" + caption + "</div>";
-      tip("question", env(from, to), y);
-    }
+  for (const [from, to, caption, answer, at, y] of questions) {
+    if (t < from || t >= to) continue;
+    qs(".ask strong").textContent = caption;
+    qs(".answer div").innerHTML = answer;
+    qs(".answer i").innerHTML = path(checkPath, 46);
+    const f = E(at, at + 0.23);
+    Object.assign(qs(".answer").style, {
+      opacity: f,
+      height: px(121 * f),
+      paddingTop: px(22 * f),
+      paddingBottom: px(22 * f),
+      overflow: "hidden",
+    });
+    tip("question", env(from, to, 0.2, 0.17), y + (from === 39.65 ? 150 * E(42.74, 43.27) : 0));
   }
   tip("note", 0, 0);
-  for (const [j, [from, to, caption, icon]] of notes.entries()) {
-    if (t >= from && t < to) {
-      el("note").innerHTML = "<i>" + path(icon, 44) + "</i><div>" + caption + "</div>";
-      let pin = j === 0 ? 661 : j === 1 ? appY(214) : appY(711);
-      let y = 1050 + (pin - cy) * z + (j === 0 ? 30 : j === 1 ? 30 : -198);
-      el("note").className = j !== 2 ? "under" : "";
-      tip("note", env(from, to, 0.25, 0.2), y);
-    }
+  for (const [from, to, caption, icon, y] of notes) {
+    if (t < from || t >= to) continue;
+    el("note").innerHTML = "<i>" + path(icon, 44) + "</i><div>" + caption + "</div>";
+    const pos =
+      y === "link" ? 1050 + (670 - cy) * z + 25 : y === "home" ? 1050 + (appY(121) - cy) * z + 48 : y;
+    el("note").className = typeof y === "number" ? "flat" : "under";
+    tip("note", env(from, to, 0.25, 0.2), pos);
   }
-  tip("clock", env(41.98, 43.87), 855);
+  tip("recipient", 0, 0);
+  for (const [from, to, who, caption, seller, y] of roles) {
+    if (t < from || t >= to) continue;
+    el("recipient").innerHTML =
+      "<i>" + (seller ? mark : anna) + tg + "</i><div><small>" + who + "</small>" + caption + "</div>";
+    tip("recipient", env(from, to), y);
+  }
+  const rev = t < 30,
+    mins = rev ? 37 - 22 * rewind : 18 + 18 * forward;
+  tip("clock", rev ? env(3, 6.75, 0.29, 0.22) : env(77.02, 79.56, 0.22, 0.25), rev ? 641 : 763);
+  qs("#clock strong").textContent = time;
+  el("arrows").innerHTML = path("M21 5L12 12L21 19ZM11 5L2 12L11 19Z", 82);
+  set("arrows", { transform: rev ? "none" : "rotate(180deg)" });
   document
     .querySelectorAll(".dial span")
-    .forEach((s, j) => (s.style.transform = "rotate(" + [-42, 216, 180 + (t - 42) * 66][j] + "deg)"));
-  const bag = env(54.97, 56.99, 0.24, 0.21);
-  tip("bag", bag, 1556, 34);
-  set("check", { strokeDasharray: "64", strokeDashoffset: 64 * (1 - E(55.14, 55.4)) });
-  set("ring", { display: "none" });
+    .forEach((s, j) => (s.style.transform = "rotate(" + [-60 + mins * 0.5, mins * 6, mins * 76][j] + "deg)"));
+  const negative = t < 57.68,
+    final = t > 90,
+    bag = final ? E(93.02, 93.34) : negative ? env(55.05, 57.68, 0.22, 0.19) : env(57.71, 60.48, 0.26, 0.2);
+  el("bag").className = negative ? "negative" : "";
+  el("bagLabel").innerHTML = final
+    ? "Заказ принят"
+    : negative
+      ? "<small>Без магазина</small>Заказ потерян"
+      : "<small>С Korzina</small>Заказ получен";
+  el("check").setAttribute("d", negative ? "M119 106l32 32M151 106l-32 32" : "M117 122l12 12 24-27");
+  set("check", {
+    strokeDasharray: "110",
+    strokeDashoffset: negative ? 0 : 60 * (1 - (final ? E(93.14, 93.42) : E(57.86, 58.17))),
+  });
+  tip("bag", bag, final ? 1513 : 1556, 23);
   for (let [at, x, y, type] of taps) {
     const dt = t - at;
     if (dt < -0.00001 || dt > 0.24) continue;
