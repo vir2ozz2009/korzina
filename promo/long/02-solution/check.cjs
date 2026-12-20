@@ -21,8 +21,14 @@ async function verify() {
       await Promise.all(Array.from(document.images, (i) => i.decode()));
       await document.fonts.ready;
       const hints = new Set(),
-        people = new Set(),
-        comparisons = new Set();
+        roleOrder = [];
+      let comparisons = 0,
+        inComparison = false;
+      const orderNumber = /№\s*1042(?!\d)/;
+      const rolesByName = [
+        ["Анна", "покупатель"],
+        ["Марина", "продавец"],
+      ];
       const visible = (id) => el(id).style.display !== "none" && +el(id).style.opacity > 0.18;
       const within = (node, n) => {
         const r = node.getBoundingClientRect();
@@ -31,27 +37,50 @@ async function verify() {
       };
       const flow = [
         [23.45, 34.59],
-        [38.17, 53.76],
+        [38.17, 52.65],
         [77.85, 90],
       ];
       const pos = flow.map(() => -Infinity);
       for (let n = 0; n < 3060; n++) {
         frame(n);
         if (!layers.some(visible)) throw Error("Нет сцены " + n);
-        if (visible("note") && visible("recipient")) throw Error("Две подписи " + n);
+        if (["geoMap", "geoDetails"].some((id) => el(id) && visible(id)))
+          throw Error("Лишний экран после определения адреса " + n);
+        const t = n / 30;
+        const comparing = visible("duet") || visible("previous");
+        if (comparing && (t < 54.21 || t >= 61.38)) throw Error("Лишний второй телефон на " + t);
+        if (comparing && !inComparison) comparisons++;
+        inComparison = comparing;
+        if (visible("note") && visible("recipient")) {
+          const a = el("note").getBoundingClientRect(),
+            b = el("recipient").getBoundingClientRect();
+          if (a.top < b.bottom && b.top < a.bottom) throw Error("Подписи пересекаются по высоте на " + t);
+        }
+        const switching = (t >= 69.8 && t <= 70.65) || (t >= 90 && t <= 90.8);
+        if (t >= 62 && t <= 95 && !switching) {
+          const [name, role] = rolesByName[t < 69.8 || t > 90.8 ? 0 : 1];
+          const label = el("recipient").textContent;
+          if (
+            !visible("recipient") ||
+            !label.includes(name) ||
+            !label.toLowerCase().includes(role) ||
+            !orderNumber.test(label)
+          )
+            throw Error("Не видны имя, роль или номер заказа на " + t + " (" + label + ")");
+          if (roleOrder.at(-1) !== name) roleOrder.push(name);
+        }
         if (visible("clock") && n > 205) throw Error("Лишние часы " + n);
-        for (const [id, group] of [
-          ["note", hints],
-          ["recipient", people],
-          ["bag", null],
-        ]) {
+        for (const id of ["note", "recipient"]) {
           if (!visible(id)) continue;
           within(el(id), n);
           if (el(id).textContent.includes("?")) throw Error("Вопрос " + n);
-          if (group) group.add(el(id).textContent);
+          if (id === "note") {
+            const index = notes.findIndex(([from, to]) => from <= n / 30 && n / 30 < to);
+            if (index < 0) throw Error("Подпись вне своего интервала " + n);
+            hints.add(index);
+          }
         }
         if (visible("duet")) {
-          comparisons.add(qs("#duet h1").textContent);
           for (const c of el("duet").children) within(c, n);
         }
         if (n >= 2965 && (!visible("benefit") || !visible("confirmation"))) throw Error("Финал " + n);
@@ -79,26 +108,26 @@ async function verify() {
         [36, "cart"],
         [38.8, "checkout"],
         [40.3, "geoSearch"],
-        [42.2, "geoMap"],
-        [44.5, "geoDetails"],
-        [46, "address"],
-        [47.6, "slot"],
-        [50.6, "cash"],
-        [55.1, "done"],
+        [40.86, "geoSearch"],
+        [42.1, "address"],
+        [44.8, "address"],
+        [45.1, "slot"],
+        [47.5, "cash"],
+        [53.2, "done"],
         [59.2, "duet"],
         [59.2, "previous"],
-        [63, "homeOrder"],
+        [62.8, "homeOrder"],
         [65.8, "push"],
         [68.3, "receipt"],
-        [71, "peer"],
-        [72.3, "copyReceipt"],
+        [68.3, "receiptCard"],
+        [72.3, "order"],
         [75.4, "order"],
         [82, "placed"],
         [86.9, "total"],
         [89.6, "accepted"],
-        [91.2, "copyConfirmation"],
+        [91.6, "confirmation"],
         [93.6, "confirmation"],
-        [94.1, "bag"],
+        [92, "confirmationCard"],
         [96.4, "automatic"],
         [101.9, "benefit"],
       ];
@@ -106,11 +135,56 @@ async function verify() {
         frame(Math.round(t * 30));
         if (!visible(id)) throw Error(id + " " + t);
       }
-      return [hints.size, people.size, comparisons.size, cases.length];
+      if (hints.size !== notes.length) throw Error("Показаны не все пояснения");
+      const samples = [18, 21, 28.6, 30, 32, 36, 38.6, 40.4, 42.1, 45.7, 48, 50, 52];
+      for (const t of samples) {
+        frame(Math.round(t * 30));
+        if (!visible("note") || !visible("emphasis")) throw Error("Нет подписи или рамки на " + t);
+        const a = el("note").getBoundingClientRect(),
+          b = el("emphasis").getBoundingClientRect();
+        const dx = Math.max(a.left - b.right, b.left - a.right);
+        const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
+        if (dx < 0 && dy < 0) throw Error("Подпись перекрывает рамку на " + t);
+        const gap = Math.hypot(Math.max(0, dx), Math.max(0, dy));
+        if (gap > 180) throw Error("Подпись далеко от рамки на " + t + " с (" + Math.round(gap) + " px)");
+      }
+      const brightness = (id) => {
+        const match = getComputedStyle(el(id)).filter.match(/brightness\(([.0-9]+)(%?)\)/);
+        return match ? Number(match[1]) / (match[2] ? 100 : 1) : 1;
+      };
+      for (const [t, bright, dim] of [
+        [56.5, "previous", "device"],
+        [59.5, "device", "previous"],
+      ]) {
+        frame(Math.round(t * 30));
+        if (!visible("duet") || !visible("previous") || brightness(bright) < 0.9 || brightness(dim) >= 0.5)
+          throw Error("Неверный акцент между телефонами на " + t);
+        if (el("previous").getBoundingClientRect().left >= el("device").getBoundingClientRect().left)
+          throw Error("Переписка должна быть слева на " + t);
+      }
+      for (const [time, id] of [
+        [68.3, "receiptCard"],
+        [72.3, "orderCard"],
+        [92, "confirmationCard"],
+      ]) {
+        frame(Math.round(time * 30));
+        const heading = el(id).querySelector(".msg b")?.textContent || "";
+        if (!visible(id) || !orderNumber.test(heading))
+          throw Error("Нет заказа №1042 в " + id + " на " + time);
+      }
+      return {
+        hints: hints.size,
+        roleOrder,
+        comparisons,
+        cases: cases.length,
+        gaps: samples.length,
+      };
     });
-    assert.deepEqual(info, [22, 4, 3, 37]);
+    assert.deepEqual(info.roleOrder, ["Анна", "Марина", "Анна"]);
+    assert.equal(info.comparisons, 1);
     console.log(
-      "3 060 кадров, 22 пояснения, 4 подписи ролей, 3 сцены с двумя телефонами, 37 состояний и 3 прохода сверху вниз. Обе дорожки по 102 с.",
+      `3 060 кадров, пояснений — ${info.hints}, проверок расстояния до рамки — ${info.gaps}. ` +
+        `Проверены роли Анны и Марины, номер заказа №1042, одно сравнение, ${info.cases} состояний и 3 прохода сверху вниз. Обе дорожки по 102 с.`,
     );
   } finally {
     await b.close();

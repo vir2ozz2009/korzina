@@ -421,7 +421,6 @@ header small {
   font-size: 16px;
   font-weight: 600;
 }
-#sellerStill,
 #app {
   background: #f3f3f3;
 }
@@ -528,8 +527,7 @@ em {
   inset: 0;
 }
 #note,
-#clock,
-#bag {
+#clock {
   position: absolute;
   width: max-content;
   display: flex;
@@ -538,8 +536,7 @@ em {
   box-shadow: 0 12px 36px #27152645;
 }
 #note,
-#clock,
-#bag {
+#clock {
   background: #1c1c1ef5;
   color: white;
   font-size: 52px;
@@ -565,7 +562,7 @@ em {
   content: "";
   position: absolute;
   bottom: -22px;
-  left: calc(50% - 24px);
+  left: calc(var(--pointer, 50%) - 24px);
   border-top: 22px solid #1c1c1ef5;
   border-left: 24px solid transparent;
   border-right: 24px solid transparent;
@@ -632,28 +629,10 @@ em {
   width: 3px;
   left: 58.5px;
 }
-#bag {
-  top: 1556px;
-  font-size: 74px;
-  gap: 24px;
-  height: 220px;
-  width: 802px;
-  letter-spacing: -3px;
-  padding: 22px 33px;
-}
 #receipt .state,
 #confirmation .state {
   display: table;
   border-radius: 5px;
-}
-#tgFocus {
-  position: absolute;
-  border-radius: 9px;
-  border: 2px solid #ffa812;
-  background: #ffce4615;
-}
-#bag {
-  white-space: nowrap;
 }
 .slogan {
   position: absolute;
@@ -710,86 +689,60 @@ em {
 #note.flat:before {
   display: none;
 }
+
 #recipient {
   position: absolute;
   display: flex;
   align-items: center;
   left: 50%;
-  gap: 25px;
-  background: #1c1c1ef7;
-  box-shadow: 0 13px 38px #18131f44;
+  width: 952px;
+  height: 132px;
+  background: #1c1c1efc;
   color: white;
-  font-size: 52px;
-  font-weight: 705;
-  letter-spacing: -1.65px;
+  font-size: 50px;
+  letter-spacing: -1.45px;
+  gap: 21px;
+  line-height: 1.1;
+  border-radius: 75px;
+  padding: 16px 33px 16px 22px;
   white-space: nowrap;
-  line-height: 1.13;
-  border-radius: 42px;
-  padding: 26px 38px 28px 27px;
+  box-shadow: 0 12px 32px #21181e42;
+  font-weight: 680;
 }
-#recipient small {
-  display: block;
-  font-weight: 580;
-  color: #ffe27a;
-  font-size: 39px;
-  letter-spacing: -1px;
-  margin-bottom: 8px;
-}
-#recipient > i {
-  position: relative;
-  display: block;
-}
+#recipient i,
 #recipient img,
 #recipient .anna {
-  display: grid;
-  width: 95px;
-  height: 95px;
-  font-size: 49px;
-}
-.plane {
+  width: 91px;
+  height: 91px;
   display: grid;
   place-items: center;
-  position: absolute;
-  color: white;
-  background: #239fe4;
+  font-size: 49px;
   border-radius: 50%;
-  bottom: -6px;
-  right: -9px;
-  height: 51px;
-  width: 51px;
-  border: 4px solid #1c1c1e;
+  font-style: normal;
 }
-#earlier {
-  position: absolute;
-  top: 305px;
-  width: 338px;
-  left: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 15px 12px;
-  background: white;
-  color: #4c5660;
-  border-radius: 17px 17px 17px 5px;
-  letter-spacing: -0.45px;
-  font-size: 16px;
-  box-shadow: 0 2px 3px #07321c24;
+#recipient b {
+  font-size: 48px;
+  letter-spacing: -1px;
+  color: #ffe27a;
+  padding: 7px 0 9px 28px;
+  border-left: 2px solid #ffffff44;
+  margin-left: auto;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
 }
-#earlier time {
-  font-size: 12px;
-  color: #748490;
+#order .state,
+#receipt .state,
+#confirmation .state {
+  display: table;
+  border-radius: 6px;
+  color: #086848;
+  background: #ddf7ea;
+  padding: 0 6px;
+  margin-left: -5px;
 }
-#bag {
-  width: max-content;
-  padding: 25px 46px 25px 34px;
-  height: 224px;
-  gap: 27px;
-  white-space: nowrap;
-  font-size: 70px;
-  letter-spacing: -2.95px;
-}
-#bag svg {
-  width: 156px;
+#order .state {
+  background: #ffedbc;
+  color: #734b06;
 }
 #target {
   position: absolute;
@@ -961,30 +914,9 @@ em {
 .pushBody div {
   font-size: 20px;
 }
-#earlier,
-.oldNotice {
-  position: absolute;
-  top: 305px;
-  width: 338px;
-  left: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 15px 12px;
-  background: white;
-  color: #4c5660;
-  border-radius: 17px 17px 17px 5px;
-  letter-spacing: -0.45px;
-  font-size: 16px;
-  box-shadow: 0 2px 3px #07321c24;
-}
 .oldNotice time {
   font-size: 12px;
   color: #748490;
-}
-#copyConfirmation .state,
-#copyReceipt .state {
-  display: table;
 }
 #order .act span:last-child {
   position: relative;
@@ -1005,4 +937,48 @@ em {
 }
 #note i {
   color: white;
+}
+
+/* Подсказка следует за экраном, но текст остаётся одного кегля. */
+#note {
+  padding: 21px 31px 21px 22px;
+  font-size: 50px;
+  line-height: 1.14;
+  border-radius: 34px;
+  gap: 19px;
+  transform-origin: var(--pointer, 50%) 100%;
+}
+#note.under {
+  transform-origin: var(--pointer, 50%) 0%;
+}
+#note i {
+  width: 73px;
+  height: 73px;
+}
+#note i svg {
+  width: 42px;
+  height: 42px;
+}
+#note:before {
+  border-top-color: #1c1c1ef5;
+}
+
+#earlier {
+  position: absolute;
+  top: 182px;
+  left: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 12px;
+  background: #ffffffed;
+  color: #4c5660;
+  border-radius: 17px 17px 17px 5px;
+  letter-spacing: -0.45px;
+  font-size: 16px;
+  width: 338px;
+}
+#earlier time {
+  font-size: 12px;
+  color: #748490;
 }

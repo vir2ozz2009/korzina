@@ -12,8 +12,8 @@ const keyframes = [
   [9.28, 1.42, 190, 524],
   [11.03, 1.42, 190, 524],
   [11.63, 1.08, 195, 425],
-  [14.32, 1.14, 195, 423],
-  [15.25, 1.52, 195, 523],
+  [14.12, 1.14, 195, 423],
+  [14.89, 1.52, 195, 523],
   [22.82, 1.52, 195, 523],
   [23.43, 1.5, 195, 365],
   [26.58, 1.5, 195, 365],
@@ -25,66 +25,56 @@ const keyframes = [
   [35.19, 1.19, 195, 437],
   [37.55, 1.19, 195, 437],
   [38.14, 1.23, 195, 428],
-  [45.54, 1.23, 195, 428],
-  [47.04, 1.27, 195, 438],
-  [48.19, 1.27, 195, 438],
-  [49.05, 1.41, 195, 477],
-  [50.25, 1.41, 195, 477],
-  [51, 1.48, 195, 560],
-  [53.8, 1.48, 195, 560],
-  [54.41, 1.31, 195, 428],
-  [55.35, 1.31, 195, 428],
-  [56.12, 1.31, 195, 428],
-  [61.05, 1.31, 195, 428],
+  [43.92, 1.23, 195, 428],
+  [45.12, 1.27, 195, 438],
+  [46.42, 1.27, 195, 438],
+  [47.38, 1.41, 195, 477],
+  [48.72, 1.41, 195, 477],
+  [49.42, 1.48, 195, 560],
+  [52.69, 1.48, 195, 560],
+  [53.24, 1.31, 195, 428],
   [61.56, 1.31, 195, 428],
-  [62.34, 1.39, 195, 366],
-  [66.77, 1.39, 195, 366],
-  [67.43, 1.39, 195, 444],
-  [69.54, 1.39, 195, 444],
-  [71.18, 1.39, 195, 444],
-  [73.6, 1.43, 195, 444],
-  [77.2, 1.43, 195, 444],
+  [62.34, 1.32, 195, 334],
+  [66.77, 1.32, 195, 334],
+  [67.43, 1.35, 195, 384],
+  [70.19, 1.35, 195, 384],
+  [70.56, 1.35, 195, 384],
+  [77.2, 1.35, 195, 384],
   [77.83, 1.38, 195, 369],
   [80.25, 1.38, 195, 369],
   [81.1, 1.44, 195, 411],
   [82.74, 1.44, 195, 411],
   [83.44, 1.46, 195, 486],
   [85.42, 1.46, 195, 486],
-  [86.17, 1.48, 195, 554],
-  [90.14, 1.48, 195, 554],
-  [91.1, 1.42, 195, 478],
-  [95.22, 1.42, 195, 478],
+  [86.17, 1.48, 195, 493],
+  [90.14, 1.48, 195, 493],
+  [91.1, 1.35, 195, 402],
+  [95.22, 1.35, 195, 402],
   [96.1, 1, 195, 422],
   [102, 1, 195, 422],
 ];
 const highlights = [
-  [16.68, 19.54, 8, 377, 184, 307, "#009963"],
-  [19.56, 22.64, 198, 377, 183, 307, "#d65138"],
+  [16.8, 19.54, 8, 377, 184, 307, "#009963"],
+  [19.6, 22.64, 198, 377, 183, 307, "#d65138"],
   [27.33, 28.03, 6, 479, 370, 66],
   [28.11, 29.22, 5, 434, 161, 104],
   [29.24, 31.15, 6, 540, 132, 32, "#009963"],
-  [31.17, 32.42, 6, 570, 353, 59],
-  [32.41, 33.74, 6, 630, 355, 66],
+  [31.17, 33.74, 6, 568, 355, 128],
   [34.02, 34.56, 7, 714, 252, 59],
   [35.16, 36.63, 14, 166, 361, 115],
   [36.69, 37.47, 7, 703, 375, 68],
   [38.03, 39.25, 22, 126, 348, 66],
-  [39.69, 40.9, 21, 660, 347, 52, "#009963"],
-  [41.54, 43.13, 13, 613, 273, 47],
-  [43.66, 44.61, 14, 167, 356, 73],
-  [44.63, 45.16, 7, 710, 375, 61],
-  [45.48, 45.98, 26, 134, 336, 58],
-  [46, 46.77, 22, 256, 121, 61],
-  [46.89, 48.25, 195, 320, 176, 61],
-  [48.47, 49.02, 22, 447, 348, 60],
-  [49.04, 50.32, 22, 447, 174, 60],
-  [50.57, 52.18, 20, 564, 351, 42, "#009963"],
-  [52.2, 53.64, 20, 606, 351, 47],
+  [39.69, 41.47, 21, 660, 347, 52, "#009963"],
+  [41.99, 43.95, 22, 125, 346, 68, "#009963"],
+  [44, 44.9, 22, 256, 121, 61],
+  [45.04, 46.45, 195, 320, 176, 61],
+  [46.55, 47.38, 22, 447, 348, 60],
+  [47.4, 48.82, 22, 447, 174, 60],
+  [48.92, 50.67, 20, 564, 351, 42, "#009963"],
+  [50.72, 52.56, 20, 606, 351, 47],
   [62.3, 64.59, 9, 53, 372, 70],
-  [77.83, 78.81, 39, 5, 178, 45],
-  [78.81, 80.34, 21, 108, 262, 46],
-  [80.53, 81.52, 20, 215, 181, 66],
-  [81.53, 82.87, 22, 295, 227, 55],
+  [77.83, 80.34, 21, 108, 262, 42],
+  [80.53, 82.87, 16, 210, 274, 147],
   [83.26, 85.56, 13, 437, 364, 119],
   [86.11, 88.28, 16, 523, 358, 88],
 ];
@@ -103,34 +93,29 @@ function frame(i) {
     cx = interp(2),
     cy = interp(3);
   // Текущий экран сохраняет своё место, когда рядом появляется второй телефон.
-  const pair1 = env(55.32, 61.38, 0.78, 0.64);
-  const pair2 = env(69.49, 73.58, 0.67, 0.72);
-  const pair3 = env(90, 92.42, 0.62, 0.69);
-  const pair = pair1 + pair2 + pair3;
-  const leftMain = (t >= 69.49 && t < 71.7) || t >= 91.25;
-  const shift = leftMain ? -270 : 270;
+  const pair1 = env(54.21, 61.38, 0.74, 0.64);
+  const pair = pair1,
+    shift = 270;
   const zoom = z * (1 - pair) + 1.166 * pair;
   const bx = (195 - cx) * z * (1 - pair) + shift * pair,
     by = (422 - cy) * z * (1 - pair) - 115 * pair;
   set("device", { transform: slide(bx, by) + " scale(" + zoom + ")" });
-  const companion = slide(-(leftMain ? -1 : 1) * (888 - 618 * pair), -115) + " scale(1.166)";
-  move("previous", pair1, companion);
-  move("peer", pair2 + pair3, companion);
-  for (const id of ["copyReceipt", "copyOrder", "copyConfirmation"]) move(id, 0);
-  let second = t < 71.7 ? "copyOrder" : t < 90 ? "copyReceipt" : t < 91.25 ? "copyConfirmation" : "copyOrder";
-  move(second, 1);
-  if (t >= 91.25) {
-    // После подтверждения второй экран остаётся на карточке в кабинете.
-    move("copyOrder", 0);
-    move("sellerStill", 1);
-  } else move("sellerStill", 0);
+  move("previous", pair1, slide(-(888 - 618 * pair), -115) + " scale(1.166)");
+  // При смене получателя телефон плавно гаснет, номер заказа остаётся на месте.
+  const exchange = (at) => 1 - E(at - 0.29, at) + E(at, at + 0.29);
+  const shown = exchange(70.19) * exchange(90.41);
+  set("device", { opacity: shown });
+  const shading = env(61.58, 95.34, 0.53, 0.36);
+  el("scene").style.maskImage = shading
+    ? "linear-gradient(to bottom,transparent " + px(113 * shading) + ",black " + px(213 * shading) + ")"
+    : "none";
   const rewind = E(3.49, 5.66),
     mins = 37 - 22 * rewind;
   const minute =
-    t < 6.8 ? Math.round(mins) : t < 22.8 ? 15 : t < 37.55 ? 16 : t < 53.7 ? 17 : t < 88.4 ? 18 : 19;
+    t < 6.8 ? Math.round(mins) : t < 22.8 ? 15 : t < 37.55 ? 16 : t < 52.6 ? 17 : t < 88.4 ? 18 : 19;
   const time = "10:" + String(minute).padStart(2, "0");
   qs("#device .status span").textContent = time;
-  qs("#peer .status span").textContent = time;
+
   set("ground", { transform: "scaleY(" + (1 + 0.055 * E(0, 1)) + ")" });
   const blur = 1 - E(6.41, 6.93) + E(95.15, 95.87);
   set("scene", {
@@ -142,14 +127,19 @@ function frame(i) {
   move("backTitle", env(3.06, 6.76, 0.34, 0.26), slide(0, 26 * (1 - E(3.06, 3.4))));
   move("automatic", env(95.38, 98.49, 0.31, 0.25), slide(0, 19 * (1 - E(95.38, 95.7))));
   move("benefit", E(98.5, 98.79), slide(0, 19 * (1 - E(98.5, 98.79))));
-  const compare = t < 65,
-    after = t > 85;
-  set("lossMark", { opacity: env(56.3, 60.76, 0.32, 0.3) });
-  qs("#duet h1").innerHTML = compare
-    ? "Одна покупка.<br><em>Два сценария</em>"
-    : after
-      ? "Марина приняла заказ"
-      : "Бот пишет обоим<br><em>в Telegram</em>";
+  // Читаем отказ слева. Затем меняем освещение одновременно у обоих телефонов.
+  const toRight = E(57.35, 57.99);
+  const dimLeft = pair1 * toRight,
+    dimRight = pair1 * (1 - toRight);
+  const shade = (f) =>
+    f > 0 ? "brightness(" + (1 - 0.685 * f) + ") saturate(" + (1 - 0.53 * f) + ")" : "none";
+  set("previous", { filter: shade(dimLeft) });
+  set("device", { filter: shade(dimRight) });
+  set("lossMark", { opacity: env(55.12, 57.75, 0.27, 0.29) });
+  qs("#duet .sideName.left").style.opacity = 1 - 0.62 * dimLeft;
+  qs("#duet .sideName.right").style.opacity = 1 - 0.62 * dimRight;
+
+  qs("#duet h1").innerHTML = "Одна покупка.<br><em>Два сценария</em>";
   const paintSide = (side, title, headline, caption, kind) => {
     qs("#duet .sideName." + side).textContent = title;
     const d = qs("#duet .outcome." + side);
@@ -163,27 +153,11 @@ function frame(i) {
       caption +
       "</small>";
   };
-  if (compare) {
-    paintSide("left", "Без магазина", "Заказ потерян", "Анна не дождалась ответа", "fail");
-    paintSide("right", "С Korzina", "Заказ оформлен", "Без переписки", "good");
-  } else {
-    paintSide("left", "Покупатель", after ? "Заказ принят" : "Подтверждение", "Анна", "good");
-    paintSide("right", "Продавец", after ? "Заказ в сборке" : "Новый заказ", "Марина", "info");
-  }
+  paintSide("left", "Без магазина", "Заказ потерян", "Анна не дождалась ответа", "fail");
+  paintSide("right", "С Korzina", "Заказ оформлен", "Без переписки", "good");
   move("duet", smooth(clamp((pair - 0.53) / 0.47)));
-  for (const side of ["left", "right"]) {
-    qs("#duet .outcome." + side).style.opacity = compare
-      ? side === "left"
-        ? E(56.48, 56.77)
-        : E(57.65, 57.96)
-      : after
-        ? side === "left"
-          ? E(91, 91.18)
-          : 1
-        : side === "left"
-          ? 1
-          : E(70.51, 70.77);
-  }
+  qs("#duet .outcome.left").style.opacity = E(55.41, 55.72) * (1 - 0.67 * dimLeft);
+  qs("#duet .outcome.right").style.opacity = E(57.91, 58.19);
   for (const k of layers) move(k, 0, "none", { clipPath: "none", zIndex: 0 });
   for (const k of plates) move(k, 0, "none", { clipPath: "none", zIndex: 0 });
   const show = (k) => move(k, 1);
@@ -210,16 +184,15 @@ function frame(i) {
   };
   set("gallery", { display: "none" });
   set("emphasis", { display: "none" });
-  set("tgFocus", { opacity: 0 });
-  const focus = env(75.44, 77.14, 0.23, 0.12);
+
+  const focus = env(74.99, 77.14, 0.23, 0.12);
   set("target", { display: "none" });
   set("swipe", { display: "none" });
   for (const [id, at] of [
     ["receiptCard", 66.94],
-    ["copyOrderCard", 70.52],
+
     ["orderCard", 70.52],
     ["confirmationCard", 90.99],
-    ["copyConfirmationCard", 90.99],
   ]) {
     const f = E(at, at + 0.32);
     move(id, f, slide(0, 32 * (1 - f)) + " scale(" + (0.94 + 0.06 * f) + ")");
@@ -239,7 +212,7 @@ function frame(i) {
         clipPath: "inset(0 round " + px(24 * (1 - f)) + ")",
       });
     }
-    if (t < 22.82) scroll("shop", "shopScroll", 14.52, 144);
+    if (t < 22.82) scroll("shop", "shopScroll", 14.24, 144);
     else if (t < 23.25) page("shopScroll", "bread", 22.82, 0.4);
     else if (t < 26.81) {
       const f = E(24.82, 25.54);
@@ -267,25 +240,24 @@ function frame(i) {
     else if (t < 34.63) show("added");
     else if (t < 37.55) page("added", "cart", 34.63, 0.4);
     else if (t < 39.26) page("cart", "checkout", 37.55, 0.4);
-    else if (t < 40.92) {
+    else if (t < 41.53) {
       show("checkout");
       const f = E(39.26, 39.63);
       move("geoSearch", f, slide(0, 118 * (1 - f)), { zIndex: 2 });
-    } else if (t < 43.24) page("geoSearch", "geoMap", 40.92, 0.34);
-    else if (t < 45.24) page("geoMap", "geoDetails", 43.24, 0.34);
-    else if (t < 46.88) {
+    } else if (t < 45.03) {
+      // Монтажное сокращение. Сразу после определения показываем заполненную строку.
       show("address");
-      const f = 1 - E(45.24, 45.59);
-      move("geoDetails", f, slide(0, 103 * (1 - f)), { zIndex: 2 });
-    } else if (t < 49.01) show("slot");
-    else if (t < 53.8) show("cash");
-    else if (t < 61.5) page("cash", "done", 53.8, 0.39);
+      const exit = E(41.53, 41.96);
+      if (exit < 1) move("geoSearch", 1 - exit, slide(0, 153 * exit), { zIndex: 2 });
+    } else if (t < 47.39) show("slot");
+    else if (t < 52.69) show("cash");
+    else if (t < 61.5) page("cash", "done", 52.69, 0.39);
     else page("done", "homeOrder", 61.5, 0.4);
-  } else if (t < 71.7) {
+  } else if (t < 70.19) {
     show("homeOrder");
     layer("app", "receipt", 66.84, 0.46, -1);
   } else if (t < 77.19) show("order");
-  else if (t < 91.25) {
+  else if (t < 90.41) {
     show("app");
     const f = E(77.19, 77.68);
     if (f < 1) {
@@ -364,21 +336,35 @@ function frame(i) {
     });
   };
   tip("note", 0, 0);
-  for (const [from, to, caption, icon, y, tone = "#ff335f"] of notes) {
+  for (const [from, to, caption, icon, anchor, tone = "#ff335f"] of notes) {
     if (t < from || t >= to) continue;
-    el("note").innerHTML = "<i>" + path(icon, 44) + "</i><div>" + caption + "</div>";
+    const note = el("note"),
+      isLink = anchor === "link";
+    const [x, y, below = false, coordinateSystem] = isLink ? [188, 670, true] : anchor;
+    note.innerHTML = "<i>" + path(icon, 44) + "</i><div>" + caption + "</div>";
     qs("#note i").style.background = tone;
-    const pos =
-      y === "link" ? 1050 + (670 - cy) * z + 25 : y === "home" ? 1050 + (appY(121) - cy) * z + 48 : y;
-    el("note").className = typeof y === "number" ? "flat" : "under";
-    tip("note", env(from, to, 0.25, 0.2), pos);
+    note.className = below ? "under" : "over";
+    note.style.display = "flex";
+    const w = note.offsetWidth,
+      h = note.offsetHeight;
+    // Острие остаётся на объекте при прокрутке и увеличении. Поля бережём у обоих краёв.
+    const edgeX = 540 + (x - cx) * z,
+      edgeY = 1050 + ((isLink || coordinateSystem === "tg" ? y : appY(y)) - cy) * z;
+    const center = Math.min(1080 - w / 2 - 38, Math.max(w / 2 + 38, 540 + 0.62 * (edgeX - 540)));
+    const pointer = Math.max(64, Math.min(w - 64, edgeX - center + w / 2));
+    note.style.left = px(center);
+    note.style.setProperty("--pointer", px(pointer));
+    const alpha = env(from, to, 0.19, 0.15);
+    const top = below ? edgeY + 38 : edgeY - 38 - h;
+    tip("note", alpha, top, below ? 12 : -12);
   }
   tip("recipient", 0, 0);
-  for (const [from, to, who, caption, seller, y] of roles) {
+  for (const [from, to, who, seller] of roles) {
     if (t < from || t >= to) continue;
-    el("recipient").innerHTML =
-      "<i>" + (seller ? mark : anna) + tg + "</i><div><small>" + who + "</small>" + caption + "</div>";
-    tip("recipient", env(from, to), y);
+    el("recipient").innerHTML = "<i>" + (seller ? mark : anna) + "</i><span>" + who + "</span><b>№1042</b>";
+    el("recipient").className = seller ? "seller" : "buyer";
+    tip("recipient", env(61.6, 95.32, 0.32, 0.28), 50);
+    for (const item of el("recipient").querySelectorAll("i,span")) item.style.opacity = shown;
   }
   tip("clock", env(3, 6.75, 0.29, 0.22), 641);
   qs("#clock strong").textContent = time;
@@ -386,9 +372,7 @@ function frame(i) {
   document
     .querySelectorAll(".dial span")
     .forEach((s, j) => (s.style.transform = "rotate(" + [-60 + mins * 0.5, mins * 6, mins * 76][j] + "deg)"));
-  el("bagLabel").textContent = "Заказ принят";
-  set("check", { strokeDasharray: "110", strokeDashoffset: 60 * (1 - E(93.12, 93.45)) });
-  tip("bag", env(92.94, 95.33, 0.33, 0.24), 1513, 23);
+
   for (let [at, x, y, type] of taps) {
     const dt = t - at;
     if (dt < -0.00001 || dt > 0.24) continue;
