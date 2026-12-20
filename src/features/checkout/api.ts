@@ -1,20 +1,26 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import type { InferResponseType } from "hono/client";
 import type { CheckoutCommand } from "../../shared/contracts/checkout";
 import { checkResponse, errorKind } from "../../shared/http-error";
 import { commandHeaders, shopApi, shopKey } from "../../shared/shop-api";
 
-export function usePurchaseSummary(revision: number | undefined, cartUpdatedAt?: number) {
-  return useQuery({
+type PurchaseSummary = InferResponseType<typeof shopApi.api.checkout.summary.$get, 200>;
+
+export function usePurchaseSummary(revision: number | undefined, cartUpdatedAt?: number, buyerEpoch?: number) {
+  return useQuery<PurchaseSummary>({
     // Promotion eligibility can change on a cart read without changing its command revision.
-    queryKey: ["shop", shopKey, "purchase-summary", revision, cartUpdatedAt],
+    queryKey: ["shop", shopKey, "purchase-summary", revision, cartUpdatedAt, buyerEpoch],
     // Cart refresh generations are only useful while the cart is mounted.
     ...(cartUpdatedAt !== undefined && { gcTime: 0 }),
     enabled: revision !== undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[5] === buyerEpoch ? previous : undefined),
     // Shop minimums and tariffs can change without a new cart revision.
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {
-      const response = await shopApi.api.checkout.summary.$get({}, { init: { signal } });
+      const response = await shopApi.api.checkout.summary.$get(
+        { query: buyerEpoch === undefined ? {} : { topup: "1" } },
+        { init: { signal } },
+      );
       await checkResponse(response);
       return response.json();
     },

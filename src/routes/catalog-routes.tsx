@@ -73,7 +73,10 @@ const collection = createRoute({
 const sales = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sales",
-  validateSearch: catalogSearch,
+  validateSearch: (input: Record<string, unknown>): ReturnType<typeof catalogSearch> & { offer?: string } => ({
+    ...catalogSearch(input),
+    offer: typeof input.offer === "string" && input.offer.length <= 160 ? input.offer : undefined,
+  }),
   staticData: { template: "catalog", transition: "push", title: "Скидки" },
   component: lazyRouteComponent(() => import("../features/catalog/ui/SaleScreen"), "SaleScreen"),
 });

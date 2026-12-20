@@ -1,0 +1,14 @@
+# CART-TOPUP · Выпущено в Prod
+
+**19.12.2026, 18:19 МСК · CART-TOPUP выпущен в Prod, SHA `f437e32e0050b6cb7cd5e6bdb55ffa0521b4b4b1`.** GitHub зафиксировал личное одобрение Андрея (`vir2ozz2009`) для `stable-release`. Preflight и release завершились успешно. **Штатный Prod smoke PASS.** Ожидание Prod закрыто. [Запуск #50494827775](https://github.com/vir2ozz2009/korzina/actions/runs/50494827775).
+
+| Доказательство | Фактический результат |
+| --- | --- |
+| Допуск кандидата | Андрей принял этот SHA на Demo после перепроверки L1/L2. CT-LOCAL-01 закрыт. `scope`, `ready`, браузерные release и purchase прошли. [Приёмка со снимками](CART-TOPUP-log.md#cart-topup--принято-на-demo-ждёт-prod) · [Demo smoke #50492091609](https://github.com/vir2ozz2009/korzina/actions/runs/50492091609) |
+| Cloudflare и `release_control` | Worker `802b965e-f0be-43f7-9bfb-69c7ffe20234` с тегом точного SHA обслуживает 100% трафика, deployment `5d9f3963-75d3-4771-82e3-e295397f17c3`. Текущие SHA и version совпадают с `release_control`, оба поля pending равны NULL. |
+| Штатный Prod smoke | Workflow подтвердил HTML SHA и клиентские JS-ассеты на `/admin` и учебной витрине Prod, её запись в реестре и идентичность в production. В журнале есть «Операция promote подтверждена». Отдельное чтение HTML `console.korzina.app/admin` подтвердило точный SHA. [Задание release](https://github.com/vir2ozz2009/korzina/actions/runs/50494827775/job/155805518149) |
+| Предыдущая версия и данные | Исходный Prod `077c72062e12a1da0d49390af0b8c3cd9a1e1291` / `a0209227-181c-4b6c-b8f3-041dbd553289` сохранён в `release_control` и доступен в Cloudflare. Обе привязки D1 и четыре привязки R2 совпадают. Новых миграций нет. Выпуск сохранил данные и настройки магазинов. |
+
+В выпуск входят добор до бесплатной доставки, скидки или минимума заказа и переход в каталог из корзины, а также устранение повторной подсказки под промокодом. Остальные правки между исходным Prod и кандидатом относятся к документации, тестам и промо-материалам. После кандидата в `main` до ревизии workflow `ca1c3269951f522f9690ab8b05b05a642f24e0af` появились только документы, промо-записи и материалы приёмки. [Реализация #1170](https://github.com/vir2ozz2009/korzina/pull/1170) · [Исправление #1179](https://github.com/vir2ozz2009/korzina/pull/1179) · [Разница Prod → кандидат](https://github.com/vir2ozz2009/korzina/compare/077c72062e12a1da0d49390af0b8c3cd9a1e1291...f437e32e0050b6cb7cd5e6bdb55ffa0521b4b4b1).
+
+Приёмка на `f437e32e` закрывает CT-LOCAL-01 в L1/L2. Расчёты и переходы L1/L2 и сценарий L3 подтверждены на прежнем Demo `f7a81e2c`. Физические iPhone, Safari и Telegram Mini App остаются вне проверенного объёма. [Исходный прогон](CART-TOPUP-log.md#cart-topup--итог-локальной-проверки-demo). [Д-CT-01](../tasks/D-CT-01.md) ждёт отдельного решения Андрея.

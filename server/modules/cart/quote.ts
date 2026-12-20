@@ -1,6 +1,7 @@
 import { cartTotals } from "../../../src/shared/cart-totals";
 import type { Cart, CartIssue, CartLine, CartReview } from "../../../src/shared/contracts/cart";
 import type { CropPosition } from "../../../src/shared/contracts/media";
+import type { TopupPricing } from "../../../src/shared/promo/hint-source";
 import { catalogImage } from "../catalog/images";
 import type { DeliveryContext } from "../promo/delivery-calculation";
 
@@ -34,6 +35,7 @@ export type CartSource = {
   maps?: boolean;
   timeZone?: string;
   deliveryContext?: DeliveryContext;
+  captureTopupPricing?: (pricing: TopupPricing) => void;
 };
 
 export function toLine(live: LiveLine, source: CartSource, saved?: SavedLine): CartLine {

@@ -54,6 +54,8 @@ it("BUG-038/037: twenty quantity commands agree with the server, return the goal
           shortMinor: 0,
           acceptingOrders: true,
           totalMinor: cart.totalMinor,
+          revision: cart.revision,
+          hint: cart.promo?.hint,
         });
       default:
         return new Response(null, { status: 404 });

@@ -8,6 +8,7 @@ const cartChangeInput = z.object({
   variantId: z.string().min(1).max(120),
   quantity: z.number().int().min(0).max(999),
   expectedRevision,
+  topup: z.string().min(1).max(160).optional(),
 });
 export const cartCommandInput = z.union([
   z.object({ cashback: cashbackSelection, expectedRevision, confirmCashback: z.boolean().optional() }),

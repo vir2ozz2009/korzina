@@ -48,6 +48,7 @@ export function useCartData(notify: ReturnType<typeof useToast>, enabled: boolea
             variantId: input.line.variantId,
             quantity: input.quantity,
             expectedRevision: input.expectedRevision,
+            ...(input.topup && { topup: input.topup }),
           },
           input.key,
         );

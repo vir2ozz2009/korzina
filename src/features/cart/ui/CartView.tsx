@@ -38,6 +38,7 @@ export function CartView({
   favorite,
   cashback,
   cashbackSummary,
+  topup,
   after,
   footer,
 }: CartViewProps) {
@@ -63,7 +64,7 @@ export function CartView({
   return (
     <Screen
       template="checkout"
-      contentClassName="r1-cart"
+      contentClassName={`r1-cart${topup ? " ct-scroll" : ""}`}
       header={
         <div className="c34-header">
           <Header
@@ -111,6 +112,7 @@ export function CartView({
               </ul>
             </Card>
           )}
+          {topup}
           <Card className="c34-benefits b1-benefits">
             <CartGroupPromos
               cart={cart}

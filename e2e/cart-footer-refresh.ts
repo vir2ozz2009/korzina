@@ -12,6 +12,7 @@ export async function checkCartFooterRefresh(
   const next = page.locator("button").filter({ hasText: /^К оформлению/ });
   const total = page.locator(".r1-totals").getByText("К оплате", { exact: true }).locator("..");
   const dialog = page.getByRole("dialog", { name: "Комбо тест" });
+  const refresh = () => page.evaluate(() => window.dispatchEvent(new Event("korzina:pricing")));
   await expect(next).toContainText(money(291000));
   await expect(dialog).toBeVisible();
   for (const [price, amount] of [
@@ -19,7 +20,7 @@ export async function checkCartFooterRefresh(
     [60000, 291000],
   ]) {
     reprice(price);
-    await page.clock.fastForward(30_000);
+    await refresh();
     await expect(total).toContainText(money(amount));
     await expect(next).toContainText(money(amount));
     if (!(await dialog.isVisible())) {
@@ -28,15 +29,15 @@ export async function checkCartFooterRefresh(
     await expect(dialog).toContainText(money(price * 2));
   }
   disable();
-  await page.clock.fastForward(30_000);
+  await refresh();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Код больше не действует", { exact: true })).toBeVisible();
   await expect(total).toContainText(money(313000));
   await expect(next).toContainText(money(313000));
   await expect(next).toBeEnabled();
   await page.screenshot({ path: test.info().outputPath(`footer-refresh-${width}.png`), fullPage: true });
-  // A second periodic refresh must keep both consumers in agreement.
-  await page.clock.fastForward(30_000);
+  // A second pricing signal must keep both consumers in agreement.
+  await refresh();
   await expect(total).toContainText(money(313000));
   await expect(next).toContainText(money(313000));
   await next.click();

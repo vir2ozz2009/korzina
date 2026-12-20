@@ -2,7 +2,6 @@ import { exampleFixture, storefrontFixture } from "./promo-cart-fixture";
 import { expect, type Page, test } from "./test";
 
 const money = (value: number) => new RegExp(`${value.toLocaleString("ru-RU").replace(/\s/gu, "\\s")}\\s*₽`);
-
 for (const width of [360, 390]) {
   test(`§5.3 · штатная корзина и шторка из черновика на ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -59,7 +58,6 @@ for (const width of [360, 390]) {
     expect(writes).toEqual([]);
   });
 }
-
 async function openExample(page: Page, confirmed: boolean) {
   await page.goto("/seller/promotions/proba?store=test2");
   await page.getByRole("button", { name: "Изменить условия" }).click();
