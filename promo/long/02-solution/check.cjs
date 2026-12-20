@@ -36,9 +36,9 @@ async function verify() {
           throw Error("Текст вне кадра " + n + " " + node.textContent);
       };
       const flow = [
-        [23.45, 34.59],
-        [38.17, 52.65],
-        [77.85, 90],
+        [23.45, 34.59, "device"],
+        [38.17, 52.65, "device"],
+        [77.85, 89.58, "merchant"],
       ];
       const pos = flow.map(() => -Infinity);
       for (let n = 0; n < 3060; n++) {
@@ -84,9 +84,9 @@ async function verify() {
           for (const c of el("duet").children) within(c, n);
         }
         if (n >= 2965 && (!visible("benefit") || !visible("confirmation"))) throw Error("Финал " + n);
-        for (const [k, [start, end]] of flow.entries()) {
+        for (const [k, [start, end, phoneId]] of flow.entries()) {
           if (n < start * 30 || n > end * 30) continue;
-          const matrix = new DOMMatrix(el("device").style.transform),
+          const matrix = new DOMMatrix(el(phoneId).style.transform),
             focus = 422 - matrix.f / matrix.a;
           if (focus + 0.01 < pos[k]) throw Error("Камера вернулась наверх " + n);
           pos[k] = focus;
@@ -162,6 +162,93 @@ async function verify() {
         if (el("previous").getBoundingClientRect().left >= el("device").getBoundingClientRect().left)
           throw Error("Переписка должна быть слева на " + t);
       }
+      // Отдельные корпуса телефонов движутся в противоположных переходах.
+      for (const [screen, owner] of [
+        ["receipt", "device"],
+        ["order", "merchant"],
+        ["confirmation", "device"],
+      ]) {
+        if (el(screen).closest(".phone") !== el(owner)) throw Error("Неверный телефон для " + screen);
+      }
+      const phoneBox = (id, t) => {
+        const node = el(id),
+          rect = node.getBoundingClientRect();
+        const width = Math.max(0, Math.min(rect.right, 1080) - Math.max(0, rect.left));
+        if (width > 1) {
+          const style = getComputedStyle(node);
+          if (
+            style.visibility !== "visible" ||
+            +style.opacity < 0.98 ||
+            brightness(id) < 0.98 ||
+            rect.bottom <= 0 ||
+            rect.top >= 1920
+          )
+            throw Error("Телефон гаснет при смене получателя на " + t + " (" + id + ")");
+        }
+        return { left: rect.left, right: rect.right, cx: (rect.left + rect.right) / 2, width };
+      };
+      let fixedNumber;
+      const checkNumber = (t) => {
+        const number = qs("#recipient b");
+        if (
+          !visible("recipient") ||
+          !number ||
+          !orderNumber.test(number.textContent) ||
+          +getComputedStyle(number).opacity < 0.98
+        )
+          throw Error("Пропал номер заказа при смене телефонов на " + t);
+        const r = number.getBoundingClientRect();
+        fixedNumber ??= r;
+        if (
+          !r.width ||
+          !r.height ||
+          Math.abs(r.left - fixedNumber.left) > 1 ||
+          Math.abs(r.top - fixedNumber.top) > 1
+        )
+          throw Error("Номер заказа сдвинулся на " + t);
+      };
+      for (const [t, id] of [
+        [69.4, "device"],
+        [71.1, "merchant"],
+        [89.5, "merchant"],
+        [91.5, "device"],
+      ]) {
+        frame(Math.round(t * 30));
+        const box = phoneBox(id, t);
+        if (!box.width || Math.abs(box.cx - 540) > 1)
+          throw Error("Телефон вне центра на " + t + " (" + id + ")");
+        checkNumber(t);
+      }
+      for (const [from, mid, to, direction] of [
+        [69.55, 70.19, 70.83, -1],
+        [89.77, 90.41, 91.05, 1],
+      ]) {
+        const lastX = new Map();
+        for (let n = Math.ceil(from * 30); n <= Math.floor(to * 30); n++) {
+          frame(n);
+          const t = n / 30;
+          checkNumber(t);
+          const anna = phoneBox("device", t),
+            marina = phoneBox("merchant", t);
+          if (
+            n === Math.round(mid * 30) &&
+            (anna.width < 40 || marina.width < 40 || anna.right > marina.left + 0.5)
+          )
+            throw Error(
+              "В середине перехода телефоны должны быть раздельно, Анна слева, Марина справа на " + t,
+            );
+          if (Math.max(anna.width, marina.width) < 1) throw Error("Оба телефона пропали на " + t);
+          for (const [id, box] of [
+            ["device", anna],
+            ["merchant", marina],
+          ]) {
+            if (box.width < 1) continue;
+            if (lastX.has(id) && direction * (box.cx - lastX.get(id)) < -0.5)
+              throw Error("Смена направления движения " + id + " на " + t);
+            lastX.set(id, box.cx);
+          }
+        }
+      }
       for (const [time, id] of [
         [68.3, "receiptCard"],
         [72.3, "orderCard"],
@@ -184,7 +271,7 @@ async function verify() {
     assert.equal(info.comparisons, 1);
     console.log(
       `3 060 кадров, пояснений — ${info.hints}, проверок расстояния до рамки — ${info.gaps}. ` +
-        `Проверены роли Анны и Марины, номер заказа №1042, одно сравнение, ${info.cases} состояний и 3 прохода сверху вниз. Обе дорожки по 102 с.`,
+        `Проверены роли Анны и Марины, обе смены телефонов, положение №1042, одно сравнение, ${info.cases} состояний и 3 прохода сверху вниз. Обе дорожки по 102 с.`,
     );
   } finally {
     await b.close();

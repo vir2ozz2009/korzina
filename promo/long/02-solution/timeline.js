@@ -99,12 +99,34 @@ function frame(i) {
   const zoom = z * (1 - pair) + 1.166 * pair;
   const bx = (195 - cx) * z * (1 - pair) + shift * pair,
     by = (422 - cy) * z * (1 - pair) - 115 * pair;
-  set("device", { transform: slide(bx, by) + " scale(" + zoom + ")" });
+  // По пути к продавцу камера идёт вправо, при возврате к Анне повторяет путь в обратную сторону.
+  // У каждого телефона собственный чат. Между ними всегда остаётся просвет.
+  const towardSeller = E(69.55, 70.83),
+    towardBuyer = E(89.77, 91.05);
+  const progress = towardSeller - towardBuyer;
+  const distanceFromCenter = Math.sin(Math.PI * progress);
+  const shrink = distanceFromCenter * distanceFromCenter;
+  const handsetScale = zoom * (1 - shrink) + 1.56 * shrink;
+  const gap = 1142 * (1 - shrink) + 770 * shrink;
+  const handsetY = by * (1 - shrink) - 12 * shrink;
+  const placePhone = (id, x) =>
+    set(id, {
+      opacity: 1,
+      transform: slide(x, handsetY) + " scale(" + handsetScale + ")",
+    });
+  placePhone("device", bx - progress * gap);
+  placePhone("merchant", bx + (1 - progress) * gap);
+  // В период сравнения второй корпус полностью за пределами кадра.
+  el("merchant").style.display = t >= 69.54 && t <= 91.06 ? "block" : "none";
+  qs("#device .cover").style.opacity = env(61.56, 95.85, 0.57, 0.57);
   move("previous", pair1, slide(-(888 - 618 * pair), -115) + " scale(1.166)");
-  // При смене получателя телефон плавно гаснет, номер заказа остаётся на месте.
-  const exchange = (at) => 1 - E(at - 0.29, at) + E(at, at + 0.29);
-  const shown = exchange(70.19) * exchange(90.41);
-  set("device", { opacity: shown });
+  const shown = 1 - env(70.03, 70.35, 0.16, 0.16) - env(90.25, 90.57, 0.16, 0.16);
+  const activeGlass = qs((t >= 76 && t < 92 ? "#merchant" : "#device") + " .glass");
+  for (const id of ["app", "ring"]) {
+    const child = el(id);
+    if (child.parentNode !== activeGlass)
+      activeGlass.insertBefore(child, activeGlass.querySelector(".status"));
+  }
   const shading = env(61.58, 95.34, 0.53, 0.36);
   el("scene").style.maskImage = shading
     ? "linear-gradient(to bottom,transparent " + px(113 * shading) + ",black " + px(213 * shading) + ")"
@@ -115,6 +137,7 @@ function frame(i) {
     t < 6.8 ? Math.round(mins) : t < 22.8 ? 15 : t < 37.55 ? 16 : t < 52.6 ? 17 : t < 88.4 ? 18 : 19;
   const time = "10:" + String(minute).padStart(2, "0");
   qs("#device .status span").textContent = time;
+  qs("#merchant .status span").textContent = time;
 
   set("ground", { transform: "scaleY(" + (1 + 0.055 * E(0, 1)) + ")" });
   const blur = 1 - E(6.41, 6.93) + E(95.15, 95.87);
@@ -191,7 +214,7 @@ function frame(i) {
   for (const [id, at] of [
     ["receiptCard", 66.94],
 
-    ["orderCard", 70.52],
+    ["orderCard", 69.22],
     ["confirmationCard", 90.99],
   ]) {
     const f = E(at, at + 0.32);
@@ -253,12 +276,15 @@ function frame(i) {
     else if (t < 52.69) show("cash");
     else if (t < 61.5) page("cash", "done", 52.69, 0.39);
     else page("done", "homeOrder", 61.5, 0.4);
-  } else if (t < 70.19) {
+  } else if (t < 69.55) {
     show("homeOrder");
     layer("app", "receipt", 66.84, 0.46, -1);
-  } else if (t < 77.19) show("order");
-  else if (t < 90.41) {
+  } else if (t < 77.19) {
+    show("order");
+    if (t < 70.84) show("receipt");
+  } else if (t < 91.06) {
     show("app");
+    if (t >= 89.77) show("confirmation");
     const f = E(77.19, 77.68);
     if (f < 1) {
       show("order");
@@ -364,7 +390,10 @@ function frame(i) {
     el("recipient").innerHTML = "<i>" + (seller ? mark : anna) + "</i><span>" + who + "</span><b>№1042</b>";
     el("recipient").className = seller ? "seller" : "buyer";
     tip("recipient", env(61.6, 95.32, 0.32, 0.28), 50);
-    for (const item of el("recipient").querySelectorAll("i,span")) item.style.opacity = shown;
+    for (const item of el("recipient").querySelectorAll("i,span")) {
+      item.style.opacity = 0.82 + 0.18 * shown;
+      item.style.transform = slide((seller ? 19 : -19) * (1 - shown), 0);
+    }
   }
   tip("clock", env(3, 6.75, 0.29, 0.22), 641);
   qs("#clock strong").textContent = time;

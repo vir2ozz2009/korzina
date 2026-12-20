@@ -55,7 +55,7 @@ const index = Array.from(
       66: 8,
       67: 22,
       69: 6,
-      70: 27,
+      70: 8,
       71: 17,
       72: 16,
       73: 27,
@@ -70,7 +70,7 @@ const index = Array.from(
       85: 7,
       86: 23,
       88: 6,
-      90: 24,
+      90: 15,
       91: 17,
       92: 25,
       93: 23,
@@ -128,7 +128,7 @@ async function render() {
   }
   if (i !== 102 || k) throw Error("Expected 102 frames, received " + i);
   const endcard = Buffer.from(
-    `<svg width="738" height="640" xmlns="http://www.w3.org/2000/svg"><rect width="738" height="640" rx="34" fill="#242328"/><g font-family="Arial,sans-serif" fill="#fff"><rect x="48" y="55" width="61" height="8" rx="4" fill="#ff335f"/><text x="46" y="124" font-size="47" font-weight="bold">Korzina</text><text x="690" y="118" text-anchor="end" font-size="25" fill="#ff8099">PROMO-LONG-02</text><text x="45" y="256" font-size="78" font-weight="bold">Решение</text><text x="48" y="320" font-size="32" fill="#fbd981">Монтаж 4 · 01:42</text><g font-size="27" fill="#dddddf"><text x="48" y="429">00:11   Витрина и карточка товара</text><text x="48" y="475">00:35   Корзина и оформление</text><text x="48" y="521">00:55   Два сценария покупки</text><text x="48" y="567">01:05   Уведомления и приём заказа</text></g></g></svg>`,
+    `<svg width="738" height="640" xmlns="http://www.w3.org/2000/svg"><rect width="738" height="640" rx="34" fill="#242328"/><g font-family="Arial,sans-serif" fill="#fff"><rect x="48" y="55" width="61" height="8" rx="4" fill="#ff335f"/><text x="46" y="124" font-size="47" font-weight="bold">Korzina</text><text x="690" y="118" text-anchor="end" font-size="25" fill="#ff8099">PROMO-LONG-02</text><text x="45" y="256" font-size="78" font-weight="bold">Решение</text><text x="48" y="320" font-size="32" fill="#fbd981">Монтаж 5 · 01:42</text><g font-size="27" fill="#dddddf"><text x="48" y="429">00:11   Витрина и карточка товара</text><text x="48" y="475">00:35   Корзина и оформление</text><text x="48" y="521">00:55   Два сценария покупки</text><text x="48" y="567">01:05   Уведомления и приём заказа</text></g></g></svg>`,
   );
   images.push({ input: endcard, left: gap + 6 * (w + gap), top: 12 * (h + label) + label });
   await sharp({
@@ -141,7 +141,7 @@ async function render() {
   })
     .composite(images)
     .png({ compressionLevel: 8 })
-    .toFile("out/Korzina-Long-02-v4-Storyboard.png");
+    .toFile("out/Korzina-Long-02-v5-Storyboard.png");
 }
 render().catch((e) => {
   console.error(e);

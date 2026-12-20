@@ -86,12 +86,16 @@ phone(
   "device",
   channel +
     eventCard("receipt", "buyer") +
-    eventCard("order", "seller") +
     eventCard("confirmation", "accepted") +
     app +
     '<div id="push"><img src="media/mark.png"/><div class="pushBody"><strong>Лавка у Марины</strong><small>Telegram · сейчас</small><div>Заказ №1042 оформлен</div></div></div>' +
     '<div id="ring"></div>',
 );
+// Два разных телефона. Чаты Анны остаются слева, кабинет Марины открывается справа.
+phone("merchant", eventCard("order", "seller"));
+for (const id of ["device", "merchant"]) {
+  el(id).insertAdjacentHTML("afterbegin", '<div class="cover"></div>');
+}
 const layers = ["channel", "receipt", "order", "confirmation", "app"];
 const qs = (s) => document.querySelector(s);
 const checkPath = "M4 12l5 5L20 6";
@@ -147,14 +151,14 @@ const notes = [
   ],
   [
     67.39,
-    69.9,
+    69.55,
     "Бот присылает <em>Анне</em><br>подтверждение заказа",
     checkPath,
     [146, 309, false, "tg"],
     "#147ccb",
   ],
   [
-    70.55,
+    70.84,
     74.87,
     "Тот же заказ бот<br>отправляет <em>Марине</em>",
     bagIcon,
@@ -166,9 +170,9 @@ const notes = [
   [80.41, 82.87, "Кому и <em>куда доставить</em>", personIcon, [121, 213]],
   [83.02, 85.47, "<em>Что собрать</em>", bagIcon, [120, 437]],
   [85.91, 88.23, "Сумма и <em>способ оплаты</em>", payIcon, [195, 523]],
-  [88.56, 90.07, "Марина <em>приняла заказ</em>", checkPath, [120, 144, true], "#009963"],
+  [88.54, 89.79, "Марина <em>приняла заказ</em>", checkPath, [120, 144, true], "#009963"],
   [
-    90.95,
+    91.14,
     95.19,
     "Бот сообщает <em>Анне</em>,<br>что заказ принят",
     checkPath,
