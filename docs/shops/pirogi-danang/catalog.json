@@ -1,16 +1,16 @@
 {
   "format": "korzina-shop-source-manifest-v1",
-  "note": "Исходные данные для сборки; это не готовый файл импорта shopSpec. Преобразовать в актуальные контракты сервера.",
-  "revision": 2,
+  "note": "Исходные данные для сборки; это не готовый файл импорта shopSpec. Категории пересогласованы Андреем 21.12.2026: шесть основных разделов, фруктовые и ягодные отдельно. Цены, товары, фасовки и собственные фото продавца сохранены.",
+  "revision": 3,
   "asOf": "2026-12-21",
   "expected": {
     "slug": "pirogi-danang",
     "shopName": "Вот! Такие пироги Дананг",
     "country": "VN",
     "currency": "VND",
-    "shopStatus": "draft",
+    "shopStatus": "active",
     "products": 25,
-    "categories": 3,
+    "categories": 6,
     "variants": 55,
     "productPhotos": 65
   },
@@ -81,12 +81,24 @@
   },
   "categories": [
     {
-      "key": "savory",
-      "name": "Сытные пироги"
+      "key": "meat",
+      "name": "Мясные пироги"
     },
     {
-      "key": "sweet",
-      "name": "Сладкие пироги"
+      "key": "fish",
+      "name": "Рыбные пироги"
+    },
+    {
+      "key": "meatless",
+      "name": "Без мяса"
+    },
+    {
+      "key": "fruit",
+      "name": "Фруктовые пироги"
+    },
+    {
+      "key": "berries",
+      "name": "Ягодные пироги"
     },
     {
       "key": "mini",
@@ -102,7 +114,7 @@
     {
       "key": "cabbage",
       "name": "Пирог с капустой",
-      "categoryKey": "savory",
+      "categoryKey": "meatless",
       "description": "Свежая капуста, сливочное масло, куриные яйца, соль.",
       "madeToOrder": false,
       "unitPriceMinor": 170000,
@@ -132,7 +144,7 @@
     {
       "key": "potato",
       "name": "Пирог с картофелем",
-      "categoryKey": "savory",
+      "categoryKey": "meatless",
       "description": "Картофель, сливочное масло, жареный лук, соль, перец.",
       "madeToOrder": false,
       "unitPriceMinor": 170000,
@@ -166,7 +178,7 @@
     {
       "key": "onion-egg",
       "name": "Пирог с зелёным луком и яйцом",
-      "categoryKey": "savory",
+      "categoryKey": "meatless",
       "description": "Домашнее дрожжевое тесто. Начинка: зелёный лук, куриные яйца, соль, перец.",
       "madeToOrder": false,
       "unitPriceMinor": 185000,
@@ -204,7 +216,7 @@
     {
       "key": "chicken-potato",
       "name": "Пирог с курицей и картофелем",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Куриное филе, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 220000,
@@ -242,7 +254,7 @@
     {
       "key": "potato-cheese",
       "name": "Пирог с картофелем и сыром",
-      "categoryKey": "savory",
+      "categoryKey": "meatless",
       "description": "Твёрдый сыр, картофель, жареный лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 220000,
@@ -272,7 +284,7 @@
     {
       "key": "chicken-mushroom",
       "name": "Пирог с курицей и грибами",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Куриное филе, грибы, жареный лук, сливочное масло, специи, соль, перец.",
       "madeToOrder": false,
       "unitPriceMinor": 220000,
@@ -306,7 +318,7 @@
     {
       "key": "mushroom-potato",
       "name": "Пирог с грибами и картофелем",
-      "categoryKey": "savory",
+      "categoryKey": "meatless",
       "description": "Грибы, картофель, жареный лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 220000,
@@ -336,7 +348,7 @@
     {
       "key": "meat",
       "name": "Пирог с мясом",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Фарш из говядины и свинины, репчатый лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 245000,
@@ -374,7 +386,7 @@
     {
       "key": "chicken-cheese",
       "name": "Пирог с сыром и курицей",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Куриное филе, репчатый лук, сливочное масло, твёрдый сыр, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 265000,
@@ -408,7 +420,7 @@
     {
       "key": "fish",
       "name": "Пирог с рыбой",
-      "categoryKey": "savory",
+      "categoryKey": "fish",
       "description": "Сёмга (лосось), морской окунь, репчатый лук, сливочное масло, соль, перец. В посте также указаны варианты с жареным луком или укропом.",
       "madeToOrder": false,
       "unitPriceMinor": 350000,
@@ -442,7 +454,7 @@
     {
       "key": "bulgarian-chicken",
       "name": "Пирог с курицей по-болгарски",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Куриное филе, репчатый лук, помидоры, сладкий болгарский перец, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 245000,
@@ -472,7 +484,7 @@
     {
       "key": "beef",
       "name": "Пирог с говядиной",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Рубленая говядина, репчатый лук, сливочное масло, соль, перец, специи, кунжут.",
       "madeToOrder": false,
       "unitPriceMinor": 350000,
@@ -506,7 +518,7 @@
     {
       "key": "salmon-potato",
       "name": "Пирог с сёмгой и картофелем",
-      "categoryKey": "savory",
+      "categoryKey": "fish",
       "description": "Филе сёмги, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 275000,
@@ -536,7 +548,7 @@
     {
       "key": "meat-potato",
       "name": "Пирог с мясом и картофелем",
-      "categoryKey": "savory",
+      "categoryKey": "meat",
       "description": "Мясной фарш из свинины и говядины, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
       "madeToOrder": false,
       "unitPriceMinor": 230000,
@@ -566,7 +578,7 @@
     {
       "key": "mango",
       "name": "Пирог с манго",
-      "categoryKey": "sweet",
+      "categoryKey": "fruit",
       "description": "Свежее манго, сливочное масло, сахар.",
       "madeToOrder": false,
       "unitPriceMinor": 180000,
@@ -600,7 +612,7 @@
     {
       "key": "apple-cinnamon",
       "name": "Пирог с яблоками и корицей",
-      "categoryKey": "sweet",
+      "categoryKey": "fruit",
       "description": "Яблоки, сливочное масло, сахар, корица.",
       "madeToOrder": false,
       "unitPriceMinor": 180000,
@@ -634,7 +646,7 @@
     {
       "key": "strawberry",
       "name": "Пирог с клубникой",
-      "categoryKey": "sweet",
+      "categoryKey": "berries",
       "description": "Клубника, сахар.",
       "madeToOrder": false,
       "unitPriceMinor": 255000,
@@ -676,7 +688,7 @@
     {
       "key": "blueberry",
       "name": "Пирог с черникой",
-      "categoryKey": "sweet",
+      "categoryKey": "berries",
       "description": "Черника, сахар, сахарная пудра (по желанию можно убрать).",
       "madeToOrder": false,
       "unitPriceMinor": 285000,
@@ -706,7 +718,7 @@
     {
       "key": "cherry",
       "name": "Пирог с вишней",
-      "categoryKey": "sweet",
+      "categoryKey": "berries",
       "description": "Вишня, сахар.",
       "madeToOrder": false,
       "unitPriceMinor": 350000,
