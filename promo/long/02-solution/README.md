@@ -1,5 +1,7 @@
 # PROMO-LONG-02 · Решение
 
+**21.12.2026 Андрей одобрил монтаж 9 «Решение» (`Korzina-Long-02-v9-Mobile.mp4`).**
+
 Монтаж 5 на просмотр Андрею. 102 секунды, 3 060 кадров, 1080 × 1920, 30 кадров/с. В общем фильме фрагмент занимает 01:08–02:50. В ролике нет диктора и вокала.
 
 [Исходное задание](https://github.com/vir2ozz2009/korzina/blob/4a0c00bb2ef611e8b619236c2363e30d33a8070f/docs/promo/long/02-solution.md) · [Принятый монтаж 5 первой части](https://github.com/vir2ozz2009/korzina/blob/3ba260bd3f0747a1e86b3a07fb8d45ba88de4138/docs/promo/README.md) · [Ревизия проекта для главной с заказом](https://github.com/vir2ozz2009/korzina/tree/1541ecae74141508fc5679c776e24d1b8c542748)
