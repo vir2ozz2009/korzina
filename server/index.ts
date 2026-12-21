@@ -19,6 +19,7 @@ import { sellerAccess } from "./platform/auth/access-routes";
 import { cabinetRoutes } from "./platform/auth/cabinet-routes";
 import { platformAuth } from "./platform/auth/routes";
 import { shopWebhook } from "./platform/auth/shop-webhook";
+import { builderRoutes } from "./platform/builder/session";
 import { readFeatureSnapshot } from "./platform/features";
 import { launchRoutes } from "./platform/launch-routes";
 import { resolveShop } from "./platform/resolve-shop";
@@ -73,6 +74,7 @@ export const app = new Hono<{ Bindings: Env & AuthSecrets }>()
   .route("/platform/auth", platformAuth)
   .route("/platform/bootstrap", bootstrapRoutes)
   .route("/platform/admin", adminRoutes)
+  .route("/platform/builder", builderRoutes)
   .route("/platform/shop-telegram", shopWebhook)
   .route("/platform/storefront", publicShop)
   .route("/seller/access", sellerAccess)
