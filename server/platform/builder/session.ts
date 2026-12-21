@@ -11,16 +11,16 @@ import { scheduleSellerCleanup } from "../cleanup";
 // Агент-сборщик (docs/shop-spec-prompt.md) наполняет черновик штатными командами продавца.
 // Только хеш ключа лежит в platform_settings: ключ меняется и отзывается без выпуска.
 export const builderKeySetting = "shop-builder-key-hash";
-export const builderName = "Сборщик Korzina";
+const builderName = "Сборщик Korzina";
 // Наполнение без денег, заказов, команды, бота и запуска (нет "publish").
-export const builderPermissions: readonly Permission[] = [
+const builderPermissions: readonly Permission[] = [
   "products",
   "stock",
   "payment_methods",
   "shop_settings",
   "shop_audit",
 ];
-export const builderTtl = 12 * 3_600;
+const builderTtl = 12 * 3_600;
 
 const denied = () => new ApiError("UNAUTHORIZED", "Ключ сборщика недействителен");
 
@@ -34,7 +34,7 @@ async function verifyKey(database: D1Database, key: string | undefined) {
   if (!row?.value || row.value !== (await digest(key))) throw denied();
 }
 
-export async function builderSession(database: D1Database, key: string | undefined, slug: string) {
+async function builderSession(database: D1Database, key: string | undefined, slug: string) {
   await verifyKey(database, key);
   const shop = await database
     .withSession("first-primary")
