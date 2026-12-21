@@ -1,0 +1,1176 @@
+{
+  "format": "korzina-shop-source-manifest-v1",
+  "note": "Исходные данные для сборки; это не готовый файл импорта shopSpec. Преобразовать в актуальные контракты сервера.",
+  "revision": 2,
+  "asOf": "2026-12-21",
+  "expected": {
+    "slug": "pirogi-danang",
+    "shopName": "Вот! Такие пироги Дананг",
+    "country": "VN",
+    "currency": "VND",
+    "shopStatus": "draft",
+    "products": 25,
+    "categories": 3,
+    "variants": 55,
+    "productPhotos": 65
+  },
+  "channel": "https://t.me/pirogidanang",
+  "settings": {
+    "slug": "pirogi-danang",
+    "country": "VN",
+    "currency": "VND",
+    "timeZone": "Asia/Ho_Chi_Minh",
+    "logo": {
+      "source": "https://t.me/pirogidanang",
+      "shape": "circle"
+    },
+    "delivery": {
+      "type": "fixed",
+      "priceMinor": 35000,
+      "recipient": "courier"
+    },
+    "receiving": {
+      "mode": "day",
+      "preparation": "now",
+      "preparationMinutes": 0,
+      "interval": "day",
+      "hours": "12:00–20:00 ежедневно",
+      "dateRule": "Покупатель выбирает доступный день, время согласуется с продавцом",
+      "dayCutoff": "20:00"
+    },
+    "customOrderResearch": {
+      "found": "Предзаказ мини-пирожков из фиксированного прайса; отдельного ассортимента с договорной ценой не найдено",
+      "sources": [
+        "https://t.me/pirogidanang/1081",
+        "https://t.me/pirogidanang/1266"
+      ],
+      "madeToOrder": false
+    },
+    "promotion": {
+      "name": "Третий пирог в подарок",
+      "type": "gift",
+      "buy": 2,
+      "gift": 1,
+      "minimumQuantity": 3,
+      "scopeProductKeys": [
+        "cabbage",
+        "potato",
+        "onion-egg",
+        "chicken-potato",
+        "potato-cheese",
+        "chicken-mushroom",
+        "mushroom-potato",
+        "meat",
+        "chicken-cheese",
+        "fish",
+        "bulgarian-chicken",
+        "beef",
+        "salmon-potato",
+        "meat-potato",
+        "mango",
+        "apple-cinnamon",
+        "strawberry",
+        "blueberry",
+        "cherry"
+      ],
+      "source": "https://t.me/pirogidanang/1264",
+      "exceptionSource": "https://t.me/pirogidanang/1229",
+      "exception": "На заранее готовые пироги из разовых постов «в наличии» акция не действует. Такие остатки в каталог не перенесены.",
+      "status": "Добавить в черновик; магазин не запускать"
+    }
+  },
+  "categories": [
+    {
+      "key": "savory",
+      "name": "Сытные пироги"
+    },
+    {
+      "key": "sweet",
+      "name": "Сладкие пироги"
+    },
+    {
+      "key": "mini",
+      "name": "Пирожки"
+    }
+  ],
+  "logo": {
+    "shape": "circle",
+    "source": "https://t.me/pirogidanang",
+    "url": "https://cdn4.telesco.pe/file/GCGKovGbJMgwCRDGKMYl9DeBnIOgDKVCdlyq905n4SEzKEgs0fGfhprw8NQtJ5WEvJpbOK7YjcpAXvJIo8UfFccbM8my9DulJERngN13ZRyCNAcM87w86KEeT8u_SjdordT2fKLMzUZLSMTjZ0nH6KiBTMvSPEGk3vb1Ztrn3vI18eTZQNvM3tgcPOXQ_Ambs550NrUZS_F-B4IyweHRB8nSRDh5-W0oFeeSfuXjR55VDINF1jSVtcD5g0TYmKqNgTBowEXwEGg4lq3O-h2neNoEN_Po2cgwz94dn7HwfbFyZ-n8XrLy-eNOHigtTeRn0b1l55LlRK66osVKcCLMaw.jpg"
+  },
+  "products": [
+    {
+      "key": "cabbage",
+      "name": "Пирог с капустой",
+      "categoryKey": "savory",
+      "description": "Свежая капуста, сливочное масло, куриные яйца, соль.",
+      "madeToOrder": false,
+      "unitPriceMinor": 170000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 170000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/16?single",
+          "url": "https://cdn4.telesco.pe/file/r3qBCNoSw63JoM7Mb9RbHXiSWytyKdtNBwtVg9uoRj6nMB3w3cDGIHEV_vY7EU5FrDBW2pSk2qrs3swDmagPPTHY51J_iEqjUfTu0YnASlpwJtl7i6baSt5VtgaDgKekfT-Ie5E4K_PIGyXHXHVC6CH32FqE9yZoIN2xJCwLStd_96S1_9eoJRvlbmVRfniatZOkGy8sIQ5PuU_cjN0ixOH-rvMOjCObfe2ZqW-Y9uWCCesBVdfBttztvyHdpVVARI4ENzozBNtCVZCY0ei4iT5g6ZwB82uAyB7jC7Jl_7zp6gQd9VL5vYclDW3Nx0uSIyASS1dA6IhLRNr3unSkRA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/15?single",
+          "url": "https://cdn4.telesco.pe/file/fUQeY2fTXQbUbBIEpCy9GkukBk2YAbhOllAnGQdFGma76sZltreYcBIMnLapVwvgP1tDcvRZpBIt72JR7wLsObmZ8KyPyByTOlndLieSBS-ALSlvXWCkjoya53es-pWWc0w14hDIcn1WsYiKxhDEgutJ84HE-uRs6tZgKBZL998KQ541bW0xX-dCaP21F3QO5w6Am2yoMaqzfXoaTdd5nEAYYXfXgVnwnGp9BBIkB---bJJCe5WagZOmTRu7jRhGXxpJzZI-Jv3zymqNsw54UXVn2qt9oCsvoXhu9cTvONXeFIoDzxJg05w0SJtZby_cvC2rJ4Q2bG5cfu6WwV4QCg.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/15"
+    },
+    {
+      "key": "potato",
+      "name": "Пирог с картофелем",
+      "categoryKey": "savory",
+      "description": "Картофель, сливочное масло, жареный лук, соль, перец.",
+      "madeToOrder": false,
+      "unitPriceMinor": 170000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 170000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/19?single",
+          "url": "https://cdn4.telesco.pe/file/ahX8CBd_yWBdK0VTxCozDBEaGUZw1k6Y0uUqzcqRLnzK6Ss7DFMmy8sWSawj_XIAzenQVkaQqI23O1gHw5LWUMRh5wORqvx2FUktH_1p6QZYR5Wx_4WJ9rX0DikdqBbI08JpO_Lqf_YTac1pAOThrIZN9xvUNoSwgK5-TE0oqRry3tyrFabjdVNTcNBv9iVmdC7H1EoVQZ7Km8z_YCQkQwh13XUZgqM25PRBbLRyiZC9M-6v_xChahsmRCfRMfMznKb7ht9r5BrcVz8DARfEsmx8k6FmPkaiGRtZDX6hm1pDYUXs1TKDKkW6UvTGr3TAaglxf9Ag8qTSm5HtCAF7pw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/17?single",
+          "url": "https://cdn4.telesco.pe/file/B75C1nFy51iQ4qY4MxlcN5qmwPPeOgD5sjixwUIzs9Kerqs2gAP4x2xqMMqs2zChG6kc94ThN8qmJTkSZNYbJyb2PMQFsCTPie7B-QZXZeU9aJct1CbaZPNNIDHwpnIn1tEDXjGaqZUxr9ZXlYRonxawX-8jZeafSzhpemHG-H-Wf9HrDTfGXLzXTCbyTsplKrRPA7xeY2KZmO2GzrYn5AOQf-XiCyWuz_U0FGhsi91RFaaSvh1esfnEF4kFyYDXKHPuGcnEtdl09w8ANjsxAOfPqrqzoM_8jYNp82AoeDOnl4XCcuxSZgQVrrXyXd05nmjLvS575HFnYNO_Q4YO3A.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/18?single",
+          "url": "https://cdn4.telesco.pe/file/ZZ6LjkH5Frv7tw8wfwJQsuLHJHxaDL6_y1Gf4ayUUv9DpUfOkke4RFk5ZFqTkG5I7ZP79Vtiqq7uy2HYWAC0qBhs1ugGF8WwDTKeTIx3oG49DjdR-api10woJykUE3WYDFpuwTaOInWEryauCmj3JFQbptsslYeHmt_3IuN97tpTjYK-JHevU9Wdt9ZFv_riYxFKQC_NV_7ry78BH9YMbRmNaVLmgvJf1dI8gckyadZsximvVZhuLsKLqmFlQEib6V1mhbvX_aEj7nG7yKn_DFT4fJuSso_mrds3uD4jHbMsX9kHUtPdoDtWnQf3zDYwhHfNTTASs0_FYu_xOLbRvw.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/17"
+    },
+    {
+      "key": "onion-egg",
+      "name": "Пирог с зелёным луком и яйцом",
+      "categoryKey": "savory",
+      "description": "Домашнее дрожжевое тесто. Начинка: зелёный лук, куриные яйца, соль, перец.",
+      "madeToOrder": false,
+      "unitPriceMinor": 185000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 185000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/23?single",
+          "url": "https://cdn4.telesco.pe/file/O6OgCiNAkyVnaKo_SpLn4oZQLZmqslfk05vyaQiJrsXMSyr4z81eCk6ZXs8OGy9aHAb2HAitGtjoHfbvdgIxo2txFsGx2yqUKUSvJ1AT457M3yzMVjaghPGPXZVy4yM-YJRRLjjK3TbXg7-dWAfYo35gdMJ5Sr8deG_htakmsHgp_7BHR1xspTKPTvNPLHoosiSJP0OLfkaHPJQMK7KdB3GHOkDnTKmHKpjX2lUoiNhdyWvCAap4nDIZIKPMKwkrg56hP2bKAl94Yp_eCj-tYln9GvN5-VS7OIHdx5hD8ftr7e5xUtfimzy4rTxRJL4g98szqWQNhn6m_OTKH7aLug.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/20?single",
+          "url": "https://cdn4.telesco.pe/file/DgEK0c12PkWRQmLUTIRxJhw4ZpT4HsCb7PH8oNIHdk7hc1aV9eyhkcjAUMalIRNmpvOHRmB3vNP0TtXoo6udyxnVofEdTJ8t1BSkFv52LU-t6532jXu9StySk5An0eVRvrq0hvnoq_7U6O1hyEP5grDGlR3Skz7pyudXvBHCkP9eaiOyPgDgVyD5oWOjNtsGI_bojS5DDLEez4PMoA5N-i2W0iy2XhMqJJi3ezhdZi5g7dfy6IClpyxTjOF5O2Nw2zqiyKaw2mrJmz03Dpe3qEjbwPhG4T2zWiE0gDXYr1l-HaffoBkwCn1ojfmMJJzybQYCGMCY2y8zNPYZOb9BQA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/21?single",
+          "url": "https://cdn4.telesco.pe/file/mY2U6bFfwnn6XUewcPIEVaTaBzbO-tdH0WjNAMFJrvL9MzC6ff5Ae1F4uMoEC4ZcM_0q_ltWfTAAh-KFuLeW0s3j7RYU0R_xjNzdKAqDhI8GTfVGJkmLnwKq9I3godktoL48RsBtU5GObGMtMlIBr_MB2s9AQJHhN_RgBAqxcRHHbMYkaw_VubqL7EwK_cYkvhGodLGmXPvSJhsWW0921lm_OR43ufEU9_-Yc7CTFCal-_LWwSb8VaWweT2UnWb4L6LDH77Ucj41_Xkb-cXAg5GaxRFANNBRuXV452A3Xn6t7j7OMpt1Shf9dbr3skWhPlgUW_-Qo8PAbCCt2PlGsw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/22?single",
+          "url": "https://cdn4.telesco.pe/file/HS6Emqb-oJ_rjOxqmQrG9dnwndf4T8IIBs4sYEnYJ9B8FHopGHg6iFLCAq9zw3hlvbwF22kh_sshFOzqFYzy8v1NaDqBOJcm-G_emiqzxDqDhPM5e42coZ1Rhkag5WsUPD4G0hCwrWTXoEk6Y6Kp8XaJebygmQY-chC8EYy0L-tYchxnnJ0V4-VKGoEOcB6tRSlrQIQqBkb6N0PejHxFGgzZ_dZTr7v3xL9-LGTRYPfDPnkP4izG7bNkKFARjDDNEKEnloLRJoHNYSSj0fihVz6S7pkjrZXIh6XeM0Q1qzeophMkN5OfNKy0iPXnw2AL6n7c-8R5CwiQCORpOcceQA.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/20"
+    },
+    {
+      "key": "chicken-potato",
+      "name": "Пирог с курицей и картофелем",
+      "categoryKey": "savory",
+      "description": "Куриное филе, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 220000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 220000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/27?single",
+          "url": "https://cdn4.telesco.pe/file/eHDo7zRfFYfZmVsbdHcoLThFJN56PaJSBICXjLcMVme4GShoC_ngChyMOAaY8YwVrsq80d3qH_sU238WGNWOAThXZSc0w6-c-ahK4zwFDf6UFZjivNQPNyuRSYwnevZgqsvy_Y_H7XrghsLQXD_T7fzwZrWncubEZ1Ko71wyBHEreURkznPzj2A9TVD1y-8R5wUS1AyixF-32jkHijQyRIy0MeCApXmBE_Ks5lYaKOJsEZTQSBPoSziipoeXCLGOLumGx3fo_yEJwahiOOAMc1sMUSVTprOg5BVXETMD3SiyCbFGivgLkFpJ4Z_pLY_JWgGIuezNNJ3SLUvhyhMexA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/24?single",
+          "url": "https://cdn4.telesco.pe/file/NkoOf7p2nhkFbwEVEcC8KNKXJlTVQ-IC8Wh-EkgzF4v0ZotHspqbRs7wS6Dnk7_izp65HYyiPfewaIbS7-vlMC9IQ1wz9g71CVdAPnB40lGhwefaA7LvpDswVvWdG_Z56uKVLk_9QckQWKdJ8yrWwhDJcah8l5c7D7Y7ytQ-Qm1uyn-kq02YZ_cgPHUZHgtenjR4xCcLZRXCZmZFEJpNtd2V0idlA34kzs6_U9E0QzV5WnZx5ZLLPNdLe7kD5wDITCNL_JxJZIkVdhTbgOOdId2vcj5PbRbz4JX6CLm36dZXgDTchPy0YIaxPROVfyAWlcRKanbwIq0pZZS9jRcJmg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/25?single",
+          "url": "https://cdn4.telesco.pe/file/M8nxzgc-GesfQXcmSfJQuqQ_E6VYyEq_0-Yr5y6yDn7a9PPTewM1V4V3XrN8LwD4AXAU7oA7sTGDtQODJhivkZ0xEDZPio-kuTQqTYZiHxduL0MArUFG2dWGtnzgQugAf8Ed_QbcEHPCuZO-sz6d5ZzfGApfsJ8dfnJINyI0rF5F12QqkOE2l6GowpzzU30IaYsmuRKWQewZlCWjW6HNkthbkp2ZLVWKmOt8le0oc12-IMZCDwikppLpwlnr9SchR10X1QJITJn9oxBqkBOuX1T1RgVTlZQ-z_uO-RxQ82C17I0VrYRrqfax58GG7h36-WJzHQYKEV3XvElXCBcf3g.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/26?single",
+          "url": "https://cdn4.telesco.pe/file/aLnl48jx5ZuMqvugVdFeF8Oai_1Ua9B4At7MRbtY-fixK9bhds_OrHcJhSzDvEDVPNTUBQccBFubmiN4IDJ7greyIxnl59Z0alCCFJh5KfvssK69Lt75t_6E4TsfQeiNUuiH4n7Fct9_znCjNIKRJhNEilDijcyRKFFRNwtbtbHxzbcrwmm1Yldacm3TjU56dI7bUTsuy1hVUERqCivRFp1Z_d9L8XLLM6bAJYrNCmiu5lsuzXMTcJrajkeSaFHMKT7uTL5g0SclahLUyjQLNQuUkWSlOitykbqoQJ6Xd0SpoZn3zKcMqOMEYOT6IxEzUs_ukoT8c6IxsLxO0pHbSQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/24"
+    },
+    {
+      "key": "potato-cheese",
+      "name": "Пирог с картофелем и сыром",
+      "categoryKey": "savory",
+      "description": "Твёрдый сыр, картофель, жареный лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 220000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 220000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/529?single",
+          "url": "https://cdn4.telesco.pe/file/PHKekxfnPmL96XXJ2GgJ4LuhE-PD0bUuUbcRnCOwrQ_PiuIw5QlPvnUV30jy7pAVUXhe4KnqIfABGN2HFdMMiDLCM_QJ3yfzdUacwUwMkiUeC0LenLAGNeFffOC-KIIE7-0zVvzQIChxzNPGx2DqXNkvqgXi9EA-0QCJS01IdCHg2KI2GA-2SYka_6PDTCUNdkIIRG16W5UCHEZPVKeTV81OKm3GfDvIzQLHbrBHiPWiV6lwwZAOqTxQDk89oZO4f1dwcF5wfOS0AQZDWlN5oqTJOxRrNeGa8nP1_UgjVAKLrUxXsWMwa7EL3RwmSL4mITiUdPsCrNP62Etl0mXfoA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/528?single",
+          "url": "https://cdn4.telesco.pe/file/lCg1tmhIikkMP_oVniy1JFTkJHHfmXa3Mb2KP1eFmncI0faI9YDS4ON5RftoiG5rLHvJIpWlw85yJC390pqCQ6APp97TCk5NS_HdcuZOuOrdQ7yb2oZdUEQ7XzQ0tg-RhX15prwY7NCPUV7FMhiC17IdjcIDsRXABQPqN186Hcem6zvccwxJRO1iHgqkQCyosmjdB_5mFjJoAMbY1ivAZI5ZWhHoeNdFIjYQvS0xUOA2qbvgGAe9t__u3VeI-rtMNkk7qggGLVrIEHIvOgLV8D3ukGUGuN-I-VOcS2z-dbHqtlBqn1ig91CqxKGatNxFPu_EwkCAdtjGN8DhH1A99w.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/528"
+    },
+    {
+      "key": "chicken-mushroom",
+      "name": "Пирог с курицей и грибами",
+      "categoryKey": "savory",
+      "description": "Куриное филе, грибы, жареный лук, сливочное масло, специи, соль, перец.",
+      "madeToOrder": false,
+      "unitPriceMinor": 220000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 220000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/30?single",
+          "url": "https://cdn4.telesco.pe/file/EABVgGKrrDAGIiY4qG_IBAZnagfO6299oFx2HslblLe0vIvhvsnTrgnC09BhjTcDAL6RQHv8JIWyQralVIhIGKEX338Zqjka3XXZGY15XAEQgJ8SLyOMsQlIqqS2t3Uib2hbcAyncHHHuafQ7KWGzLji4GZLF7hL6nJ3Ss0b9Tqs6gtQA66vFt6rd4fpZCX9kyu85D-ZfJA6YiwgHOdPOpP9OAbvkb5WT0elDumXm_nnVpipTjij4AsEFruSldUUAjjK9COyXtxGpbhHzPRfQseHkB7EjTI6plikDtG84PdGYXIorV4l_DKuK1g8qZouyrOPrVp4kNsfmTnLvFWwZA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/28?single",
+          "url": "https://cdn4.telesco.pe/file/s6FgGKbOjm4VgFgHr0DgsYoB75uss-0aGaLa-UKHKcGTD0-Qf9ivZlP-HJA39CBwYnVGq8IQEy2II_V_IBYlj4w05PgNcsqNVJia613dmCKoKXFQ0mgcxFJGQ6BxXESMOvrgXg6J6aSF4Uuk1Fq857E9lV3y_2Xev3-hg6vJCL9UIIp3pwmAO4o29rHTS2oluWXiJDwrWoO7H_r-Vi5dvP-JzJErLxOZlv1SV_BW3ayyTYCEb4IqzuKS8dTXlh8BoqpRy9_kI3_d4c2f0EBlYgjaA_lDRlr70tLSiSa52d7frm13tej9Io99d726-HCsrwF4dUuLnDkE5zXqXpx3tg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/29?single",
+          "url": "https://cdn4.telesco.pe/file/TUBiH9FZbL5T2-7OEQAE-xWB0JvCeuLf1C345YafOBlEWIj_iYha7XJq9ZWuAm6MjPThRLzvQqFnDVdzqhdk68wD8Yp1rQTf0ONR6svqKluySoAtZ-P4K7fo6zUbwzuILB5AdMVCXHvr0bOSEEeHzgkxbFZfTradqkxZLbfj3rKZezehRucTzDvF_9XhdyuEenMpUgzy1xfAq1eAxh4mWUcp5mSbpOF87juaJw2MId3cs06NMOhpCTpdZcSUn6PtjjsZtuY4Bt4Pvr2cJ_YcfcSivuI9SiR0NNYQupOPC1jOAAcbZ2ycbGTrx0DmF7UECx6cuXM5U04j5haHf7vH4A.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/28"
+    },
+    {
+      "key": "mushroom-potato",
+      "name": "Пирог с грибами и картофелем",
+      "categoryKey": "savory",
+      "description": "Грибы, картофель, жареный лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 220000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 220000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/533?single",
+          "url": "https://cdn4.telesco.pe/file/ZL9uAo3ZUf7Ro4hXZcYxKcuzgmTIlled6U7_auR4ZNqimDlUtLh0jWYwEP3MOee7aCKqwehozXqVLo9nJmjdl_YEicf5ya1hc3Vk0LRw_IWhPcbofHTjw-xWYa4zS4qloC13H7W-ZoNL5xhHc_CHlhlAx4jxUdgS1X3gn_ZkwahDwvZP-H79cQNNzkUhaxwKpv0Bd4LS-_mzOgy0JKGH7wtgzl3qsPbxsRhQhxVFQc9B0HkTcarsKMR64m6mM1pkAfXaR1FCJ97b-Rk06s-u-sbgN_EgATUNGA9bpEl1i1TpL8tXH1BqzBwkTtdgD7awTow9FB-vcoDP8eIa6_m4GA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/532?single",
+          "url": "https://cdn4.telesco.pe/file/iHGgQ0NAx7l4OmKuVbmEO7JmIFXAIHbYvIg_3mJjeEvby8RfFJkFnyydT-uKtPylTjLADHDGYpUN9CSkVZXeNhrAa3uhYM4KHosOcTj56JEcxVR1A-fBnhR3zxpo4NQSrUBkgZOr2Nwbp2PuluY_q2kRllgrjSDQCKbQ4aBZROdjFEe7rVyKQcHlQPyiWpw4BrsN1VhbWGa2FkKXMsPS5DKkyFzd0LNht4ilm0thcZJejhKfliw2roaBcNlafp1SD9M4Z4zUQCvehV7MtBONlTmQhpjbfFMv982dTOalJ4fWWDwywXF9XwlSb3u55zuNuQfQNuXiNt2NPPXdULaZ_g.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/532"
+    },
+    {
+      "key": "meat",
+      "name": "Пирог с мясом",
+      "categoryKey": "savory",
+      "description": "Фарш из говядины и свинины, репчатый лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 245000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 245000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/34?single",
+          "url": "https://cdn4.telesco.pe/file/GMYfutxlWNKRMDlIUqZp30lnJTE0m_Ha9xRQqPrlCAD0VNVep7xeOAzIkxnWRPh7psMJN12od2IXzrXg-60WCW9f1E4SHfKH9nRofPBqXS2qjuwWpEjr4cyb14MoU8b271KaT5m_y9lTfa6XMRuEO71tr4kiVd4v42UDCASl2pvNgQVdRTUlnbvprGDYqJzl7YuP9L65Cwnk75OEIkSjrcGb0z2qR1sXNNu_oL8AHVdyOi6Q_y8v0XaovlF-gjzZqkrUZsEPgZ4TXMgOx_1fr3oGyKalFq1ZHjsMI2y9gYVY6Nx37RAdePZf4Tm2_PLFjjmBlxzHxqpuWPtTTvEyEA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/31?single",
+          "url": "https://cdn4.telesco.pe/file/UaeU2F7TdjY38mNT2qLepbSInScgavs9usjfJHJpDitzrU-4MRAhTyYHLFeBxidJjGN24xlUdf8pgRWCDNnNAFkYdJZANDJZix4UT2e_J8NzPQnlBphKsX7UOJWhuafNTrhETuUHKQtLJk-Pui30hZ1gBmdKPxt1DemsRiVoXyb6_6ANU3BstK5FRgSoQyiEe_LD8YteqEX8VLcOdcJQl_hyKrMDleowxmFyF9WKfal4xgNySqjTNjnYpKQcaejdPoA0XfHzzfbviRwAhWHX1ZLD3nLXtvaXXNqABgncu4t_dJmNmLCnFqR1_55iaqhVhFi61krLTSUVEqlfiwyhxg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/32?single",
+          "url": "https://cdn4.telesco.pe/file/pdhXI-j0gXQV0S718VYLKXzcxAgKFy4vsdos93GaFHswz_z4N2KuoyuET1E9n0SXbIdOZ7dn8Te9aV9DiSsFGWbc829ksABoIxrgEiBnvS8rSVbh4t2J4XZONz8DwoN4t_Zyz1BhZk2mlMvS62JOMDzsa_RfnrCJW3hFuubEiaouHAx7fpSgRb5P9lheUph9lQgO7NtTbBlKQn7Cx7SEEXKumAH8MSoXNXQtbpP-cM_TcJJzRHj5lmx52xShNdquFXSSsokKP88wrVxt4Lhn2oI9o93O9FdCkVHNUxNbYHML0YY52HQfkIpaKAREnA18qxPTtEi-R8QwrWmAhxKLmg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/33?single",
+          "url": "https://cdn4.telesco.pe/file/XQuMoZAVmkz8-MTp2wskKeeILOyO_fEUlQgLVuMvoyog_3SdV2sc5ZgpKo4km_wdg5iS3irFSPQ9-LIPsFaZdDSdtyx8IlG4UHVfHaSfoJ7zy90p4DhX8wi37BTYN7RHKJy-kDF-ySo_SDav90fBd8AbP9vpL3EqlMoW4O_0n5CEky3QkQDDYHl2LB7zInETZXh_vKL_bVSKaO7Mb0gVNscyA_Mawf8FGNAKngQkTi_J-eRyMs-R1XUQIzDxLHZkbmXtJKuZE3UBhCkafcIvugKDWQE82hE2ZaztqVR0tos9UNhFQDDzBBYeD6Xn9wIt1Mjj0gNQuTIB3GAO_Vj0QQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/31"
+    },
+    {
+      "key": "chicken-cheese",
+      "name": "Пирог с сыром и курицей",
+      "categoryKey": "savory",
+      "description": "Куриное филе, репчатый лук, сливочное масло, твёрдый сыр, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 265000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 265000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/63?single",
+          "url": "https://cdn4.telesco.pe/file/Orx66aGDx0PhYhp1Nuy8O1ZNZ9CoOfWKzUJjFF1vR8xaVngHbTaCGabU7gEds83KrayyzEuQqU9_1rO6YtA2v1BhDFxSO34tmcsp2aR8QAVUNUxureAQwIk1a8AKZi26BrgXxxoXNIktWU3TZmftbJ6mWG0VOrXwvXdrd0bMSD4XDERyJEKHdWbXTC1BFkzm1rlLttIsCpW0J7AKqkFLx0maJc2PFNYWPQTcOK06a4q9bjrqt1LXMkvW8CiNI60VVVfZ-nE-t9jh9duFd5jQk6J5HA7EqsCaohyRrELlwGbvTvoJ8wysafBXBcf3eDCpxpzc2hgL6BcFdOqKJvWsYg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/61?single",
+          "url": "https://cdn4.telesco.pe/file/qFMQriwybiEki2_V5buNiXnxUE7kb-w_BasGNl5aN5EGsHARG4GcwzF9ru5qxIjWE0vhNqX-mf_V9ZTS5IDQwjtO4ciCTmF6Qx1wm9DwWfFItzf1uadW0DPNoho5g7xXt-uhLY-6QqEwdwybN_xwE4W1amc7hVnd2ZU2fTxu-elvaGjUk6fHre_gEE8GWsXqhQnPq9WMVhwk4CzvH0Yb0JwxWjsUmXGCK-QA9e3T0-nOG2HJERDBlstNPUUOb9BiWylivkTwXRvbD2NqjUB7UZRSqlte4mZIHhXfWCI2T2y-DUrvGZjpAbokd5-AlQjUx7-wFiGtmP8KjliYdNRFmw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/62?single",
+          "url": "https://cdn4.telesco.pe/file/ILhziE3O-jvPuhz1ys_0PZpGjdMEZhKiCMDm163U_0269UU-HEnpiVpo0d_I8hVrF-nfrmKlRCb6i9Rk6gqtddFEaCbbV5n7Lc32StbobdiuH3om7ZbAf8Q1VTaJQNyIR4NBd4QeXN-NQju-jCp5MBqOJ1YVJ69XZarndVhCCS_bqvVhUCuMDmjN8qJaEFBSVm2C5uAR9dGXzWYwk6KMK0MqK8pb2FwbDbbUlTYeTNXkBxvZMr3ItgvSTXet2853AhvCd5WfHS0fH7TzwkCfEKjaMjVW8EpoE2XbDcH8VDPAWQ1i4fft7PtZPbs3lsOZ6khyd7Gia_eLsvilGUnR3A.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/61"
+    },
+    {
+      "key": "fish",
+      "name": "Пирог с рыбой",
+      "categoryKey": "savory",
+      "description": "Сёмга (лосось), морской окунь, репчатый лук, сливочное масло, соль, перец. В посте также указаны варианты с жареным луком или укропом.",
+      "madeToOrder": false,
+      "unitPriceMinor": 350000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 350000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/60?single",
+          "url": "https://cdn4.telesco.pe/file/umhSK5iggjAY60YzU7dbsVPCs2Ws-80lMUgu6erwlhHFpmgf912bjcCwuCr6eOaZ8p_D5hm1RCNHNQpRblG-BvsvQ9S2SXQQKliR1CZUvNbu-7KB6IVnald-Rti0_BYb8pS04ifpRi_OTbnJ-nCiYedJrlTDgAc1ThsyuSzmb0Lw1JICSKu8fkBrxhAMw2NtmOncZQtmKPM1SKFjSIaDQrqLWWzdTcxrVioU0LuWsa4a0Gcak7EdFzw83zIZwOJeq_1TRQWjyTFy9X6YVdBb-N9ZbP69F7Z0Cy6i4WrwnVcm4gnFfLaCqlXDFEs4KMMdhn1SjQGGd2UKLiYXnX0EKQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/58?single",
+          "url": "https://cdn4.telesco.pe/file/L8dxMFEmIoasTfjym04ON4EhRoh1CiYhsw-b9H1T_7XOgXTLZ45QNbIhnv0ImOguFjyhA18y8h6CpXq75tBj0LX4tJsJpmAhkS1fxUVo0CnX7AksrL9w2PIxQkELrPr98Ov3sTqvT_HVU1u07dj86VyZZfCIctW781C4qda9NwZ5c9RLX3-eGSrP_-uYZQ8qtTWNIEgIYbYRRHRzEe0cVDctpKZEnY0Rq2FbVBQymmPKStjMlGdSsA7Yd4s38SOBKiA3rH8lXnjgikbK_VkYfO281N-yopy1Xfs_pa1F86dQP-uNdXY67PSaGte0iR-fPcTVjQHSCqpSCWePvpgkog.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/59?single",
+          "url": "https://cdn4.telesco.pe/file/LmxijvGydXfhauxu5VYhEFbBeb016P_Pg4nZFrSwwum108RjU1F63B3qhPrCfaMSuQn0-ZZSm6T16qKxBoauDNdVA4gyVr3Vj7VMYANMETICjPoyCth5uSTbRN9xn4wI859CdJ7tB_Iaz9MqDdOFRZatrIE7cJFZ99w0OQMrdufdbu306_BmwJXpJhqlywiI0tejjBgMDCWTWNqSwAU8lO2CJmse1M5-Yv_PNGAlZJNZKtzMXop4gqIveVmvIbnnAw9ImYcR-UN2rc7IxHatrIUs7u1PPl0_0ctKH4z-qpaShnLo0eopqI3_eWgQ5QXV0K1e_UoPHnmMXhmtPcPrJA.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/58"
+    },
+    {
+      "key": "bulgarian-chicken",
+      "name": "Пирог с курицей по-болгарски",
+      "categoryKey": "savory",
+      "description": "Куриное филе, репчатый лук, помидоры, сладкий болгарский перец, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 245000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 245000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/72?single",
+          "url": "https://cdn4.telesco.pe/file/qUiwXDwdlWlmlXgMs-j9DXrP5ae_lVoY0AfsorPqf23svMrGn9H38u0XZRnkkg3-jmw-0bnTeOPs4Km8WpNVihsDnLLs-9a3upOQBuJns_4Mn-PysF2TW8S7mqR65a5HkUFx6UHoG-ej20eFmGdG8nBkCCVCe4tCLSQjWTxxeLpeJwAvNO_-FrES2HixvHzz9urgo9nJWfn-lLG1R9ujaIfqCa6nIVSUnTBI6jzMa512n1lwbARwoQG5A8k5KVfL0cEUcLbCz8wNADIjU0YRDB7yXHLucYVYSq43WTlT8crSz4VMxN6FxzckgtqwpL6yJHiBAxFPYftMM5Tv1FmKRQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/71?single",
+          "url": "https://cdn4.telesco.pe/file/S2ZkU869Eo3teBoVWKmbBYx0vB-T_8qwuHGJV5lhsrpbD2jXEQKBZ4Cn5y76Gx5uV96ZcxV8c1G_gzqVFTlQnfB5nP6jOEWoGQWenJjsSaCVGJ0dqJkXn78d7TvtrJ0ZFJzlymWtN4wMtXloInqlWjtrt9eHRsi_EKvLwdH0SMD1RbxSpCyea7VTvMnFuHnU1O1dxGqwBqiRhiwFJvSfybfBxWwbI94KvvfATQRkfTG1GLKqds_HJ2yn-hpe9Q6Bcw4LNvGx5-tsPYNeHcoaK7_-T1zlm_6rCw_nR6hPwUmJUNNPGGFeYgmceMveASY_4t_r1O26jJX4PA5efOBorQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/71"
+    },
+    {
+      "key": "beef",
+      "name": "Пирог с говядиной",
+      "categoryKey": "savory",
+      "description": "Рубленая говядина, репчатый лук, сливочное масло, соль, перец, специи, кунжут.",
+      "madeToOrder": false,
+      "unitPriceMinor": 350000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 350000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/76?single",
+          "url": "https://cdn4.telesco.pe/file/v16k9rSm3dCc2BJfkFORV-AjzSNH5YHFYY5_phRCddq95NgtC2Sk_NwUgCFeSt5yXjZ7m2AVSuePZIOMdgHmRzX1THGhUX6j-bO8ucClYCkjGKePKtlidqPBUjVzff9brtkj3Beu3azUaLWBig1wqRiCpwWsgYFy-1J17RuAA5tmpY05J3Jo8arrZdFBvjwZbpbJouMyTLiImLFNQxt7t5n6OKGeQm0Pp46X616US_RupDTnue3ytq629SzNslll9NJJVhkqDSQMl5RLZu55df1iuiq4JIIjPV_NeHnLId3vOGZcvNzX26hZ3C8U4alRDJE6oYLJ3bKuH2oMaWbeNw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/74?single",
+          "url": "https://cdn4.telesco.pe/file/Kmx6a-X0z1cyR7SUK4UvQXV9AkM1iogQywQNbzVTcvf1IXcT485xwLFKvKSYgA3pU-cfDW16DRVDLnIWIzbs8JeZZt1_5czthpkcgMMhsfxAvdWQvzWGrTHvGvNQSJAc9M2npBMyhyrv_Wdx5OOpLiYmgZD3RVcqILlyHY1Uclphg6jTbfwRcdjmE8FanizWVCTn6aDbE3hPcPR_1MBMNz_GOE09Ltj0ASaa003UdN6TPj69l7NycR9446hhXcAcGUz5PhNyRuabSJNF6pLYI1bUNPjaj0YFlFmoub6aJvlq4-O2q8bH4uI9UpmQB0HjVayWnLnObB92VuUffJ04yA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/75?single",
+          "url": "https://cdn4.telesco.pe/file/NUh0bbBw2QSRQgbjUW8BgSua2CcDIpkAgRrFAIpaArY1P5d78_pTxN3jYH-QoI1cXWAAxpTUlm9lRk4KwRaBJMdNqA9bMrPk_UFK0v_kx9oiH0IwRbfWYVlyyqLyBg--qB47BLjRI7KBGZI_Fl2jXH242xaOGPWm_bBuMyaMVSMVKKiS-ewFk_eLSS8-dIrn3z8lrzQrG6DwokI5_8bfuquvZXNXNJn3Tds_fU9kZnyeo8cF_6cJ1Ue2mouHhTjcibRzX314iJonSm7_VOTutEhDXf0B2Xg1C88WzKMXL16zWebaYP2VutRcXUjC9QTSJiT8ldtvR56o9Ak6HAVfkg.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/74"
+    },
+    {
+      "key": "salmon-potato",
+      "name": "Пирог с сёмгой и картофелем",
+      "categoryKey": "savory",
+      "description": "Филе сёмги, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 275000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 275000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/742?single",
+          "url": "https://cdn4.telesco.pe/file/dIXpuuo7bBnGQZcX5yI7-8hVLmZB4u1K2tPYt_bfEGCIjdsVSH3mSUrRqQGhKzXPp09FYLu9ToYef-2fk5dE5HhAQx5uZHgY7a6Ic714cdbmdd87XV8gvmJxyKCrtjv0-MBib-szr9VKVPbLsO9oZ44UR7Q9ds2tAycKlXwQE4O3mztsz26Fq8fWegHT9LUiGGjI6RdBhZNOVyC_Nk1V_xPgGSlaKcPTvR9yzsXdBcxvYEhm_kvkdqZa5Q8PfIcRWp3cTMU26383hhxd7MJHGRRoQbwx2ipaKFvbKkQiT_AhTA8sT1OV8kaqB-b58A9BgJUUBOHsdnihP_KNm56IGw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/741?single",
+          "url": "https://cdn4.telesco.pe/file/hPU65JgNt4Vw04x2KzgnntAHBlrIdK3sRxkdL_oTHyKpiz-wkTCUMsd5KtLr-hUn3VNRVxm6cNkFFwb-L7LmqTGoVic-VkXNedaHOT18qKccdDPXXJ0NQVaTI6BIoSymJIy2ChdcZpzWZxLBdnJqp2m_0YZeB121fB5QqnftreCk6Z6LLrgA05W26CS3nng_vXyYHopNJQhp-6FYQbvD9XTBs-XiXsLMgp7C1YvhKXToXk70YUfpsTT2XggzT4Q_5SgUYXE0v7SuNVjPaRQXFo-yuqTSnricjHtmXdb0ACRCk_Iz_vegoj2LXgFlsjshFOkpC4-AWVJt3Cstd0EukA.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/741"
+    },
+    {
+      "key": "meat-potato",
+      "name": "Пирог с мясом и картофелем",
+      "categoryKey": "savory",
+      "description": "Мясной фарш из свинины и говядины, картофель, репчатый лук, сливочное масло, соль, перец, специи.",
+      "madeToOrder": false,
+      "unitPriceMinor": 230000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 230000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/740?single",
+          "url": "https://cdn4.telesco.pe/file/oS2RE5iGi5cvC6YRB6Kl_p0WzS-8Lc4R0XClRpE98uHv32izAc1UyEroU2ugBAIvE48EqtQP0GxSX8_jQf0LFYBhDMn-XbQ7RqJP6PHVfNr2XpDRFpe7Axwk-6yKVnrnrNPtSJbI5OfaSEXUcFRLBH65Ll6F_uLZeHfdVmz65yHq8SQ-tMqVaSDtjM8zbMEAYtxphLXPBk-YqE5Cqmzo8y4tbuHQGy9YgFv34Wz5su13ievtjQ_pIifr9U151ffzG3SyMCcUeG4Z-OYGyBFEVDTaPMCOfNHp1dWd6IVxL2nEPSCuMIQHwx7LnUp3J4j1uZdElDxennv8dmkhjeArCg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/739?single",
+          "url": "https://cdn4.telesco.pe/file/KjN9OrhECgBveEv4yXEPnYSEiujNPynznmoZ5Lk8gSvmPiCl_iA5sKbmAZ1KK7AjYRsmeSkOMonBIT3PugXDJ2VfXzaZNq9p8Ba4KxE9s3VOlepuyd3XHJP6IM26u71mFwV6Za_f1HvWhTHDufJcbXScnq9wxy8Ml2BeUwfHeatKq_KB5CgYA_1KmksLb62CkUjIfoNDyLmTOCwdnPTr3kccRrYIvS7k4qM6Vm4Vysyo8ZaWsTnqfGI8Q90tH8T3LtOo4g6YHyuXlOplL9v_KH_rv4rXUV12xW0RWOaVbmDiA5VEgwu8TGAojuWmIyNWA2gemI9WNS2TLm__LWTiSQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/739"
+    },
+    {
+      "key": "mango",
+      "name": "Пирог с манго",
+      "categoryKey": "sweet",
+      "description": "Свежее манго, сливочное масло, сахар.",
+      "madeToOrder": false,
+      "unitPriceMinor": 180000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 180000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/37?single",
+          "url": "https://cdn4.telesco.pe/file/eUb4kMsq5HW4j6isIr-HwvfiRI8z78NAJs-PZFtzg1PQLCLRMShJa5PDx926I3Vyl0yue-k2xbDJNEqNueSf33wfkv0c4PmK8RAf4ce683Mjctfed5VgDF0-Xt0jH8aIoeh38gvX3YALSnTom7rdICbj17Dh2gAFWWqbJit5m9Dv2PeMr5LooBB3g7zZ50bq2f6WG3P9elWA2PQtVyPOJdVyD1rhS0_qYvjnvpDJMgvCkqfadDMe-ohtdlGiJthgGKx5lBLSPCtN0cnJ8l88Lgia8eX1GjgPlfPd6f_9AG6Qrp6gH0EiFy5vrZqeJx33AO_eD52dWpgpwXAXDM9kuQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/35?single",
+          "url": "https://cdn4.telesco.pe/file/dgpCtR4xZGKCIAMDpgyb_5CrRo_iVIeXU0p2Rt_SSuXN6Xa1ZqNC1Feu1ocU52tttTt56ZjSjy7aup1e9pFxLRVHvm9dxGl4zDJBX0Mmfvsxr5i7aTJH-YIG5keTkOk3Sy8w6YnQZXk3G2FAA0SjTUgGsghEql4AoXoJvz8XBRPgV93OoepLctVs_xGfKL1P56Jy8ALvzRp4D3lPI7Ii9U2OH8N2jXBSCXfWV7gVV_qnionVXUdcqh1925fpA5o5q8Slenbl2SEs2qMIvOlHuhulFuuqBOJsLxHhV-zZ29MdMzOQ8aou92-0bds0LCm8n2Z9707JES3_WCaaB6V9jg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/36?single",
+          "url": "https://cdn4.telesco.pe/file/dgpCtR4xZGKCIAMDpgyb_5CrRo_iVIeXU0p2Rt_SSuXN6Xa1ZqNC1Feu1ocU52tttTt56ZjSjy7aup1e9pFxLRVHvm9dxGl4zDJBX0Mmfvsxr5i7aTJH-YIG5keTkOk3Sy8w6YnQZXk3G2FAA0SjTUgGsghEql4AoXoJvz8XBRPgV93OoepLctVs_xGfKL1P56Jy8ALvzRp4D3lPI7Ii9U2OH8N2jXBSCXfWV7gVV_qnionVXUdcqh1925fpA5o5q8Slenbl2SEs2qMIvOlHuhulFuuqBOJsLxHhV-zZ29MdMzOQ8aou92-0bds0LCm8n2Z9707JES3_WCaaB6V9jg.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/35"
+    },
+    {
+      "key": "apple-cinnamon",
+      "name": "Пирог с яблоками и корицей",
+      "categoryKey": "sweet",
+      "description": "Яблоки, сливочное масло, сахар, корица.",
+      "madeToOrder": false,
+      "unitPriceMinor": 180000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 180000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/40?single",
+          "url": "https://cdn4.telesco.pe/file/ppTUIwFPeOZV7FXRuSNodI4Cp9LBNmKvvybl7rl0drvJ2ihZk6mp-3Nfkk1p6vxVKW6PRhrOlWf1-6vTDPP64pn0WUgu0NfBaBwz7P_urDebKsLR_am1lP_E0fxeYniTPvDtVb-xkZqDQ-PszyNTSmiG3IoiclcxrEWRtKxQKRbR2D5T-mWM6LBHRzjnDL7I3F5VqrzmfKacyWnliPueIyyH-BdVYvnp2GctsBib6Rs_T-mO6kIUS2TcmWI24wmQMVEIjjA72iBtCxa33fnjLq8DnndnutSBJG_UY-iZ9-0wcgDmkNkmJLxXqwR9Bg9MYZvA4ycSnhRyQ2O5YkedpQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/38?single",
+          "url": "https://cdn4.telesco.pe/file/sHrKp-dlFYo10J838daVFwc3iSstRbfK8HjcsJGZuztND_XX-z9QiAWEDukhk5wf4sOORnbzXlHGJFgWbDxViI_A_568dyHKYaNneV6PK0x0PJNogyxvMIWrG-dWewpRUYa-Gb6YBxYLNRLUBsxmkmjPn4xVkF_E3mpbnqPaiVgE9nIq4MlEt2JvJMmoMkEB-kTPbIyFYO5l7HoXX-zPLoUcmgg_JsVsT9NBLWtVc7GArTNwOMj4CDjxnwyAWqG-9ULQ4Rv_MQnHzqfQnVfxE5mPa0giYmevjCZ13ya8oQxnCuNkSfrD6Ln15dcfGvlGw6KhFTkS6GHSzpJ9YSbgUg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/39?single",
+          "url": "https://cdn4.telesco.pe/file/sHrKp-dlFYo10J838daVFwc3iSstRbfK8HjcsJGZuztND_XX-z9QiAWEDukhk5wf4sOORnbzXlHGJFgWbDxViI_A_568dyHKYaNneV6PK0x0PJNogyxvMIWrG-dWewpRUYa-Gb6YBxYLNRLUBsxmkmjPn4xVkF_E3mpbnqPaiVgE9nIq4MlEt2JvJMmoMkEB-kTPbIyFYO5l7HoXX-zPLoUcmgg_JsVsT9NBLWtVc7GArTNwOMj4CDjxnwyAWqG-9ULQ4Rv_MQnHzqfQnVfxE5mPa0giYmevjCZ13ya8oQxnCuNkSfrD6Ln15dcfGvlGw6KhFTkS6GHSzpJ9YSbgUg.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/38"
+    },
+    {
+      "key": "strawberry",
+      "name": "Пирог с клубникой",
+      "categoryKey": "sweet",
+      "description": "Клубника, сахар.",
+      "madeToOrder": false,
+      "unitPriceMinor": 255000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 255000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/110?single",
+          "url": "https://cdn4.telesco.pe/file/orId1sVIF5-dLEQkLyIIVNd8Ui8kcNWr-XpcI_crayEuC9tmnkcXREDdZKxbI9udVSD7E8CZEoymoy4ANup4dU6i-QUOoB7mCQafg8Px3ijkQ9VoaewiQi0x956bfqb1IZQLa8fZ8g01qZzIP0T_fkmLabPVg1GN0PvzHBcf0jL9qtQgXK8yLQ6TFFKB1DCcayMpGX7hhaj-AuyRSElhO1kNv7nSwQisHgWhJao_y0ZVrzXFr3Z67uPkqp1Fl2_T9QXJh5pDAJhaoIHqYgzCmQl5Y9Dr4kR9E6LJudi8GJzi5B-PW6HID-EYZYlE4klxJ5r9Li1EHTyU8wMl6_bFVw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/106?single",
+          "url": "https://cdn4.telesco.pe/file/QG4J4twq8mG1J9KHKDbqj1I3oB69U8Bqq2LnFOc6n6Yl9j1lrE2LNmxthDlja71yE5LzDGSVWk0HIjoiLnMFgZ9hdv3D-JElB23qtdMrLX3NoIo_D5DgZr80-w4KOUYVpbi0JwTLnVba3Ln5TF6JdofNfiUXDATvpf8jeVXJCtChdrqNmtwILUnnw7yLQhw4YqGIQilxE_Pei86enb4XyRuwvn6G-AhSzElNXrgiiCJmSg5Mw0xJ-GE4RQ3_rOOQb4AQ714nPmp-E9Nnaaoc1xhotSlaL8LcdOIgZxDXOqbE7O2lgwmivx-e8ikG8HNE9zpsBUcdLFt322svtDNbHg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/107?single",
+          "url": "https://cdn4.telesco.pe/file/Yx3uEoPWEyE3bH6gC9UYh8Y1399cdNs-Ik3A2fPRCyhy1k7hz0TKuhSls6fU--9anIbeF-Y_zCOFC9ItrYpHc2_y8rvDyfVHEL8g7QR0-f15M_A1R91dCBVL2_jwNlBwV0y2e66ypkxyanc_Eh1lB2u3IGxS3x5j1qG-oa8mvzlBOF7ffDnJhjdIAAJTM8PZdIy2Rcex9N97vXGUL52Obw90hYEHOkDJLnbq_C66hXHEZz00FOqQiRPxNhvD-941Zx9npipw1o75t07595wahBepr2wXI9AyNHRElYoEF8TGPKc6II-f89vIlm1iYgw1SHfQL2ou37J-fi60ryC4Rg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/108?single",
+          "url": "https://cdn4.telesco.pe/file/orId1sVIF5-dLEQkLyIIVNd8Ui8kcNWr-XpcI_crayEuC9tmnkcXREDdZKxbI9udVSD7E8CZEoymoy4ANup4dU6i-QUOoB7mCQafg8Px3ijkQ9VoaewiQi0x956bfqb1IZQLa8fZ8g01qZzIP0T_fkmLabPVg1GN0PvzHBcf0jL9qtQgXK8yLQ6TFFKB1DCcayMpGX7hhaj-AuyRSElhO1kNv7nSwQisHgWhJao_y0ZVrzXFr3Z67uPkqp1Fl2_T9QXJh5pDAJhaoIHqYgzCmQl5Y9Dr4kR9E6LJudi8GJzi5B-PW6HID-EYZYlE4klxJ5r9Li1EHTyU8wMl6_bFVw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/109?single",
+          "url": "https://cdn4.telesco.pe/file/l8CXi9lh-s8-kX-PItBrAhAtaxyCBZMsyfiQL9ZVEUBDVgmya7eUdmscFHQCd8oNPl8Ie66D8TEKNVmlL-f8RdvczeBLz2Z8_dPDb9t6YrfALkrkSt6BZo1TFk7mURoFix16mCd3vrRrjkyubpcTA77Mubat0C3IJbHyV6x54-ZwJ0M0smlv7Ce8-i_u2gJvYoWIyyYcyVsP3Fwl9AvAafRi5nGYYg2NbXgt07p1JiR46LiXiYOUdVR5Evt1NFtPn59b8HFy5uetah_9-M7HvK_Yy-XkYH2YilW6feokkT9WRlrtLi6nxPLOfsXKR_akplYg9KovpLP0qBFX84k0ZQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/106"
+    },
+    {
+      "key": "blueberry",
+      "name": "Пирог с черникой",
+      "categoryKey": "sweet",
+      "description": "Черника, сахар, сахарная пудра (по желанию можно убрать).",
+      "madeToOrder": false,
+      "unitPriceMinor": 285000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 285000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/730?single",
+          "url": "https://cdn4.telesco.pe/file/pTxwb4BsrFXYp-_WhPLAhNyBzvAqPQzbu14GivLgGY1lDL6whicZ0Si6FCBSh9zmvrN7MnrnJgRzLs2QPevrhfRfnhK9xWtlV4YIDV9tGbatyYftPGDm-UDHxP5zy77TEoaObZ5b4NAam-08erUNb0ORmpec70wKAYa7hiivvR9PWmyVqGy1Edt1TMXLtZ7PZEFRcI31BAdGWd5C0L0BxAac0nwG1qNW5m-F-BENPxZwbPsbh-huVyqrHub6qqE2faZQR7TqnX8Sz_eGBwPwsk6INZu9emptGCU9f5odiUmR1WV1mmCtU6qzoM0bNVP2OXDOkGfSGZSQ7X1YAsYPLA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/729?single",
+          "url": "https://cdn4.telesco.pe/file/ZgzbwDgD4cMv5yykveE9WJrx5lf2x6ntk8ebLdgFaOMU7lBVowL2MkAZLx56KWPDlqFCuLlw3kRjvRuzQ_e6MlX-inVHzwq7wLF9_KT22g0C5l_PWAmnDgtPoyMPl1WTjR5FRcc8i9dpmMqXVYz1EE_uiFko-IAy78cJ6XY3sDBSjBHKmkOvqRVSun-niZqhPb0dmrYWOqUeuuD4U6K4Y1cEF4IRZ7jZ7W9ZqkCpPJ0_HkwkdkdKUyzDqBdwjXtT2j89sTXxebkz1LZFBwxhmRAsYndgBysVZZbNxY1V_4yU9sN-fwo1IAgkW2EUqaDTlY2gUCcNtkZfadPQpIyRfQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/729"
+    },
+    {
+      "key": "cherry",
+      "name": "Пирог с вишней",
+      "categoryKey": "sweet",
+      "description": "Вишня, сахар.",
+      "madeToOrder": false,
+      "unitPriceMinor": 350000,
+      "variants": [
+        {
+          "key": "650-g",
+          "name": "650 г",
+          "quantity": 1,
+          "priceMinor": 350000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/1097?single",
+          "url": "https://cdn4.telesco.pe/file/jFuoM7oiZosgYyYVvBkCoF_UuCf2MIdR-HO_jhyXPF9kr6AQrISLJ4QU7iVbhgsFFmUFqcq-oC1utiDshWRTaqW1FpW9V6Qo32nP1JQyGQM8GgDGUdHY9RyhnPpxePA-mZL15EpU4_8DPMd0KfSqY6vTyAAWYl7lJWZIeriqgzJGfypMNrLCCLM3MRhlZ5RrXbD4t3RYGFS8TVxooSwyUhQuZ2YJIBus15cv6be-YeX54DufpBwMt6LUUuzyIMkCDS78gJfQoL1SwERI3Q6FXbcQ6GJEAMCGi6QETqGTJDu71CX49GfrrLw2paBaIn4OQBwH6b4b3Tz7klDjyIbgQg.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/1098?single",
+          "url": "https://cdn4.telesco.pe/file/oGXeL11kUhRQIKdgo9pOKw7ZUhvcoRNV-7ZDiWPNpxyYTWUgbfv4D-4tNWLoYWp5g5lxs9jHvX-k1177A63x6eMh33ADOUkyE_Uu8LNEy-khbT92Uo47SXJ_YnBTl8V7st7YHSk4AK0Op3IYoIjEV4Ak9_UAWJ8xic7mJz27W68tAesrGujzIHtdLO9DBKYl3b-3gxH4PL_dT2c36yOLWJHztLRq1X2Eh0As9uIHswbpP241aLqk96-cfpvGFAKc9YaPG_ynhDnt2Zfc8pBTGBbe7k2qQMGmVqjhpwcVcLYQiaSiklNqjYLuqj3G72T56TKOFaZJseXo9p9ywokG6w.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1080",
+      "descriptionSource": "https://t.me/pirogidanang/1097"
+    },
+    {
+      "key": "mini-cabbage",
+      "name": "Пирожок с капустой",
+      "categoryKey": "mini",
+      "description": "Капуста, морковь, лук.",
+      "madeToOrder": false,
+      "unitPriceMinor": 25000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 125000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 150000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 175000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 200000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 225000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 250000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/684?single",
+          "url": "https://cdn4.telesco.pe/file/IswkMOE9LhSicu7dtf5Pb5nafKarD1YI_Pe5BFcBYB8gw6S_Ymfo5BIYTHqabYLu4hQ73EiNRgqh9IJPo_u7rb5bVzYW-SZc2GnXIo4AGa1tylpeBV1A2A5QstC7gIoVJBdXmbqpido9byGYvy8cII79W7J0r-hip5r4zdtDeLcKdlMuMbZznN4F15Dkk2PFihGgGXOUwrzBAjrgqVU8FL-woNbx3v7Kk3ik5D12KtCJxP5xsydajqKhnB6wScqReS9eagSfY4UIeC0vXSx4dr9RKtVbtGmemWgsAKEu5eAvnNNOWK6KrGTmfGUaj5CrO2YGR6CyglZeVWo8Qt0XBQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/683?single",
+          "url": "https://cdn4.telesco.pe/file/dCpiRRyg-G7xgDv_HHHqs0Jr-pNoVRzQ0r2x5M4elTS6u8rZb5_wcFtbRQgn5BfyN1rwIR7up7eqiBQHLCKaps43MulwYXOxDZI202PWH4ktu0BfvtPVCOvxg0y93ioHbrE8XaM_HmfaBe3MdjXkEibzFzjoKJntrwJevG48CBRfDWrSqzyq70DPUvW84-7ct8suMX82QikS6A4pzFLGwQJv64jS9XzzP2oyXdzhzeqgr0Nj_z6OzNCQ0Md11DDnXe0FVemWsa6feKY8ZpPnATcEzIO2mxMm6IJob7hcl68vQVJKvR_-9dKjdLDl4xRkCOPL8D0IHss_ibIwI-W_uw.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/683"
+    },
+    {
+      "key": "mini-potato",
+      "name": "Пирожок с картошкой",
+      "categoryKey": "mini",
+      "description": "Картофельное пюре, жареный лук, сливочное масло.",
+      "madeToOrder": false,
+      "unitPriceMinor": 30000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 150000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 180000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 210000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 240000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 270000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 300000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/682?single",
+          "url": "https://cdn4.telesco.pe/file/Kbs86BUV613uPdD1Seff4Khh-ULVk7Q6_JFZWPVtERdEhnwjb4VUFIIbEGLmiysLK3C1XifveiWGhkGk7AfSYuh__mUnJEGUPy23-Np-GYI9Tj3uFuF1XDsx2mzuMN7luRNn8qZYWcAGPagdISn3MssZHpvYZR5Kcx57JZJmeEhHB48uyW8o01C5E6dorrFykMalk2TAD-VGcUJezxTohpKGqRd1zFmdM2ee0WhZv5XLRwKn0Glr96QeaOf4K3zAJycA6tXCbeOTqBPO_zBJL7m0d-unM5fYYWb6k1qrKSesnEuTBFYNQd9O_yKsWQRO_5u16l9jn3vu6CWXfwUMYw.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/681?single",
+          "url": "https://cdn4.telesco.pe/file/dwufK34M9-p8OROeHGhYMuPoVB4eEV_mo7MKlJl3gmsrSdlWGXUEvCjcnmdD_g8D8DrW0dWnPA6o5ppOpIg8Z8JPA4WSMuK2lzxtXyp_OPK3Nc1nBNj1ihieJzYuaLqR0NMNJCr29eChOtFmRTkpI2ao4QUs9wYmv_BXQM-oHztihqekN0x7i4sWqdGFfZUoDjmLcw-dFbGd1fOL695yIJZnJMaervFh-MRXlO-MJdezFQi8yA_f8z87ni5P0hU8P2IQCrdS3S4ycYAHZcbfKeQWYMOA52VLPbpzfZrWO4obyOv1VHyJnxjemZ2GeZ2UribitHQPIe-2ITTBNDvyIQ.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/681"
+    },
+    {
+      "key": "mini-onion-egg",
+      "name": "Пирожок с яйцом и луком",
+      "categoryKey": "mini",
+      "description": "Куриные яйца, зелёный лук, сливочное масло.",
+      "madeToOrder": false,
+      "unitPriceMinor": 30000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 150000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 180000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 210000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 240000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 270000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 300000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/686?single",
+          "url": "https://cdn4.telesco.pe/file/YstH8hxjckGnnrhphtyUt2KXagGQrz4HhXlbzxZi3TGE_3Kxv9GpFGb9zudw3Ie9Hjd4aaVQVRIy7EW7kG8zNSifz5-U_5-SwllChbOWvvwEXnNx-Ru8qRorNbtOj1vT_qdzXQ-SSUU8Noj1bKdn5CVthOR41ARhTk1rRjYdsa60zr8KTlH87mR7eJP2TffMMPn9JrbzmcTaTIYBSVBAMMHli03lC2EbchzPql8CqlFZ1p9CVWGpRJRQCjLityAdcGrmZNWx2vPOWBsTIn7C8-w092TpjWoDFLX9gfwKsKpfJbyOprOza7eMnkFaVzy0DZGsgR3QtN1LUHQNBWE5tQ.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/685?single",
+          "url": "https://cdn4.telesco.pe/file/cjLumw5nnaQ6ipEEAuwQxRyrZ80C-yY7h0xpEmQaUC19v1eo1zqruRwGLrq83_5O3lyM3G9wlUE5Sm3XEmt2yptsIZdJCvAjIuM68ZoEZlJV263xUhjX4A-cqhfsv9F06AR1bl4iI2FldFvp1QLyWFrdRHUKqdMiGmNCavK-l-_OAu0D-DL2mTLT9p9_YxWSjfsvNXJIsCDPCuuTkAUhJzuQa_c9tK3qFTQqareELEpIlmvfyfdRSWLZ1uGVzB1bXa-ScYFS6BflE_2r0UWf17Bv4Kj_YhqhU0rRLBuyvh7Jo6YPPi1XZG37Jfz5QH_KCQ4tVQPpKP_xzFCe071BzA.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/685"
+    },
+    {
+      "key": "mini-mushroom-cheese",
+      "name": "Пирожок с грибами и сыром",
+      "categoryKey": "mini",
+      "description": "Грибы, жареный лук, сыр.",
+      "madeToOrder": false,
+      "unitPriceMinor": 40000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 200000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 240000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 280000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 320000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 360000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 400000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/690?single",
+          "url": "https://cdn4.telesco.pe/file/Ooc_02c91pHRf95Ft-qvOP5X4LyfRRAWXAAeDG1211OCuaMQd9-ojC-N4LzCjDC3pjiAdQXKSc347LlKJkJd30TDqBYhBYtSuP8xEWbAEbaNAgKjmGENrtvQ6UqquO9eegmx14F3yrKZePk5VtqxaHOI5BTi24U0jCWLsYFnmi-wXA_8yRdVDnqnOmW8HnHT0kNQXgZJ2hNEEVEy11qg_XJToycUZq1rNtcjPga2MQuTW-TxP73MNLEN8ljOgol3z45rxhef6aY0F4xafs1VEAoQqjloKUSDKJpbwmllKygnRTxltBPo_VLON7iSxSoHZ9lZ-Ev4j6LI64n21NWDNA.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/689?single",
+          "url": "https://cdn4.telesco.pe/file/t_XDsUgWptYgfjL24V_mgpD2dWVX5ft27Hrhq-esCEljGy6itDjiK8r8ICdetUepZ72C9i8HzD9MRxdjB9K3mQkBKKUC8r9teGQ_CI4532fn90l8Pm1stVH892K17FuYBuKv9uLCnhBkHR6aaQn1pL-3m8uhn4abfBu4kaRqkdy2htXHMz5MIp120w00Q2jtciRW47iJsY1dZSq5-prTHK-5t0jQBEwYwHKyojjLPaJ2qUfpb-9D40aHImVztm_J4gj_FaftmyXdwMUsAH9cDXBeBksWb_LrXxJ40rCPbtzIsbHs3vgHVYUqNUS_Ly1pGEfzv63L92Wtkoaapen5Ag.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/689"
+    },
+    {
+      "key": "kurnik",
+      "name": "Курник",
+      "categoryKey": "mini",
+      "description": "Куриное филе, картофель, репчатый лук, сливочное масло.",
+      "madeToOrder": false,
+      "unitPriceMinor": 40000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 200000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 240000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 280000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 320000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 360000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 400000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/688?single",
+          "url": "https://cdn4.telesco.pe/file/PIKKsJIMgAD7cQzrOhsuSPLTtyk8tI9N_cIkPhEvEa031gU1HmHaIVL7BZ14DChWr8mO0gRZJl_P6bL8k8es38M1xB7-R3X55lvdu0MdVeBRc73FuMpbvHm7OxqCXy70PNbGEQ0a4mRabudtZS8eEtwZsYe0mk96TZSk5wTq0Ngamp680IowYC4R44k3C92hmsm8Z0tukpNGGnRByWAraH1H-Ol8Ir3ThejgaKg4uSgOxyd2MJzz2upSK4ngFrMV2uCI7oNtU-o_HtG1RlDJOZh_5NTLWGNk55yenDcflpcZuhgSwrZ85A1DFAf3rZpE1qBJSr-6Gs87HfIqs0dU4g.jpg"
+        },
+        {
+          "post": "https://t.me/pirogidanang/687?single",
+          "url": "https://cdn4.telesco.pe/file/uxO92Drqig-RttAgvMiXd2z7B7b1hR4UkFAGmxUsZ22z5IL353IRWANHv7nCCffrRcZyzUB2EUR04_h4A8kSh-x-buE-HxY0tJhwjjkjg9xZ4eM4yFkZ6aHDk26hGqxQfsUMUaN25Ba_9zb66VeA4ai-I-CkR0gOw1asTWUmLD2Q6tcWpNCsCePZ_vIUEMvck4fD_WqhrqvRGQNjhDxyVIDRDnpXpC2X4FFV9fSMvd5AKiXpmubSQRsV7_h2XXP_VwjAtLlIcnSUemzsM_S8C0XNLiUMwGeezqeBzxyOuaM8UklONxxNBaQuSho-Jsua5HLaPfoYgnKPFTcZBvnjqA.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/687"
+    },
+    {
+      "key": "mini-meat",
+      "name": "Пирожок с мясом",
+      "categoryKey": "mini",
+      "description": "Фарш из свинины и говядины, лук.",
+      "madeToOrder": false,
+      "unitPriceMinor": 45000,
+      "variants": [
+        {
+          "key": "5-pcs",
+          "name": "5 шт.",
+          "quantity": 5,
+          "priceMinor": 225000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "6-pcs",
+          "name": "6 шт.",
+          "quantity": 6,
+          "priceMinor": 270000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "7-pcs",
+          "name": "7 шт.",
+          "quantity": 7,
+          "priceMinor": 315000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "8-pcs",
+          "name": "8 шт.",
+          "quantity": 8,
+          "priceMinor": 360000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "9-pcs",
+          "name": "9 шт.",
+          "quantity": 9,
+          "priceMinor": 405000,
+          "oldPriceMinor": null,
+          "stock": null
+        },
+        {
+          "key": "10-pcs",
+          "name": "10 шт.",
+          "quantity": 10,
+          "priceMinor": 450000,
+          "oldPriceMinor": null,
+          "stock": null
+        }
+      ],
+      "photos": [
+        {
+          "post": "https://t.me/pirogidanang/691",
+          "url": "https://cdn4.telesco.pe/file/YUyJwHmMRNTMpLh2YQUA4257-itOSWAbWE3gsP_TGVjXWNjez8jUOjVGGtAp6V4wTWQuBVLObwSmVVJ26sw4y0cb75D-Zx42uI9QqRilX-s5iV9tGr304F43JMmj62v5N2QIMXUVq8zpqPQiyDfbioLnDaFvWdawPXrTztdMeFfgiHljvsit1u4dnCxu3bqLdpQTkbdC1oyo9pahsEW_Hz9MqWqsspIFNSUcPcB-NyOSOhTXPvAsVSqnkZ_j2phUqOJMhPNQUmSZZ20f1IwnMXnJ5FUAdz0GHCXS2OYeNNwyRswQPaeG2Gus9Ha2yY5i_2fsDRqpE4YsvkQxslZVww.jpg"
+        }
+      ],
+      "priceSource": "https://t.me/pirogidanang/1081",
+      "descriptionSource": "https://t.me/pirogidanang/691"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Чай Twinings English Breakfast",
+      "variant": "100 г",
+      "price": 150000,
+      "source": "https://t.me/pirogidanang/997",
+      "reason": "Новинка от 24.08.2026. В текущем меню отсутствует. Бренд и 100 г прочитаны на банке на фото."
+    },
+    {
+      "name": "Чай Twinings Earl Grey",
+      "variant": "100 г",
+      "price": 150000,
+      "source": "https://t.me/pirogidanang/997",
+      "reason": "Новинка от 24.08.2026. В текущем меню отсутствует. Бренд и 100 г прочитаны на банке на фото."
+    },
+    {
+      "name": "Пирожок с клубникой",
+      "variant": "1 шт.",
+      "price": 40000,
+      "source": "https://t.me/pirogidanang/784",
+      "reason": "Разовое наличие 21.05.2026. В текущем меню отсутствует. Состав и условия постоянной продажи не найдены."
+    }
+  ]
+}
