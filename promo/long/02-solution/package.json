@@ -1,0 +1,13 @@
+{
+  "name": "korzina-long-02",
+  "version": "5.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node check.cjs",
+    "render": "bash render.sh"
+  },
+  "dependencies": {
+    "playwright": "1.65.1",
+    "sharp": "0.35.5"
+  }
+}
