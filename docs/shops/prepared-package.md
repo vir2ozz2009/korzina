@@ -23,7 +23,7 @@
 2. Выбери ровно одну папку stores/<номер>-<ключ> по названию или ключу.
    Если совпадение неоднозначно, уточни выбор; чужие папки не меняй.
 3. Прочитай её passport.md, status.json, questions.md, products.xlsx,
-   catalog/products-working.json и facts.json, raw/source-archive.json,
+   catalog/products-working.json и catalog/facts.json, raw/source-archive.json,
    media/manifest.json и design/brief.json. Другие файлы открывай по зависимости.
 4. Сохрани собранные источники. Не собирай канал заново без причины: проверь свежие
    публикации после последней даты архива и восполни указанные пробелы.
