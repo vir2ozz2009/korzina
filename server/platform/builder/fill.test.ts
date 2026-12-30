@@ -1,0 +1,114 @@
+import { env } from "cloudflare:workers";
+import { beforeAll, expect, it } from "vitest";
+import { builderClient } from "../../../scripts/shop-fill/client";
+import { fillShop } from "../../../scripts/shop-fill/fill";
+import { shopFile } from "../../../scripts/shop-fill/spec";
+import type { MaterialPage } from "../../../src/shared/contracts/materials";
+import { digest } from "../../auth/tokens";
+import { app } from "../../index";
+import { setupPlatform } from "../../testing/platform";
+import { botFixtureKey } from "../../testing/shop-bot";
+import { builderKeySetting } from "./session";
+
+const key = "c".repeat(64);
+const bindings = { ...env, ENCRYPTION_KEY: botFixtureKey };
+const send = async (request: Request) => app.fetch(request, bindings);
+const client = (builderKey = key) =>
+  builderClient({ origin: "https://demo.korzina.app", key: builderKey, send, wait: async () => {} });
+const pixel = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAL0lEQVR4nO3OMQEAAAjDsIF/z0MGT2qgmbbNY/s5BwAAAAAAAAAAAAAAAAAASJIDTYgEPEq9nRUAAAAASUVORK5CYII=",
+  ),
+  (character) => character.charCodeAt(0),
+);
+const day = [{ start: "10:00", end: "21:00" }];
+const input = {
+  shop: { name: "Тестовая кухня", slug: "test-kitchen", country: "VN", currency: "VND" },
+  profile: { logo: { file: "logo.png", shape: "circle" }, telegram: "@test_kitchen" },
+  theme: { custom: "#F59A14" },
+  categories: [{ name: "Творог" }, { name: "Сырники" }],
+  products: [
+    {
+      name: "Творог 4%",
+      category: "Творог",
+      source: "пост 1",
+      photos: ["a.png"],
+      variants: [
+        { name: "250 г", priceMinor: 110_000 },
+        { name: "500 г", priceMinor: 200_000 },
+      ],
+    },
+    { name: "Сырники", category: "Сырники", source: "пост 2", variants: [{ name: "6 шт", priceMinor: 160_000 }] },
+  ],
+  receiving: { delivery: { mode: "text", payee: "shop", tariff: { kind: "after_order" } }, minimumMinor: 80_000 },
+  freeDeliveryFromMinor: 500_000,
+  hours: {
+    delivery: {
+      days: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: day },
+      interval: "after_order",
+      preparation: "hour",
+    },
+    closedDates: [],
+  },
+  payments: [
+    { template: "cash", name: "Наличные" },
+    { template: "custom", name: "QR-перевод", instruction: "Продавец пришлёт QR после заказа", requiresReceipt: true },
+  ],
+  collections: [
+    { title: "Хиты", products: ["Сырники", "Творог 4%"] },
+    { title: "К завтраку", products: ["Творог 4%"] },
+  ],
+  banners: [{ title: "Домашние завтраки", photo: "a.png", collection: "Хиты" }],
+};
+const read = async () => pixel;
+
+beforeAll(async () => {
+  await setupPlatform();
+  await env.PLATFORM.prepare("INSERT INTO platform_settings(key,value) VALUES (?,?)")
+    .bind(builderKeySetting, await digest(key))
+    .run();
+});
+
+it("одна команда создаёт черновик, наполняет его и подтверждает готовность; повтор ничего не дублирует", async () => {
+  const shop = shopFile.parse(input);
+  const first = await fillShop(client(), shop, read);
+  expect(first).toMatchObject({ ok: true, products: 2, variants: 3, written: 2, withoutPhoto: ["Сырники"], extra: [] });
+  const row = await env.PLATFORM.prepare("SELECT status,currency FROM shops WHERE slug='test-kitchen'").first();
+  expect(row).toEqual({ status: "draft", currency: "VND" });
+
+  const seller = client();
+  await seller.open("test-kitchen");
+  const products = await seller.get<{ items: { name: string }[]; total: number }>("catalog/products");
+  expect(products.items.map(({ name }) => name)).toEqual(["Творог 4%", "Сырники"]);
+  const collections = await seller.get<MaterialPage>("materials/collections");
+  expect(collections.items.map(({ title }) => title)).toEqual(["Хиты", "К завтраку"]);
+
+  expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, written: 0, extra: [] });
+  const dearer = structuredClone(input);
+  dearer.products[0].variants[0].priceMinor = 120_000;
+  expect(await fillShop(client(), shopFile.parse(dearer), read)).toMatchObject({ ok: true, written: 1, extra: [] });
+  expect((await seller.get<MaterialPage>("materials/banners")).items).toHaveLength(1);
+});
+
+it("не создаёт магазин без ключа и не трогает чужой черновик или открытый магазин", async () => {
+  const other = shopFile.parse({ ...input, shop: { ...input.shop, slug: "test-other" } });
+  await expect(fillShop(client("d".repeat(64)), other, read)).rejects.toMatchObject({ status: 401 });
+  expect(await env.PLATFORM.prepare("SELECT 1 FROM shops WHERE slug='test-other'").first()).toBeNull();
+  const renamed = shopFile.parse({ ...input, shop: { ...input.shop, name: "Другая кухня" } });
+  await expect(fillShop(client(), renamed, read)).rejects.toThrow("занят другим черновиком");
+  const open = shopFile.parse({ ...input, shop: { ...input.shop, slug: "lavka" } });
+  await expect(fillShop(client(), open, read)).rejects.toMatchObject({ status: 403 });
+});
+
+it("проверка файла ловит масштаб цены, реквизиты и чужие ссылки до записи", () => {
+  const broken = structuredClone(input);
+  broken.products[0].variants[0].priceMinor = 110;
+  broken.payments[1].instruction = "Перевод на 9704 1234 5678 9012";
+  broken.collections[0].products = ["Нет такого"];
+  const messages = shopFile.safeParse(broken).error?.issues.map(({ message }) => message);
+  expect(messages).toEqual([
+    "Цена VND — в целых донгах: 50 000 ₫ → 50000",
+    "Нет товара «Нет такого»",
+    "Похоже на реквизиты: их вносит продавец",
+  ]);
+});
