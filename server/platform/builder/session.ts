@@ -1,14 +1,21 @@
+import { exports } from "cloudflare:workers";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { shopDraftInput } from "../../../src/shared/contracts/admin";
 import type { Permission } from "../../../src/shared/contracts/auth";
 import { ApiError } from "../../../src/shared/errors";
-import { validationFailure } from "../../auth/request";
+import type { AuthSecrets } from "../../auth/config";
+import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
 import { builderAccountId } from "../../auth/roles";
 import { digest, newToken, tokenHash } from "../../auth/tokens";
+import type { CommandVariables } from "../../middleware/idempotency";
+import { completeDraftAddress } from "../admin/address-readiness";
+import { createDraft } from "../admin/registry";
 import { scheduleSellerCleanup } from "../cleanup";
+import { storefrontUrl } from "../storefront-url";
 
-// Агент-сборщик (docs/shop-spec-prompt.md) наполняет черновик штатными командами продавца.
+// Агент-сборщик (docs/shop-spec-prompt.md) создаёт черновик и наполняет его штатными командами продавца.
 // Только хеш ключа лежит в platform_settings: ключ меняется и отзывается без выпуска.
 export const builderKeySetting = "shop-builder-key-hash";
 const builderName = "Сборщик Korzina";
@@ -34,15 +41,27 @@ async function verifyKey(database: D1Database, key: string | undefined) {
   if (!row?.value || row.value !== (await digest(key))) throw denied();
 }
 
-async function builderSession(database: D1Database, key: string | undefined, slug: string) {
-  await verifyKey(database, key);
+async function builderDraft(database: D1Database, slug: string) {
   const shop = await database
     .withSession("first-primary")
-    .prepare("SELECT id,status FROM shops WHERE slug=?")
+    .prepare("SELECT id,name,slug,status,country,currency,time_zone AS timeZone FROM shops WHERE slug=?")
     .bind(slug)
-    .first<{ id: string; status: string }>();
+    .first<{
+      id: string;
+      name: string;
+      slug: string;
+      status: string;
+      country: string | null;
+      currency: string | null;
+      timeZone: string | null;
+    }>();
   if (!shop) throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
   if (shop.status !== "draft") throw new ApiError("FORBIDDEN", "Сборщик работает только с черновиком");
+  return shop;
+}
+
+async function builderSession(database: D1Database, slug: string) {
+  const shop = await builderDraft(database, slug);
   const token = newToken();
   const expiresAt = Date.now() + builderTtl * 1000;
   await database.batch([
@@ -63,16 +82,26 @@ async function builderSession(database: D1Database, key: string | undefined, slu
   return { token, shopId: shop.id, slug, expiresAt };
 }
 
-export const builderRoutes = new Hono<{ Bindings: Env }>().post(
-  "/session",
-  zValidator("json", z.strictObject({ slug: z.string().regex(/^[a-z0-9-]{3,63}$/u) }), validationFailure),
-  async (c) => {
+const slugInput = z.strictObject({ slug: z.string().regex(/^[a-z0-9-]{3,63}$/u) });
+
+export const builderRoutes = new Hono<{ Bindings: Env & AuthSecrets; Variables: CommandVariables }>()
+  .use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
-    const session = await builderSession(
-      c.env.PLATFORM,
-      c.req.header("x-korzina-builder-key"),
-      c.req.valid("json").slug,
-    );
-    return c.json(session);
-  },
-);
+    await verifyKey(c.env.PLATFORM, c.req.header("x-korzina-builder-key"));
+    await next();
+  })
+  .post("/shops", authBodyLimit, authCommand, zValidator("json", shopDraftInput, validationFailure), async (c) => {
+    const { id } = await createDraft(c.env.PLATFORM, c.env, builderAccountId, c.get("command"), c.req.valid("json"));
+    if (c.env.APP_ENV === "production") await completeDraftAddress(c.env.PLATFORM, id);
+    return c.json({ id }, 201);
+  })
+  // Сверка магазина до записи и проверка готовности после неё: право «publish» сборщику не выдаётся.
+  .get("/shops/:slug", zValidator("param", slugInput, validationFailure), async (c) => {
+    const shop = await builderDraft(c.env.PLATFORM, c.req.valid("param").slug);
+    if (c.env.APP_ENV === "production") await completeDraftAddress(c.env.PLATFORM, shop.id);
+    const readiness = await exports.Shop.get(exports.Shop.idFromName(shop.id)).launchReadiness(shop.id);
+    return c.json({ ...shop, storefrontUrl: storefrontUrl(c.req.url, c.env.APP_ENV, shop.slug), readiness });
+  })
+  .post("/session", zValidator("json", slugInput, validationFailure), async (c) =>
+    c.json(await builderSession(c.env.PLATFORM, c.req.valid("json").slug)),
+  );
