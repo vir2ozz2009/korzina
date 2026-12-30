@@ -1,62 +1,67 @@
-import { expect, it, vi } from "vitest";
-import { cleanupPreview } from "./preview-cleanup";
+import { expect, it } from "vitest";
+import { cleanupPreviews } from "./preview-cleanup";
 
-const repository = "owner/korzina";
-const branch = "task/closed";
-const id = "b".repeat(32);
-const pull = {
-  state: "closed",
-  number: 42,
-  head: { ref: branch, repo: { full_name: repository } },
-  base: { ref: "main", repo: { full_name: repository } },
+const now = Date.parse("2026-12-30T12:00:00Z");
+const options = {
+  repository: "owner/korzina",
+  account: "a".repeat(32),
+  githubToken: "test-gh",
+  cloudflareToken: "test-cf",
+  now,
 };
-const options = { pull, repository, account: "a".repeat(32), githubToken: "test-gh", cloudflareToken: "test-cf" };
+const preview = (name: string, digit: string, created_on = "2026-12-01T00:00:00Z") => ({
+  name,
+  id: digit.repeat(32),
+  created_on,
+});
 
-it("удаляет только превью закрытого PR по точному имени ветки", async () => {
-  const request = vi
-    .fn<typeof fetch>()
-    .mockResolvedValueOnce(Response.json({ success: true, result: [], result_info: { total_pages: 2 } }))
-    .mockResolvedValueOnce(
-      Response.json({
-        success: true,
-        result: [
-          { name: `${branch}-other`, id: "c".repeat(32) },
-          { name: branch, id },
-        ],
-      }),
-    )
-    .mockResolvedValueOnce(Response.json([]))
-    .mockResolvedValueOnce(Response.json({ success: true }));
-  await expect(cleanupPreview({ ...options, request })).resolves.toBe("Превью PR #42 удалено");
-  expect(request).toHaveBeenNthCalledWith(3, expect.stringContaining("head=owner%3Atask%2Fclosed"), expect.anything());
-  expect(request).toHaveBeenNthCalledWith(
-    4,
-    expect.stringContaining(`/workers/workers/korzina-demo/previews/${id}`),
-    expect.objectContaining({ method: "DELETE" }),
+function backend(pages: ReturnType<typeof preview>[][], pulls: Record<string, string[]>, githubStatus = 200) {
+  const removed: string[] = [];
+  const request: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === "api.github.com") {
+      const branch = url.searchParams.get("head")?.replace("owner:", "") ?? "";
+      const states = (pulls[branch] ?? []).map((state) => ({ state }));
+      return Response.json(states, { status: githubStatus });
+    }
+    if (init?.method === "DELETE") {
+      removed.push(url.pathname.split("/").at(-1) ?? "");
+      return Response.json({ success: true });
+    }
+    const result = pages[Number(url.searchParams.get("page")) - 1];
+    return Response.json({ success: true, result, result_info: { total_pages: pages.length } });
+  };
+  return { request, removed };
+}
+
+it("удаляет превью закрытых PR и старых веток без PR, остальные оставляет", async () => {
+  const { request, removed } = backend(
+    [
+      [preview("main", "1"), preview("task/closed", "2"), preview("task/open", "3")],
+      [
+        preview("task/reopened", "4"),
+        preview("task/old-no-pr", "5"),
+        preview("task/new-no-pr", "6", "2026-12-30T11:00:00Z"),
+        preview("task/just-merged", "7", "2026-12-30T11:00:00Z"),
+      ],
+    ],
+    {
+      "task/closed": ["closed"],
+      "task/open": ["open"],
+      "task/reopened": ["closed", "open"],
+      "task/just-merged": ["closed"],
+    },
   );
+  await expect(cleanupPreviews({ ...options, request })).resolves.toEqual({
+    deleted: ["task/closed", "task/old-no-pr", "task/just-merged"],
+    left: 4,
+  });
+  expect(removed).toEqual(["2", "5", "7"].map((digit) => digit.repeat(32)));
 });
 
-it("оставляет превью, если PR открыт повторно или ветка занята другим PR", async () => {
-  const request = vi
-    .fn<typeof fetch>()
-    .mockResolvedValueOnce(Response.json({ success: true, result: [{ name: branch, id }] }))
-    .mockResolvedValueOnce(Response.json([{ number: 43 }]));
-  await expect(cleanupPreview({ ...options, request })).resolves.toBe("У ветки есть открытый PR");
-  expect(request).toHaveBeenCalledTimes(2);
-});
-
-it("не обращается в Cloudflare для main и закрытого PR из форка", async () => {
-  const request = vi.fn<typeof fetch>();
-  for (const head of [
-    { ...pull.head, ref: "main" },
-    { ...pull.head, repo: { full_name: "fork/korzina" } },
-  ])
-    await expect(cleanupPreview({ ...options, pull: { ...pull, head }, request })).resolves.toContain("Пропущено");
-  expect(request).not.toHaveBeenCalled();
-});
-
-it("повторный запуск проходит, если превью уже удалено", async () => {
-  const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ success: true, result: [] }));
-  await expect(cleanupPreview({ ...options, request })).resolves.toBe("Превью уже отсутствует");
-  expect(request).toHaveBeenCalledTimes(1);
+it("ничего не удаляет, если GitHub не ответил или нет токена", async () => {
+  const { request, removed } = backend([[preview("task/closed", "2")]], {}, 500);
+  await expect(cleanupPreviews({ ...options, request })).rejects.toThrow("GitHub: список PR вернул HTTP 500");
+  await expect(cleanupPreviews({ ...options, cloudflareToken: "", request })).rejects.toThrow("Нужны токены");
+  expect(removed).toEqual([]);
 });
