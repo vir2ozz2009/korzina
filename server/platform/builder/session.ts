@@ -8,7 +8,7 @@ import { openDraftInput } from "../../../src/shared/contracts/launch";
 import { ApiError } from "../../../src/shared/errors";
 import type { AuthSecrets } from "../../auth/config";
 import { authBodyLimit, authCommand, validationFailure } from "../../auth/request";
-import { builderAccountId } from "../../auth/roles";
+import { builderAccountId, builderMayEdit, builderOpenedSql } from "../../auth/roles";
 import { digest, newToken, tokenHash } from "../../auth/tokens";
 import type { CommandVariables } from "../../middleware/idempotency";
 import { completeDraftAddress } from "../admin/address-readiness";
@@ -48,7 +48,8 @@ async function builderDraft(database: D1Database, slug: string) {
   const shop = await database
     .withSession("first-primary")
     .prepare(`SELECT id,name,slug,status,country,currency,time_zone AS timeZone,
-      EXISTS(SELECT 1 FROM memberships WHERE shop_id=shops.id AND role='owner' AND revoked_at IS NULL) AS hasOwner
+      EXISTS(SELECT 1 FROM memberships WHERE shop_id=shops.id AND role='owner' AND revoked_at IS NULL) AS hasOwner,
+      ${builderOpenedSql("shops.id")} AS openedByBuilder
       FROM shops WHERE slug=?`)
     .bind(slug)
     .first<{
@@ -60,10 +61,13 @@ async function builderDraft(database: D1Database, slug: string) {
       currency: string | null;
       timeZone: string | null;
       hasOwner: number;
+      openedByBuilder: number;
     }>();
   if (!shop) throw new ApiError("SHOP_NOT_FOUND", "Магазин не найден");
-  if (shop.status !== "draft") throw new ApiError("FORBIDDEN", "Сборщик работает только с черновиком");
-  return shop;
+  if (!builderMayEdit(shop.status, shop.openedByBuilder))
+    throw new ApiError("FORBIDDEN", "Сборщик работает с черновиком и своим магазином до подключения владельца");
+  const { openedByBuilder: _, ...rest } = shop;
+  return rest;
 }
 
 async function builderSession(database: D1Database, slug: string) {
