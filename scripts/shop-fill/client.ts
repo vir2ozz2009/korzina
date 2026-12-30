@@ -1,5 +1,8 @@
+import type { PhotoMetadata } from "../../src/shared/contracts/media.ts";
+
 type Send = (request: Request) => Promise<Response>;
-export type ReadPhoto = (path: string) => Promise<Uint8Array<ArrayBuffer>>;
+export type Photo = { bytes: Uint8Array<ArrayBuffer>; metadata?: PhotoMetadata };
+export type ReadPhoto = (path: string) => Promise<Photo>;
 type Options = { origin: string; key: string; send: Send; wait?: (ms: number) => Promise<unknown> };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -77,12 +80,17 @@ export function builderClient({ origin, key, send, wait = sleep }: Options) {
       const { headers, store } = seller();
       return call<T>(`/seller/${path}?${store}`, json(method, body, headers, crypto.randomUUID()));
     },
-    async upload(purpose: "product" | "logo", bytes: Uint8Array<ArrayBuffer>) {
+    async upload(purpose: "product" | "logo", { bytes, metadata }: Photo) {
       const { headers, store } = seller();
       // Ключ по содержимому: повторный запуск получает прежний файл, а не копию.
-      const command = `builder-${purpose}-${await hex(bytes)}`;
+      const details = metadata ? JSON.stringify(metadata) : "";
+      const command = `builder-${purpose}-${await hex(new TextEncoder().encode((await hex(bytes)) + details))}`;
       const path = `/media/upload?as=seller&purpose=${purpose}&${store}`;
-      const init = { method: "POST", headers: { ...headers, "Idempotency-Key": command }, body: bytes };
+      const init = {
+        method: "POST",
+        headers: { ...headers, "Idempotency-Key": command, ...(details && { "X-Photo-Metadata": details }) },
+        body: bytes,
+      };
       return (await call<{ id: string }>(path, init)).id;
     },
   };

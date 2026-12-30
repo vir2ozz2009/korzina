@@ -35,6 +35,7 @@ const input = {
   theme: { custom: "#F59A14" },
   categories: [{ name: "Творог" }, { name: "Сырники" }],
   products: [
+    { name: "Соус", category: "Творог", source: "пост 3", variants: [{ name: "200 г", priceMinor: 90_000 }] },
     {
       name: "Творог 4%",
       category: "Творог",
@@ -61,13 +62,13 @@ const input = {
     { template: "cash", name: "Наличные" },
     { template: "custom", name: "QR-перевод", instruction: "Продавец пришлёт QR после заказа", requiresReceipt: true },
   ],
-  collections: [
-    { title: "Хиты", products: ["Сырники", "Творог 4%"] },
-    { title: "К завтраку", products: ["Творог 4%"] },
-  ],
+  collections: ["Хиты", "К завтраку", "К чаю", "Новинки"].map((title) => ({
+    title,
+    products: ["Сырники", "Соус", "Творог 4%"],
+  })),
   banners: [{ title: "Домашние завтраки", photo: "a.png", collection: "Хиты" }],
 };
-const read = async () => pixel;
+const read = async () => ({ bytes: pixel, metadata: { width: 32, height: 32, edgeColor: "#ffffff" } });
 
 beforeAll(async () => {
   await setupPlatform();
@@ -79,20 +80,29 @@ beforeAll(async () => {
 it("одна команда создаёт черновик, наполняет его и подтверждает готовность; повтор ничего не дублирует", async () => {
   const shop = shopFile.parse(input);
   const first = await fillShop(client(), shop, read);
-  expect(first).toMatchObject({ ok: true, products: 2, variants: 3, written: 2, withoutPhoto: ["Сырники"], extra: [] });
+  expect(first).toMatchObject({
+    ok: true,
+    products: 3,
+    variants: 4,
+    written: 3,
+    withoutPhoto: ["Соус", "Сырники"],
+    extra: [],
+  });
   const row = await env.PLATFORM.prepare("SELECT status,currency FROM shops WHERE slug='test-kitchen'").first();
   expect(row).toEqual({ status: "draft", currency: "VND" });
 
   const seller = client();
   await seller.open("test-kitchen");
   const products = await seller.get<{ items: { name: string }[]; total: number }>("catalog/products");
-  expect(products.items.map(({ name }) => name)).toEqual(["Творог 4%", "Сырники"]);
+  expect(products.items.map(({ name }) => name)).toEqual(["Творог 4%", "Соус", "Сырники"]);
+  const [banner] = (await seller.get<MaterialPage>("materials/banners")).items;
+  expect(banner).toMatchObject({ bannerView: "image", crop: { x: 0, y: 0.5, scale: 1 } });
   const collections = await seller.get<MaterialPage>("materials/collections");
-  expect(collections.items.map(({ title }) => title)).toEqual(["Хиты", "К завтраку"]);
+  expect(collections.items.map(({ title }) => title)).toEqual(["Хиты", "К завтраку", "К чаю", "Новинки"]);
 
   expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, written: 0, extra: [] });
   const dearer = structuredClone(input);
-  dearer.products[0].variants[0].priceMinor = 120_000;
+  dearer.products[1].variants[0].priceMinor = 120_000;
   expect(await fillShop(client(), shopFile.parse(dearer), read)).toMatchObject({ ok: true, written: 1, extra: [] });
   expect((await seller.get<MaterialPage>("materials/banners")).items).toHaveLength(1);
 });
@@ -109,9 +119,9 @@ it("не создаёт магазин без ключа и не трогает 
 
 it("проверка файла ловит масштаб цены, реквизиты и чужие ссылки до записи", () => {
   const broken = structuredClone(input);
-  broken.products[0].variants[0].priceMinor = 110;
+  broken.products[1].variants[0].priceMinor = 110;
   broken.payments[1].instruction = "Перевод на 9704 1234 5678 9012";
-  broken.collections[0].products = ["Нет такого"];
+  broken.collections[0].products = ["Нет такого", "Сырники", "Соус"];
   const messages = shopFile.safeParse(broken).error?.issues.map(({ message }) => message);
   expect(messages).toEqual([
     "Цена VND — в целых донгах: 50 000 ₫ → 50000",
@@ -145,4 +155,10 @@ it("не открывает неготовый, чужой черновик и �
       "SELECT count(*) FROM shops WHERE slug IN ('test-empty','test-kitchen') AND status='draft'",
     ).first("count(*)"),
   ).toBe(2);
+});
+
+it("меньше четырёх подборок не принимает", () => {
+  const few = { ...input, collections: input.collections.slice(0, 3) };
+  expect(shopFile.safeParse(few).error?.issues[0].message).toBe("Подборок меньше четырёх — не заводите ни одной");
+  expect(shopFile.safeParse({ ...input, collections: [], banners: [] }).success).toBe(true);
 });
