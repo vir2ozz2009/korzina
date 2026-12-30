@@ -3,7 +3,7 @@ import type { BuilderClient } from "./client.ts";
 import { type ShopFile, sameName } from "./spec.ts";
 
 export type PhotoIds = Map<string, string>;
-type Page = { items: { id: string; name: string }[]; nextCursor: string | null };
+type Page = { items: { id: string; name: string }[]; revision: number; nextCursor: string | null };
 const photoId = (photos: PhotoIds, path: string) => {
   const id = photos.get(path);
   if (!id) throw new Error(`Фото не загружено: ${path}`);
@@ -126,6 +126,19 @@ export async function fillProducts(
   return { ids, written };
 }
 
+/** Товары с фото — первыми, порядок внутри групп прежний. Сервер переставляет до 32 товаров за раз. */
+export async function orderProducts(client: BuilderClient, shop: ShopFile) {
+  const pictured = new Set(shop.products.filter(({ photos }) => photos.length).map(({ name }) => sameName(name)));
+  const ids = [...(await readProducts(client))].filter(([name]) => pictured.has(name)).map(([, id]) => id);
+  for (let end = ids.length; end > 0; end -= 32) {
+    const { revision } = await client.get<Page>("catalog/products");
+    await client.save("POST", "catalog/product-order", {
+      expectedRevision: revision,
+      action: { kind: "first", ids: ids.slice(Math.max(0, end - 32), end) },
+    });
+  }
+}
+
 /** Перечитывает каждый товар с сервера: успех команды сам по себе не считается доказательством. */
 export async function verifyProducts(
   client: BuilderClient,
@@ -145,6 +158,10 @@ export async function verifyProducts(
     const fields = difference(fromFile(item, categories, photos), actual);
     if (fields.length) problems.push(`${item.name}: отличается ${fields.join(", ")}`);
   }
+  const pictured = new Map(shop.products.map(({ name, photos }) => [sameName(name), photos.length > 0]));
+  const order = [...ids.keys()].flatMap((name) => pictured.get(name) ?? []);
+  if (order.lastIndexOf(true) > order.indexOf(false) && order.includes(false))
+    problems.push("Товары без фото стоят раньше товаров с фото");
   const listed = new Set(shop.products.map(({ name }) => sameName(name)));
   return { problems, extra: [...ids.keys()].filter((name) => !listed.has(name)) };
 }

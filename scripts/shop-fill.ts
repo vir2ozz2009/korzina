@@ -1,6 +1,7 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { z } from "zod";
+import { photoAnalyzer } from "./shop-fill/browser.ts";
 import { builderClient } from "./shop-fill/client.ts";
 import { fillShop } from "./shop-fill/fill.ts";
 import { shopFile, shopFiles } from "./shop-fill/spec.ts";
@@ -35,12 +36,14 @@ try {
       key,
       send: fetch,
     });
-    const report = await fillShop(
-      client,
-      parsed.data,
-      async (path) => new Uint8Array(await readFile(locate(path))),
-      console.log,
-      flags.has("--open"),
+    // Без браузера магазин тоже соберётся: размеры фото витрина тогда определит сама.
+    const analyzer = await photoAnalyzer().catch(() => console.log("Браузера нет: фото загрузятся без разбора цветов"));
+    const read = async (path: string) => {
+      const bytes = new Uint8Array(await readFile(locate(path)));
+      return { bytes, metadata: await analyzer?.analyze(bytes) };
+    };
+    const report = await fillShop(client, parsed.data, read, console.log, flags.has("--open")).finally(() =>
+      analyzer?.close(),
     );
     await writeFile(join(root, "fill-report.json"), `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify(report, null, 2));

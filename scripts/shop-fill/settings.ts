@@ -97,6 +97,11 @@ async function fillMaterials(
   return ids;
 }
 
+const picturedFirst = (shop: ShopFile, names: string[]) => {
+  const pictured = new Set(shop.products.filter(({ photos }) => photos.length).map(({ name }) => sameName(name)));
+  return names.toSorted((a, b) => Number(pictured.has(sameName(b))) - Number(pictured.has(sameName(a))));
+};
+
 export async function fillShowcase(
   client: BuilderClient,
   shop: ShopFile,
@@ -112,7 +117,7 @@ export async function fillShowcase(
       title,
       text,
       ...upload(photo),
-      products: names.map((name) => products.get(sameName(name)) ?? ""),
+      products: picturedFirst(shop, names).map((name) => products.get(sameName(name)) ?? ""),
     })),
   );
   await fillMaterials(
@@ -123,6 +128,8 @@ export async function fillShowcase(
       text,
       ...upload(photo),
       bannerView: "image" as const,
+      // Текст слева: на узком экране срезается правый край фото, а не слова.
+      crop: { x: 0, y: 0.5, scale: 1 },
       action: product ? ("product" as const) : collection ? ("collection" as const) : ("none" as const),
       targetId: (product ? products.get(sameName(product)) : collections.get(sameName(collection ?? ""))) ?? null,
     })),

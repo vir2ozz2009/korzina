@@ -79,8 +79,9 @@ export const shopFile = z
       .max(20)
       .refine((items) => unique(items, ({ name }) => name), "Способы оплаты повторяются"),
     collections: z
-      .array(z.strictObject({ title, text, photo: file.optional(), products: z.array(z.string()).min(1) }))
+      .array(z.strictObject({ title, text, photo: file.optional(), products: z.array(z.string()).min(3) }))
       .refine((items) => unique(items, (item) => item.title), "Подборки повторяются")
+      .refine((items) => !items.length || items.length >= 4, "Подборок меньше четырёх — не заводите ни одной")
       .default([]),
     banners: z
       .array(

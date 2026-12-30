@@ -1,5 +1,5 @@
 import type { LaunchReadiness } from "../../src/shared/contracts/launch.ts";
-import { fillCategories, fillProducts, type PhotoIds, verifyProducts } from "./catalog.ts";
+import { fillCategories, fillProducts, orderProducts, type PhotoIds, verifyProducts } from "./catalog.ts";
 import { type BuilderClient, type ReadPhoto, RequestError } from "./client.ts";
 import { fillPayments, fillProfile, fillReceiving, fillShowcase, verifyShowcase } from "./settings.ts";
 import { type ShopFile, shopFiles } from "./spec.ts";
@@ -49,6 +49,7 @@ export async function fillShop(
   const categories = await fillCategories(client, shop, photos);
   const { ids, written } = await fillProducts(client, shop, categories, photos);
   log(`Товары: ${shop.products.length}, записано ${written}`);
+  await orderProducts(client, shop);
   await fillReceiving(client, shop);
   await fillPayments(client, shop);
   await fillShowcase(client, shop, ids, photos);
