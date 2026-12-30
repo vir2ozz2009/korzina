@@ -8,7 +8,8 @@ export function useMaterialProfile(src: string, saved?: PhotoProfile) {
     if (!src || saved || cache.has(src)) return;
     let active = true;
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    // Как у видимого img: размеры доступны и без CORS. Закрытый canvas ниже
+    // оставляет нейтральные цвета, но не превращает широкое фото в квадрат.
     img.onload = () => {
       void import("../shared/material-photo").then(({ materialProfile }) => {
         if (!active) return;
