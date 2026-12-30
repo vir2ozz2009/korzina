@@ -6,7 +6,7 @@ import { launchSnapshot } from "./readiness";
 
 type Request = {
   actor: string;
-  via: "seller" | "admin";
+  via: "seller" | "admin" | "builder";
   command: CommandIdentity;
   revision?: string;
   version?: number;
@@ -24,7 +24,7 @@ const allowed = (input: Request) =>
 )`
     : `EXISTS(
   SELECT 1 FROM memberships WHERE account_id=? AND shop_id=shops.id AND revoked_at IS NULL
-  AND (role='owner' OR (role='employee' AND 'publish' IN
+  AND (${input.via === "builder" ? "role='employee' OR " : ""}role='owner' OR (role='employee' AND 'publish' IN
     (SELECT value FROM json_each(CASE WHEN json_valid(permissions) THEN permissions ELSE '[]' END))))
 )`;
 
@@ -56,7 +56,7 @@ export async function openDraft(
     throw new ApiError("NOT_READY", "Завершите обязательные настройки", readiness satisfies LaunchReadiness);
   if (!current.currency) throw new ApiError("VALIDATION", "Выберите валюту в данных магазина");
   if (
-    (input.via === "seller" && input.revision !== readiness.revision) ||
+    (input.via !== "admin" && input.revision !== readiness.revision) ||
     (input.via === "admin" && input.version !== current.version)
   )
     throw new ApiError("VERSION_CONFLICT", "Данные изменились. Обновите экран", readiness);

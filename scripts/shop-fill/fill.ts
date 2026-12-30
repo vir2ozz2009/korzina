@@ -11,6 +11,7 @@ type Draft = {
   currency: string | null;
   storefrontUrl: string;
   readiness: LaunchReadiness;
+  hasOwner: boolean;
 };
 
 async function openDraft(client: BuilderClient, { name, slug, country, currency }: ShopFile["shop"]) {
@@ -32,6 +33,7 @@ export async function fillShop(
   shop: ShopFile,
   read: ReadPhoto,
   log: (line: string) => void = () => {},
+  launch = false,
 ) {
   await openDraft(client, shop.shop);
   await client.open(shop.shop.slug);
@@ -53,10 +55,17 @@ export async function fillShop(
 
   const { problems, extra } = await verifyProducts(client, shop, categories, photos);
   problems.push(...(await verifyShowcase(client, shop)));
-  const { storefrontUrl, readiness } = await client.draft<Draft>(shop.shop.slug);
+  const { storefrontUrl, readiness, hasOwner } = await client.draft<Draft>(shop.shop.slug);
   for (const { key, ready } of readiness.items) if (!ready) problems.push(`Не готово к запуску: ${key}`);
+  if (launch && !problems.length) {
+    await client.launch(shop.shop.slug, readiness.revision);
+    log("Магазин открыт");
+  }
   return {
     ok: !problems.length,
+    opened: launch && !problems.length,
+    // Уведомления о заказах уходят владельцу: без него о заказе никто не узнает.
+    hasOwner,
     storefront: storefrontUrl,
     products: shop.products.length,
     variants: shop.products.reduce((total, { variants }) => total + variants.length, 0),

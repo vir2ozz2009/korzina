@@ -10,8 +10,8 @@ const args = process.argv.slice(2);
 const flags = new Set(args.filter((arg) => arg.startsWith("--")));
 const [folder, ...rest] = args.filter((arg) => !arg.startsWith("--"));
 try {
-  if (!folder || rest.length || [...flags].some((flag) => !["--check", "--demo"].includes(flag)))
-    throw new Error("Использование: npm run shop:fill -- <папка магазина с shop.json> [--check] [--demo]");
+  if (!folder || rest.length || [...flags].some((flag) => !["--check", "--demo", "--open"].includes(flag)))
+    throw new Error("Использование: npm run shop:fill -- <папка магазина с shop.json> [--check] [--open] [--demo]");
   const root = resolve(folder);
   const parsed = shopFile.safeParse(JSON.parse(await readFile(join(root, "shop.json"), "utf8")));
   if (!parsed.success) throw new Error(`shop.json:\n${z.prettifyError(parsed.error)}`);
@@ -40,6 +40,7 @@ try {
       parsed.data,
       async (path) => new Uint8Array(await readFile(locate(path))),
       console.log,
+      flags.has("--open"),
     );
     await writeFile(join(root, "fill-report.json"), `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify(report, null, 2));
