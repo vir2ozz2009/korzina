@@ -60,6 +60,11 @@ export function builderClient({ origin, key, send, wait = sleep }: Options) {
       const command = `builder-draft-${await hex(new TextEncoder().encode(JSON.stringify(input)))}`;
       return call<{ id: string }>("/platform/builder/shops", json("POST", input, builder, command));
     },
+    launch: (slug: string, revision: string) =>
+      call<{ status: string }>(
+        `/platform/builder/shops/${slug}/open`,
+        json("POST", { revision }, builder, crypto.randomUUID()),
+      ),
     async open(slug: string) {
       const input = json("POST", { slug }, builder, crypto.randomUUID());
       session = { slug, token: (await call<{ token: string }>("/platform/builder/session", input)).token };

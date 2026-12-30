@@ -12,9 +12,16 @@ import { builderKeySetting } from "./session";
 
 const key = "c".repeat(64);
 const bindings = { ...env, ENCRYPTION_KEY: botFixtureKey };
-const send = async (request: Request) => app.fetch(request, bindings);
-const client = (builderKey = key) =>
-  builderClient({ origin: "https://demo.korzina.app", key: builderKey, send, wait: async () => {} });
+// Свой адрес у каждого клиента: сквозные проверки не упираются в общий лимит запросов.
+let address = 0;
+const client = (builderKey = key) => {
+  const ip = `192.0.2.${++address}`;
+  const send = async (request: Request) => {
+    request.headers.set("CF-Connecting-IP", ip);
+    return app.fetch(request, bindings);
+  };
+  return builderClient({ origin: "https://demo.korzina.app", key: builderKey, send, wait: async () => {} });
+};
 const pixel = Uint8Array.from(
   atob(
     "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAL0lEQVR4nO3OMQEAAAjDsIF/z0MGT2qgmbbNY/s5BwAAAAAAAAAAAAAAAAAASJIDTYgEPEq9nRUAAAAASUVORK5CYII=",
@@ -111,4 +118,31 @@ it("проверка файла ловит масштаб цены, реквиз
     "Нет товара «Нет такого»",
     "Похоже на реквизиты: их вносит продавец",
   ]);
+});
+
+it("с флагом открытия открывает готовый магазин; после этого ключ в нём бессилен", async () => {
+  const shop = shopFile.parse({ ...input, shop: { ...input.shop, slug: "test-open" } });
+  expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, opened: false });
+  expect(await fillShop(client(), shop, read, undefined, true)).toMatchObject({
+    ok: true,
+    opened: true,
+    hasOwner: false,
+  });
+  expect(await env.PLATFORM.prepare("SELECT status FROM shops WHERE slug='test-open'").first("status")).toBe("active");
+  await expect(fillShop(client(), shop, read)).rejects.toMatchObject({ status: 403 });
+});
+
+it("не открывает неготовый, чужой черновик и магазин по устаревшей сверке", async () => {
+  await client().create({ name: "Пустая", slug: "test-empty", country: "VN" });
+  const revision = "0".repeat(64);
+  await expect(client().launch("test-empty", revision)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await client().open("test-empty");
+  await expect(client().launch("test-empty", revision)).rejects.toMatchObject({ code: "NOT_READY" });
+  await expect(client("d".repeat(64)).launch("test-kitchen", revision)).rejects.toMatchObject({ status: 401 });
+  await expect(client().launch("test-kitchen", revision)).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+  expect(
+    await env.PLATFORM.prepare(
+      "SELECT count(*) FROM shops WHERE slug IN ('test-empty','test-kitchen') AND status='draft'",
+    ).first("count(*)"),
+  ).toBe(2);
 });
