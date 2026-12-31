@@ -79,7 +79,7 @@ export const shopFile = z
       .max(20)
       .refine((items) => unique(items, ({ name }) => name), "Способы оплаты повторяются"),
     collections: z
-      .array(z.strictObject({ title, text, photo: file.optional(), products: z.array(z.string()).min(3) }))
+      .array(z.strictObject({ title, text, photo: file, products: z.array(z.string()).min(3) }))
       .refine((items) => unique(items, (item) => item.title), "Подборки повторяются")
       .refine((items) => !items.length || items.length >= 4, "Подборок меньше четырёх — не заводите ни одной")
       .default([]),
@@ -116,7 +116,13 @@ export const shopFile = z
     });
     if (shop.freeDeliveryFromMinor && !shop.receiving.delivery)
       issue("Доставка выключена — порог не нужен", "freeDeliveryFromMinor");
+    const productPhotos = new Set(shop.products.flatMap(({ photos }) => photos));
+    const covers = new Set<string>();
     shop.collections.forEach((item, index) => {
+      if (productPhotos.has(item.photo))
+        issue("Обложка — своя картинка, не фото товара", "collections", index, "photo");
+      if (covers.has(item.photo)) issue("Обложки подборок повторяются", "collections", index, "photo");
+      covers.add(item.photo);
       for (const name of item.products)
         if (!products.has(sameName(name))) issue(`Нет товара «${name}»`, "collections", index, "products");
     });
@@ -139,7 +145,7 @@ export const shopFiles = (shop: ShopFile) => [
     ...(shop.profile.logo ? [shop.profile.logo.file] : []),
     ...shop.categories.flatMap(({ photo }) => photo ?? []),
     ...shop.products.flatMap(({ photos }) => photos),
-    ...shop.collections.flatMap(({ photo }) => photo ?? []),
+    ...shop.collections.map(({ photo }) => photo),
     ...shop.banners.map(({ photo }) => photo),
   ]),
 ];

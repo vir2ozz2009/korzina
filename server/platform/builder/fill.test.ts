@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
-import { builderClient } from "../../../scripts/shop-fill/client";
+import { builderClient, type Photo } from "../../../scripts/shop-fill/client";
 import { fillShop } from "../../../scripts/shop-fill/fill";
 import { shopFile } from "../../../scripts/shop-fill/spec";
 import type { MaterialPage } from "../../../src/shared/contracts/materials";
@@ -14,10 +14,13 @@ const key = "c".repeat(64);
 const bindings = { ...env, ENCRYPTION_KEY: botFixtureKey };
 // Свой адрес у каждого клиента: сквозные проверки не упираются в общий лимит запросов.
 let address = 0;
+const uploads: (number | undefined)[] = [];
 const client = (builderKey = key) => {
   const ip = `192.0.2.${++address}`;
   const send = async (request: Request) => {
     request.headers.set("CF-Connecting-IP", ip);
+    const metadata = request.headers.get("X-Photo-Metadata");
+    if (metadata) uploads.push((JSON.parse(metadata) as Photo["metadata"])?.materialProfile?.deviation);
     return app.fetch(request, bindings);
   };
   return builderClient({ origin: "https://demo.korzina.app", key: builderKey, send, wait: async () => {} });
@@ -62,13 +65,25 @@ const input = {
     { template: "cash", name: "Наличные" },
     { template: "custom", name: "QR-перевод", instruction: "Продавец пришлёт QR после заказа", requiresReceipt: true },
   ],
-  collections: ["Хиты", "К завтраку", "К чаю", "Новинки"].map((title) => ({
+  collections: ["Хиты", "К завтраку", "К чаю", "Новинки"].map((title, index) => ({
     title,
+    photo: `cover-${index}.png`,
     products: ["Сырники", "Соус", "Творог 4%"],
   })),
   banners: [{ title: "Домашние завтраки", photo: "a.png", collection: "Хиты" }],
 };
-const read = async () => ({ bytes: pixel, metadata: { width: 32, height: 32, edgeColor: "#ffffff" } });
+const materialProfile = {
+  width: 32,
+  height: 32,
+  top: Array.from({ length: 8 }, () => "#ffffff"),
+  edges: Array.from({ length: 8 }, () => "#ffffff"),
+  cells: Array.from({ length: 256 }, () => [255, 255, 255] as [number, number, number]),
+  deviation: 0,
+};
+const read = async (): Promise<Photo> => ({
+  bytes: pixel,
+  metadata: { width: 32, height: 32, edgeColor: "#ffffff", materialProfile },
+});
 
 beforeAll(async () => {
   await setupPlatform();
@@ -99,6 +114,10 @@ it("одна команда создаёт черновик, наполняет 
   expect(banner).toMatchObject({ bannerView: "image", crop: { x: 0, y: 0.5, scale: 1 } });
   const collections = await seller.get<MaterialPage>("materials/collections");
   expect(collections.items.map(({ title }) => title)).toEqual(["Хиты", "К завтраку", "К чаю", "Новинки"]);
+
+  // Обложка с ровным фоном показывается на всю плитку, а не ужимается вниз; остальные фото — как разобраны.
+  expect(uploads.filter((deviation) => deviation === 255)).toHaveLength(4);
+  expect(uploads.filter((deviation) => deviation === 0)).toHaveLength(2);
 
   expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, written: 0, extra: [] });
   const dearer = structuredClone(input);
@@ -174,4 +193,6 @@ it("меньше четырёх подборок не принимает", () =>
   const few = { ...input, collections: input.collections.slice(0, 3) };
   expect(shopFile.safeParse(few).error?.issues[0].message).toBe("Подборок меньше четырёх — не заводите ни одной");
   expect(shopFile.safeParse({ ...input, collections: [], banners: [] }).success).toBe(true);
+  const borrowed = { ...input, collections: input.collections.map((item) => ({ ...item, photo: "a.png" })) };
+  expect(shopFile.safeParse(borrowed).error?.issues[0].message).toBe("Обложка — своя картинка, не фото товара");
 });

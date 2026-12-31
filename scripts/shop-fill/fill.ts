@@ -1,6 +1,6 @@
 import type { LaunchReadiness } from "../../src/shared/contracts/launch.ts";
 import { fillCategories, fillProducts, orderProducts, type PhotoIds, verifyProducts } from "./catalog.ts";
-import { type BuilderClient, type ReadPhoto, RequestError } from "./client.ts";
+import { type BuilderClient, type Photo, type ReadPhoto, RequestError } from "./client.ts";
 import { fillPayments, fillProfile, fillReceiving, fillShowcase, verifyShowcase } from "./settings.ts";
 import { type ShopFile, shopFiles } from "./spec.ts";
 
@@ -27,6 +27,14 @@ async function openDraft(client: BuilderClient, { name, slug, country, currency 
     );
 }
 
+/** Обложка — готовая сцена. С ровным фоном сверху витрина приняла бы её за фото предмета и ужала вниз. */
+const fullBleed = ({ bytes, metadata }: Photo): Photo => ({
+  bytes,
+  metadata: metadata?.materialProfile
+    ? { ...metadata, materialProfile: { ...metadata.materialProfile, deviation: 255 } }
+    : metadata,
+});
+
 /** Создаёт черновик, наполняет его и сверяет с сервера. Повторный запуск дописывает только недостающее. */
 export async function fillShop(
   client: BuilderClient,
@@ -42,7 +50,11 @@ export async function fillShop(
   const logo = shop.profile.logo?.file;
   const photos: PhotoIds = new Map();
   const productFiles = new Set(shopFiles({ ...shop, profile: {} }));
-  for (const path of productFiles) photos.set(path, await client.upload("product", await read(path)));
+  const covers = new Set(shop.collections.map(({ photo }) => photo));
+  for (const path of productFiles) {
+    const photo = await read(path);
+    photos.set(path, await client.upload("product", covers.has(path) ? fullBleed(photo) : photo));
+  }
   await fillProfile(client, shop, logo ? await client.upload("logo", await read(logo)) : undefined);
   log(`Фото загружены: ${photos.size}`);
 
