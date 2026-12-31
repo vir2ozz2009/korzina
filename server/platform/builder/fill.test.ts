@@ -130,7 +130,7 @@ it("проверка файла ловит масштаб цены, реквиз
   ]);
 });
 
-it("с флагом открытия открывает готовый магазин; после этого ключ в нём бессилен", async () => {
+it("с флагом открытия открывает готовый магазин; ключ действует в нём до появления владельца", async () => {
   const shop = shopFile.parse({ ...input, shop: { ...input.shop, slug: "test-open" } });
   expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, opened: false });
   expect(await fillShop(client(), shop, read, undefined, true)).toMatchObject({
@@ -139,6 +139,19 @@ it("с флагом открытия открывает готовый мага�
     hasOwner: false,
   });
   expect(await env.PLATFORM.prepare("SELECT status FROM shops WHERE slug='test-open'").first("status")).toBe("active");
+  const seller = client();
+  await seller.open("test-open");
+  expect(await fillShop(client(), shop, read, undefined, true)).toMatchObject({ ok: true, opened: true, written: 0 });
+  await env.PLATFORM.batch([
+    env.PLATFORM.prepare("INSERT INTO accounts(id) VALUES('test-open-owner')"),
+    env.PLATFORM.prepare(
+      "INSERT INTO memberships(shop_id,account_id,role) SELECT id,'test-open-owner','owner' FROM shops WHERE slug='test-open'",
+    ),
+  ]);
+  await expect(seller.get("catalog/products")).rejects.toMatchObject({ status: 403 });
+  await expect(fillShop(client(), shop, read)).rejects.toMatchObject({ status: 403 });
+  // Уход владельца доступ не возвращает.
+  await env.PLATFORM.prepare("UPDATE memberships SET revoked_at=1 WHERE account_id='test-open-owner'").run();
   await expect(fillShop(client(), shop, read)).rejects.toMatchObject({ status: 403 });
 });
 
