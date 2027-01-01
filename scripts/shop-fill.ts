@@ -4,7 +4,7 @@ import { z } from "zod";
 import { photoAnalyzer } from "./shop-fill/browser.ts";
 import { builderClient } from "./shop-fill/client.ts";
 import { fillShop } from "./shop-fill/fill.ts";
-import { shopFile, shopFiles } from "./shop-fill/spec.ts";
+import { shopFile, shopFiles, withoutPhoto } from "./shop-fill/spec.ts";
 
 // Одна команда сборщика: черновик, наполнение, сверка (docs/shop-spec-prompt.md).
 const args = process.argv.slice(2);
@@ -27,7 +27,9 @@ try {
     if (info.size > 10 * 1024 * 1024) throw new Error(`Файл больше 10 МБ: ${path}`);
   }
   if (flags.has("--check")) {
+    const bare = withoutPhoto(parsed.data);
     console.log(`shop.json в порядке: товаров ${parsed.data.products.length}`);
+    if (bare.length) console.log(`Видимых товаров без фото: ${bare.length} — сгенерируйте: ${bare.join("; ")}`);
   } else {
     const key = process.env.KORZINA_BUILDER_KEY;
     if (!key) throw new Error("Нет KORZINA_BUILDER_KEY в секретах окружения агента");

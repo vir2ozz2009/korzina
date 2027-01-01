@@ -19,9 +19,6 @@ export async function fillProfile(client: BuilderClient, shop: ShopFile, logoId?
     name: shop.shop.name,
     logo: logo && logoId ? { id: logoId, shape: logo.shape } : saved,
   });
-  if (!shop.theme) return;
-  const theme = await client.get<Revision>("profile/theme");
-  await client.save("PUT", "profile/theme", { expectedRevision: theme.revision, theme: shop.theme });
 }
 
 export async function fillReceiving(client: BuilderClient, shop: ShopFile) {

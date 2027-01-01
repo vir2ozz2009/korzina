@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { builderClient, type Photo } from "../../../scripts/shop-fill/client";
 import { fillShop } from "../../../scripts/shop-fill/fill";
-import { shopFile } from "../../../scripts/shop-fill/spec";
+import { shopFile, withGeneratedPhoto, withoutPhoto } from "../../../scripts/shop-fill/spec";
 import type { MaterialPage } from "../../../src/shared/contracts/materials";
 import { digest } from "../../auth/tokens";
 import { app } from "../../index";
@@ -35,8 +35,10 @@ const day = [{ start: "10:00", end: "21:00" }];
 const input = {
   shop: { name: "Тестовая кухня", slug: "test-kitchen", country: "VN", currency: "VND" },
   profile: { logo: { file: "logo.png", shape: "circle" }, telegram: "@test_kitchen" },
-  theme: { custom: "#F59A14" },
-  categories: [{ name: "Творог" }, { name: "Сырники" }],
+  categories: [
+    { name: "Творог", photo: "category-1.png" },
+    { name: "Сырники", photo: "category-2.png" },
+  ],
   products: [
     { name: "Соус", category: "Творог", source: "пост 3", variants: [{ name: "200 г", priceMinor: 90_000 }] },
     {
@@ -117,7 +119,7 @@ it("одна команда создаёт черновик, наполняет 
 
   // Обложка с ровным фоном показывается на всю плитку, а не ужимается вниз; остальные фото — как разобраны.
   expect(uploads.filter((deviation) => deviation === 255)).toHaveLength(4);
-  expect(uploads.filter((deviation) => deviation === 0)).toHaveLength(2);
+  expect(uploads.filter((deviation) => deviation === 0)).toHaveLength(4);
 
   expect(await fillShop(client(), shop, read)).toMatchObject({ ok: true, written: 0, extra: [] });
   const dearer = structuredClone(input);
@@ -187,6 +189,16 @@ it("не открывает неготовый, чужой черновик и �
       "SELECT count(*) FROM shops WHERE slug IN ('test-empty','test-kitchen') AND status='draft'",
     ).first("count(*)"),
   ).toBe(2);
+});
+
+it("требует картинку видимой категории и отличает картинки GPT от фото продавца", () => {
+  const categories = input.categories.map(({ name }) => ({ name }));
+  expect(shopFile.safeParse({ ...input, categories }).error?.issues[0].message).toBe("Нужна картинка категории");
+  const hidden = input.products.map((item) => ({ ...item, hidden: true }));
+  expect(shopFile.safeParse({ ...input, categories, products: hidden }).success).toBe(true);
+  const drawn = input.products.map((item) => ({ ...item, photos: item.photos ?? ["design/products/1.png"] }));
+  const shop = shopFile.parse({ ...input, products: drawn });
+  expect([withoutPhoto(shop), withGeneratedPhoto(shop)]).toEqual([[], ["Соус", "Сырники"]]);
 });
 
 it("меньше четырёх подборок не принимает", () => {
