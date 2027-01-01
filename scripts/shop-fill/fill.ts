@@ -2,7 +2,7 @@ import type { LaunchReadiness } from "../../src/shared/contracts/launch.ts";
 import { fillCategories, fillProducts, orderProducts, type PhotoIds, verifyProducts } from "./catalog.ts";
 import { type BuilderClient, type Photo, type ReadPhoto, RequestError } from "./client.ts";
 import { fillPayments, fillProfile, fillReceiving, fillShowcase, verifyShowcase } from "./settings.ts";
-import { type ShopFile, shopFiles } from "./spec.ts";
+import { type ShopFile, shopFiles, withGeneratedPhoto, withoutPhoto } from "./spec.ts";
 
 type Draft = {
   name: string;
@@ -84,7 +84,8 @@ export async function fillShop(
     variants: shop.products.reduce((total, { variants }) => total + variants.length, 0),
     photos: photos.size,
     written,
-    withoutPhoto: shop.products.filter((item) => !item.photos.length).map(({ name }) => name),
+    withoutPhoto: withoutPhoto(shop),
+    generatedPhoto: withGeneratedPhoto(shop),
     extra,
     problems,
   };

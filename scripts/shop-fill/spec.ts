@@ -58,7 +58,6 @@ export const shopFile = z
         timeZone: z.string().optional(),
       })
       .default({}),
-    theme: z.union([z.strictObject({ preset: z.string() }), z.strictObject({ custom: z.string() })]).optional(),
     categories: z
       .array(z.strictObject({ name: z.string().trim().min(1).max(120), photo: file.optional() }))
       .min(1)
@@ -116,6 +115,10 @@ export const shopFile = z
     });
     if (shop.freeDeliveryFromMinor && !shop.receiving.delivery)
       issue("Доставка выключена — порог не нужен", "freeDeliveryFromMinor");
+    shop.categories.forEach((item, index) => {
+      const shown = shop.products.some((entry) => !entry.hidden && sameName(entry.category) === sameName(item.name));
+      if (shown && !item.photo) issue("Нужна картинка категории", "categories", index, "photo");
+    });
     const productPhotos = new Set(shop.products.flatMap(({ photos }) => photos));
     const covers = new Set<string>();
     shop.collections.forEach((item, index) => {
@@ -139,6 +142,15 @@ export const shopFile = z
     });
   });
 export type ShopFile = z.infer<typeof shopFile>;
+
+/** Видимые товары без фото: им нужна картинка от GPT. */
+export const withoutPhoto = (shop: ShopFile) =>
+  shop.products.filter((item) => !item.hidden && !item.photos.length).map(({ name }) => name);
+/** Картинки товаров от GPT лежат в design/products/, чтобы продавец знал, какие заменить своими. */
+export const withGeneratedPhoto = (shop: ShopFile) =>
+  shop.products
+    .filter((item) => item.photos.some((path) => path.startsWith("design/products/")))
+    .map(({ name }) => name);
 
 export const shopFiles = (shop: ShopFile) => [
   ...new Set([
